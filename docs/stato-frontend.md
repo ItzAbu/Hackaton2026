@@ -1,6 +1,7 @@
 # Stato team frontend
 
 ## Fatto
+- Quarta prova della demo (TODOLIST.txt): schermate prima del gioco ridisegnate; bug della pausa corretto (coda seriale con test, niente menu all'avvio, "Premi Tab" in basso a sinistra); editor di codice rivisto (14 bug, test); 16 enigmi di logica (almeno 1 per partita in ogni stanza); animazioni di tutti gli oggetti; portablocco nella mano sinistra con i fogli presi dagli schedari.
 - Terza prova della demo (TODOLIST.txt): porta che si apre al clic con portale verso la stanza successiva; due mani 3D; pausa col tempo fermo e tasti personalizzabili; editor di codice libero negli esercizi di correzione (sul server finto).
 - Seconda prova della demo (TODOLIST.txt): grafica a risoluzione piena con texture appena pixelate e colori caldi nei 5 layout; scelta del linguaggio tra 15 (17 enigmi con varianti, sul server finto); menu di pausa con comandi e Termina prova; testi su pannelli opachi ad alto contrasto; mouse riagganciato alla chiusura dell'enigma; titolo "Istruzioni" negli enigmi.
 - Punti 1-5 di TODOLIST.txt (sul server finto): movimento libero in prima persona con la mano come mirino; enigmi più chiari (istruzioni per tipo, code-fix con selezione riga e anteprima); 5 stanze Stagista → Tech Lead con 5 layout diversi; pool di 36 enigmi con estrazione a caso; schermata tra le stanze. Test che controlla che le prop stiano nei layout e siano raggiungibili.

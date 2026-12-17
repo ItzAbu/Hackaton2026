@@ -91,17 +91,20 @@ function playable(roomId: string) {
 
 const hasCode = (p: CatalogPuzzle) => "code" in p.data && Array.isArray(p.data.code);
 
-// Estrae pick enigmi a caso, con almeno metà di enigmi con codice, e li rende nel linguaggio scelto.
-function pickPuzzles(c: CatalogRoom, language: LanguageId): Puzzle[] {
+const isLogic = (p: CatalogPuzzle) => p.skill === "logica";
+
+// Estrae pick enigmi a caso, con almeno metà di enigmi con codice e almeno uno di logica, e li rende nel linguaggio scelto.
+// Si rimescola finché le regole sono rispettate (i pool sono grandi: pochi tentativi).
+export function pickPuzzles(c: CatalogRoom, language: LanguageId): Puzzle[] {
   const pool = [...c.pool];
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
-  }
-  const picked = pool.slice(0, c.pick);
-  const spare = pool.slice(c.pick).filter(hasCode);
-  for (let k = picked.length - 1; k >= 0 && picked.filter(hasCode).length < Math.ceil(c.pick / 2) && spare.length; k--) {
-    if (!hasCode(picked[k])) picked[k] = spare.shift()!;
+  let picked: CatalogPuzzle[] = [];
+  for (let attempt = 0; attempt < 1000; attempt++) {
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    picked = pool.slice(0, c.pick);
+    if (picked.filter(hasCode).length >= Math.ceil(c.pick / 2) && picked.some(isLogic)) break;
   }
   return picked.map(({ variants, ...p }) => {
     const puzzle = structuredClone(p) as Puzzle;

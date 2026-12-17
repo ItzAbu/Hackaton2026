@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import type { Group } from "three";
 import type { RoomSceneProps } from "../contracts";
+import { clearAnims, genericSheetTitle, queueSheet, reducedMotion, releaseAnims, startAnim } from "./anim";
 import { Decor } from "./Decor";
 import { Hands, HandOverlay } from "./Hand";
 import { footprint, itemSize, NO_COLLIDE, PROP_SIZE, resolveLayout, type Box } from "./layouts";
@@ -13,6 +14,11 @@ import { Shell } from "./Shell";
 
 /** pixel reali dello schermo, al massimo 1.5 per tenere leggero il rendering */
 const DPR = Math.min(typeof window === "undefined" ? 1 : window.devicePixelRatio || 1, 1.5);
+
+/** durata dell'animazione prima di aprire il pannello (la porta gestisce già i suoi stati) */
+const ANIM_MS: Record<string, number> = {
+  terminal: 500, "log-monitor": 500, whiteboard: 450, "server-rack": 600, cabinet: 700, desk: 450, plant: 400,
+};
 
 function FpsMeter({ onFps }: { onFps?: (n: number) => void }) {
   const cb = useRef(onFps);
@@ -86,6 +92,46 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
     window.setTimeout(() => enterCb.current?.(), 400);
   };
 
+  // clic su una prop: prima l'animazione (300-700 ms), poi onPropClick; un clic alla volta
+  const clickCb = useRef(onPropClick);
+  const roomRef = useRef(room);
+  useEffect(() => {
+    clickCb.current = onPropClick;
+    roomRef.current = room;
+  });
+  const busy = useRef<number | null>(null);
+  const handleClick = (id: string) => {
+    if (busy.current !== null) return;
+    const r = roomRef.current;
+    const prop = r.scene.props.find((p) => p.id === id);
+    if (!prop) return;
+    const dur = ANIM_MS[prop.type];
+    const isCabinet = prop.type === "cabinet";
+    const puzzle = prop.puzzleId ? r.puzzles.find((q) => q.id === prop.puzzleId) : undefined;
+    if (isCabinet) queueSheet(puzzle ? puzzle.title : genericSheetTitle(), reducedMotion() ? 0 : 0.2);
+    if (!dur || reducedMotion()) {
+      clickCb.current(id);
+      return;
+    }
+    startAnim(id, dur, puzzle && !puzzle.solved ? 30000 : 3000);
+    busy.current = window.setTimeout(() => {
+      busy.current = null;
+      clickCb.current(id);
+    }, dur);
+  };
+  // pannello chiuso: le animazioni si richiudono; cambio stanza o smontaggio: si azzera tutto
+  useEffect(() => {
+    if (!paused) releaseAnims();
+  }, [paused]);
+  useEffect(
+    () => () => {
+      if (busy.current !== null) window.clearTimeout(busy.current);
+      busy.current = null;
+      clearAnims();
+    },
+    [room.id],
+  );
+
   const handleLock = (l: boolean) => {
     if (!l) {
       setHoverId(null);
@@ -120,7 +166,7 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
           paused={paused}
           occluders={occluders}
           resetKey={`${room.id}:${layoutId}`}
-          onPropClick={onPropClick}
+          onPropClick={handleClick}
           portal={portal}
           onPortal={enterPortal}
           onPosition={onPosition}

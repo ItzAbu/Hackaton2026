@@ -47,7 +47,7 @@ async function solveAll(room: Room, language: LanguageId = "python") {
 describe("catalogo", () => {
   it("5 stanze con pool grandi e del livello giusto, id unici", () => {
     expect(catalog.map((r) => r.id)).toEqual(["stagista", "junior-dev", "mid-dev", "senior-dev", "tech-lead"]);
-    expect(catalog.map((r) => r.pool.length)).toEqual([6, 6, 8, 8, 8]);
+    expect(catalog.map((r) => r.pool.length)).toEqual([9, 9, 11, 11, 12]);
     const ids = catalog.flatMap((r) => r.pool.map((p) => p.id));
     expect(new Set(ids).size).toBe(ids.length);
     for (const r of catalog) {
@@ -344,4 +344,67 @@ describe("codice libero (code-fix)", () => {
     await expectApiError(api.answer(T, "stagista", "st-04", { code: "no" as unknown as string[] }), 400, "validation_error");
     expect((await api.answer(T, "stagista", "st-04", { code })).attempts).toBe(1);
   }, 30000);
+});
+
+describe("enigmi di logica", () => {
+  const logic = (r: { pool: { skill: string; id: string }[] }) => r.pool.filter((p) => p.skill === "logica" && p.id.startsWith("lg-"));
+
+  it("ogni stanza ha almeno 3 enigmi di logica senza codice del suo livello", () => {
+    for (const r of catalog) {
+      const l = logic(r);
+      expect(l.length, r.id).toBeGreaterThanOrEqual(3);
+      for (const p of r.pool.filter((x) => x.id.startsWith("lg-"))) {
+        expect(p.level).toBe(r.level);
+        expect(p.variants).toBeUndefined();
+        expect("code" in p.data && p.data.code).toBeFalsy();
+        expect(secrets[p.id].hints).toHaveLength(2);
+      }
+    }
+  });
+
+  it("la soluzione passa il check e una risposta sbagliata no; dati coerenti con la soluzione", () => {
+    for (const r of catalog) {
+      for (const p of r.pool.filter((x) => x.id.startsWith("lg-"))) {
+        const sol = secrets[p.id].solutionFor();
+        expect(secrets[p.id].check(sol), p.id).toBe(true);
+        const d = p.data as { options?: { id: string }[]; items?: { id: string }[]; left?: { id: string }[]; right?: { id: string }[] };
+        if (p.type === "choice") {
+          const ids = d.options!.map((o) => o.id);
+          expect(new Set(ids).size).toBe(ids.length);
+          expect(ids).toContain((sol as { optionId: string }).optionId);
+          const wrong = ids.filter((id) => id !== (sol as { optionId: string }).optionId);
+          for (const w of wrong) expect(secrets[p.id].check({ optionId: w }), `${p.id}/${w}`).toBe(false);
+        } else if (p.type === "numeric") {
+          expect(secrets[p.id].check({ value: (sol as { value: number }).value + 1 }), p.id).toBe(false);
+        } else if (p.type === "sequence") {
+          const order = (sol as { order: string[] }).order;
+          expect([...order].sort()).toEqual(d.items!.map((i) => i.id).sort());
+          expect(secrets[p.id].check({ order: [...order].reverse() }), p.id).toBe(false);
+          expect(d.items!.map((i) => i.id)).not.toEqual(order);
+        } else if (p.type === "match") {
+          const pairs = (sol as { pairs: [string, string][] }).pairs;
+          expect(pairs.map(([l]) => l).sort()).toEqual(d.left!.map((i) => i.id).sort());
+          expect(pairs.map(([, rr]) => rr).sort()).toEqual(d.right!.map((i) => i.id).sort());
+          const swapped = pairs.map(([l], i) => [l, pairs[(i + 1) % pairs.length][1]] as [string, string]);
+          expect(secrets[p.id].check({ pairs: swapped }), p.id).toBe(false);
+        }
+      }
+    }
+  });
+
+  it("200 estrazioni per stanza: almeno un enigma di logica e almeno metà con codice", async () => {
+    const { pickPuzzles } = await import("./mockApi");
+    for (const r of catalog) {
+      const seen = new Set<string>();
+      for (let i = 0; i < 200; i++) {
+        const got = pickPuzzles(r, languages[i % languages.length]);
+        expect(got).toHaveLength(r.pick);
+        expect(new Set(got.map((p) => p.id)).size).toBe(r.pick);
+        expect(got.some((p) => p.skill === "logica"), r.id).toBe(true);
+        expect(got.filter((p) => "code" in p.data && p.data.code).length, r.id).toBeGreaterThanOrEqual(Math.ceil(r.pick / 2));
+        got.forEach((p) => seen.add(p.id));
+      }
+      expect(seen.size, r.id).toBeGreaterThan(r.pick + 2);
+    }
+  });
 });

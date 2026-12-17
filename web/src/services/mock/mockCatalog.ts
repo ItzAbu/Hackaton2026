@@ -182,6 +182,15 @@ const stagista: CatalogPuzzle[] = [
     [["!=", "Diverso da"], ["<=", "Minore o uguale a"], ["%", "Resto della divisione"]]),
   sequence(H("st-06", 1, "logica", "Dal codice al risultato", "Metti in ordine i passi per provare un programma.", "Prima si scrive, poi si lancia.", "L'output si legge per ultimo."),
     ["Scrivi il codice", "Salva il file", "Compila o avvia il programma", "Leggi l'output"]),
+  // Logica (senza codice, valida per tutti i linguaggi)
+  // lg-1-1: la differenza è sempre 3, quindi 10 + 3 = 13.
+  numeric(H("lg-1-1", 1, "logica", "La successione", "Nella successione 1, 4, 7, 10, ... ogni numero si ottiene dal precedente aggiungendo sempre lo stesso valore. Qual è il numero che viene dopo il 10?", "Quanto aggiungi per passare da 1 a 4?", "Si aggiunge sempre 3."),
+    13),
+  choice(H("lg-1-2", 1, "logica", "Il portatile", "Tutti i programmatori della squadra usano un portatile. Marco è un programmatore della squadra. Cosa si può dire con certezza?", "Marco rientra nel gruppo dei programmatori della squadra.", "Quello che vale per tutto il gruppo vale per Marco."),
+    ["Marco usa un portatile", "Marco non usa un portatile", "Chiunque usi un portatile è un programmatore della squadra"], 0),
+  // lg-1-3: Anna > Bruno > Carla > Dario (Carla > Dario, Bruno > Carla, Anna > Bruno).
+  sequence(H("lg-1-3", 1, "logica", "In fila per altezza", "Carla è più alta di Dario. Bruno è più alto di Carla. Anna è più alta di Bruno. Metti in fila i quattro colleghi dal più alto al più basso.", "Chi è più alto di tutti? Chi non ha nessuno sotto di sé?", "L'ordine è una catena: ogni persona è più alta della successiva."),
+    ["Anna", "Bruno", "Carla", "Dario"]),
 ];
 
 // ---------------------------------------------------------------- Livello 2: Junior Developer
@@ -200,6 +209,16 @@ const junior: CatalogPuzzle[] = [
     [["Variabile", "Nome che contiene un valore"], ["Array", "Elenco di elementi raggiungibili per posizione"], ["Ciclo for", "Ripete un blocco di codice più volte"], ["Funzione", "Blocco di codice riutilizzabile con un nome"]]),
   sequence(H("jd-06", 2, "debug", "Come si corregge un bug", "Metti in ordine i passi per correggere un bug.", "Prima serve vedere l'errore.", "Dopo la correzione si prova di nuovo."),
     ["Riproduci l'errore", "Individua la riga che lo causa", "Correggi il codice", "Riprova per verificare"]),
+  // Logica (senza codice)
+  // lg-2-1: con A vero e B falso: A AND NOT B = vero AND vero = vero; A AND B = falso; (NOT A) OR B = falso OR falso = falso.
+  choice(H("lg-2-1", 2, "logica", "Vero o falso", "A è vero e B è falso. Quale di queste espressioni è vera?", "Calcola prima NOT B.", "Una AND è vera solo se tutte e due le parti sono vere."),
+    ["A AND B", "(NOT A) OR B", "A AND (NOT B)"], 2),
+  // lg-2-2: combinazioni (A,B): VV -> V; VF -> V; FV -> F OR F = F; FF -> F OR V = V. Tre vere.
+  numeric(H("lg-2-2", 2, "logica", "Tabella di verità", "Considera l'espressione A OR (NOT B). Delle 4 combinazioni possibili di A e B (vero/falso), in quante l'espressione è vera?", "Scrivi tutte e 4 le combinazioni e calcola ognuna.", "L'unico caso falso è A falso e B vero."),
+    3),
+  // lg-2-3: Sara è prima, Teo subito dopo; restano i posti 3 e 4: Vera dopo Luca, quindi Luca 3 e Vera 4.
+  sequence(H("lg-2-3", 2, "logica", "La coda del caffè", "Quattro colleghi sono in coda alla macchinetta: Luca, Sara, Teo e Vera. Sara è la prima. Teo è subito dopo Sara. Vera viene dopo Luca. Metti i colleghi nell'ordine della coda, dal primo all'ultimo.", "Parti da chi è per certo al primo posto.", "Restano due posti per Luca e Vera: chi sta prima?"),
+    ["Sara", "Teo", "Luca", "Vera"]),
 ];
 
 // ---------------------------------------------------------------- Livello 3: Mid Developer
@@ -221,6 +240,15 @@ const mid: CatalogPuzzle[] = [
     [["git commit", "Salva le modifiche nella cronologia"], ["git branch", "Crea o elenca i rami"], ["git merge", "Unisce un ramo in un altro"], ["git stash", "Mette da parte le modifiche non salvate"]]),
   choice(H("md-08", 3, "strutture-dati", "Annulla l'ultima azione", "Quale struttura dati serve per implementare il tasto \"annulla\" (si torna sempre all'ultima azione fatta)?", "L'ultima azione inserita è la prima a uscire.", "Si chiama LIFO."),
     ["Una pila (stack)", "Una coda (queue)", "Un albero"], 0),
+  // Logica (senza codice)
+  // lg-3-1: Anna non usa Java né Go quindi Python; Carla non usa Java quindi Go; resta Java a Bruno.
+  match(H("lg-3-1", 3, "logica", "Tre colleghi, tre linguaggi", "Anna, Bruno e Carla usano ognuno un linguaggio diverso tra Python, Java e Go. Anna non usa né Java né Go. Carla non usa Java. Collega ogni persona al suo linguaggio.", "Parti da Anna: le rimane un solo linguaggio.", "Dopo Anna, a Carla restano Java e Go, ma Java è escluso."),
+    [["Anna", "Python"], ["Bruno", "Java"], ["Carla", "Go"]]),
+  // lg-3-2: si alternano +1 e x2: 2, 3, 6, 7, 14, 15, poi x2 = 30.
+  numeric(H("lg-3-2", 3, "logica", "Due regole alternate", "Nella successione 2, 3, 6, 7, 14, 15, ... si alternano sempre due operazioni semplici, nello stesso ordine. Qual è il numero che viene dopo il 15?", "Da 2 a 3 e da 3 a 6 si usano due operazioni diverse.", "Si alterna +1 e per 2: dopo un +1 tocca al per 2."),
+    30),
+  choice(H("lg-3-3", 3, "logica", "Se il test fallisce", "Regola della squadra: se un test fallisce, il rilascio viene bloccato. Oggi il rilascio NON è stato bloccato. Cosa si può concludere con certezza?", "Se il test fosse fallito, cosa sarebbe successo al rilascio?", "Se la conseguenza non c'è, non c'è nemmeno la causa."),
+    ["Nessun test è fallito", "Un test è fallito", "Non si può concludere nulla"], 0),
 ];
 
 // ---------------------------------------------------------------- Livello 4: Senior Developer
@@ -243,6 +271,17 @@ const senior: CatalogPuzzle[] = [
     ["Crei un indice sulla colonna filtrata", "Aggiungi altre colonne alla tabella", "Elimini la tabella e la ricrei"], 0),
   choice(H("sd-08", 4, "ricorsione", "Senza caso base", "Una funzione ricorsiva non ha il caso base e si richiama sempre. Cosa succede?", "Ogni chiamata occupa spazio nello stack.", "Lo stack ha una dimensione limitata."),
     ["Stack overflow (pila esaurita)", "Il disco si riempie", "Il programma si ferma in silenzio ma senza errori"], 0),
+  // Logica (senza codice)
+  // lg-4-1: se A fosse cavaliere, "siamo entrambi furfanti" sarebbe vero e un cavaliere non lo direbbe: A è furfante.
+  // La frase di A è quindi falsa: non sono entrambi furfanti, dunque B è cavaliere.
+  choice(H("lg-4-1", 4, "logica", "Cavalieri e furfanti", "Su un'isola i cavalieri dicono sempre la verità e i furfanti mentono sempre. Incontri A e B. A dice: \"Siamo entrambi furfanti\". Cosa sono A e B?", "Può un cavaliere dire di essere un furfante?", "Se A è furfante, la sua frase è falsa: cosa dice questo su B?"),
+    ["A è cavaliere e B è furfante", "A è furfante e B è cavaliere", "Sono entrambi furfanti", "Sono entrambi cavalieri"], 1),
+  // lg-4-2: 8 monete: 3 contro 3. Se un piatto scende, la pesante è tra 3 e una seconda pesata (1 contro 1) la trova; se c'è equilibrio, restano 2 e basta 1 contro 1. Con 1 pesata sola (3 esiti) non si distinguono 8 monete: minimo 2.
+  numeric(H("lg-4-2", 4, "logica", "Le monete", "Hai 8 monete identiche, ma una è più pesante delle altre. Hai una bilancia a due piatti (nessun peso). Qual è il numero minimo di pesate che ti garantisce di trovare sempre la moneta pesante?", "Ogni pesata ha 3 esiti possibili: sinistra, destra, equilibrio.", "Dividi le monete in tre gruppi, non in due."),
+    2, undefined, "pesate"),
+  // lg-4-3: Bea = Frontend; Dino non è DevOps né QA né Frontend, quindi Backend; Ada non è Frontend né QA e Backend è preso: DevOps; resta QA a Ciro.
+  match(H("lg-4-3", 4, "logica", "Il team a quattro", "Ada, Bea, Ciro e Dino hanno quattro ruoli diversi: Frontend, Backend, DevOps, QA. Bea fa il Frontend. Dino non fa né il DevOps né il QA. Ada non fa né il Frontend né il QA. Collega ogni persona al suo ruolo.", "Bea è già sistemata: togli il Frontend dagli altri.", "A Dino resta un solo ruolo."),
+    [["Ada", "DevOps"], ["Bea", "Frontend"], ["Ciro", "QA"], ["Dino", "Backend"]]),
 ];
 
 // ---------------------------------------------------------------- Livello 5: Tech Lead
@@ -266,6 +305,19 @@ const lead: CatalogPuzzle[] = [
   choice(H("tl-08", 5, "incidenti", "Dopo il rilascio", "Leggi il log. Cosa fai per prima cosa?", "Il problema è comparso dopo il deploy.", "Prima si ripristina il servizio, poi si indaga."),
     ["Rollback alla v2.3, poi indaghi con calma", "Aggiungi server web", "Ignori: sono solo WARN"], 0,
     ["12:00:01 INFO  deploy v2.4 completato", "12:03:10 WARN  pool connessioni DB al 95%", "12:04:02 ERROR timeout DB su /checkout", "12:04:05 ERROR timeout DB su /checkout"]),
+  // Logica (senza codice)
+  // lg-5-1: catena di dipendenze: pull request -> review -> build -> test -> deploy.
+  sequence(H("lg-5-1", 5, "logica", "Il piano di rilascio", "Ogni attività ha una sola dipendenza. Il deploy richiede che i test siano passati. I test richiedono che la build sia completata. La build richiede che la code review sia finita. La code review richiede che la pull request sia aperta. Metti le attività nell'ordine in cui vanno fatte.", "Chi non dipende da nulla va per primo.", "Il deploy è l'ultimo: dipende da tutto il resto."),
+    ["Apri la pull request", "Fai la code review", "Completa la build", "Esegui i test", "Fai il deploy"]),
+  // lg-5-2: totale 4+3+3+2+2 = 14 ore su 2 server: almeno 7 ore. Server 1: 4+3 = 7, server 2: 3+2+2 = 7. Quindi 7.
+  numeric(H("lg-5-2", 5, "logica", "Due server, cinque job", "Hai 2 server e 5 job che durano 4, 3, 3, 2 e 2 ore. Ogni job occupa un server per tutta la sua durata, senza interruzioni, e i due server lavorano insieme. Qual è il tempo minimo per finirli tutti?", "Somma le ore e dividi per i server: è un limite minimo.", "Cerca due gruppi di job che sommino lo stesso numero di ore."),
+    7, undefined, "ore"),
+  // lg-5-3: Monty Hall: la scelta iniziale vince 1/3; il resto (2/3) passa alla porta rimasta perché il conduttore sa e apre una porta sbagliata.
+  choice(H("lg-5-3", 5, "logica", "Le tre porte", "Dietro una di tre porte c'è un server funzionante, dietro le altre due uno guasto. Scegli la porta 1. Chi conduce il gioco sa dov'è il server funzionante, apre una porta guasta tra le due non scelte (la 3) e ti chiede se vuoi cambiare. Cosa conviene?", "Quanta probabilità aveva la tua porta all'inizio?", "Il conduttore non apre una porta a caso: la sua scelta ti dà un'informazione."),
+    ["Cambiare: si vince con probabilità 2/3", "È indifferente: 1/2 e 1/2", "Restare: si vince con probabilità 2/3"], 0),
+  // lg-5-4: B dice di aver ricevuto e risposto, A dice di non aver ricevuto risposta: la richiesta è arrivata, si è perso (o è tardato) il ritorno.
+  choice(H("lg-5-4", 5, "logica", "Chi ha perso il messaggio?", "Nel log del nodo A: \"richiesta inviata a B, nessuna risposta dopo 5 secondi\". Nel log del nodo B: \"richiesta ricevuta da A, risposta inviata ad A\". Quale spiegazione è coerente con entrambi i log?", "B ha ricevuto la richiesta: quindi B è acceso e raggiungibile.", "A non riceve la risposta che B dice di aver mandato."),
+    ["La risposta di B si è persa o è arrivata dopo il timeout", "Il nodo B è spento", "Il nodo A non ha mai inviato la richiesta"], 0),
 ];
 
 // ---------------------------------------------------------------- Stanze e prop
@@ -290,7 +342,7 @@ export const mockCatalog: CatalogRoom[] = [
   },
   {
     id: "junior-dev", level: 2, title: "Junior Developer", layout: "open-space", timeLimitSec: 480, pick: 3,
-    skills: ["lettura-codice", "debug"], pool: junior,
+    skills: ["lettura-codice", "debug", "logica"], pool: junior,
     props: [
       slot({ id: "pc-anna", type: "terminal", position: [-3.25, 0, -1.5], rotationY: Math.PI / 2, label: "Postazione di Anna" }),
       slot({ id: "pc-luca", type: "terminal", position: [3.25, 0, -1.5], rotationY: -Math.PI / 2, label: "Postazione di Luca" }),
@@ -303,7 +355,7 @@ export const mockCatalog: CatalogRoom[] = [
   },
   {
     id: "mid-dev", level: 3, title: "Mid Developer", layout: "sala-riunioni", timeLimitSec: 600, pick: 4,
-    skills: ["lettura-codice", "complessita", "git", "debug"], pool: mid,
+    skills: ["lettura-codice", "complessita", "git", "debug", "logica"], pool: mid,
     props: [
       slot({ id: "lavagna-piano", type: "whiteboard", position: [-4.25, 0, -1], rotationY: Math.PI / 2, label: "Lavagna del piano" }),
       slot({ id: "pc-sala-1", type: "terminal", position: [-4.25, 0, 2], rotationY: Math.PI / 2, label: "Terminale della sala" }),
@@ -316,7 +368,7 @@ export const mockCatalog: CatalogRoom[] = [
   },
   {
     id: "senior-dev", level: 4, title: "Senior Developer", layout: "sala-server", timeLimitSec: 720, pick: 4,
-    skills: ["asincrono", "sql", "http", "debug"], pool: senior,
+    skills: ["asincrono", "sql", "http", "debug", "logica"], pool: senior,
     props: [
       slot({ id: "rack-a", type: "server-rack", position: [-3.5, 0, -1.5], rotationY: Math.PI / 2, label: "Rack A" }),
       slot({ id: "rack-b", type: "server-rack", position: [-5.25, 0, 2.75], rotationY: Math.PI / 2, label: "Rack B" }),
@@ -331,7 +383,7 @@ export const mockCatalog: CatalogRoom[] = [
   },
   {
     id: "tech-lead", level: 5, title: "Tech Lead", layout: "ufficio-direzione", timeLimitSec: 840, pick: 4,
-    skills: ["sicurezza", "concorrenza", "architettura", "incidenti"], pool: lead,
+    skills: ["sicurezza", "concorrenza", "architettura", "incidenti", "logica"], pool: lead,
     props: [
       slot({ id: "pc-direzione", type: "terminal", position: [-2.5, 0, -4], label: "Computer della direzione" }),
       slot({ id: "lavagna-architettura", type: "whiteboard", position: [-3.5, 0, -1], rotationY: Math.PI / 2, label: "Lavagna dell'architettura" }),

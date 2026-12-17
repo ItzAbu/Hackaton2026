@@ -135,3 +135,19 @@ File: web/src/game/puzzles
 ## 2026-12-17 18:55 - fe-ui
 Menu di pausa col tempo fermo (api.pause/resume, budget mostrato, velo sulla scena), sottopagina Tasti per cambiare i comandi, legenda aggiornata, Termina prova. TODOLIST punto 3.
 File: web/src/candidate
+
+## 2026-12-17 19:20 - fe-3d
+Animazioni di interazione per ogni tipo di oggetto prima dell'apertura dell'enigma; portablocco nella mano sinistra (modello nostro) con foglio che vola dallo schedario, titolo dell'enigma sul foglio. TODOLIST punti 6-7.
+File: web/src/game/engine
+
+## 2026-12-17 19:20 - fe-ui
+Bug della pausa corretto: apertura solo con Tab/P o Esc, coda seriale pause/resume (pauseController con test), Continua toglie sempre il velo; niente menu all'inizio, riquadro 'Premi Tab per mettere in pausa'; schermate prima del gioco ridisegnate (OfficeShell, card documento, linguaggi a tasti, stanze a cartellini). TODOLIST punti 1-3.
+File: web/src/candidate
+
+## 2026-12-17 19:23 - fe-api
+16 enigmi di logica (successioni, sillogismi, tabelle di verità, vincoli, cavalieri e furfanti, pesate, scheduling, Monty Hall, log distribuiti) nei pool delle 5 stanze; ogni estrazione ha almeno 1 enigma di logica. Riletti dal capo team lg-3-2, lg-5-2, lg-5-4. TODOLIST punto 5.
+File: web/src/services/mock
+
+## 2026-12-17 19:24 - fe-rooms
+Revisione editor di codice: 14 bug corretti (indentazione a riga 0, undo/redo con execCommand, selezione dopo Tab multi-riga, caret su righe lunghe, allineamento font, selezione visibile, tasti, Ripristina contato due volte, testo perso in CodeFixLineInput, answer_change a sessioni). Funzioni pure in editing.ts con test. TODOLIST punto 4.
+File: web/src/game/puzzles
