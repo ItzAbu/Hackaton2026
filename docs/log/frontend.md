@@ -163,3 +163,15 @@ File: web/src/game/engine
 ## 2026-12-17 21:11 - Claude Sonnet
 Pausa: un solo menu senza velo blu, impostazioni (sensibilità, volume, muto, brano); musica collegata; sfondo 3D corridoio nelle schermate pre-gioco; HUD a targhetta
 File: web/src/candidate/GameScreen.tsx, web/src/candidate/PauseMenu.tsx, web/src/candidate/MusicControls.tsx, web/src/candidate/OfficeShell.tsx, web/src/candidate/CandidateFlow.tsx, web/src/candidate/ConsentScreen.tsx, web/src/candidate/IntroScreen.tsx
+
+## 2026-12-17 21:35 - fe-rooms
+Pannelli a tema dell'oggetto: lavagna, foglio sul portablocco, monitor con finestra stile anni 2000 (nessun marchio), console del rack; contenuto, input e telemetria invariati. TODOLIST punto 4.
+File: web/src/game/puzzles
+
+## 2026-12-17 21:35 - capo-frontend
+PanelTheme e themeForProp in contracts.ts; GameScreen passa il tema in base all'oggetto cliccato.
+File: web/src/game/contracts.ts, web/src/candidate/GameScreen.tsx
+
+## 2026-12-17 21:38 - fe-3d
+Portablocco sopra l'avambraccio come nella foto di riferimento, mano dietro con le dita sul bordo; pennarello preso avvicinandosi alla lavagna e rimesso allontanandosi; animazioni circa due volte più veloci; tolte le etichette sugli oggetti puntati (mirino ad anello). TODOLIST punti 1, 2, 3, 5.
+File: web/src/game/engine

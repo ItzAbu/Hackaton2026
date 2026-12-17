@@ -1,7 +1,7 @@
 import { useRef, type ReactNode, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { Group, Mesh, MeshBasicMaterial } from "three";
-import { phase, type AnimVal } from "./anim";
+import { markerHeld, phase, type AnimVal } from "./anim";
 
 type Anim = { anim: RefObject<AnimVal> };
 
@@ -138,15 +138,15 @@ export function Desk({ anim }: Anim) {
 }
 
 /** Lavagna bianca con cornice in alluminio, su cavalletto. */
-export function Whiteboard({ anim }: Anim) {
+export function Whiteboard({ anim, id }: Anim & { id: string }) {
   const sway = useRef<Group>(null);
   const marker = useRef<Group>(null);
   useFrame(() => {
     const a = anim.current;
-    const tt = Math.max(0, a.t - 0.35); // la mano arriva a 0.35 s
+    const tt = Math.max(0, a.t - 0.2); // il pennarello (in mano) tocca la lavagna
     if (sway.current) sway.current.rotation.z = a.live > 0 && tt > 0 ? Math.sin(tt * 16) * 0.012 * Math.exp(-tt * 3.5) : 0;
-    // il pennarello lo prende la mano destra (stesso istante, 0.42 s) e torna al suo posto a fine chiusura
-    if (marker.current) marker.current.visible = !(a.live > 0.5 && a.t > 0.42);
+    // il pennarello lo prende la mano destra quando ci si avvicina e lo rimette a posto allontanandosi
+    if (marker.current) marker.current.visible = markerHeld.id !== id;
   });
   return (
     <group ref={sway}>

@@ -1,6 +1,7 @@
 # Stato team frontend
 
 ## Fatto
+- Sesta prova della demo (TODOLIST.txt): posa del portablocco sopra l'avambraccio, pennarello preso avvicinandosi alla lavagna, mani più veloci, niente etichette sugli oggetti, pannelli degli enigmi a tema dell'oggetto (lavagna, foglio, monitor, console).
 - Quinta prova della demo (TODOLIST.txt): animazioni con le mani, portablocco sull'avambraccio, sfarfallio dei fogli corretto, musica di sottofondo generata da codice (5 brani originali), impostazioni di sensibilità e volume nel menu di pausa, pausa senza velo blu, corridoio 3D dietro le schermate pre-gioco, HUD a targhetta.
 - Quarta prova della demo (TODOLIST.txt): schermate prima del gioco ridisegnate; bug della pausa corretto (coda seriale con test, niente menu all'avvio, "Premi Tab" in basso a sinistra); editor di codice rivisto (14 bug, test); 16 enigmi di logica (almeno 1 per partita in ogni stanza); animazioni di tutti gli oggetti; portablocco nella mano sinistra con i fogli presi dagli schedari.
 - Terza prova della demo (TODOLIST.txt): porta che si apre al clic con portale verso la stanza successiva; due mani 3D; pausa col tempo fermo e tasti personalizzabili; editor di codice libero negli esercizi di correzione (sul server finto).

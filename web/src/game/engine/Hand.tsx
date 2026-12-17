@@ -2,12 +2,17 @@ import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } f
 import { createPortal, useFrame, useThree } from "@react-three/fiber";
 import { CanvasTexture, Color, Euler, Group, MeshLambertMaterial, PerspectiveCamera, Scene, Vector3 } from "three";
 import { ClipboardModel, newClipState, SheetFlight, slotTarget } from "./Clipboard";
-import { newCueVal, readCue, reducedMotion } from "./anim";
+import { markerHeld, newCueVal, readCue, reducedMotion } from "./anim";
 import { pixelate, setMaxAnisotropy } from "./textures";
 
 const SLEEVE = "#7fb2e0";
 const CUFF = "#dfeaf5";
-const TAP_MS = 150;
+const TAP_MS = 100;
+/** il pennarello si prende entro GRAB_D m dalla lavagna (guardandola entro 70 gradi) e si rimette a posto oltre RELEASE_D m */
+const GRAB_D = 1.8;
+const RELEASE_D = 2.3;
+const GRAB_COS = Math.cos((70 * Math.PI) / 180);
+const GRAB_S = 0.3;
 
 /** Texture pelle 32x32 con un po' di rumore, filtro Nearest. */
 function skinTexture() {
@@ -43,6 +48,10 @@ const smooth = (x: number) => {
   const c = x < 0 ? 0 : x > 1 ? 1 : x;
   return c * c * (3 - 2 * c);
 };
+const easeOut = (x: number) => {
+  const c = x < 0 ? 0 : x > 1 ? 1 : x;
+  return 1 - (1 - c) * (1 - c) * (1 - c);
+};
 
 /* ---------- pose della mano destra ---------- */
 
@@ -71,6 +80,8 @@ const POINT = (p: V3, r: V3 = [0.05, 0.05, 0]) => mk(p, r, 0, 1, 0.3); // indice
 const PINCH_LOCAL: V3 = [-0.02, -0.045, -0.125];
 
 const WB_REACH: V3 = [0.08, -0.05, -0.52];
+/** pennarello tenuto in pinza, davanti al corpo */
+const WB_HOLD = PINCH([0.16, -0.18, -0.46], [0.3, 0.2, -0.1]);
 const CAB_REACH: V3 = [0.05, -0.12, -0.52];
 const TERM_REACH: V3 = [0.05, -0.08, -0.5];
 const RACK_REACH: V3 = [0.1, -0.08, -0.5];
@@ -80,12 +91,12 @@ const DESK_PULL: V3 = [0.0, -0.2, -0.38];
 
 /** Gesti della mano destra: tempi in secondi dall'inizio del clic (totale 0.7 - 0.9 s). */
 const CUES: Record<string, Key[]> = {
-  // prende il pennarello (sparisce dalla lavagna a 0.42 s) e lo tiene finché il pannello è aperto
+  // con il pennarello già in mano (preso da vicino, vedi GRAB_KEYS): piccolo gesto di scrittura sulla lavagna
   whiteboard: [
-    { t: 0, k: null },
-    { t: 0.35, k: OPEN(WB_REACH) },
-    { t: 0.45, k: PINCH(WB_REACH) },
-    { t: 0.7, k: PINCH([0.16, -0.18, -0.46], [0.3, 0.2, -0.1]) },
+    { t: 0, k: WB_HOLD },
+    { t: 0.2, k: PINCH([0.1, -0.12, -0.5], [0.3, 0.1, -0.1]) },
+    { t: 0.4, k: PINCH([0.2, -0.14, -0.5], [0.3, 0.1, -0.1]) },
+    { t: 0.6, k: PINCH([0.12, -0.15, -0.5], [0.3, 0.1, -0.1]) },
   ],
   // preme un tasto (a 0.42 s), poi lo schermo si accende
   terminal: [
@@ -122,13 +133,17 @@ const CUES: Record<string, Key[]> = {
 };
 CUES["log-monitor"] = CUES.terminal;
 
-/** Chiusura del pannello (0..1): la lavagna rimette il pennarello a posto (a 0.5 s di chiusura), poi la mano torna a riposo. */
+/** Presa del pennarello in base all'avanzamento (0..1): la mano va alla lavagna, lo prende, lo porta in posizione. */
+const GRAB_KEYS: Key[] = [
+  { t: 0, k: null },
+  { t: 0.45, k: OPEN(WB_REACH) },
+  { t: 0.6, k: PINCH(WB_REACH) },
+  { t: 1, k: WB_HOLD },
+];
+
+/** Chiusura del pannello (0..1): la mano torna a tenere il pennarello (lo rimette a posto solo allontanandosi). */
 const BACK: Record<string, Key[]> = {
-  whiteboard: [
-    { t: 0.5, k: PINCH(WB_REACH) },
-    { t: 0.65, k: OPEN(WB_REACH) },
-    { t: 1, k: null },
-  ],
+  whiteboard: [{ t: 0.6, k: WB_HOLD }],
 };
 
 const CAB = { grab: 0.36, place: 0.66, release: 0.72, home: 0.9, readIn: 0.32, readOut: 0.74, readBack: 0.96 };
@@ -160,7 +175,7 @@ function sample(keys: Key[], t: number, rest: Pose, out: Pose) {
   while (i < n - 2 && t >= keys[i + 1].t) i++;
   const a = keys[i];
   const b = keys[i + 1];
-  blend(a.k ?? rest, b.k ?? rest, smooth((t - a.t) / (b.t - a.t)), out);
+  blend(a.k ?? rest, b.k ?? rest, easeOut((t - a.t) / (b.t - a.t)), out);
 }
 
 /* ---------- modelli ---------- */
@@ -247,43 +262,36 @@ function RightHand({ mats, apiRef }: { mats: Mats; apiRef: Ref<RightApi> }) {
   );
 }
 
-/** Mano sinistra: avambraccio sotto il portablocco, palmo sopra il bordo superiore e dita chiuse sulla molla (presa dall'alto). */
+/** Avambraccio sinistro (z lungo il braccio, gomito verso +z fuori campo). La mano sta dietro il portablocco (vedi Clipboard.tsx). */
 function LeftHand({ mats }: { mats: Mats }) {
-  const { skin, sleeve, cuff } = mats;
-  const fx = [-0.033, -0.011, 0.011, 0.033];
+  const { sleeve, cuff } = mats;
   return (
     <>
       <Box s={[0.075, 0.065, 0.45]} p={[0, 0, 0.3]} m={sleeve} />
       <Box s={[0.085, 0.075, 0.05]} p={[0, 0, 0.06]} m={cuff} />
-      {/* polso che sale sopra il bordo della tavoletta, palmo sulla molla */}
-      <Box s={[0.07, 0.03, 0.14]} p={[0, 0.078, 0.03]} m={skin} />
-      <Box s={[0.085, 0.03, 0.09]} p={[0, 0.081, -0.12]} m={skin} />
-      {/* dita che scendono oltre il bordo e si richiudono sotto */}
-      {fx.map((x, i) => (
-        <group key={i} position={[x, 0.081, -0.165]} rotation={[-1.2, 0, 0]}>
-          <Box s={[0.016, 0.018, 0.04]} p={[0, 0, -0.02]} m={skin} />
-          <group position={[0, 0, -0.04]} rotation={[-1.4, 0, 0]}>
-            <Box s={[0.016, 0.016, 0.033]} p={[0, 0, -0.0165]} m={skin} />
-          </group>
-        </group>
-      ))}
-      {/* pollice appoggiato sulla faccia della tavoletta */}
-      <Box s={[0.02, 0.018, 0.06]} p={[0.05, 0.066, -0.09]} m={skin} r={[0.35, -0.25, 0]} />
     </>
   );
 }
 
 /* ---------- Hands ---------- */
 
-const REST_L = { p: [-0.2, -0.15, -0.46] as V3, r: [0.55, -0.3, 0.05] as V3 };
-const READ_L = { p: [0.0, -0.13, -0.34] as V3, r: [0.92, 0.0, 0] as V3 };
+// avambraccio quasi orizzontale, dal basso a sinistra verso il centro; il portablocco ci poggia sopra
+const REST_L = { p: [0.0, -0.21, -0.5] as V3, r: [0.05, -1.1, 0] as V3 };
+// lettura: tutto un po' più al centro e più vicino, stessa presa
+const READ_L = { p: [0.14, -0.16, -0.42] as V3, r: [0.08, -1.3, 0] as V3 };
 
 /**
  * Due mani 3D attaccate alla camera, disegnate in un secondo passaggio sopra la scena
  * (profondità azzerata: non entrano nei muri). La sinistra regge il portablocco appoggiato sull'avambraccio,
  * la destra punta e compie i gesti di interazione (vedi CUES).
  */
-export function Hands({ moving, aiming }: { moving: boolean; aiming: boolean }) {
+export interface BoardSpot {
+  id: string;
+  x: number;
+  z: number;
+}
+
+export function Hands({ moving, aiming, boards, paused }: { moving: boolean; aiming: boolean; boards: BoardSpot[]; paused: boolean }) {
   const gl = useThree((s) => s.gl);
   const mainScene = useThree((s) => s.scene);
   const mainCam = useThree((s) => s.camera);
@@ -296,6 +304,8 @@ export function Hands({ moving, aiming }: { moving: boolean; aiming: boolean }) 
   const api = useRef<RightApi>(null);
   const [clipState] = useState(newClipState);
   const csRef = useRef(clipState);
+  const boardsRef = useRef({ boards, paused });
+  const grab = useRef({ id: null as string | null, last: null as string | null, g: 0 });
   const live = useRef({ moving, aiming, tap: 0, t: 0, walk: 0, raise: 0, glow: 0, cue: newCueVal() });
   const [reduced] = useState(() => reducedMotion());
   // l'anisotropia serve prima di creare le texture dei fogli (che nascono nei figli)
@@ -307,6 +317,17 @@ export function Hands({ moving, aiming }: { moving: boolean; aiming: boolean }) 
       rest: newPose(), out: newPose(), placed: newPose(), hold: newPose(), open: newPose(),
       v: new Vector3(), s: new Vector3(), e: new Vector3(), eu: new Euler(),
   });
+
+  useEffect(() => {
+    boardsRef.current.boards = boards;
+    boardsRef.current.paused = paused;
+  }, [boards, paused]);
+  useEffect(
+    () => () => {
+      markerHeld.id = null;
+    },
+    [],
+  );
 
   useEffect(() => {
     live.current.moving = moving;
@@ -357,16 +378,44 @@ export function Hands({ moving, aiming }: { moving: boolean; aiming: boolean }) 
 
     L.t += dt;
     L.tap = Math.max(0, L.tap - dt);
-    const k = Math.min(1, dt * 10);
+    const k = Math.min(1, dt * 16);
     L.walk += ((L.moving && !reduced ? 1 : 0) - L.walk) * k;
     L.raise += ((L.aiming ? 1 : 0) - L.raise) * k;
     L.glow += ((L.aiming ? 1 : 0) - L.glow) * k;
 
     const amp = reduced ? 0 : 1;
-    const bob = Math.sin(L.t * 9) * L.walk;
+    const bob = Math.sin(L.t * 12) * L.walk;
     const breathe = Math.sin(L.t * 1.8) * 0.004 * amp * (1 - L.walk);
     // tocco: avanti e indietro con profilo triangolare
     const tapP = L.tap > 0 ? 1 - Math.abs(L.tap / (TAP_MS / 1000) - 0.5) * 2 : 0;
+
+    // pennarello: si prende entro GRAB_D dalla lavagna (guardandola), si rimette a posto oltre RELEASE_D
+    const G = grab.current;
+    const cam = mainCam.position;
+    const yaw = mainCam.rotation.y;
+    const fwdX = -Math.sin(yaw);
+    const fwdZ = -Math.cos(yaw);
+    const list = boardsRef.current.boards;
+    if (G.id) {
+      const b = list.find((q) => q.id === G.id);
+      if (!b || Math.hypot(b.x - cam.x, b.z - cam.z) > RELEASE_D) G.id = null;
+    } else if (!boardsRef.current.paused) {
+      let best = GRAB_D;
+      for (const b of list) {
+        const dx = b.x - cam.x;
+        const dz = b.z - cam.z;
+        const d = Math.hypot(dx, dz);
+        if (d < best && (d < 0.3 || (dx * fwdX + dz * fwdZ) / d > GRAB_COS)) {
+          best = d;
+          G.id = b.id;
+        }
+      }
+    }
+    if (G.id) G.last = G.id;
+    const gt = G.id ? 1 : 0;
+    const gs = dt / GRAB_S;
+    G.g = reduced ? gt : G.g < gt ? Math.min(gt, G.g + gs) : Math.max(gt, G.g - gs);
+    markerHeld.id = G.g > 0.55 ? G.last : null;
 
     // gesto in corso (mai con prefers-reduced-motion: l'apertura è immediata)
     readCue(L.cue);
@@ -407,7 +456,7 @@ export function Hands({ moving, aiming }: { moving: boolean; aiming: boolean }) 
 
     // mano destra
     const out = tmp.out;
-    let marker = false;
+
     let carry = -1;
     if (hasKeys && cue) {
       if (kind === "cabinet" && t >= CAB.grab) {
@@ -453,11 +502,12 @@ export function Hands({ moving, aiming }: { moving: boolean; aiming: boolean }) 
       } else {
         sample(CUES[kind], t, rest, out);
       }
-      // il pennarello sta nella mano finché il pannello è aperto (sulla lavagna sparisce nello stesso istante)
-      marker = kind === "whiteboard" && t > 0.42 && cue.live > 0.5;
+    } else if (G.g > 0.001) {
+      sample(GRAB_KEYS, easeOut(G.g), rest, out);
     } else {
       copyPose(rest, out);
     }
+    const marker = G.g > 0.55;
     cs.carry = carry;
     if (right.current) {
       right.current.position.set(out.p[0], out.p[1], out.p[2]);
@@ -481,7 +531,7 @@ export function Hands({ moving, aiming }: { moving: boolean; aiming: boolean }) 
       <directionalLight position={[0.5, 1, 1]} intensity={1.2} />
       <group ref={left}>
         <LeftHand mats={mats} />
-        <ClipboardModel state={clipState} groupRef={clip} />
+        <ClipboardModel state={clipState} groupRef={clip} skin={mats.skin} />
       </group>
       <SheetFlight state={clipState} clip={clip} />
       <group ref={right}>
@@ -492,21 +542,14 @@ export function Hands({ moving, aiming }: { moving: boolean; aiming: boolean }) 
   );
 }
 
-/** Mirino: puntino al centro ed etichetta dell'oggetto puntato (le mani sono in 3D, vedi Hands). */
-export function HandOverlay({ label }: { label: string | null }) {
+/** Mirino: puntino al centro, che su un oggetto interattivo diventa un piccolo anello giallo (le mani sono in 3D, vedi Hands). */
+export function HandOverlay({ aiming }: { aiming: boolean }) {
   return (
     <div style={{ position: "absolute", inset: 0, pointerEvents: "none", overflow: "hidden" }} aria-hidden>
-      <div style={{ position: "absolute", left: "50%", top: "50%", width: 6, height: 6, marginLeft: -3, marginTop: -3, background: "#fff6d8", boxShadow: "0 0 0 2px #1b1b1b, 0 0 0 3px rgba(255,255,255,0.35)" }} />
-      {label && (
-        <div
-          style={{
-            position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -150%)",
-            background: "#1a1410", color: "#fff6d8", padding: "2px 8px", border: "2px solid #ffe27a",
-            fontFamily: "ui-monospace, Consolas, 'Courier New', monospace", fontSize: 14, whiteSpace: "nowrap",
-          }}
-        >
-          {label}
-        </div>
+      {aiming ? (
+        <div style={{ position: "absolute", left: "50%", top: "50%", width: 14, height: 14, marginLeft: -7, marginTop: -7, boxSizing: "border-box", border: "3px solid #ffd93a", borderRadius: "50%", boxShadow: "0 0 0 1px #1b1b1b, inset 0 0 0 1px #1b1b1b" }} />
+      ) : (
+        <div style={{ position: "absolute", left: "50%", top: "50%", width: 6, height: 6, marginLeft: -3, marginTop: -3, background: "#fff6d8", boxShadow: "0 0 0 2px #1b1b1b, 0 0 0 3px rgba(255,255,255,0.35)" }} />
       )}
     </div>
   );

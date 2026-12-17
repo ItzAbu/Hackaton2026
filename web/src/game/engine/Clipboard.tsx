@@ -9,6 +9,10 @@ const H = 0.23;
 const SHEET_W = 0.145;
 const SHEET_H = 0.2;
 const MAX_STACK = 5;
+/** appoggio sul dorso dell'avambraccio (z del braccio), inclinazione all'indietro (rad) */
+const ARM_TOP = 0.034;
+const ARM_Z = 0.16;
+const TILT = 0.35;
 // distanze reali tra i piani (>= 2 mm): niente z-fighting tra tavoletta, foglio di base e fogli impilati
 const PAPER_Z = 0.0085;
 const SLOT_Z0 = 0.0115;
@@ -116,7 +120,15 @@ export function makeSheetTexture(title: string) {
 }
 
 /** Modello del portablocco (figlio del gruppo della mano sinistra): tavoletta, molla, fogli. */
-export function ClipboardModel({ state, groupRef }: { state: ClipState; groupRef: RefObject<Group | null> }) {
+export function ClipboardModel({
+  state,
+  groupRef,
+  skin,
+}: {
+  state: ClipState;
+  groupRef: RefObject<Group | null>;
+  skin?: MeshLambertMaterial;
+}) {
   const slots = useRef<(Mesh | null)[]>([]);
   const applied = useRef(-1);
   const res = useMemo(() => {
@@ -167,9 +179,12 @@ export function ClipboardModel({ state, groupRef }: { state: ClipState; groupRef
   });
 
   return (
-    // inclinato verso la camera: la parte alta si allontana, il lato destro si gira verso chi guarda
-    // appoggiato sull'avambraccio sinistro: la parte alta (molla) verso la mano, la faccia in su
-    <group ref={groupRef} position={[0, 0.046, -0.025]} rotation={[-Math.PI / 2, 0, 0]}>
+    // sistema "braccio": z lungo l'avambraccio. Il portablocco poggia in piedi sul dorso dell'avambraccio,
+    // con la faccia verso chi guarda (+x del braccio) e la parte alta inclinata all'indietro; la mano sta dietro.
+    <group position={[0, ARM_TOP, ARM_Z]} rotation={[0, Math.PI / 2, 0]}>
+      <group rotation={[-TILT, 0, 0]}>
+      {skin && <ClipHand skin={skin} />}
+      <group ref={groupRef} position={[0, H / 2, 0.006]}>
       <mesh material={res.board}>
         <boxGeometry args={[W, H, 0.012]} />
       </mesh>
@@ -195,10 +210,36 @@ export function ClipboardModel({ state, groupRef }: { state: ClipState; groupRef
       <mesh position={[0, H / 2 - 0.012, 0.016]} material={res.metal}>
         <boxGeometry args={[0.09, 0.03, 0.024]} />
       </mesh>
-      <mesh position={[0, H / 2 + 0.012, 0.016]} material={res.metal}>
-        <boxGeometry args={[0.03, 0.016, 0.014]} />
-      </mesh>
+      </group>
+      </group>
     </group>
+  );
+}
+
+/** Mano sinistra dietro la tavoletta (sistema del portablocco, z = normale verso chi guarda): il palmo sta dietro,
+ *  le dita salgono oltre il bordo superiore (con 4 mm di gioco) e scendono davanti, sopra la molla. Nessun contatto con la tavoletta. */
+function ClipHand({ skin }: { skin: MeshLambertMaterial }) {
+  const fx = [-0.03, -0.01, 0.01, 0.03];
+  return (
+    <>
+      {/* polso e palmo, dietro la faccia posteriore (z < 0) */}
+      <mesh position={[0, 0.0925, -0.02]} material={skin}>
+        <boxGeometry args={[0.075, 0.195, 0.03]} />
+      </mesh>
+      {fx.map((x) => (
+        <group key={x}>
+          <mesh position={[x, H - 0.011, -0.02]} material={skin}>
+            <boxGeometry args={[0.016, 0.062, 0.016]} />
+          </mesh>
+          <mesh position={[x, H + 0.012, 0.012]} material={skin}>
+            <boxGeometry args={[0.016, 0.016, 0.08]} />
+          </mesh>
+          <mesh position={[x, H - 0.005, 0.044]} material={skin}>
+            <boxGeometry args={[0.016, 0.05, 0.016]} />
+          </mesh>
+        </group>
+      ))}
+    </>
   );
 }
 

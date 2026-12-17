@@ -18,7 +18,7 @@ function Body({ prop, doorState, anim }: { prop: RoomProp; doorState: DoorState;
         {doorState === "open" && <PortalView />}
       </>
     );
-    case "whiteboard": return <Whiteboard anim={anim} />;
+    case "whiteboard": return <Whiteboard anim={anim} id={prop.id} />;
     case "server-rack": return <ServerRack active={!!prop.puzzleId} anim={anim} />;
     case "log-monitor": return <LogMonitor anim={anim} />;
     case "desk": return <Desk anim={anim} />;

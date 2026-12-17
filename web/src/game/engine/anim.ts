@@ -1,6 +1,12 @@
 // Stato condiviso delle animazioni di interazione (fuori da React: si legge dentro useFrame).
 
-const CLOSE_S = 0.5;
+const CLOSE_S = 0.25;
+/** le linee temporali dei gesti sono scritte in "secondi di animazione": scorrono al doppio della velocità reale */
+const TIME_SCALE = 2;
+const easeOutCubic = (x: number) => 1 - (1 - x) * (1 - x) * (1 - x);
+
+/** Pennarello in mano alla destra: id della lavagna a cui è stato preso (scritto dalle mani, letto dalla lavagna). */
+export const markerHeld: { id: string | null } = { id: null };
 
 interface AnimState {
   start: number;
@@ -59,7 +65,7 @@ export function readAnim(id: string, out: AnimVal) {
   }
   const n = nowS();
   const p = clamp01((n - s.start) / s.dur);
-  let open = p * p * (3 - 2 * p);
+  let open = easeOutCubic(p);
   let live = 1;
   if (n > s.end) {
     const o = clamp01((n - s.end) / CLOSE_S);
@@ -76,7 +82,7 @@ export function readAnim(id: string, out: AnimVal) {
   }
   out.open = open;
   out.p = p;
-  out.t = Math.max(0, n - s.start);
+  out.t = Math.max(0, n - s.start) * TIME_SCALE;
   out.live = live;
 }
 
@@ -108,7 +114,7 @@ export function readCue(out: CueVal) {
     return;
   }
   out.kind = best.kind ?? null;
-  out.t = Math.max(0, n - best.start);
+  out.t = Math.max(0, n - best.start) * TIME_SCALE;
   out.live = n > best.end ? 1 - clamp01((n - best.end) / CLOSE_S) : 1;
 }
 

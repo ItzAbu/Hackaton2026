@@ -4,6 +4,7 @@ import { ApiError, type Answer, type FinishResult, type Room, type RoomSummary }
 import { Centered } from "../pages/Centered";
 import { RoomScene, actionForCode, keyLabel, lockPointer } from "../game/engine";
 import { PuzzlePanel } from "../game/puzzles";
+import { themeForProp } from "../game/contracts";
 import { useTelemetry } from "../game/telemetry";
 import type { RoomOutcome } from "./RoomResultScreen";
 import { createPauseController, type PauseController } from "./pauseController";
@@ -573,6 +574,7 @@ function GameView({
                 requestHint={() => hint(openPuzzle.id)}
                 onClose={closePanel}
                 track={track}
+                theme={themeForProp(focusedProp?.type)}
               />
             </div>
           </div>

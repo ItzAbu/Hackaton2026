@@ -2,12 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import type { Group } from "three";
 import type { RoomSceneProps } from "../contracts";
-import { clearAnims, genericSheetTitle, queueSheet, reducedMotion, releaseAnims, startAnim } from "./anim";
+import { clearAnims, genericSheetTitle, markerHeld, queueSheet, reducedMotion, releaseAnims, startAnim } from "./anim";
 import { Decor } from "./Decor";
 import { Hands, HandOverlay } from "./Hand";
 import { footprint, itemSize, NO_COLLIDE, PROP_SIZE, resolveLayout, type Box } from "./layouts";
 import { Player } from "./Player";
-import { PORTAL_ID } from "./Portal";
 import { PropView } from "./PropView";
 import { Shell } from "./Shell";
 
@@ -17,7 +16,7 @@ const DPR = Math.min(typeof window === "undefined" ? 1 : window.devicePixelRatio
 
 /** durata dell'animazione prima di aprire il pannello (la porta gestisce già i suoi stati) */
 const ANIM_MS: Record<string, number> = {
-  terminal: 800, "log-monitor": 800, whiteboard: 700, "server-rack": 800, cabinet: 900, desk: 700, plant: 400,
+  terminal: 400, "log-monitor": 400, whiteboard: 300, "server-rack": 400, cabinet: 450, desk: 350, plant: 250,
 };
 
 function FpsMeter({ onFps }: { onFps?: (n: number) => void }) {
@@ -65,13 +64,12 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
     return out;
   }, [def, props]);
 
-  const hovered = hoverId ? props.find((p) => p.id === hoverId) : undefined;
-  const label =
-    hoverId === PORTAL_ID
-      ? "Portale: stanza successiva"
-      : hovered
-        ? (hovered.label ?? (hovered.type === "door" ? "porta" : hovered.type))
-        : null;
+  // niente etichette testuali: il mirino cambia e il dito si illumina quando si punta qualcosa di interattivo
+  const pointing = hoverId !== null;
+  const boards = useMemo(
+    () => props.filter((p) => p.type === "whiteboard").map((p) => ({ id: p.id, x: p.position[0], z: p.position[2] })),
+    [props],
+  );
 
   // portale: trigger unico per stanza, con dissolvenza a bianco di 400 ms prima di chiamare onPortalEnter
   const door = props.find((p) => p.type === "door");
@@ -105,7 +103,8 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
     const r = roomRef.current;
     const prop = r.scene.props.find((p) => p.id === id);
     if (!prop) return;
-    const dur = ANIM_MS[prop.type];
+    // lavagna: il gesto di scrittura c'è solo se il pennarello è già in mano (preso avvicinandosi)
+    const dur = prop.type === "whiteboard" && markerHeld.id !== id ? undefined : ANIM_MS[prop.type];
     const isCabinet = prop.type === "cabinet";
     const puzzle = prop.puzzleId ? r.puzzles.find((q) => q.id === prop.puzzleId) : undefined;
     if (isCabinet) queueSheet(puzzle ? puzzle.title : genericSheetTitle(), 0);
@@ -174,10 +173,10 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
           onHover={setHoverId}
           onMoving={setMoving}
         />
-        <Hands moving={moving && !paused} aiming={label !== null && !paused} />
+        <Hands moving={moving && !paused} aiming={pointing && !paused} boards={boards} paused={paused} />
         <FpsMeter onFps={onFps} />
       </Canvas>
-      <HandOverlay label={label} />
+      <HandOverlay aiming={pointing && !paused} />
       {fadeRoom === room.id && (
         <div
           aria-hidden
