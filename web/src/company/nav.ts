@@ -14,7 +14,7 @@ export const NAV: NavItem[] = [
   { to: "/company/games", label: "Giochi", icon: "cube" },
   { to: "/company/games/new", label: "Crea gioco", icon: "plus", soon: true },
   { to: "/company/positions", label: "Posizioni", icon: "briefcase", soon: true },
-  { to: "/company/reports", label: "Report", icon: "chart", soon: true },
+  { to: "/company/reports", label: "Report", icon: "chart" },
   { to: "/company/team", label: "Team", icon: "team", soon: true },
   { to: "/company/privacy", label: "Privacy e dati", icon: "shield" },
   { to: "/company/settings", label: "Impostazioni", icon: "gear", soon: true },

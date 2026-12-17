@@ -103,3 +103,7 @@ File: server/src/telemetry, server/prisma/seed-demo.ts
 ## 2026-12-17 18:49 - be-core
 B23: limiti per azienda sulle rotte candidati, tetto di 1000 candidati, chiusura delle sessioni scadute in blocco, token malformati scartati senza query, niente condizioni di corsa su risposte e aiuti (update condizionale); 75 test verdi
 File: server/src/routes, server/src/services
+
+## 2026-12-17 19:15 - be-dashboard
+B18: nuovo stile scuro e minimale ispirato a micro1 (font Outfit in locale, accento indaco, navigazione a pillola), pagina pubblica di presentazione con mockup 3D in HTML/SVG, accesso ridisegnato; B19 pagina Report con esportazione CSV (protetta dalla CSV injection) collegata al menu; corretto il punto forte 'senza aiuti' mostrato anche a chi non ha risolto nulla
+File: web/src/company

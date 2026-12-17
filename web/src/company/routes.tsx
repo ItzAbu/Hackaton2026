@@ -10,8 +10,11 @@ import { ListPage } from "./ListPage";
 import { NotFound } from "./NotFound";
 import { OverviewPage } from "./OverviewPage";
 import { PrivacyPage } from "./PrivacyPage";
+import { LandingPage } from "./landing/LandingPage";
+import { PublicPage } from "./landing/PublicPage";
 import { Shell } from "./Shell";
-import { CreateGamePage, EditGamePage, PositionsPage, ReportsPage, SettingsPage, TeamPage } from "./SoonPages";
+import { CreateGamePage, EditGamePage, PositionsPage, SettingsPage, TeamPage } from "./SoonPages";
+import { ReportsPage } from "./reports/ReportsPage";
 import { PRODUCT_NAME } from "./brand";
 import { getToken, setUnauthorizedHandler } from "./api";
 import { navigate, usePathname } from "./router";
@@ -38,6 +41,11 @@ function pageFor(path: string): ReactNode {
   return <NotFound />;
 }
 
+// Pagine visibili anche senza accesso: sono testi statici.
+function isPublic(path: string): boolean {
+  return path === "/" || path === "/company/privacy" || path === "/company/help";
+}
+
 export default function CompanyRoutes() {
   const path = usePathname().replace(/\/+$/, "") || "/";
   const token = getToken();
@@ -48,16 +56,20 @@ export default function CompanyRoutes() {
 
   useEffect(() => {
     if (path === "/company/login" && token) navigate("/company", true);
-    else if (path === "/") navigate("/company", true);
+    else if (path === "/" && token) navigate("/company", true);
   }, [path, token]);
 
   useEffect(() => {
     // Le pagine con Shell impostano il titolo da sole.
-    if (path === "/company/login" || !token) document.title = `Accesso · ${PRODUCT_NAME}`;
+    // La landing e le pagine pubbliche impostano il titolo da sole.
+    if (!token && (path === "/company/login" || !isPublic(path))) document.title = `Accesso · ${PRODUCT_NAME}`;
   }, [path, token]);
 
   let content: ReactNode;
   if (path === "/company/login") content = token ? null : <AuthPage />;
+  else if (!token && path === "/") content = <LandingPage />;
+  else if (!token && path === "/company/privacy") content = <PublicPage title="Privacy e dati"><PrivacyPage /></PublicPage>;
+  else if (!token && path === "/company/help") content = <PublicPage title="Aiuto"><HelpPage /></PublicPage>;
   else if (!token) content = <AuthPage />;
   else content = <Shell path={path}>{pageFor(path)}</Shell>;
   return <div className="co-app">{content}</div>;

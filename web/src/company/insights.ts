@@ -63,7 +63,9 @@ export function buildInsights(d: CandidateDetail): Insights {
   if (metrics) {
     if (metrics.hintsAvailable > 0) {
       const line = `Ha usato ${metrics.hintsUsed} aiuti su ${metrics.hintsAvailable}.`;
-      if (metrics.hintsUsed === 0) strengths.push("Non ha usato aiuti.");
+      // "Senza aiuti" è un punto forte solo se ha risolto qualcosa
+      const solvedAny = (puzzles ?? []).some((p) => p.solved);
+      if (metrics.hintsUsed === 0 && solvedAny) strengths.push("Ha risolto gli enigmi senza usare aiuti.");
       else if (metrics.hintsUsed / metrics.hintsAvailable >= 0.3) toExplore.push(line);
     }
     const a = metrics.anomalies;
