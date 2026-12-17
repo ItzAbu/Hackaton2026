@@ -65,3 +65,13 @@ Richiesta del team (prova della demo): più stanze di difficoltà crescente, ogn
 - Pagina aziende: risultati per stanza (livello raggiunto, tempi, enigmi) — da definire dal backend.
 
 **Frontend nel frattempo:** implementa questo flusso dietro GameApi con il server finto (`?mock`), così si adatta in fretta se il backend cambia qualcosa.
+
+## 2026-12-17 - proposta frontend: scelta del linguaggio degli esercizi (DA CONFERMARE dal backend)
+Richiesta del team dopo la seconda prova della demo (TODOLIST.txt): all'inizio il candidato sceglie il linguaggio degli esercizi tra i 15 più usati.
+- Linguaggi (id): python, javascript, typescript, java, csharp, cpp, c, go, rust, php, kotlin, swift, ruby, dart, scala.
+- `GET /play/:token` aggiunge `languages: [{ id, name }]`.
+- `POST /play/:token/start` riceve `{ language }` (obbligatorio, uno di `languages`); la scelta resta per tutta la partita ed è visibile all'azienda nel dettaglio del candidato.
+- Catalogo: gli enigmi con codice hanno una variante per linguaggio (`variants: { python: { code, solution }, ... }`): stesso concetto e stessa difficoltà, codice e soluzione diversi (le righe di `code-fix` cambiano per linguaggio). Gli enigmi senza codice (sequenze, abbinamenti, git, HTTP, log) valgono per tutti i linguaggi.
+- Il client riceve solo la variante del linguaggio scelto, sempre senza soluzione.
+- Dato raccolto in più: il linguaggio scelto. Scopo: mostrare gli esercizi nel linguaggio del candidato e confrontare candidati a parità di linguaggio. Va aggiunto a docs/dati.md con l'accordo dei due team.
+- Frontend nel frattempo: implementa la scelta e le varianti sul server finto.

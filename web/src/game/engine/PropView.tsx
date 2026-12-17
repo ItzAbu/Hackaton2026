@@ -2,7 +2,8 @@ import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { Group } from "three";
 import type { RoomProp } from "../../types/api";
-import { Cabinet, Desk, Door, Generic, LogMonitor, Plant, ServerRack, Terminal, Whiteboard } from "./props";
+import { PROP_SIZE } from "./layouts";
+import { Cabinet, Desk, Door, FakeShadow, Generic, LogMonitor, Plant, ServerRack, Terminal, Whiteboard } from "./props";
 
 function Body({ prop, doorOpen }: { prop: RoomProp; doorOpen: boolean }) {
   switch (prop.type) {
@@ -58,6 +59,7 @@ export function PropView({
   return (
     <group position={prop.position} rotation={[0, prop.rotationY ?? 0, 0]}>
       <group userData={{ propId: prop.id }}>
+        {prop.type !== "door" && PROP_SIZE[prop.type] && <FakeShadow w={PROP_SIZE[prop.type][0] - 0.1} d={PROP_SIZE[prop.type][1] - 0.1} />}
         <Body prop={prop} doorOpen={doorOpen} />
         {prop.puzzleId && pending && <Indicator y={INDICATOR_Y[prop.type] ?? 2.2} />}
       </group>

@@ -64,7 +64,7 @@ export function HandOverlay({ label, moving }: { label: string | null; moving: b
   return (
     <div style={{ position: "absolute", inset: 0, pointerEvents: "none", overflow: "hidden" }} aria-hidden>
       <style>{CSS}</style>
-      <div style={{ position: "absolute", left: "50%", top: "50%", width: 4, height: 4, marginLeft: -2, marginTop: -2, background: "#fff6d8", boxShadow: "0 0 0 1px #1b1b1b" }} />
+      <div style={{ position: "absolute", left: "50%", top: "50%", width: 6, height: 6, marginLeft: -3, marginTop: -3, background: "#fff6d8", boxShadow: "0 0 0 2px #1b1b1b, 0 0 0 3px rgba(255,255,255,0.35)" }} />
       {label && (
         <div
           style={{
@@ -76,7 +76,7 @@ export function HandOverlay({ label, moving }: { label: string | null; moving: b
           {label}
         </div>
       )}
-      <div style={{ position: "absolute", left: "56%", bottom: "-3%", height: "25%", aspectRatio: `${W} / ${H}` }}>
+      <div style={{ position: "absolute", left: "56%", bottom: "-3%", height: "18%", aspectRatio: `${W} / ${H}` }}>
         <div style={{ width: "100%", height: "100%", transform: "rotate(-12deg)", transformOrigin: "50% 100%" }}>
           <div className={moving ? "hand-walk" : undefined} style={{ width: "100%", height: "100%" }}>
             <svg viewBox={`0 0 ${W} ${H}`} width="100%" height="100%" shapeRendering="crispEdges">

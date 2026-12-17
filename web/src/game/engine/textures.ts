@@ -45,87 +45,147 @@ export function useOptionalTexture(name: string, repeatX: number, repeatY: numbe
   return tex;
 }
 
-function makeCanvasTexture(repeat: number, draw: (g: CanvasRenderingContext2D) => void): CanvasTexture {
+
+const SZ = 32;
+
+function hashSeed(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+function rng(seed: number) {
+  let a = seed;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Rumore leggero pixel per pixel: punti un po' più scuri e un po' più chiari. */
+function speckle(g: CanvasRenderingContext2D, rnd: () => number, amount: number) {
+  for (let y = 0; y < SZ; y++) {
+    for (let x = 0; x < SZ; x++) {
+      const v = rnd();
+      if (v < 0.22) {
+        g.fillStyle = `rgba(0,0,0,${(amount * (0.4 + rnd())).toFixed(3)})`;
+        g.fillRect(x, y, 1, 1);
+      } else if (v > 0.8) {
+        g.fillStyle = `rgba(255,255,255,${(amount * 0.8 * (0.4 + rnd())).toFixed(3)})`;
+        g.fillRect(x, y, 1, 1);
+      }
+    }
+  }
+}
+
+function build(key: string, repeatX: number, repeatY: number, draw: (g: CanvasRenderingContext2D, rnd: () => number) => void): CanvasTexture {
   const c = document.createElement("canvas");
-  c.width = c.height = 16;
+  c.width = c.height = SZ;
   const g = c.getContext("2d");
-  if (g) draw(g);
+  if (g) draw(g, rng(hashSeed(key)));
   const t = new CanvasTexture(c);
   t.wrapS = t.wrapT = RepeatWrapping;
-  t.repeat.set(repeat, repeat);
+  t.repeat.set(repeatX, repeatY);
   return pixelate(t);
-}
-
-/** Moquette ocra a quadretti (16x16, generata via codice). */
-export function useCarpetTexture(repeat: number): Texture {
-  const tex = useMemo(
-    () =>
-      makeCanvasTexture(repeat, (g) => {
-        g.fillStyle = "#a8743a";
-        g.fillRect(0, 0, 16, 16);
-        g.fillStyle = "#9a6a34";
-        g.fillRect(0, 0, 8, 8);
-        g.fillRect(8, 8, 8, 8);
-        // qualche puntino per la grana
-        g.fillStyle = "#b5813f";
-        for (const [x, y] of [[2, 3], [5, 6], [11, 2], [13, 5], [3, 11], [6, 14], [10, 10], [14, 13]]) g.fillRect(x, y, 1, 1);
-      }),
-    [repeat],
-  );
-  useEffect(() => () => tex.dispose(), [tex]);
-  return tex;
-}
-
-/** Pannelli del controsoffitto (16x16): un riquadro chiaro con fuga scura. */
-export function useCeilingTexture(repeat: number): Texture {
-  const tex = useMemo(
-    () =>
-      makeCanvasTexture(repeat, (g) => {
-        g.fillStyle = "#cfcfc6";
-        g.fillRect(0, 0, 16, 16);
-        g.fillStyle = "#e4e4dc";
-        g.fillRect(1, 1, 14, 14);
-        g.fillStyle = "#d6d6cd";
-        for (const [x, y] of [[4, 4], [9, 6], [6, 11], [12, 12], [3, 9]]) g.fillRect(x, y, 1, 1);
-      }),
-    [repeat],
-  );
-  useEffect(() => () => tex.dispose(), [tex]);
-  return tex;
 }
 
 export type PatternKind = "checker" | "tiles" | "stripes" | "noise";
 
-/** Texture 16x16 generata via codice, in stile pixel. */
+/** Texture 32x32 generata via codice (filtro Nearest): moquette, piastrelle, parquet. */
 export function usePatternTexture(kind: PatternKind, c1: string, c2: string, repeatX: number, repeatY: number): Texture {
-  const tex = useMemo(() => {
-    const c = document.createElement("canvas");
-    c.width = c.height = 16;
-    const g = c.getContext("2d");
-    if (g) {
-      g.fillStyle = c1;
-      g.fillRect(0, 0, 16, 16);
-      g.fillStyle = c2;
-      if (kind === "checker") {
-        g.fillRect(0, 0, 8, 8);
-        g.fillRect(8, 8, 8, 8);
-      } else if (kind === "tiles") {
-        g.fillRect(0, 0, 16, 1);
-        g.fillRect(0, 0, 1, 16);
-      } else if (kind === "stripes") {
-        for (let x = 0; x < 16; x += 4) g.fillRect(x, 0, 1, 16);
-        for (const [x, y] of [[2, 3], [9, 11], [14, 6]]) g.fillRect(x, y, 1, 3);
-      } else {
-        for (const [x, y] of [[2, 3], [5, 6], [11, 2], [13, 5], [3, 11], [6, 14], [10, 10], [14, 13]]) g.fillRect(x, y, 1, 1);
-      }
-      g.fillStyle = "rgba(255,255,255,0.07)";
-      for (const [x, y] of [[4, 9], [12, 8], [7, 2], [1, 14]]) g.fillRect(x, y, 1, 1);
-    }
-    const t = new CanvasTexture(c);
-    t.wrapS = t.wrapT = RepeatWrapping;
-    t.repeat.set(repeatX, repeatY);
-    return pixelate(t);
-  }, [kind, c1, c2, repeatX, repeatY]);
+  const tex = useMemo(
+    () =>
+      build(`${kind}${c1}${c2}`, repeatX, repeatY, (g, rnd) => {
+        g.fillStyle = c1;
+        g.fillRect(0, 0, SZ, SZ);
+        if (kind === "checker") {
+          // trama della moquette a quadrotti
+          g.fillStyle = c2;
+          for (let by = 0; by < 8; by++) for (let bx = 0; bx < 8; bx++) if ((bx + by) % 2 === 0) g.fillRect(bx * 4, by * 4, 4, 4);
+          speckle(g, rnd, 0.1);
+        } else if (kind === "tiles") {
+          // piastrella con fuga e bordo di luce
+          g.fillStyle = "rgba(255,255,255,0.1)";
+          g.fillRect(2, 2, SZ - 2, 1);
+          g.fillRect(2, 2, 1, SZ - 2);
+          g.fillStyle = c2;
+          g.fillRect(0, 0, SZ, 1);
+          g.fillRect(0, 0, 1, SZ);
+          speckle(g, rnd, 0.05);
+        } else if (kind === "stripes") {
+          // assi di legno con venature
+          for (let p = 0; p < 4; p++) {
+            g.fillStyle = p % 2 ? c2 : c1;
+            g.fillRect(p * 8, 0, 8, SZ);
+            g.fillStyle = `rgba(0,0,0,${(0.04 + rnd() * 0.08).toFixed(3)})`;
+            g.fillRect(p * 8, 0, 8, SZ);
+            for (let k = 0; k < 7; k++) {
+              g.fillStyle = `rgba(0,0,0,${(0.08 + rnd() * 0.1).toFixed(3)})`;
+              g.fillRect(p * 8 + 1 + Math.floor(rnd() * 6), Math.floor(rnd() * SZ), 1, 3 + Math.floor(rnd() * 6));
+            }
+            g.fillStyle = "rgba(0,0,0,0.35)";
+            g.fillRect(p * 8, 0, 1, SZ);
+          }
+          speckle(g, rnd, 0.04);
+        } else {
+          // moquette: fibre irregolari
+          g.fillStyle = c2;
+          for (let k = 0; k < 160; k++) g.fillRect(Math.floor(rnd() * SZ), Math.floor(rnd() * SZ), 1, 1 + (rnd() < 0.3 ? 1 : 0));
+          speckle(g, rnd, 0.1);
+        }
+      }),
+    [kind, c1, c2, repeatX, repeatY],
+  );
+  useEffect(() => () => tex.dispose(), [tex]);
+  return tex;
+}
+
+/** Intonaco della parete: macchioline appena visibili. */
+export function usePlasterTexture(color: string, repeatX: number, repeatY: number): Texture {
+  const tex = useMemo(
+    () =>
+      build(`plaster${color}`, repeatX, repeatY, (g, rnd) => {
+        g.fillStyle = color;
+        g.fillRect(0, 0, SZ, SZ);
+        speckle(g, rnd, 0.05);
+        for (let k = 0; k < 6; k++) {
+          g.fillStyle = rnd() < 0.5 ? "rgba(0,0,0,0.025)" : "rgba(255,255,255,0.03)";
+          g.fillRect(Math.floor(rnd() * 28), Math.floor(rnd() * 28), 3 + Math.floor(rnd() * 4), 3 + Math.floor(rnd() * 4));
+        }
+      }),
+    [color, repeatX, repeatY],
+  );
+  useEffect(() => () => tex.dispose(), [tex]);
+  return tex;
+}
+
+/** Controsoffitto a pannelli: griglia scura con spigolo chiaro, pannello forato. */
+export function useCeilingTexture(c1: string, c2: string, repeatX: number, repeatY: number): Texture {
+  const tex = useMemo(
+    () =>
+      build(`ceil${c1}${c2}`, repeatX, repeatY, (g, rnd) => {
+        g.fillStyle = c1;
+        g.fillRect(0, 0, SZ, SZ);
+        for (let y = 4; y < SZ - 1; y += 3) {
+          for (let x = 4 + ((y / 3) % 2); x < SZ - 1; x += 3) {
+            if (rnd() < 0.7) {
+              g.fillStyle = "rgba(0,0,0,0.09)";
+              g.fillRect(x, y, 1, 1);
+            }
+          }
+        }
+        speckle(g, rnd, 0.03);
+        g.fillStyle = c2;
+        g.fillRect(0, 0, SZ, 2);
+        g.fillRect(0, 0, 2, SZ);
+        g.fillStyle = "rgba(255,255,255,0.35)";
+        g.fillRect(2, 2, SZ - 2, 1);
+        g.fillRect(2, 2, 1, SZ - 2);
+      }),
+    [c1, c2, repeatX, repeatY],
+  );
   useEffect(() => () => tex.dispose(), [tex]);
   return tex;
 }

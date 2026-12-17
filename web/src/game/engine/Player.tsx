@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Raycaster, Vector2, type Group, type Object3D } from "three";
 import type { Box } from "./layouts";
+import { setActiveCanvas } from "./pointerLock";
 
 const SPEED = 3; // m/s
 const EYE = 1.6;
@@ -128,6 +129,7 @@ export function Player(props: PlayerProps) {
     };
     const onBlur = () => s.keys.clear();
 
+    setActiveCanvas(el);
     document.addEventListener("pointerlockchange", onLock);
     document.addEventListener("mousemove", onMove);
     el.addEventListener("mousedown", onDown);
@@ -141,13 +143,19 @@ export function Player(props: PlayerProps) {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onBlur);
+      setActiveCanvas(null);
       if (document.pointerLockElement === el) document.exitPointerLock();
     };
   }, [gl, latest]);
 
   // in pausa: niente movimento e pointer lock rilasciato
   useEffect(() => {
-    if (!paused) return;
+    if (!paused) {
+      // il focus non deve restare su un campo del pannello appena chiuso: i tasti vanno alla finestra
+      const a = document.activeElement;
+      if (a instanceof HTMLElement && (a.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(a.tagName))) a.blur();
+      return;
+    }
     const s = st.current;
     s.keys.clear();
     if (document.pointerLockElement === gl.domElement) document.exitPointerLock();

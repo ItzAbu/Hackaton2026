@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import type { Group } from "three";
 import type { RoomSceneProps } from "../contracts";
@@ -9,8 +9,9 @@ import { Player } from "./Player";
 import { PropView } from "./PropView";
 import { Shell } from "./Shell";
 
-/** altezza target del buffer di rendering in pixel (effetto pixel) */
-const TARGET_PX = 270;
+
+/** pixel reali dello schermo, al massimo 1.5 per tenere leggero il rendering */
+const DPR = Math.min(typeof window === "undefined" ? 1 : window.devicePixelRatio || 1, 1.5);
 
 function FpsMeter({ onFps }: { onFps?: (n: number) => void }) {
   const cb = useRef(onFps);
@@ -36,18 +37,6 @@ export function RoomScene({ room, onPropClick, doorOpen, paused, onPosition, onF
   const props = room.scene.props;
   const solved = new Set(room.puzzles.filter((p) => p.solved).map((p) => p.id));
 
-  const boxRef = useRef<HTMLDivElement>(null);
-  const [boxH, setBoxH] = useState(600);
-  useLayoutEffect(() => {
-    const el = boxRef.current;
-    if (!el) return;
-    const measure = () => setBoxH(el.clientHeight || 600);
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  const dpr = Math.min(1, Math.max(0.15, TARGET_PX / boxH));
 
   const occluders = useRef<Group>(null);
   const [hoverId, setHoverId] = useState<string | null>(null);
@@ -81,20 +70,17 @@ export function RoomScene({ room, onPropClick, doorOpen, paused, onPosition, onF
   };
 
   return (
-    <div ref={boxRef} style={{ width: "100%", height: "100%", position: "relative", imageRendering: "pixelated" }}>
+    <div style={{ width: "100%", height: "100%", position: "relative" }}>
       <Canvas
-        dpr={dpr}
-        style={{ imageRendering: "pixelated" }}
-        gl={{ antialias: false, powerPreference: "low-power" }}
+        dpr={DPR}
+        gl={{ antialias: true, powerPreference: "low-power" }}
         camera={{ position: [0, 1.6, def.depth / 2 - 1.2], fov: 75, near: 0.1, far: 60 }}
-        onCreated={({ gl }) => {
-          gl.domElement.style.imageRendering = "pixelated";
-        }}
       >
         <color attach="background" args={[def.bg]} />
+        <fog attach="fog" args={[def.bg, 10, 42]} />
         <ambientLight intensity={def.amb[1]} color={def.amb[0]} />
         <hemisphereLight args={[def.hemi[0], def.hemi[1], def.hemi[2]]} />
-        <directionalLight position={[0, 8, 1]} intensity={def.dir[1]} color={def.dir[0]} />
+        <directionalLight position={[0, 8, 1]} intensity={def.dir[1] * 0.5} color={def.dir[0]} />
         <Shell def={def} />
         <group ref={occluders}>
           <Decor items={def.items} pal={def.pal} />

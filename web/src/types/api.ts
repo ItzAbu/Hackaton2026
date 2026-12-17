@@ -41,14 +41,24 @@ export interface RoomSummary {
   status: RoomStatus;
 }
 
-// Proposta multi-stanza (docs/log/decisioni.md), da allineare al contratto quando il backend conferma.
+export type LanguageId =
+  | "python" | "javascript" | "typescript" | "java" | "csharp" | "cpp" | "c" | "go"
+  | "rust" | "php" | "kotlin" | "swift" | "ruby" | "dart" | "scala";
+
+export interface Language {
+  id: LanguageId;
+  name: string;
+}
+
+// Proposta multi-stanza e scelta del linguaggio (docs/log/decisioni.md), da allineare al contratto quando il backend conferma.
 export interface PlayInfo {
   candidateName: string;
   companyName: string;
   status: CandidateStatus;
   rooms: RoomSummary[];
+  languages: Language[];
   consent: { version: string; text: string };
-  session?: { sessionId: string; currentRoomId: string };
+  session?: { sessionId: string; currentRoomId: string; language: LanguageId };
 }
 
 export interface StartResult {
@@ -78,10 +88,11 @@ export interface Option {
 
 export type PuzzleType = "choice" | "code-fix" | "sequence" | "numeric" | "match" | "priority";
 
-export interface ChoiceData { code?: string[]; options: Option[] }
-export interface CodeFixData { code: string[]; expects: "line" | "line+text" }
+/** language: linguaggio del codice mostrato (assente se il codice vale per tutti, es. SQL o log) */
+export interface ChoiceData { code?: string[]; language?: LanguageId; options: Option[] }
+export interface CodeFixData { code: string[]; language?: LanguageId; expects: "line" | "line+text" }
 export interface SequenceData { items: Option[] }
-export interface NumericData { code?: string[]; unit?: string }
+export interface NumericData { code?: string[]; language?: LanguageId; unit?: string }
 export interface MatchData { left: Option[]; right: Option[] }
 
 interface PuzzleBase {

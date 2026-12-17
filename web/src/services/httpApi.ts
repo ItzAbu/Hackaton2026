@@ -32,7 +32,7 @@ const r = (token: string, roomId: string) => `${p(token)}/rooms/${encodeURICompo
 export const httpApi: GameApi = {
   getPlay: (token) => request("GET", p(token)),
   consent: (token, version) => request("POST", `${p(token)}/consent`, { accepted: true, version }),
-  start: (token) => request("POST", `${p(token)}/start`),
+  start: (token, language) => request("POST", `${p(token)}/start`, { language }),
   getRoom: (token, roomId) => request("GET", r(token, roomId)),
   answer: (token, roomId, puzzleId, answer) => request("POST", `${r(token, roomId)}/answers`, { puzzleId, answer }),
   hint: (token, roomId, puzzleId) => request("POST", `${r(token, roomId)}/hint`, { puzzleId }),

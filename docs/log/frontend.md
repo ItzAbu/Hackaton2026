@@ -83,3 +83,27 @@ File: web/src/candidate, web/src/pages
 ## 2026-12-17 18:01 - capo-frontend
 Corretti gli ultimi errori (ref della telemetria in useEffect, costante inutilizzata). tsc, lint, 38 test e build verdi; testi degli enigmi finti non nel bundle.
 File: web/src/game/telemetry/index.ts, web/src/services/mock/mockCatalog.ts
+
+## 2026-12-17 18:18 - capo-frontend
+Proposta al backend: scelta del linguaggio degli esercizi (15 linguaggi), varianti di codice per linguaggio nel catalogo, language in start. In attesa di conferma.
+File: docs/log/decisioni.md
+
+## 2026-12-17 18:21 - fe-3d
+Grafica a risoluzione piena con pixel solo nelle texture (32x32 Nearest), aspetto più realistico (proporzioni, materiali, fog, ombre finte, aloni dei neon), mano più piccola; lockPointer() per riprendere il controllo alla chiusura dell'enigma. TODOLIST punti 1 e 5.
+File: web/src/game/engine
+
+## 2026-12-17 18:23 - fe-rooms
+Pannello enigmi leggibile: foglio opaco con velo scuro, contrasto AA, codice su fondo scuro con sintassi per 15 linguaggi, etichetta del linguaggio, titolo 'Istruzioni', chiusura sincrona per riagganciare il mouse. TODOLIST punti 4 e 6.
+File: web/src/game/puzzles
+
+## 2026-12-17 18:24 - fe-3d
+Palette calde e poco sature anche per reception, sala-riunioni (vetrata più realistica), sala-server, ufficio-direzione. Solo colori, ingombri invariati.
+File: web/src/game/engine/layouts.ts, web/src/game/engine/Shell.tsx
+
+## 2026-12-17 18:28 - fe-api
+Scelta del linguaggio sul server finto: 15 linguaggi, 17 enigmi con varianti scritte a mano (255), start(token, language), almeno metà degli enigmi estratti con codice. 45 test verdi. Codice non compilato nei 15 linguaggi: riletto a mano.
+File: web/src/types/api.ts, web/src/services
+
+## 2026-12-17 18:32 - fe-ui
+Scelta del linguaggio prima di Inizia, menu di pausa (Esc/Tab/P) con Riprendi, Comandi e Termina prova, legenda comandi sempre visibile, HUD e schermate su pannelli opachi ad alto contrasto, riaggancio del mouse alla chiusura dell'enigma. TODOLIST punti 2-5.
+File: web/src/candidate, web/src/pages

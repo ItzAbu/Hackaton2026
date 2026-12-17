@@ -1,5 +1,5 @@
-import { B, C, Plant } from "./props";
-import { itemSize, type Item, type Palette } from "./layouts";
+import { B, C, FakeShadow, Plant } from "./props";
+import { itemSize, NO_COLLIDE, type Item, type Palette } from "./layouts";
 
 const LED = ["#5be08a", "#ffb84a", "#4af0ff", "#5be08a"];
 const BOOKS = ["#8a2a2a", "#2a4a7a", "#3a6a3a", "#c9a24a", "#5a3a6a", "#d8d0b8"];
@@ -182,6 +182,7 @@ export function Decor({ items, pal }: { items: Item[]; pal: Palette }) {
     <>
       {items.map((it, i) => (
         <group key={i} position={[it.x, 0, it.z]} rotation={[0, it.ry ?? 0, 0]}>
+          {!NO_COLLIDE.has(it.k) && it.k !== "divider" && <FakeShadow w={itemSize(it)[0]} d={itemSize(it)[1]} />}
           <Body it={it} pal={pal} />
         </group>
       ))}

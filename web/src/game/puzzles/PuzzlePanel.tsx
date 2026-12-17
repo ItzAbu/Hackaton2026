@@ -149,7 +149,7 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track }: Puz
       <div ref={rootRef} tabIndex={-1} className="pz-root" role="dialog" aria-modal="true" aria-label={puzzle.title}
         onKeyDown={onKeyDown}>
         <header>
-          <p className="pz-level">Livello {puzzle.level}</p>
+          <p className="pz-level">LIVELLO {puzzle.level}</p>
           <h2 className="pz-title">{puzzle.title}</h2>
           {puzzle.solved && <span className="pz-tag">✓ Già risolto</span>}
         </header>
@@ -161,7 +161,7 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track }: Puz
           <div className="pz-hints-body">
             {hints.length === 0 && <div>Nessun aiuto richiesto. Usa "Chiedi aiuto" se sei bloccato.</div>}
             {hints.map((h, i) => <div className="pz-hint-item" key={i}><strong>Aiuto {i + 1}:</strong> {h}</div>)}
-            {hintError && <div role="alert" style={{ color: "var(--pz-err)", fontWeight: 700 }}>{hintError}</div>}
+            {hintError && <div role="alert" className="pz-hint-err">{hintError}</div>}
           </div>
         </details>
 
