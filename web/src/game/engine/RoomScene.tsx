@@ -1,21 +1,16 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { DoubleSide } from "three";
+import type { Group } from "three";
 import type { RoomSceneProps } from "../contracts";
-import { CameraRig, OVERVIEW_LOOK, OVERVIEW_POS } from "./CameraRig";
+import { Decor } from "./Decor";
+import { HandOverlay } from "./Hand";
+import { footprint, itemSize, NO_COLLIDE, PROP_SIZE, resolveLayout, type Box } from "./layouts";
+import { Player } from "./Player";
 import { PropView } from "./PropView";
-import { useCarpetTexture, useCeilingTexture, useOptionalTexture } from "./textures";
+import { Shell } from "./Shell";
 
-const SIZE = 12;
-const H = 3;
 /** altezza target del buffer di rendering in pixel (effetto pixel) */
 const TARGET_PX = 270;
-
-const LIGHTS: [number, number][] = [
-  [-3, -3.5], [3, -3.5],
-  [-3, 0], [3, 0],
-  [-3, 3.5], [3, 3.5],
-];
 
 function FpsMeter({ onFps }: { onFps?: (n: number) => void }) {
   const cb = useRef(onFps);
@@ -36,88 +31,9 @@ function FpsMeter({ onFps }: { onFps?: (n: number) => void }) {
   return null;
 }
 
-function Shell({ onBackground }: { onBackground: () => void }) {
-  const wallTex = useOptionalTexture("muro-ufficio.png", 4, 1);
-  const floorTex = useOptionalTexture("pavimento-ufficio.png", 6, 6);
-  const carpet = useCarpetTexture(SIZE / 1.5);
-  const ceiling = useCeilingTexture(SIZE / 2);
-  const click = (e: { stopPropagation: () => void }) => {
-    e.stopPropagation();
-    onBackground();
-  };
-  const wallMat = (
-    <meshStandardMaterial key={wallTex?.uuid ?? "n"} color={wallTex ? "#ffffff" : "#d9d0b4"} map={wallTex} side={DoubleSide} flatShading />
-  );
-  const skirt = <meshStandardMaterial color="#6b5d4f" flatShading />;
-  return (
-    <group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} onClick={click}>
-        <planeGeometry args={[SIZE, SIZE]} />
-        {floorTex ? (
-          <meshStandardMaterial key={floorTex.uuid} color="#ffffff" map={floorTex} />
-        ) : (
-          <meshStandardMaterial key="carpet" color="#ffffff" map={carpet} />
-        )}
-      </mesh>
-      {/* controsoffitto: non intercetta i clic */}
-      <mesh position={[0, H, 0]} rotation={[Math.PI / 2, 0, 0]} raycast={() => null}>
-        <planeGeometry args={[SIZE, SIZE]} />
-        <meshBasicMaterial map={ceiling} color="#e8e6dc" />
-      </mesh>
-      {/* plafoniere al neon: solo materiali emissivi */}
-      {LIGHTS.map(([x, z]) => (
-        <group key={`${x},${z}`} position={[x, H - 0.03, z]}>
-          <mesh raycast={() => null}>
-            <boxGeometry args={[1.9, 0.06, 0.55]} />
-            <meshBasicMaterial color="#8d949a" />
-          </mesh>
-          <mesh position={[0, -0.032, 0]} raycast={() => null}>
-            <boxGeometry args={[1.7, 0.02, 0.4]} />
-            <meshBasicMaterial color="#eaf4ff" />
-          </mesh>
-        </group>
-      ))}
-      {/* parete di fondo e laterali; la parete verso la camera (z=+6) è omessa */}
-      <mesh position={[0, H / 2, -SIZE / 2]} onClick={click}>
-        <planeGeometry args={[SIZE, H]} />
-        {wallMat}
-      </mesh>
-      <mesh position={[-SIZE / 2, H / 2, 0]} rotation={[0, Math.PI / 2, 0]} onClick={click}>
-        <planeGeometry args={[SIZE, H]} />
-        {wallMat}
-      </mesh>
-      <mesh position={[SIZE / 2, H / 2, 0]} rotation={[0, -Math.PI / 2, 0]} onClick={click}>
-        <planeGeometry args={[SIZE, H]} />
-        {wallMat}
-      </mesh>
-      {/* zoccolo grigio-marrone */}
-      <mesh position={[0, 0.1, -SIZE / 2 + 0.03]} raycast={() => null}>
-        <boxGeometry args={[SIZE, 0.2, 0.06]} />
-        {skirt}
-      </mesh>
-      <mesh position={[-SIZE / 2 + 0.03, 0.1, 0]} raycast={() => null}>
-        <boxGeometry args={[0.06, 0.2, SIZE]} />
-        {skirt}
-      </mesh>
-      <mesh position={[SIZE / 2 - 0.03, 0.1, 0]} raycast={() => null}>
-        <boxGeometry args={[0.06, 0.2, SIZE]} />
-        {skirt}
-      </mesh>
-    </group>
-  );
-}
-
-export function RoomScene({
-  room,
-  focusedPropId,
-  onPropClick,
-  onBackgroundClick,
-  doorOpen,
-  onViewChange,
-  onFps,
-}: RoomSceneProps) {
+export function RoomScene({ room, onPropClick, doorOpen, paused, onPosition, onFps, onLockChange }: RoomSceneProps) {
+  const { id: layoutId, def } = resolveLayout(room.scene.layout);
   const props = room.scene.props;
-  const focused = props.find((p) => p.id === focusedPropId) ?? null;
   const solved = new Set(room.puzzles.filter((p) => p.solved).map((p) => p.id));
 
   const boxRef = useRef<HTMLDivElement>(null);
@@ -133,7 +49,36 @@ export function RoomScene({
   }, []);
   const dpr = Math.min(1, Math.max(0.15, TARGET_PX / boxH));
 
-  useEffect(() => () => document.body.classList.remove("hover-interactive"), []);
+  const occluders = useRef<Group>(null);
+  const [hoverId, setHoverId] = useState<string | null>(null);
+  const [moving, setMoving] = useState(false);
+
+  // ingombri: mobili decorativi e prop interattive (la porta sta nel muro)
+  const boxes = useMemo(() => {
+    const out: Box[] = [];
+    for (const it of def.items) {
+      if (NO_COLLIDE.has(it.k)) continue;
+      const [w, d] = itemSize(it);
+      out.push(footprint(it.x, it.z, w, d, it.ry));
+    }
+    for (const p of props) {
+      if (p.type === "door") continue;
+      const [w, d] = PROP_SIZE[p.type] ?? [1, 1];
+      out.push(footprint(p.position[0], p.position[2], w, d, p.rotationY ?? 0));
+    }
+    return out;
+  }, [def, props]);
+
+  const hovered = hoverId ? props.find((p) => p.id === hoverId) : undefined;
+  const label = hovered ? (hovered.label ?? (hovered.type === "door" ? "porta" : hovered.type)) : null;
+
+  const handleLock = (l: boolean) => {
+    if (!l) {
+      setHoverId(null);
+      setMoving(false);
+    }
+    onLockChange?.(l);
+  };
 
   return (
     <div ref={boxRef} style={{ width: "100%", height: "100%", position: "relative", imageRendering: "pixelated" }}>
@@ -141,30 +86,38 @@ export function RoomScene({
         dpr={dpr}
         style={{ imageRendering: "pixelated" }}
         gl={{ antialias: false, powerPreference: "low-power" }}
-        camera={{ position: OVERVIEW_POS.toArray(), fov: 75, near: 0.1, far: 60 }}
-        onCreated={({ camera, gl }) => {
-          camera.lookAt(OVERVIEW_LOOK);
+        camera={{ position: [0, 1.6, def.depth / 2 - 1.2], fov: 75, near: 0.1, far: 60 }}
+        onCreated={({ gl }) => {
           gl.domElement.style.imageRendering = "pixelated";
         }}
-        onPointerMissed={() => onBackgroundClick()}
       >
-        <color attach="background" args={["#2a2620"]} />
-        <ambientLight intensity={0.7} color="#ffe2b8" />
-        <hemisphereLight args={["#dbe8ff", "#8a6a46", 0.35]} />
-        <directionalLight position={[0, 8, 1]} intensity={1.2} color="#dcecff" />
-        <Shell onBackground={onBackgroundClick} />
-        {props.map((p) => (
-          <PropView
-            key={p.id}
-            prop={p}
-            doorOpen={doorOpen}
-            pending={!!p.puzzleId && !solved.has(p.puzzleId)}
-            onClick={onPropClick}
-          />
-        ))}
-        <CameraRig focused={focused} onViewChange={onViewChange} />
+        <color attach="background" args={[def.bg]} />
+        <ambientLight intensity={def.amb[1]} color={def.amb[0]} />
+        <hemisphereLight args={[def.hemi[0], def.hemi[1], def.hemi[2]]} />
+        <directionalLight position={[0, 8, 1]} intensity={def.dir[1]} color={def.dir[0]} />
+        <Shell def={def} />
+        <group ref={occluders}>
+          <Decor items={def.items} pal={def.pal} />
+          {props.map((p) => (
+            <PropView key={p.id} prop={p} doorOpen={doorOpen} pending={!!p.puzzleId && !solved.has(p.puzzleId)} />
+          ))}
+        </group>
+        <Player
+          width={def.width}
+          depth={def.depth}
+          boxes={boxes}
+          paused={paused}
+          occluders={occluders}
+          resetKey={`${room.id}:${layoutId}`}
+          onPropClick={onPropClick}
+          onPosition={onPosition}
+          onLockChange={handleLock}
+          onHover={setHoverId}
+          onMoving={setMoving}
+        />
         <FpsMeter onFps={onFps} />
       </Canvas>
+      <HandOverlay label={label} moving={moving && !paused} />
     </div>
   );
 }

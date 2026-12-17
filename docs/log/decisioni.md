@@ -39,3 +39,29 @@ Si aggiunge in fondo, non si riscrive.
 - Un solo servizio: il server Fastify serve anche il sito compilato (variabile WEB_DIST), così sito e `/api` stanno allo stesso indirizzo.
 - File comuni aggiunti alla radice: Dockerfile, .dockerignore, railway.json; in .gitattributes gli script .sh restano con a-capo LF.
 - Dati demo inventati online solo con SEED_DEMO=1 e una password scelta (SEED_PASSWORD).
+
+## 2026-12-17 - proposta frontend: 5 stanze per ruolo, enigmi a caso (DA CONFERMARE dal backend)
+Richiesta del team (prova della demo): più stanze di difficoltà crescente, ognuna con un aspetto diverso, enigmi estratti a caso a ogni partita, nomi delle stanze presi dai ruoli informatici. Cambia docs/api-contract.md e docs/room-schema.md: va scritto su main solo con l'ok dei due team.
+
+**Stanze** (una per livello; la successiva si sblocca quando la precedente è risolta o scade il suo tempo):
+| Livello | id | Titolo | `scene.layout` | Tempo | Enigmi per partita | Pool minimo |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | `stagista` | Stagista | `reception` | 6 min | 3 | 6 |
+| 2 | `junior-dev` | Junior Developer | `open-space` | 8 min | 3 | 6 |
+| 3 | `mid-dev` | Mid Developer | `sala-riunioni` | 10 min | 4 | 8 |
+| 4 | `senior-dev` | Senior Developer | `sala-server` | 12 min | 4 | 8 |
+| 5 | `tech-lead` | Tech Lead | `ufficio-direzione` | 14 min | 4 | 8 |
+
+**Enigmi a caso:** nel catalogo ogni stanza ha un `pool` di enigmi tutti del suo livello e un numero `pick`. Alla prima `GET` della stanza il server ne sceglie `pick` a caso, li salva nella sessione (stessi enigmi dopo un ricaricamento) e assegna i loro id alle prop con `puzzleId`. Gli id degli enigmi sono unici in tutto il catalogo (es. `jd-07`). Il client non vede mai il pool.
+
+**Modifiche proposte al contratto candidato:**
+- `GET /play/:token`: al posto di `room` → `rooms: [{ id, level, title, layout, timeLimitSec, puzzleCount, status }]` con `status` = `locked` | `available` | `playing` | `solved` | `timeout`; `session` diventa `{ sessionId, currentRoomId }`.
+- `POST /start`: avvia la partita (non il cronometro di una stanza) → `{ sessionId, startedAt, currentRoomId }`.
+- `GET /rooms/:roomId`: solo se `available` o `playing`; la prima richiesta avvia il cronometro della stanza (regola del contratto originale) e sceglie gli enigmi. Risposta come oggi più `level` e `layout`. `423`/`409 conflict` se `locked`.
+- `answers` e `hint`: invariati; con `roomSolved: true` la stanza diventa `solved` e la successiva `available`. Nuovo campo `nextRoomId` (o `null` all'ultima).
+- Allo scadere del tempo di una stanza: `status: "timeout"` e si sblocca la successiva (410 `session_closed` solo per quella stanza → proposta di un codice `room_closed`).
+- `POST /finish`: chiude tutta la partita → `{ roomsSolved, roomsTotal, solvedCount, totalPuzzles, durationSec, message }`.
+- Eventi: invariati (hanno già `roomId`); `room_enter`/`room_exit` una volta per stanza.
+- Pagina aziende: risultati per stanza (livello raggiunto, tempi, enigmi) — da definire dal backend.
+
+**Frontend nel frattempo:** implementa questo flusso dietro GameApi con il server finto (`?mock`), così si adatta in fretta se il backend cambia qualcosa.

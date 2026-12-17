@@ -2,6 +2,8 @@ import { useState } from "react";
 import { ApiError, type PlayInfo } from "../types/api";
 import type { GameApi } from "../services";
 import { Centered } from "../pages/Centered";
+import { RoomList } from "./RoomList";
+import { pxButton, pxTitle } from "./pixelStyle";
 
 const h2 = { fontSize: 16, margin: "16px 0 6px" } as const;
 
@@ -26,11 +28,12 @@ export function ConsentScreen({ api, token, info, onAccepted }: {
 
   return (
     <Centered wide>
-      <h1 style={{ marginTop: 0, fontSize: 24 }}>Ciao {info.candidateName}</h1>
-      <p><strong>{info.companyName}</strong> ti invita a una prova pratica: l'escape room "{info.room.title}".</p>
+      <h1 style={pxTitle}>Ciao {info.candidateName}</h1>
+      <p><strong>{info.companyName}</strong> ti invita a una prova pratica: un'escape room con {info.rooms.length} stanze di difficoltà crescente.</p>
+      <RoomList rooms={info.rooms} />
 
       <h2 style={h2}>Informativa</h2>
-      <p style={{ whiteSpace: "pre-wrap", background: "var(--bg)", padding: 12, borderRadius: 8 }}>{info.consent.text}</p>
+      <p style={{ whiteSpace: "pre-wrap", background: "var(--bg)", padding: 12, border: "2px solid #4a5876", maxHeight: 180, overflow: "auto" }}>{info.consent.text}</p>
 
       <h2 style={h2}>In sintesi</h2>
       <p style={{ margin: "0 0 4px" }}>Cosa misuriamo:</p>
@@ -57,7 +60,7 @@ export function ConsentScreen({ api, token, info, onAccepted }: {
         <span>Ho letto e accetto</span>
       </label>
       {error && <p role="alert" style={{ color: "var(--err)" }}>{error}</p>}
-      <button onClick={accept} disabled={!checked || busy}>{busy ? "Registrazione..." : "Accetta"}</button>
+      <button style={pxButton} onClick={accept} disabled={!checked || busy}>{busy ? "Registrazione..." : "Accetta"}</button>
     </Centered>
   );
 }

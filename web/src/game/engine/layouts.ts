@@ -1,0 +1,225 @@
+import type { PatternKind } from "./textures";
+
+export type Kind =
+  | "counter" | "chair" | "plant" | "desk" | "divider" | "cabinet" | "table" | "screen"
+  | "rack" | "bigdesk" | "shelf" | "rug" | "frame" | "window" | "armchair" | "tray";
+
+/** Mobile decorativo non interattivo generato dal motore. ry in radianti (fronte = +z). */
+export interface Item {
+  k: Kind;
+  x: number;
+  z: number;
+  ry?: number;
+  w?: number;
+  d?: number;
+  /** quota (solo per oggetti a parete o a soffitto) */
+  y?: number;
+  /** colore opzionale (tappeti) */
+  c?: string;
+}
+
+export interface Palette {
+  wood: string;
+  top: string;
+  fabric: string;
+  metal: string;
+  accent: string;
+}
+
+export interface LayoutDef {
+  width: number;
+  depth: number;
+  height: number;
+  doorWall: "north";
+  bg: string;
+  wall: string;
+  /** fascia bassa delle pareti (boiserie) */
+  low?: { h: number; c1: string; c2: string; kind: PatternKind };
+  skirt: string;
+  floor: { kind: PatternKind; c1: string; c2: string; tile: number };
+  ceil: { c1: string; c2: string; tile: number };
+  glass?: "east";
+  amb: [string, number];
+  hemi: [string, string, number];
+  dir: [string, number];
+  fixtures: { pos: [number, number][]; size: [number, number]; color: string; housing: string };
+  pal: Palette;
+  items: Item[];
+}
+
+const P = Math.PI;
+const H = P / 2;
+
+const reception: LayoutDef = {
+  width: 10, depth: 8, height: 3, doorWall: "north",
+  bg: "#2a1c18", wall: "#e8dcb8", skirt: "#4a2a20",
+  low: { h: 0.9, c1: "#7a3a2c", c2: "#6a2f24", kind: "stripes" },
+  floor: { kind: "noise", c1: "#6e2434", c2: "#5a1a2a", tile: 1.5 },
+  ceil: { c1: "#e8dcc4", c2: "#cfc2a6", tile: 1.25 },
+  amb: ["#ffd9b0", 0.85], hemi: ["#ffe9cc", "#7a4a3a", 0.4], dir: ["#ffe0b8", 0.7],
+  fixtures: { pos: [[-2.5, -1.5], [2.5, -1.5], [-2.5, 2], [2.5, 2]], size: [0.7, 0.7], color: "#ffe1a8", housing: "#6b4a30" },
+  pal: { wood: "#6a3a28", top: "#c9a46a", fabric: "#2f5a6a", metal: "#4a4440", accent: "#b8863a" },
+  items: [
+    { k: "counter", x: -3, z: -3.1, w: 3.4 },
+    { k: "chair", x: 4.4, z: -1.6, ry: -H },
+    { k: "chair", x: 4.4, z: -0.6, ry: -H },
+    { k: "chair", x: 4.4, z: 0.4, ry: -H },
+    { k: "plant", x: -4.4, z: 3.3 },
+    { k: "plant", x: 4.4, z: 3.3 },
+    { k: "plant", x: 4.4, z: -3.4 },
+    { k: "rug", x: 0, z: 0.8, w: 4, d: 2.4, c: "#8a3a48" },
+    { k: "cabinet", x: -4.7, z: 0.6, ry: H },
+    { k: "frame", x: 3.2, z: -3.97, y: 1.8, w: 1.2 },
+    { k: "frame", x: -4.97, z: -1.4, y: 1.8, ry: H, w: 1.0 },
+  ],
+};
+
+const openSpace: LayoutDef = {
+  width: 14, depth: 10, height: 3, doorWall: "north",
+  bg: "#262a2e", wall: "#d9d0b4", skirt: "#6b5d4f",
+  floor: { kind: "checker", c1: "#a8743a", c2: "#9a6a34", tile: 1.5 },
+  ceil: { c1: "#cfcfc6", c2: "#b4b4ab", tile: 1.25 },
+  amb: ["#e6eeff", 0.8], hemi: ["#dbe8ff", "#a58a5a", 0.35], dir: ["#eaf2ff", 0.9],
+  fixtures: {
+    pos: [-4.5, 0, 4.5].flatMap((x) => [-3, 0, 3].map((z) => [x, z] as [number, number])),
+    size: [1.7, 0.4], color: "#eaf4ff", housing: "#8d949a",
+  },
+  pal: { wood: "#8a6a46", top: "#d9d4c4", fabric: "#5a7a9a", metal: "#8e949a", accent: "#c0504a" },
+  items: [
+    ...[-5.5, 5.5].flatMap((x) =>
+      [-2.5, -0.5, 1.5].flatMap((z): Item[] => [
+        { k: "desk", x, z },
+        { k: "divider", x, z: z - 0.5, w: 1.8, d: 0.08 },
+        { k: "divider", x: x > 0 ? x - 0.95 : x + 0.95, z, ry: H, w: 1.2, d: 0.08 },
+        { k: "chair", x, z: z + 0.85, ry: P },
+      ]),
+    ),
+    { k: "cabinet", x: -4, z: -4.7 }, { k: "cabinet", x: -3.1, z: -4.7 },
+    { k: "cabinet", x: 4, z: -4.7 }, { k: "cabinet", x: 4.9, z: -4.7 },
+    { k: "plant", x: -6.5, z: 4.4 }, { k: "plant", x: 6.5, z: 4.4 },
+    { k: "frame", x: -2.5, z: -4.97, y: 1.8 }, { k: "frame", x: 2.5, z: -4.97, y: 1.8 },
+  ],
+};
+
+const riunioni: LayoutDef = {
+  width: 10, depth: 8, height: 3, doorWall: "north",
+  bg: "#bcd8ee", wall: "#c9d3dc", skirt: "#4a5560",
+  floor: { kind: "noise", c1: "#5d6a7a", c2: "#4e5b6b", tile: 1.5 },
+  ceil: { c1: "#e4e8ec", c2: "#c4cad0", tile: 1.25 },
+  glass: "east",
+  amb: ["#e4ecf5", 0.8], hemi: ["#f0f6ff", "#556070", 0.4], dir: ["#ffffff", 0.8],
+  fixtures: { pos: [[-1.5, 0], [1.5, 0]], size: [1.0, 3.4], color: "#f4f8ff", housing: "#9aa4ae" },
+  pal: { wood: "#9a8a76", top: "#b89c78", fabric: "#2f4a6a", metal: "#6a7480", accent: "#3a8ab8" },
+  items: [
+    { k: "table", x: 0, z: 0, w: 4.6, d: 1.5 },
+    ...[-1.6, 0, 1.6].flatMap((x): Item[] => [
+      { k: "chair", x, z: -1.15 },
+      { k: "chair", x, z: 1.15, ry: P },
+    ]),
+    { k: "chair", x: 2.9, z: 0, ry: -H },
+    { k: "chair", x: -2.9, z: 0, ry: H },
+    { k: "screen", x: -4.95, z: 0, y: 1.9, ry: H, w: 3 },
+    { k: "plant", x: -4.4, z: -3.4 },
+    { k: "plant", x: 4.4, z: 3.4 },
+    { k: "frame", x: -2.5, z: -3.97, y: 1.8, w: 1.4 },
+  ],
+};
+
+const server: LayoutDef = {
+  width: 12, depth: 10, height: 3.2, doorWall: "north",
+  bg: "#0a1118", wall: "#2c3a46", skirt: "#141c24",
+  low: { h: 0.5, c1: "#1d2831", c2: "#16202a", kind: "tiles" },
+  floor: { kind: "tiles", c1: "#8a9096", c2: "#6c7278", tile: 0.6 },
+  ceil: { c1: "#1c2630", c2: "#10171e", tile: 1.2 },
+  amb: ["#6fa8d8", 0.55], hemi: ["#4a90c8", "#10202c", 0.3], dir: ["#7fc4ff", 0.45],
+  fixtures: {
+    pos: [-2.5, 2.5].flatMap((x) => [-3, 0, 3].map((z) => [x, z] as [number, number])),
+    size: [0.25, 3.2], color: "#8fd8ff", housing: "#2a343c",
+  },
+  pal: { wood: "#2a343c", top: "#3a4650", fabric: "#2a343c", metal: "#3c464e", accent: "#4af0ff" },
+  items: [
+    ...[-3.4, -2.3, -1.2, -0.1, 1.0].flatMap((z): Item[] => [
+      { k: "rack", x: -5.2, z, ry: H },
+      { k: "rack", x: 5.2, z, ry: -H },
+    ]),
+    { k: "tray", x: -5.2, z: -1, y: 2.95, w: 0.5, d: 9.4 },
+    { k: "tray", x: 5.2, z: -1, y: 2.95, w: 0.5, d: 9.4 },
+    { k: "tray", x: 0, z: -2, y: 2.85, w: 10.4, d: 0.5 },
+    { k: "tray", x: 0, z: 2, y: 2.85, w: 10.4, d: 0.5 },
+  ],
+};
+
+const direzione: LayoutDef = {
+  width: 10, depth: 10, height: 3.2, doorWall: "north",
+  bg: "#2a1e14", wall: "#c9ae82", skirt: "#3a2414",
+  low: { h: 2.0, c1: "#6a4528", c2: "#583820", kind: "stripes" },
+  floor: { kind: "stripes", c1: "#7a5434", c2: "#654428", tile: 1.0 },
+  ceil: { c1: "#e0d2b4", c2: "#c8b894", tile: 1.25 },
+  amb: ["#ffd2a0", 0.8], hemi: ["#ffe2bc", "#5a3a22", 0.4], dir: ["#ffd9a8", 0.7],
+  fixtures: { pos: [[2.5, -3.3], [-1, 1.2], [1.5, 1.2]], size: [0.5, 0.5], color: "#ffcf8a", housing: "#4a3018" },
+  pal: { wood: "#5a3a20", top: "#7a5030", fabric: "#6a2a2a", metal: "#a88a4a", accent: "#d8b060" },
+  items: [
+    { k: "bigdesk", x: 2.5, z: -3.3, w: 2.5, d: 1.1 },
+    { k: "armchair", x: 2.5, z: -4.2 },
+    { k: "shelf", x: -4.75, z: -2.5, ry: H },
+    { k: "shelf", x: -4.75, z: 1.0, ry: H },
+    { k: "rug", x: 0, z: 1.2, w: 4, d: 3, c: "#7a2a2a" },
+    { k: "armchair", x: 3.4, z: 1.6, ry: -H },
+    { k: "armchair", x: 3.4, z: 3.0, ry: -H },
+    { k: "window", x: 4.97, z: 0, y: 1.8, ry: -H, w: 3 },
+    { k: "plant", x: -4.3, z: 4.3 },
+    { k: "plant", x: 4.4, z: -4.3 },
+    { k: "frame", x: -3, z: -4.97, y: 2.0, w: 1.3 },
+  ],
+};
+
+export const LAYOUT_DEFS: Record<string, LayoutDef> = {
+  reception,
+  "open-space": openSpace,
+  "sala-riunioni": riunioni,
+  "sala-server": server,
+  "ufficio-direzione": direzione,
+};
+
+export function resolveLayout(id: string): { id: string; def: LayoutDef } {
+  const key = Object.prototype.hasOwnProperty.call(LAYOUT_DEFS, id) ? id : "open-space";
+  return { id: key, def: LAYOUT_DEFS[key] };
+}
+
+/** Dimensioni dei layout: stanza centrata in (0,0), porta sulla parete nord (z = -depth/2). */
+export const LAYOUTS: Record<string, { width: number; depth: number; height: number; doorWall: "north" }> =
+  Object.fromEntries(
+    Object.entries(LAYOUT_DEFS).map(([k, v]) => [k, { width: v.width, depth: v.depth, height: v.height, doorWall: v.doorWall }]),
+  );
+
+/** Dimensioni predefinite [larghezza, profondità, altezza] per tipo di mobile. */
+export const SIZES: Record<Kind, [number, number, number]> = {
+  counter: [3.2, 0.8, 1.1], chair: [0.5, 0.5, 0.9], plant: [0.6, 0.6, 1.5], desk: [1.6, 0.8, 0.75],
+  divider: [1.8, 0.08, 1.35], cabinet: [0.8, 0.5, 1.4], table: [4, 1.4, 0.76], screen: [3, 0.06, 1.7],
+  rack: [0.9, 0.8, 2.2], bigdesk: [2.4, 1.1, 0.78], shelf: [2.4, 0.4, 2.4], rug: [3, 2, 0.02],
+  frame: [1.1, 0.05, 0.8], window: [3, 0.05, 1.4], armchair: [0.8, 0.8, 0.9], tray: [1, 0.5, 0.1],
+};
+
+export const NO_COLLIDE: ReadonlySet<Kind> = new Set<Kind>(["rug", "frame", "screen", "window", "tray"]);
+
+export interface Box { minX: number; maxX: number; minZ: number; maxZ: number }
+
+/** Bounding box 2D (x/z) di un rettangolo w x d ruotato di ry attorno a (x,z). */
+export function footprint(x: number, z: number, w: number, d: number, ry = 0): Box {
+  const c = Math.abs(Math.cos(ry));
+  const s = Math.abs(Math.sin(ry));
+  const hx = (c * w + s * d) / 2;
+  const hz = (s * w + c * d) / 2;
+  return { minX: x - hx, maxX: x + hx, minZ: z - hz, maxZ: z + hz };
+}
+
+export function itemSize(it: Item): [number, number, number] {
+  const [w, d, h] = SIZES[it.k];
+  return [it.w ?? w, it.d ?? d, h];
+}
+
+/** Ingombro delle prop interattive [larghezza, profondità] (la porta sta nel muro: nessun ingombro). */
+export const PROP_SIZE: Record<string, [number, number]> = {
+  terminal: [1.7, 0.9], desk: [2.0, 0.9], whiteboard: [2.6, 0.4], "server-rack": [1, 0.85],
+  "log-monitor": [1.9, 0.9], cabinet: [0.9, 0.6], plant: [0.6, 0.6],
+};

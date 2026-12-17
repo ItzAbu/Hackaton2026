@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Html } from "@react-three/drei";
 import type { Group } from "three";
 import type { RoomProp } from "../../types/api";
 import { Cabinet, Desk, Door, Generic, LogMonitor, Plant, ServerRack, Terminal, Whiteboard } from "./props";
@@ -49,62 +48,19 @@ export function PropView({
   prop,
   doorOpen,
   pending,
-  onClick,
 }: {
   prop: RoomProp;
   doorOpen: boolean;
   /** enigma collegato non ancora risolto */
   pending: boolean;
-  onClick: (id: string) => void;
 }) {
-  const [hover, setHover] = useState(false);
-  const ref = useRef<Group>(null);
-  useFrame((_, dt) => {
-    const g = ref.current;
-    if (!g) return;
-    const s = g.scale.x + ((hover ? 1.04 : 1) - g.scale.x) * Math.min(1, dt * 12);
-    g.scale.setScalar(s);
-  });
-  useEffect(() => () => document.body.classList.remove("hover-interactive"), []);
-  const setCursor = (v: boolean) => {
-    setHover(v);
-    document.body.classList.toggle("hover-interactive", v);
-  };
+  // userData.propId: il Player lo legge con il raggio dal centro dello schermo
   return (
     <group position={prop.position} rotation={[0, prop.rotationY ?? 0, 0]}>
-      <group
-        ref={ref}
-        onClick={(e) => {
-          e.stopPropagation();
-          onClick(prop.id);
-        }}
-        onPointerOver={(e) => {
-          e.stopPropagation();
-          setCursor(true);
-        }}
-        onPointerOut={() => setCursor(false)}
-      >
+      <group userData={{ propId: prop.id }}>
         <Body prop={prop} doorOpen={doorOpen} />
+        {prop.puzzleId && pending && <Indicator y={INDICATOR_Y[prop.type] ?? 2.2} />}
       </group>
-      {prop.puzzleId && pending && <Indicator y={INDICATOR_Y[prop.type] ?? 2.2} />}
-      {hover && prop.label && (
-        <Html position={[0, 2.7, 0]} center style={{ pointerEvents: "none" }}>
-          <div
-            style={{
-              background: "#1a1410",
-              color: "#fff6d8",
-              padding: "2px 8px",
-              borderRadius: 0,
-              fontFamily: "ui-monospace, Consolas, 'Courier New', monospace",
-              fontSize: 13,
-              whiteSpace: "nowrap",
-              border: "2px solid #ffd93a",
-            }}
-          >
-            {prop.label}
-          </div>
-        </Html>
-      )}
     </group>
   );
 }

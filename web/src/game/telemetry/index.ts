@@ -22,8 +22,10 @@ export function useTelemetry(opts: TelemetryOpts): {
   const { enabled, sessionId, roomId, sessionStartMs } = opts;
   const apiRef = useRef(opts.api);
   const tokenRef = useRef(opts.token);
-  apiRef.current = opts.api;
-  tokenRef.current = opts.token;
+  useEffect(() => {
+    apiRef.current = opts.api;
+    tokenRef.current = opts.token;
+  }, [opts.api, opts.token]);
   const coreRef = useRef<TelemetryCore | null>(null);
 
   useEffect(() => {

@@ -1,18 +1,21 @@
 import { useEffect, useState } from "react";
 import { loadApi, type GameApi } from "../services";
-import { ApiError, type FinishResult, type PlayInfo } from "../types/api";
+import { ApiError, type FinishResult, type PlayInfo, type RoomSummary } from "../types/api";
 import { MessagePage } from "../pages/MessagePage";
 import { ConsentScreen } from "./ConsentScreen";
 import { IntroScreen } from "./IntroScreen";
 import { GameScreen } from "./GameScreen";
+import { RoomResultScreen, type RoomOutcome } from "./RoomResultScreen";
 import { EndScreen } from "./EndScreen";
+import { Steps } from "./Steps";
 
 type State =
   | { name: "loading" }
   | { name: "error"; title: string; text: string }
   | { name: "consent" }
   | { name: "intro" }
-  | { name: "game"; sessionId: string; remainingSec: number }
+  | { name: "room"; roomId: string }
+  | { name: "roomResult"; outcome: RoomOutcome }
   | { name: "end"; result: FinishResult };
 
 function errorState(e: unknown): State {
@@ -26,9 +29,19 @@ function errorState(e: unknown): State {
   return { name: "error", title: "Errore", text: "Qualcosa è andato storto. Riprova tra poco." };
 }
 
+interface Session {
+  sessionId: string;
+  /** ora di avvio della partita (ms); in ripresa è il primo valore noto, cioè il caricamento. */
+  startMs: number;
+}
+
+const stepOf: Record<string, 1 | 2 | 3 | 4> = { consent: 1, intro: 2, room: 3, roomResult: 3, end: 4 };
+
 export function CandidateFlow({ token }: { token: string }) {
   const [api, setApi] = useState<GameApi | null>(null);
   const [info, setInfo] = useState<PlayInfo | null>(null);
+  const [rooms, setRooms] = useState<RoomSummary[]>([]);
+  const [session, setSession] = useState<Session | null>(null);
   const [state, setState] = useState<State>({ name: "loading" });
 
   useEffect(() => {
@@ -40,10 +53,12 @@ export function CandidateFlow({ token }: { token: string }) {
         if (!alive) return;
         setApi(a);
         setInfo(i);
+        setRooms(i.rooms);
         if (i.status === "finished" || i.status === "expired") {
           setState({ name: "error", title: "Partita già conclusa", text: "La partita per questo invito è già terminata. Grazie per aver partecipato." });
         } else if (i.status === "playing" && i.session) {
-          setState({ name: "game", sessionId: i.session.sessionId, remainingSec: i.session.remainingSec });
+          setSession({ sessionId: i.session.sessionId, startMs: Date.now() });
+          setState({ name: "room", roomId: i.session.currentRoomId });
         } else if (i.status === "consented" || i.status === "playing") {
           setState({ name: "intro" });
         } else {
@@ -61,30 +76,63 @@ export function CandidateFlow({ token }: { token: string }) {
   if (state.name === "error") return <MessagePage title={state.title}>{state.text}</MessagePage>;
   if (state.name === "loading" || !api || !info) return <MessagePage title="Caricamento..." />;
 
+  let screen;
   switch (state.name) {
     case "consent":
-      return <ConsentScreen api={api} token={token} info={info} onAccepted={() => setState({ name: "intro" })} />;
+      screen = <ConsentScreen api={api} token={token} info={info} onAccepted={() => setState({ name: "intro" })} />;
+      break;
     case "intro":
-      return (
+      screen = (
         <IntroScreen
           api={api}
           token={token}
           info={info}
-          onStarted={(s) => setState({ name: "game", sessionId: s.sessionId, remainingSec: s.remainingSec })}
+          onStarted={(s) => {
+            const t = Date.parse(s.startedAt);
+            setSession({ sessionId: s.sessionId, startMs: Number.isNaN(t) ? Date.now() : t });
+            setState({ name: "room", roomId: s.currentRoomId });
+          }}
         />
       );
-    case "game":
+      break;
+    case "room":
+      if (!session) return <MessagePage title="Caricamento..." />;
       return (
         <GameScreen
+          key={state.roomId}
           api={api}
           token={token}
-          sessionId={state.sessionId}
-          roomId={info.room.id}
-          remainingSec={state.remainingSec}
+          sessionId={session.sessionId}
+          sessionStartMs={session.startMs}
+          roomId={state.roomId}
+          rooms={rooms}
+          onRoomDone={(outcome) => setState({ name: "roomResult", outcome })}
           onFinished={(result) => setState({ name: "end", result })}
         />
       );
+    case "roomResult":
+      screen = (
+        <RoomResultScreen
+          api={api}
+          token={token}
+          outcome={state.outcome}
+          onEnter={(roomId, r) => {
+            setRooms(r);
+            setState({ name: "room", roomId });
+          }}
+          onFinished={(result) => setState({ name: "end", result })}
+        />
+      );
+      break;
     case "end":
-      return <EndScreen result={state.result} />;
+      screen = <EndScreen result={state.result} />;
+      break;
   }
+
+  return (
+    <div style={{ height: "100%", paddingTop: 44, overflow: "auto" }}>
+      <Steps current={stepOf[state.name]} />
+      {screen}
+    </div>
+  );
 }

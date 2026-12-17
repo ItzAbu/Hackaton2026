@@ -25,7 +25,7 @@ describe("httpApi", () => {
   });
 
   it("200 → JSON", async () => {
-    const body = { sessionId: "s1", startedAt: "2026-12-17T15:00:00.000Z", timeLimitSec: 1200, remainingSec: 1200 };
+    const body = { sessionId: "s1", startedAt: "2026-12-17T15:00:00.000Z", currentRoomId: "stagista" };
     stubFetch(async () => json(200, body));
     await expect(httpApi.start("TOKEN")).resolves.toEqual(body);
   });
@@ -40,7 +40,7 @@ describe("httpApi", () => {
 
   it("429 con Retry-After → retryAfterSec", async () => {
     stubFetch(async () => json(429, { error: "rate_limited", message: "piano" }, { "Retry-After": "3" }));
-    const e = await caught(httpApi.hint("TOKEN", "dev-1", "p1"));
+    const e = await caught(httpApi.hint("TOKEN", "stagista", "st-01"));
     expect(e.code).toBe("rate_limited");
     expect(e.retryAfterSec).toBe(3);
   });

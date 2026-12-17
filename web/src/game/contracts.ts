@@ -2,21 +2,22 @@
 // engine/ (fe-3d), puzzles/ (fe-rooms), telemetry/ (fe-telemetria), candidate/ (fe-ui).
 import type { Answer, AnswerResult, EventDataMap, GameEventType, HintResult, Puzzle, Room } from "../types/api";
 
-/** Props del componente <RoomScene> esportato da game/engine/index.ts. */
+/** Props del componente <RoomScene> esportato da game/engine/index.ts.
+ *  Movimento libero in prima persona: WASD/frecce + mouse (pointer lock), la mano col dito è il mirino. */
 export interface RoomSceneProps {
   room: Room;
-  /** id della prop su cui la camera è centrata, null = vista d'insieme. */
-  focusedPropId: string | null;
-  /** clic su un oggetto della stanza. */
+  /** clic (con il dito puntato) su un oggetto interattivo entro la distanza di interazione. */
   onPropClick: (propId: string) => void;
-  /** clic sul vuoto / pavimento: torna alla vista d'insieme. */
-  onBackgroundClick: () => void;
-  /** true quando tutti gli enigmi sono risolti: la porta si apre. */
+  /** true quando tutti gli enigmi della stanza sono risolti: la porta si apre. */
   doorOpen: boolean;
-  /** chiamata quando la camera arriva su un punto (x, z del punto osservato). */
-  onViewChange?: (x: number, z: number) => void;
+  /** true mentre è aperto un pannello (enigma, pausa): niente movimento, pointer lock rilasciato. */
+  paused: boolean;
+  /** posizione del giocatore (x, z), chiamata almeno ogni 500 ms mentre si muove. */
+  onPosition?: (x: number, z: number) => void;
   /** fps medio misurato, per session_meta. */
   onFps?: (avgFps: number) => void;
+  /** il giocatore ha agganciato/rilasciato il mouse (per mostrare "clicca per giocare"). */
+  onLockChange?: (locked: boolean) => void;
 }
 
 /** Funzione per emettere un evento: id e t li aggiunge la telemetria. */

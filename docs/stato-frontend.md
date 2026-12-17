@@ -1,6 +1,8 @@
 # Stato team frontend
 
 ## Fatto
+- Punti 1-5 di TODOLIST.txt (sul server finto): movimento libero in prima persona con la mano come mirino; enigmi più chiari (istruzioni per tipo, code-fix con selezione riga e anteprima); 5 stanze Stagista → Tech Lead con 5 layout diversi; pool di 36 enigmi con estrazione a caso; schermata tra le stanze. Test che controlla che le prop stiano nei layout e siano raggiungibili.
+- Lint pulito.
 - web/ creato: Vite + React 19 + TypeScript + three.js con @react-three/fiber e drei. `npm run dev` (porta 5173, proxy `/api` → localhost:3000), `npm run build`.
 - Tipi dal contratto MVP (web/src/types/api.ts) e GameApi con client HTTP (web/src/services/). Server finto solo in sviluppo: `/play/demo?mock`. Le soluzioni di prova non entrano nella build (verificato).
 - Flusso candidato: link `/play/:token` → informativa e consenso → istruzioni → gioco → schermata finale (enigmi risolti e durata, nessun punteggio). Ripresa dopo ricaricamento.
@@ -10,12 +12,14 @@
 - Telemetria: tutti e solo gli eventi di docs/dati.md, invio a gruppi ogni 5 s con nuovi tentativi, coda salvata in sessionStorage, nulla prima del consenso.
 
 ## In corso
+- Prova a mano della nuova versione (5 stanze, prima persona): non ancora vista nel browser.
 - Coda GPT: lint, test del server finto, del client HTTP e della telemetria.
 - Non ancora provato a mano nel browser fino in fondo.
 - Texture: tunnel verso il Mac non aperto; la stanza usa colori e motivi generati da codice finché non si generano `muro-ufficio`, `pavimento-ufficio`, `soffitto-ufficio` (stile aggiornato in docs/assets.json).
-- Lint: 6 errori react-hooks in GameScreen, PuzzlePanel e telemetria (non bloccano la build).
 
 ## Richieste all'altro team
+- **Layout delle stanze:** dimensioni in web/src/game/engine/layouts.ts (`LAYOUTS`; porta sempre a nord, z = -depth/2). Le prop del catalogo devono stare fuori dai mobili decorativi: web/src/services/mock/mockLayout.test.ts lo controlla e si può riusare sul catalogo del server.
+- **NUOVO, da confermare: 5 stanze per ruolo (Stagista → Tech Lead), layout diversi, enigmi estratti a caso dal server.** Proposta completa con le modifiche al contratto in docs/log/decisioni.md (2026-12-17). Il frontend la implementa intanto con il server finto; serve il vostro ok per scriverla su main e il catalogo con i pool di enigmi sul server.
 - **Campi facoltativi delle prop** (proposta in docs/log/decisioni.md): `rotationY` (radianti) e `label` (nome mostrato al passaggio del mouse). Il motore funziona anche senza.
 - **Tipi di prop** (ora disegnati come mobili d'ufficio) riconosciuti dal motore: `terminal`, `door`, `whiteboard`, `server-rack`, `log-monitor`, `desk`, `cabinet`, `plant` (altri tipi diventano un cubo). Stanza 12x12, x e z tra -6 e 6, porta sulla parete z = -6. Esempio completo di disposizione: web/src/services/mock/mockRoom.ts.
 - **Dashboard aziende:** App.tsx carica `web/src/company/routes.tsx` se esiste; deve esportare un componente React (`default` o `CompanyRoutes`) che gestisce le rotte diverse da `/play/...`.

@@ -1,3 +1,4 @@
+// Proposta multi-stanza, da allineare al contratto quando il backend conferma.
 import { ApiError, type ApiErrorCode } from "../types/api";
 import type { GameApi } from "./gameApi";
 

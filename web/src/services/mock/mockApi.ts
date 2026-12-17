@@ -1,44 +1,105 @@
-// Server finto in memoria, stesso comportamento del contratto. Solo sviluppo.
-import { ApiError, type Room } from "../../types/api";
+// Server finto in memoria, flusso a 5 stanze con enigmi a caso (proposta in docs/log/decisioni.md). Solo sviluppo.
+import { ApiError, type Puzzle, type Room, type RoomStatus, type RoomSummary } from "../../types/api";
 import type { GameApi } from "../gameApi";
-import { mockRoom, mockSecrets } from "./mockRoom";
+import { mockCatalog, mockSecrets, type CatalogRoom } from "./mockCatalog";
 
 const wait = (ms = 150) => new Promise((r) => setTimeout(r, ms));
 const CONSENT_VERSION = "2026-12-17";
+
+interface RoomState {
+  status: RoomStatus;
+  startedAt: number;
+  puzzles?: Puzzle[];
+}
 
 const state = {
   consented: false,
   startedAt: 0,
   finishedAt: 0,
   sessionId: "mock-session",
-  room: structuredClone(mockRoom) as Omit<Room, "remainingSec">,
+  rooms: new Map<string, RoomState>(mockCatalog.map((r, i) => [r.id, { status: i === 0 ? "available" : "locked", startedAt: 0 }])),
   receivedIds: new Set<string>(),
 };
 
-const remainingSec = () =>
-  state.startedAt ? Math.max(0, mockRoom.timeLimitSec - Math.floor((Date.now() - state.startedAt) / 1000)) : mockRoom.timeLimitSec;
-const closed = () => state.finishedAt > 0 || (state.startedAt > 0 && remainingSec() === 0);
-const solvedCount = () => state.room.puzzles.filter((p) => p.solved).length;
+const catalogRoom = (id: string): CatalogRoom => {
+  const r = mockCatalog.find((x) => x.id === id);
+  if (!r) throw new ApiError(404, "not_found", "Stanza inesistente.");
+  return r;
+};
+const remainingSec = (c: CatalogRoom, s: RoomState) =>
+  s.startedAt ? Math.max(0, c.timeLimitSec - Math.floor((Date.now() - s.startedAt) / 1000)) : c.timeLimitSec;
+
+function unlockNext(id: string) {
+  const i = mockCatalog.findIndex((r) => r.id === id);
+  const next = mockCatalog[i + 1];
+  const s = next && state.rooms.get(next.id);
+  if (s && s.status === "locked") s.status = "available";
+  return next?.id ?? null;
+}
+
+// Chiude le stanze il cui tempo è scaduto e sblocca la successiva.
+function refresh() {
+  for (const c of mockCatalog) {
+    const s = state.rooms.get(c.id)!;
+    if (s.status === "playing" && remainingSec(c, s) === 0) {
+      s.status = "timeout";
+      unlockNext(c.id);
+    }
+  }
+}
 
 function guard(needStart = true) {
   if (!state.consented) throw new ApiError(403, "consent_required", "Serve il consenso.");
   if (needStart && !state.startedAt) throw new ApiError(409, "conflict", "Partita non avviata.");
-  if (needStart && closed()) throw new ApiError(410, "session_closed", "Sessione chiusa.");
+  if (needStart && state.finishedAt) throw new ApiError(410, "session_closed", "Sessione chiusa.");
+  refresh();
 }
-function puzzle(id: string) {
-  const p = state.room.puzzles.find((x) => x.id === id);
+
+// Stanza giocabile (available o playing); altrimenti locked → 409, chiusa → 410.
+function playable(roomId: string) {
+  const c = catalogRoom(roomId);
+  const s = state.rooms.get(roomId)!;
+  if (s.status === "locked") throw new ApiError(409, "room_locked", "Stanza ancora bloccata.");
+  if (s.status === "solved" || s.status === "timeout") throw new ApiError(410, "room_closed", "Stanza chiusa.");
+  return { c, s };
+}
+
+function pickPuzzles(c: CatalogRoom): Puzzle[] {
+  const pool = [...c.pool];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return structuredClone(pool.slice(0, c.pick)).sort((a, b) => a.level - b.level);
+}
+
+function puzzleOf(s: RoomState, id: string) {
+  const p = s.puzzles?.find((x) => x.id === id);
   if (!p) throw new ApiError(404, "not_found", "Enigma inesistente.");
   return p;
 }
 
+const summaries = (): RoomSummary[] =>
+  mockCatalog.map((c) => ({
+    id: c.id, level: c.level, title: c.title, layout: c.layout, timeLimitSec: c.timeLimitSec,
+    puzzleCount: c.pick, status: state.rooms.get(c.id)!.status,
+  }));
+
+const currentRoomId = () => {
+  const open = mockCatalog.find((c) => ["playing", "available"].includes(state.rooms.get(c.id)!.status));
+  return (open ?? mockCatalog[mockCatalog.length - 1]).id;
+};
+const solvedTotal = () => [...state.rooms.values()].reduce((n, s) => n + (s.puzzles?.filter((p) => p.solved).length ?? 0), 0);
+
 export const mockApi: GameApi = {
   async getPlay() {
     await wait();
+    if (state.consented) refresh();
     return {
       candidateName: "Giulia Rossi",
       companyName: "Acme Srl (prova)",
       status: state.finishedAt ? "finished" : state.startedAt ? "playing" : state.consented ? "consented" : "invited",
-      room: { id: mockRoom.id, title: mockRoom.title, timeLimitSec: mockRoom.timeLimitSec, puzzleCount: mockRoom.puzzles.length },
+      rooms: summaries(),
       consent: {
         version: CONSENT_VERSION,
         text:
@@ -47,7 +108,7 @@ export const mockApi: GameApi = {
           "L'azienda vede punteggi e metriche, non i dati grezzi. I dati sono cancellati dopo 180 giorni; puoi chiederne la cancellazione prima. " +
           "Il risultato aiuta una persona a decidere: non esclude nessuno in automatico.",
       },
-      session: state.startedAt && !closed() ? { sessionId: state.sessionId, remainingSec: remainingSec() } : undefined,
+      session: state.startedAt && !state.finishedAt ? { sessionId: state.sessionId, currentRoomId: currentRoomId() } : undefined,
     };
   },
   async consent(_t, version) {
@@ -59,31 +120,52 @@ export const mockApi: GameApi = {
   async start() {
     await wait();
     guard(false);
-    if (closed()) throw new ApiError(410, "session_closed", "Sessione chiusa.");
+    if (state.finishedAt) throw new ApiError(410, "session_closed", "Sessione chiusa.");
     if (!state.startedAt) state.startedAt = Date.now();
-    return { sessionId: state.sessionId, startedAt: new Date(state.startedAt).toISOString(), timeLimitSec: mockRoom.timeLimitSec, remainingSec: remainingSec() };
+    return { sessionId: state.sessionId, startedAt: new Date(state.startedAt).toISOString(), currentRoomId: currentRoomId() };
   },
   async getRoom(_t, roomId) {
     await wait();
     guard();
-    if (roomId !== mockRoom.id) throw new ApiError(404, "not_found", "Stanza inesistente.");
-    return { ...structuredClone(state.room), remainingSec: remainingSec() };
+    const { c, s } = playable(roomId);
+    if (!s.puzzles) {
+      s.puzzles = pickPuzzles(c);
+      s.startedAt = Date.now();
+      s.status = "playing";
+    }
+    const ids = s.puzzles.map((p) => p.id);
+    let k = 0;
+    const props = c.props.map(({ slot, ...p }) => (slot ? { ...p, puzzleId: ids[k++] } : p));
+    const room: Room = {
+      id: c.id, title: c.title, level: c.level, timeLimitSec: c.timeLimitSec, remainingSec: remainingSec(c, s),
+      role: "sviluppatore", skills: c.skills, scene: { layout: c.layout, props }, puzzles: structuredClone(s.puzzles),
+    };
+    return room;
   },
-  async answer(_t, _r, puzzleId, answer) {
+  async answer(_t, roomId, puzzleId, answer) {
     await wait(300);
     guard();
-    const p = puzzle(puzzleId);
+    const { c, s } = playable(roomId);
+    if (!s.puzzles) throw new ApiError(409, "conflict", "Stanza non ancora aperta.");
+    const p = puzzleOf(s, puzzleId);
     if (p.solved) throw new ApiError(409, "conflict", "Enigma già risolto.");
     p.attempts += 1;
     const correct = mockSecrets[puzzleId].check(answer);
     if (correct) p.solved = true;
-    const total = state.room.puzzles.length;
-    return { correct, attempts: p.attempts, puzzleSolved: p.solved, solvedCount: solvedCount(), totalPuzzles: total, roomSolved: solvedCount() === total };
+    const solved = s.puzzles.filter((x) => x.solved).length;
+    const roomSolved = solved === s.puzzles.length;
+    let nextRoomId: string | null = null;
+    if (roomSolved) {
+      s.status = "solved";
+      nextRoomId = unlockNext(c.id);
+    }
+    return { correct, attempts: p.attempts, puzzleSolved: p.solved, solvedCount: solved, totalPuzzles: s.puzzles.length, roomSolved, nextRoomId };
   },
-  async hint(_t, _r, puzzleId) {
+  async hint(_t, roomId, puzzleId) {
     await wait();
     guard();
-    const p = puzzle(puzzleId);
+    const { s } = playable(roomId);
+    const p = puzzleOf(s, puzzleId);
     const hints = mockSecrets[puzzleId].hints;
     if (p.solved || p.hintsUsed >= hints.length) throw new ApiError(409, "conflict", "Aiuti finiti.");
     p.hintsUsed += 1;
@@ -106,9 +188,15 @@ export const mockApi: GameApi = {
     await wait();
     guard(false);
     if (!state.startedAt) throw new ApiError(409, "conflict", "Partita non avviata.");
-    if (!state.finishedAt) state.finishedAt = Math.min(Date.now(), state.startedAt + mockRoom.timeLimitSec * 1000);
+    refresh();
+    if (!state.finishedAt) state.finishedAt = Date.now();
     const durationSec = Math.round((state.finishedAt - state.startedAt) / 1000);
-    const n = solvedCount();
-    return { solvedCount: n, totalPuzzles: state.room.puzzles.length, durationSec, message: `Grazie Giulia! Hai risolto ${n} enigmi su ${state.room.puzzles.length}. L'azienda ti contatterà.` };
+    const n = solvedTotal();
+    const total = mockCatalog.reduce((t, c) => t + c.pick, 0);
+    const roomsSolved = [...state.rooms.values()].filter((s) => s.status === "solved").length;
+    return {
+      roomsSolved, roomsTotal: mockCatalog.length, solvedCount: n, totalPuzzles: total, durationSec,
+      message: `Grazie Giulia! Hai risolto ${n} enigmi su ${total} in ${roomsSolved} stanze su ${mockCatalog.length}. L'azienda ti contatterà.`,
+    };
   },
 };

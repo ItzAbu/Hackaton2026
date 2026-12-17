@@ -22,7 +22,7 @@ export const C = {
 type V3 = [number, number, number];
 type Box = { p: V3; s: V3; c: string; e?: string; ei?: number; r?: V3 };
 
-function B({ p, s, c, e, ei = 1, r }: Box) {
+export function B({ p, s, c, e, ei = 1, r }: Box) {
   return (
     <mesh position={p} rotation={r}>
       <boxGeometry args={s} />

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, type Answer } from "../../types/api";
 import type { PuzzlePanelProps } from "../contracts";
 import { ChoiceInput, CodeFixInput, MatchInput, NumericInput, SequenceInput } from "./types-components";
+import "./puzzles.css";
 
 function errorMessage(e: unknown): string {
   if (e instanceof ApiError) {
@@ -19,8 +20,10 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track }: Puz
   const opened = useRef(false);
   const closed = useRef(false);
   const mounted = useRef(false);
+  const rootRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef(track);
-  trackRef.current = track;
+  // aggiorna il riferimento dopo il render (non durante), prima degli altri effetti
+  useEffect(() => { trackRef.current = track; }, [track]);
 
   const answerRef = useRef<Answer | null>(null);
   const changes = useRef(0);
@@ -28,7 +31,7 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track }: Puz
   const [busy, setBusy] = useState(false);
   const [attempts, setAttempts] = useState(puzzle.attempts);
   const [solved, setSolved] = useState(puzzle.solved);
-  const [status, setStatus] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const [status, setStatus] = useState<{ kind: "ok" | "err"; text: string; wrong: boolean } | null>(null);
   const [hintsUsed, setHintsUsed] = useState(puzzle.hintsUsed);
   const [hints, setHints] = useState<string[]>([]);
   const [hintBusy, setHintBusy] = useState(false);
@@ -47,6 +50,7 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track }: Puz
       openedAt.current = performance.now();
       trackRef.current("puzzle_open", undefined, { puzzleId: pid });
     }
+    rootRef.current?.focus();
     return () => {
       mounted.current = false;
       // in StrictMode il ri-montaggio è immediato: chiudi solo se non torna montato
@@ -73,7 +77,7 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track }: Puz
 
   const doSubmit = async () => {
     const a = answerRef.current;
-    if (!a || busy) return;
+    if (!a || busy || solved) return;
     setBusy(true);
     setStatus(null);
     if (changes.current > 0) {
@@ -90,12 +94,12 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track }: Puz
       setAttempts(r.attempts);
       if (r.correct) {
         setSolved(true);
-        setStatus({ kind: "ok", text: "Corretto! Enigma risolto." });
+        setStatus({ kind: "ok", text: "Corretto!", wrong: false });
       } else {
-        setStatus({ kind: "err", text: "Non è corretto, riprova" });
+        setStatus({ kind: "err", text: "Non è corretto, riprova", wrong: true });
       }
     } catch (e) {
-      setStatus({ kind: "err", text: errorMessage(e) });
+      setStatus({ kind: "err", text: errorMessage(e), wrong: false });
     } finally {
       setBusy(false);
     }
@@ -117,6 +121,15 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track }: Puz
     }
   };
 
+  // Invio invia la risposta, tranne quando il focus è su un pulsante, un menu o un riepilogo
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key !== "Enter" || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
+    const tag = (e.target as HTMLElement).tagName;
+    if (tag === "BUTTON" || tag === "SELECT" || tag === "SUMMARY" || tag === "TEXTAREA") return;
+    e.preventDefault();
+    void doSubmit();
+  };
+
   const disabled = busy || solved;
   const common = { disabled, onAnswer, onPaste };
   let body: React.ReactNode;
@@ -132,39 +145,49 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track }: Puz
   const noHintsLeft = hintsUsed >= puzzle.hintsAvailable;
 
   return (
-    <div style={{
-      position: "fixed", inset: 0, display: "flex", alignItems: "center", justifyContent: "center",
-      background: "rgba(0,0,0,.5)", zIndex: 50, padding: 12,
-    }}>
-      <div role="dialog" aria-modal="true" aria-label={puzzle.title} style={{
-        background: "var(--panel)", color: "var(--text)", borderRadius: "var(--radius)", padding: 24,
-        width: "100%", maxWidth: 720, maxHeight: "90vh", overflowY: "auto", display: "grid", gap: 14,
-      }}>
+    <div className="pz-overlay">
+      <div ref={rootRef} tabIndex={-1} className="pz-root" role="dialog" aria-modal="true" aria-label={puzzle.title}
+        onKeyDown={onKeyDown}>
         <header>
-          <div style={{ color: "var(--muted)", fontSize: 13 }}>Livello {puzzle.level}/5</div>
-          <h2 style={{ margin: "2px 0 0" }}>{puzzle.title}</h2>
+          <p className="pz-level">Livello {puzzle.level}</p>
+          <h2 className="pz-title">{puzzle.title}</h2>
+          {puzzle.solved && <span className="pz-tag">✓ Già risolto</span>}
         </header>
-        {puzzle.solved && <div style={{ color: "var(--ok)" }}>Già risolto</div>}
-        <p style={{ margin: 0 }}>{puzzle.prompt}</p>
+        <p className="pz-prompt">{puzzle.prompt}</p>
         {body}
 
-        <section aria-label="Aiuti" style={{ background: "var(--panel-2)", borderRadius: 8, padding: 10, display: "grid", gap: 6 }}>
-          <div>Aiuti: usati {hintsUsed} di {puzzle.hintsAvailable}</div>
-          <div style={{ color: "var(--muted)", fontSize: 13 }}>Usare un aiuto riduce il punteggio dell'enigma.</div>
-          {hints.map((h, i) => <div key={i}><strong>Aiuto {i + 1}:</strong> {h}</div>)}
-          {hintError && <div role="alert" style={{ color: "var(--err)" }}>{hintError}</div>}
-        </section>
+        <details className="pz-hints" open={hintsUsed > 0 || undefined}>
+          <summary>Aiuti (usati {hintsUsed} di {puzzle.hintsAvailable}) — ogni aiuto conta nella valutazione</summary>
+          <div className="pz-hints-body">
+            {hints.length === 0 && <div>Nessun aiuto richiesto. Usa "Chiedi aiuto" se sei bloccato.</div>}
+            {hints.map((h, i) => <div className="pz-hint-item" key={i}><strong>Aiuto {i + 1}:</strong> {h}</div>)}
+            {hintError && <div role="alert" style={{ color: "var(--pz-err)", fontWeight: 700 }}>{hintError}</div>}
+          </div>
+        </details>
 
-        <div role="status" aria-live="polite" style={{ minHeight: 22, color: status?.kind === "ok" ? "var(--ok)" : "var(--err)" }}>
-          {status?.text}
-          {attempts > 0 && <span style={{ color: "var(--muted)" }}>{status ? " " : ""}(Tentativi: {attempts})</span>}
+        <div role="status" aria-live="polite">
+          {status && (
+            <div key={`${status.kind}-${attempts}-${status.text}`} className={`pz-banner ${status.kind === "ok" ? "pz-ok" : "pz-err"}`}>
+              <span className="pz-icon" aria-hidden="true">{status.kind === "ok" ? "✓" : "✗"}</span>
+              <span>
+                {status.text}
+                {attempts > 0 && <small>Tentativi: {attempts}</small>}
+              </span>
+            </div>
+          )}
         </div>
 
-        <footer style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
-          <button type="button" className="secondary" onClick={doHint}
-            disabled={!available || hintBusy || busy || solved || noHintsLeft}>Chiedi aiuto</button>
-          <button type="button" onClick={doSubmit} disabled={!available || !complete || busy || solved}>Invia</button>
-          <button type="button" className="secondary" onClick={close}>Chiudi</button>
+        <footer className="pz-footer">
+          {!solved && (
+            <button type="button" className="pz-btn pz-secondary" onClick={doHint}
+              disabled={!available || hintBusy || busy || noHintsLeft}>Chiedi aiuto</button>
+          )}
+          {!solved && (
+            <button type="button" className="pz-btn" onClick={doSubmit} disabled={!available || !complete || busy}>Invia</button>
+          )}
+          {solved
+            ? <button type="button" className="pz-btn pz-go" onClick={close}>Chiudi e continua</button>
+            : <button type="button" className="pz-btn pz-secondary" onClick={close}>Chiudi</button>}
         </footer>
       </div>
     </div>

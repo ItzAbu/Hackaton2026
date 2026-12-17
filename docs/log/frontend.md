@@ -55,3 +55,31 @@ File: web/src/game/engine
 ## 2026-12-17 17:47 - capo-frontend
 Server finto: spostati scrivania, armadio e pianta nell'inquadratura della nuova camera.
 File: web/src/services/mock/mockRoom.ts
+
+## 2026-12-17 17:50 - capo-frontend
+Proposta al backend: 5 stanze con nomi di ruoli informatici, layout diversi, pool di enigmi estratti a caso dal server, modifiche al contratto candidato. In attesa di conferma.
+File: docs/log/decisioni.md
+
+## 2026-12-17 17:55 - fe-api
+Tipi e server finto per il flusso a 5 stanze (proposta in decisioni.md): 36 enigmi in pool per livello, estrazione a caso per sessione, stanze bloccate/risolte/scadute, nextRoomId, finish complessivo. 23 test verdi. Rimosso mockRoom.ts.
+File: web/src/types/api.ts, web/src/services
+
+## 2026-12-17 17:57 - fe-3d
+Motore in prima persona: WASD/frecce + mouse con pointer lock, collisioni, mano pixel come mirino con clic sugli oggetti entro 2.5 m, pausa durante gli enigmi, 5 layout con design diversi (reception, open-space, sala-riunioni, sala-server, ufficio-direzione) ed export LAYOUTS. Nessun tasto o movimento del mouse registrato.
+File: web/src/game/engine
+
+## 2026-12-17 17:58 - fe-rooms
+Enigmi più chiari: istruzioni numerate per tipo, code-fix con selezione riga/inserimento e anteprima del codice risultante, drag & drop per sequence, coppie visibili per match, codice colorato, esito ✓/✗, aiuti richiudibili, stile pixel. Corretto errore di lint.
+File: web/src/game/puzzles
+
+## 2026-12-17 17:58 - capo-frontend
+Test mockLayout: le prop del catalogo finto stanno nella stanza, fuori dai mobili dei layout e sono raggiungibili a piedi. Ricollocate le prop (posizioni calcolate) e tolte 2 decorative senza spazio.
+File: web/src/services/mock/mockCatalog.ts, web/src/services/mock/mockLayout.test.ts
+
+## 2026-12-17 18:01 - fe-ui
+Schermate per 5 stanze e prima persona: barra dei passi, elenco stanze, comandi illustrati, HUD pixel per stanza, overlay per agganciare il mouse, fumetti su oggetti e porta, schermata tra le stanze, fine con stanze superate, home page. Corretti errori di lint.
+File: web/src/candidate, web/src/pages
+
+## 2026-12-17 18:01 - capo-frontend
+Corretti gli ultimi errori (ref della telemetria in useEffect, costante inutilizzata). tsc, lint, 38 test e build verdi; testi degli enigmi finti non nel bundle.
+File: web/src/game/telemetry/index.ts, web/src/services/mock/mockCatalog.ts

@@ -10,6 +10,8 @@ export type ApiErrorCode =
   | "conflict"
   | "invite_expired"
   | "session_closed"
+  | "room_closed"
+  | "room_locked"
   | "too_many_events"
   | "rate_limited"
   | "network_error";
@@ -27,20 +29,32 @@ export class ApiError extends Error {
 
 export type CandidateStatus = "invited" | "consented" | "playing" | "finished" | "expired";
 
+export type RoomStatus = "locked" | "available" | "playing" | "solved" | "timeout";
+
+export interface RoomSummary {
+  id: string;
+  level: number;
+  title: string;
+  layout: LayoutId;
+  timeLimitSec: number;
+  puzzleCount: number;
+  status: RoomStatus;
+}
+
+// Proposta multi-stanza (docs/log/decisioni.md), da allineare al contratto quando il backend conferma.
 export interface PlayInfo {
   candidateName: string;
   companyName: string;
   status: CandidateStatus;
-  room: { id: string; title: string; timeLimitSec: number; puzzleCount: number };
+  rooms: RoomSummary[];
   consent: { version: string; text: string };
-  session?: { sessionId: string; remainingSec: number };
+  session?: { sessionId: string; currentRoomId: string };
 }
 
 export interface StartResult {
   sessionId: string;
   startedAt: string;
-  timeLimitSec: number;
-  remainingSec: number;
+  currentRoomId: string;
 }
 
 export type Vec3 = [number, number, number];
@@ -97,9 +111,13 @@ export type Answer =
   | { value: number }
   | { pairs: [string, string][] };
 
+export type LayoutId = "reception" | "open-space" | "sala-riunioni" | "sala-server" | "ufficio-direzione" | (string & {});
+
 export interface Room {
   id: string;
   title: string;
+  /** livello 1-5 (proposta multi-stanza in docs/log/decisioni.md) */
+  level: number;
   timeLimitSec: number;
   remainingSec: number;
   role?: string;
@@ -115,6 +133,8 @@ export interface AnswerResult {
   solvedCount: number;
   totalPuzzles: number;
   roomSolved: boolean;
+  /** stanza successiva (proposta multi-stanza), null all'ultima */
+  nextRoomId: string | null;
 }
 
 export interface HintResult {
@@ -162,6 +182,8 @@ export interface EventsResult {
 }
 
 export interface FinishResult {
+  roomsSolved: number;
+  roomsTotal: number;
   solvedCount: number;
   totalPuzzles: number;
   durationSec: number;
