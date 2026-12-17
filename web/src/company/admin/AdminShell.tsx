@@ -4,6 +4,7 @@ import { PRODUCT_NAME } from "../brand";
 import { Icon, type IconName } from "../icons";
 import { Link, navigate } from "../router";
 import { adminApi, clearAdminToken } from "./api";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { REQUESTS_CHANGED } from "./RequestsPage";
 
 interface NavItem {
@@ -144,7 +145,7 @@ export function AdminShell({
           </div>
         </header>
         <main id="ad-main" className="co-main" tabIndex={-1}>
-          {children}
+          <ErrorBoundary key={path}>{children}</ErrorBoundary>
         </main>
       </div>
     </div>

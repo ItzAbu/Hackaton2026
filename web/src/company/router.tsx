@@ -14,6 +14,8 @@ export function usePathname(): string {
   useEffect(() => {
     const on = () => setState({ path: location.pathname });
     window.addEventListener("popstate", on);
+    // Gli effetti dei figli girano prima: un redirect al primo render avviene prima che qui si ascolti.
+    on();
     return () => window.removeEventListener("popstate", on);
   }, []);
   return state.path;

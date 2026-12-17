@@ -1,0 +1,139 @@
+// Giochi (ruoli) e report aggregati per l'azienda (/api/company). Solo dati pubblici del catalogo: mai soluzioni.
+import type { FastifyInstance } from "fastify";
+import { z } from "zod";
+import { prisma } from "../db/client.js";
+import { AppError, parse } from "../middleware/errors.js";
+import { companyLimit } from "../middleware/rate-limit.js";
+import { ROLES, getRoom, isRoleId, roleRoomIds, roomSummaryBase, type RoleId } from "../rooms/catalog.js";
+import { gameResult } from "../services/results.js";
+import { candidateStatus, closeExpiredSessions } from "../services/session.js";
+
+const STATUSES = ["invited", "consented", "playing", "finished", "expired"] as const;
+
+function gameView(role: RoleId, playedCount: number) {
+  const rooms = roleRoomIds(role).map((id) => {
+    const room = getRoom(id)!;
+    const base = roomSummaryBase(room);
+    // Solo elettricista: prove pratiche (con vista 3D) e teoriche presenti nel pool
+    const kinds = role === "elettricista"
+      ? (["pratica", "teorica"] as const).filter((k) => room.puzzles.some((p) => (p.data.view !== undefined) === (k === "pratica")))
+      : undefined;
+    return {
+      id,
+      title: base.title,
+      timeSec: base.timeLimitSec,
+      puzzleCount: base.puzzleCount,
+      skills: [...room.skills],
+      ...(kinds ? { kinds } : {}),
+    };
+  });
+  return {
+    id: role,
+    title: ROLES[role].title,
+    usesLanguages: ROLES[role].usesLanguages,
+    totalSec: rooms.reduce((n, r) => n + r.timeSec, 0),
+    rooms,
+    skills: [...new Set(rooms.flatMap((r) => r.skills))],
+    playedCount,
+  };
+}
+
+const reportQuery = z.object({
+  role: z.string().refine(isRoleId, "ruolo non disponibile"),
+  status: z.enum(STATUSES).optional(),
+  from: z.coerce.date().optional(),
+  to: z.coerce.date().optional(),
+});
+
+const avg = (xs: number[]) => (xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10 : null);
+const pct = (n: number, max: number) => (max > 0 ? Math.round((1000 * n) / max) / 10 : 0);
+
+export async function companyGamesRoutes(app: FastifyInstance) {
+  const auth = { preHandler: app.authenticate, config: { rateLimit: companyLimit } };
+
+  async function played(companyId: string) {
+    const rows = await prisma.candidate.groupBy({
+      by: ["role"],
+      where: { companyId, session: { is: { startedAt: { not: null } } } },
+      _count: { _all: true },
+    });
+    return new Map(rows.map((r) => [r.role, r._count._all]));
+  }
+
+  app.get("/games", auth, async (request) => {
+    const counts = await played(request.companyId);
+    return { games: (Object.keys(ROLES) as RoleId[]).map((r) => gameView(r, counts.get(r) ?? 0)) };
+  });
+
+  app.get("/games/:role", auth, async (request) => {
+    const { role } = request.params as { role: string };
+    if (!isRoleId(role)) throw new AppError(404, "not_found", "Gioco non trovato");
+    return gameView(role, (await played(request.companyId)).get(role) ?? 0);
+  });
+
+  // Punteggi in percentuale (0-100). I punteggi esistono solo a partita chiusa; per stanza anche a partita aperta.
+  app.get("/reports", auth, async (request) => {
+    const q = parse(reportQuery, request.query);
+    const role = q.role as RoleId;
+    const list = await prisma.candidate.findMany({
+      where: {
+        companyId: request.companyId,
+        role,
+        ...(q.from || q.to ? { createdAt: { ...(q.from ? { gte: q.from } : {}), ...(q.to ? { lte: q.to } : {}) } } : {}),
+      },
+      orderBy: { createdAt: "desc" },
+      include: { session: { include: { puzzles: true, rooms: true } } },
+    });
+    const closedNow = await closeExpiredSessions(prisma, list.flatMap((c) => (c.session ? [c.session] : [])));
+
+    const roomIds = roleRoomIds(role);
+    const skillPct = new Map<string, number[]>();
+    const roomAcc = new Map(roomIds.map((id) => [id, { opened: 0, solved: 0, scores: [] as number[] }]));
+    const totals: number[] = [];
+    const rows = [];
+    for (const c of list) {
+      const session = c.session ? (closedNow.get(c.session.id) ?? c.session) : null;
+      const status = candidateStatus(c, session);
+      if (q.status && status !== q.status) continue;
+      let score: number | null = null;
+      let rooms: { roomId: string; score: number; status: string }[] = [];
+      if (session?.startedAt && c.session) {
+        const roomStates = closedNow.has(session.id)
+          ? await prisma.roomState.findMany({ where: { sessionId: session.id } })
+          : c.session.rooms;
+        const res = gameResult(session, roomStates, c.session.puzzles);
+        rooms = res.rooms.map((r) => ({ roomId: r.id, score: pct(r.score, r.maxScore), status: r.status }));
+        for (const r of res.rooms) {
+          const acc = roomAcc.get(r.id);
+          if (!acc || r.status === "locked") continue;
+          acc.opened++;
+          if (r.status === "solved") acc.solved++;
+          acc.scores.push(pct(r.score, r.maxScore));
+        }
+        if (session.finishedAt) {
+          score = pct(res.total, res.max);
+          totals.push(score);
+          for (const s of res.bySkill) skillPct.set(s.skill, [...(skillPct.get(s.skill) ?? []), pct(s.score, s.max)]);
+        }
+      }
+      rows.push({ candidateId: c.id, name: c.name, status, score, rooms });
+    }
+    return {
+      role,
+      candidates: rows.length,
+      completionRate: rows.length ? Math.round((1000 * rows.filter((r) => r.status === "finished").length) / rows.length) / 1000 : 0,
+      avgScore: avg(totals),
+      bySkill: [...skillPct].map(([skill, xs]) => ({ skill, avg: avg(xs) })),
+      byRoom: roomIds.map((id) => {
+        const a = roomAcc.get(id)!;
+        return {
+          roomId: id,
+          title: getRoom(id)!.title,
+          avgScore: avg(a.scores),
+          completionRate: a.opened ? Math.round((1000 * a.solved) / a.opened) / 1000 : 0,
+        };
+      }),
+      rows,
+    };
+  });
+}

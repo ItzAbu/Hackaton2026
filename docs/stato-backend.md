@@ -1,6 +1,8 @@
 # Stato team backend
 
 ## Fatto
+- Pagina bianca di /admin corretta (18/12): il redirect al login partiva prima che il router ascoltasse; in più error boundary nelle pagine admin.
+- Endpoint aziende /api/company/games e /api/company/reports (per gioco, senza soluzioni). Le pagine Giochi e Report che li usano sono in corso.
 - Gioco ELETTRICISTA sul server (18/12): catalogo con soluzioni in server/src/rooms/role-elettricista/ (5 stanze el-*, 47 prove, almeno 1 pratica e 1 teorica per stanza), `Candidate.role` (sviluppatore | elettricista), partita, tempi e sblocco per ruolo, GET /play con `role`, `start` senza linguaggio per l'elettricista, `data.view` al client. Dashboard: scelta del gioco all'invito, colonna e filtro "Gioco", catalogo. Dopo il pull: `npx prisma db push`.
 - Identità SkillEscape (17/12): logo ufficiale in tutte le aree e come favicon, palette blu/azzurra, homepage dal documento aziendale (prezzi, team, vantaggi, dati di mercato, FAQ, footer con ragione sociale), piani Starter/Pro/Enterprise in Impostazioni e Guadagni (pagamenti non attivi), puntatore del mouse normale nel sito. Eccezione al logo raster registrata in docs/log/decisioni.md.
 - Account unico (17/12): la registrazione diretta delle aziende è chiusa (403). Si crea un account utente, si chiede l'accesso aziendale da /candidate/company e l'amministratore approva o rifiuta in /admin/requests. Il sito principale "/" resta visibile anche da loggati.

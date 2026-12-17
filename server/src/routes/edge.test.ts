@@ -111,10 +111,12 @@ describe("casi limite", () => {
   });
 
   it("login errato 6 volte: 429 con retry-after, altra email ancora ok", async () => {
+    // Email mai usata: il login di registerCompany(email) conta nello stesso limite (5/minuto per email)
+    const wrongEmail = `test-edge-${suffix}-c@example.com`;
     await registerCompany(app, email2, "Test Edge Due");
     let last: any;
     for (let i = 0; i < 6; i++) {
-      last = await post(app, "/api/auth/login", { email, password: "password-sbagliata" });
+      last = await post(app, "/api/auth/login", { email: wrongEmail, password: "password-sbagliata" });
       if (i < 5) expect(last.statusCode).toBe(401);
     }
     expect(last.statusCode).toBe(429);

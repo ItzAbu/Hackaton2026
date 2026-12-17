@@ -211,3 +211,11 @@ File: server/src/rooms/role-elettricista/rooms.ts, server/src/rooms/types.ts, se
 ## 2026-12-18 00:24 - be-core
 Gioco per ruolo: role sul candidato, play/start/stanze per sviluppatore ed elettricista
 File: server/prisma/schema.prisma, server/prisma/seed-demo.ts, server/src/services/game.ts, server/src/services/results.ts, server/src/routes/play.ts, server/src/routes/play.test.ts, server/src/routes/candidates.ts, server/src/routes/portal.ts, server/src/admin/candidates.ts, server/src/admin/stats.ts, web/src/company/invite.ts, web/src/company/InvitePanel.tsx, web/src/company/types.ts
+
+## 2026-12-18 00:36 - be-core
+B2: endpoint aziende /api/company/games e /reports (solo dati pubblici, per ruolo) per le pagine Giochi e Report; corretto edge.test.ts (limite login condiviso nel test)
+File: server/src/routes/company-games.ts, server/src/routes/company-games.test.ts, server/src/app.ts, server/src/routes/edge.test.ts
+
+## 2026-12-18 00:39 - be-dashboard
+B1: /admin bianca, il redirect al login avveniva prima che il router ascoltasse; aggiunto error boundary nelle pagine admin
+File: web/src/company/router.tsx, web/src/company/admin/ErrorBoundary.tsx, web/src/company/admin/AdminShell.tsx
