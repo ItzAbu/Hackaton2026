@@ -24,4 +24,5 @@ Stack: web = Vite, React, TypeScript, three.js con @react-three/fiber; server = 
 - Prima di lavorare leggi: TODOLIST.txt e "Hackaton Punti di interesse.txt" alla radice (richieste del team dopo ogni prova della demo, non sono in git), docs/stato-frontend.md (fatto, in corso con i prossimi passi, come verificare) e le ultime voci di docs/log/decisioni.md.
 - Due giochi sullo stesso motore: sviluppatore `/play/demo?mock`, elettricista `/play/demo-elettricista?mock`. Senza `?mock` si usa il server vero.
 - Interfacce interne tra le parti del frontend: web/src/game/contracts.ts.
+- Gioco dell'elettricista: sfondo da cantiere, forbici a due dita e stanze a luci spente valgono SOLO per `room.role === "elettricista"` (sviluppatore invariato). Codice in web/src/game/engine/cantiere/: `SiteCorridorBackdrop.tsx` (sfondo pre-gioco e tra stanze, scelto in candidate/OfficeShell.tsx), `ToolsInHand.tsx` (forbici e nastro), `RoomLights.tsx` (luci spente, accese quando tutti gli enigmi della stanza sono risolti, stanza sempre leggibile).
 - Un lavoro è finito solo dopo la prova nel browser (web/scripts/prova-browser.mjs), non basta che tsc e i test passino.

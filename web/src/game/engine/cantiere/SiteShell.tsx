@@ -1,10 +1,11 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { BufferAttribute, BufferGeometry, DoubleSide, Object3D, type Group, type InstancedMesh } from "three";
+import { BufferAttribute, BufferGeometry, DoubleSide, Object3D, type Group, type InstancedMesh, type MeshBasicMaterial } from "three";
 import type { LayoutDef } from "../layouts";
 import { wallXf, type WallName } from "../Shell";
 import { useCeilingTexture, usePatternTexture, usePlasterTexture } from "../textures";
 import type { SiteWall } from "./layouts";
+import { lamps } from "./RoomLights";
 import { noRay } from "./parts";
 import { useDrywallTexture, useScreedTexture } from "./siteTextures";
 
@@ -149,10 +150,13 @@ function SiteWallView({ def, name, spec, index }: { def: LayoutDef; name: WallNa
 function CeilPanel({ def, rect }: { def: LayoutDef; rect: [number, number, number, number] }) {
   const [x, z, pw, pd] = rect;
   const tex = useCeilingTexture(def.ceil.c1, def.ceil.c2, pw / def.ceil.tile, pd / def.ceil.tile);
+  const mat = useRef<MeshBasicMaterial>(null);
+  // il pannello si scurisce con le luci spente (lamps.k: 1 accese, 0 spente)
+  useFrame(() => mat.current?.color.setScalar(0.4 + 0.5 * lamps.k));
   return (
     <mesh position={[x, def.height - 0.02, z]} rotation={[Math.PI / 2, 0, 0]} raycast={noRay}>
       <planeGeometry args={[pw, pd]} />
-      <meshBasicMaterial color="#e6e6e6" map={tex} />
+      <meshBasicMaterial ref={mat} color="#e6e6e6" map={tex} />
     </mesh>
   );
 }

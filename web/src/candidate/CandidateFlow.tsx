@@ -149,7 +149,7 @@ export function CandidateFlow({ token }: { token: string }) {
       <MusicToggle />
       {plain ? (
         <>
-          <OfficeBackdrop />
+          <OfficeBackdrop role={info.role?.id} />
           <div style={{ position: "relative", zIndex: 1, minHeight: "100%" }}>{screen}</div>
         </>
       ) : (

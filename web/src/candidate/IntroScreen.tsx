@@ -93,7 +93,7 @@ export function IntroScreen({ api, token, info, onStarted }: {
   const disabled = busy || !ready;
 
   return (
-    <OfficeShell kicker="Istruzioni" title="Prima di entrare">
+    <OfficeShell kicker="Istruzioni" title="Prima di entrare" role={info.role?.id}>
       <p style={{ margin: "0 0 16px", fontSize: 18 }}>
         Attraversi {info.rooms.length} stanze di difficoltà crescente. In ognuna risolvi gli enigmi per aprire la porta.
       </p>

@@ -239,3 +239,11 @@ File: web/src/game/engine/cantiere/ToolsInHand.tsx, web/src/game/engine/Hand.tsx
 ## 2026-12-18 00:08 - fe-rooms
 Prove pratiche dell'elettricista: viste wiring (fili ai morsetti), panel (interruttori), multimeter (display e tastierino), procedure (cartellini) scelte da data.view, e cornici panel/workbench/blueprint. Answer e telemetria invariati
 File: web/src/game/puzzles/practical.tsx, web/src/game/puzzles/PuzzlePanel.tsx, web/src/game/puzzles/types-components.tsx, web/src/game/puzzles/frames/index.ts, web/src/game/puzzles/frames/PanelFrame.tsx, web/src/game/puzzles/frames/WorkbenchFrame.tsx, web/src/game/puzzles/frames/BlueprintFrame.tsx, web/src/game/puzzles/puzzles.css
+
+## 2026-12-18 00:44 - fe-ui
+Sfondo da cantiere (SiteCorridorBackdrop) per le schermate pre-gioco e tra le stanze del ruolo elettricista; sviluppatore invariato
+File: web/src/game/engine/cantiere/SiteCorridorBackdrop.tsx, web/src/game/engine/index.ts, web/src/candidate/OfficeShell.tsx, web/src/candidate/ConsentScreen.tsx, web/src/candidate/IntroScreen.tsx, web/src/candidate/CandidateFlow.tsx
+
+## 2026-12-18 00:44 - fe-3d
+Forbici a due dita con anelli e posa dedicata; luci spente (RoomLights) che si accendono a stanza completata, solo elettricista; lampade che si spengono
+File: web/src/game/engine/cantiere/ToolsInHand.tsx, web/src/game/engine/cantiere/RoomLights.tsx, web/src/game/engine/cantiere/SiteDecor.tsx, web/src/game/engine/cantiere/SiteShell.tsx, web/src/game/engine/Hand.tsx, web/src/game/engine/RoomScene.tsx

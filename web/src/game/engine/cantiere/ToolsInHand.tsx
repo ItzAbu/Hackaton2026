@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
+import { useEffect, useMemo, useRef, type MutableRefObject, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Group, MeshLambertMaterial } from "three";
 
@@ -35,8 +35,38 @@ function useToolMats() {
   return mats;
 }
 
-/** Forbici nel palmo della destra (origine = polso, si punta verso -z): manici isolati nel pugno, lame corte
- *  che escono davanti, accanto all'indice libero. `snap` (0..1) è lo scatto delle lame al clic. */
+/** Anello a blocchetti (manico): quadrato 0.03 con foro 0.014, asse verticale. */
+function Ring({ p, m }: { p: V3; m: MeshLambertMaterial }) {
+  return (
+    <group position={p}>
+      <Box s={[0.03, 0.018, 0.008]} p={[0, 0, -0.011]} m={m} />
+      <Box s={[0.03, 0.018, 0.008]} p={[0, 0, 0.011]} m={m} />
+      <Box s={[0.008, 0.018, 0.014]} p={[-0.011, 0, 0]} m={m} />
+      <Box s={[0.008, 0.018, 0.014]} p={[0.011, 0, 0]} m={m} />
+    </group>
+  );
+}
+
+const SC_PIVOT: V3 = [0, 0, -0.1];
+const SC_ARM = 0.07;
+const SC_BLADE = 0.11;
+
+/** Un lato delle forbici: lama verso `u` (x,z) e braccio con anello dal lato opposto; ruota attorno al perno. */
+function ScissorHalf({ u, gRef, steel, handle }: { u: [number, number]; gRef: RefObject<Group | null>; steel: MeshLambertMaterial; handle: MeshLambertMaterial }) {
+  const dir = Math.atan2(u[0], u[1]);
+  const back = dir + Math.PI;
+  return (
+    <group position={SC_PIVOT} ref={gRef}>
+      <Box s={[0.012, 0.008, SC_BLADE]} p={[(u[0] * SC_BLADE) / 2, 0, (u[1] * SC_BLADE) / 2]} r={[0, dir, 0]} m={steel} />
+      <Box s={[0.01, 0.008, SC_ARM]} p={[(-u[0] * SC_ARM) / 2, 0, (-u[1] * SC_ARM) / 2]} r={[0, back, 0]} m={handle} />
+      <Ring p={[-u[0] * SC_ARM, 0, -u[1] * SC_ARM]} m={handle} />
+    </group>
+  );
+}
+
+/** Forbici da elettricista nella destra, impugnatura classica a due dita (origine = palmo, si punta verso -z):
+ *  pollice nell'anello rosso, medio e anulare in quello giallo, indice appoggiato sopra. Gruppo alzato e ruotato
+ *  verso il centro, lame lunghe in avanti. `snap` (0..1) è lo scatto delle lame al clic. */
 export function ScissorsModel({ snap }: { snap: MutableRefObject<number> }) {
   const mats = useToolMats();
   const bladeA = useRef<Group>(null);
@@ -47,18 +77,11 @@ export function ScissorsModel({ snap }: { snap: MutableRefObject<number> }) {
     if (bladeB.current) bladeB.current.rotation.y = -a;
   });
   return (
-    <group position={[0.02, -0.008, -0.01]}>
-      {/* manici isolati, dentro il pugno */}
-      <Box s={[0.016, 0.034, 0.05]} p={[-0.01, 0, -0.085]} m={mats.red} />
-      <Box s={[0.016, 0.034, 0.05]} p={[0.012, 0, -0.085]} m={mats.yellow} />
-      {/* perno e lame */}
-      <Box s={[0.012, 0.012, 0.012]} p={[0, 0, -0.118]} m={mats.steel} />
-      <group position={[0, 0, -0.118]} ref={bladeA}>
-        <Box s={[0.012, 0.008, 0.07]} p={[0, 0, -0.035]} m={mats.steel} />
-      </group>
-      <group position={[0, 0, -0.118]} ref={bladeB}>
-        <Box s={[0.012, 0.008, 0.07]} p={[0, 0, -0.035]} m={mats.steel} />
-      </group>
+    <group position={[0.02, 0.02, -0.02]} rotation={[0.2, 0.25, 0]}>
+      <ScissorHalf u={[0.371, -0.928]} gRef={bladeA} steel={mats.steel} handle={mats.red} />
+      <ScissorHalf u={[-0.371, -0.928]} gRef={bladeB} steel={mats.steel} handle={mats.yellow} />
+      {/* perno */}
+      <Box s={[0.012, 0.012, 0.012]} p={SC_PIVOT} m={mats.steel} />
     </group>
   );
 }

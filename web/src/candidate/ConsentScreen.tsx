@@ -29,7 +29,7 @@ export function ConsentScreen({ api, token, info, onAccepted }: {
   }
 
   return (
-    <OfficeShell kicker={info.companyName} title={`Ciao ${info.candidateName}`}>
+    <OfficeShell kicker={info.companyName} title={`Ciao ${info.candidateName}`} role={info.role?.id}>
       <p style={{ margin: "0 0 16px", fontSize: 18 }}>
         <strong>{info.companyName}</strong> ti invita a una prova pratica: un'escape room con {info.rooms.length} stanze di difficoltà crescente.
       </p>

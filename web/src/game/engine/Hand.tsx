@@ -426,6 +426,12 @@ export function Hands({ moving, aiming, boards, paused, role }: { moving: boolea
     rest.ib = 0;
     rest.oc = 1;
     rest.th = 0.3;
+    // elettricista: presa delle forbici (indice appoggiato, medio e anulare nell'anello, pollice nell'altro); allo scatto le dita si stringono
+    if (tools) {
+      rest.ib = 0.4;
+      rest.oc = 0.85 + tapP * 0.1;
+      rest.th = 0.55;
+    }
 
     // mano sinistra: riposo sull'avambraccio, oppure al centro in basso mentre legge (cassetto)
     let readP = 0;

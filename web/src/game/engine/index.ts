@@ -7,3 +7,4 @@ export type { Action } from "./keybinds";
 export { getSettings, setSensitivity, onSettingsChange, SENSITIVITY_MIN, SENSITIVITY_MAX } from "./settings";
 export type { Settings } from "./settings";
 export { OfficeCorridorBackdrop } from "./OfficeCorridorBackdrop";
+export { SiteCorridorBackdrop } from "./cantiere/SiteCorridorBackdrop";

@@ -2,6 +2,7 @@ import { DoubleSide } from "three";
 import type { Item, Palette } from "../layouts";
 import { itemSize } from "../layouts";
 import { B } from "../props";
+import { LampFace } from "./RoomLights";
 import { Bar, Glow, noRay, Pool } from "./parts";
 import { useHazardTexture } from "./siteTextures";
 import type { SiteKind } from "./layouts";
@@ -223,7 +224,7 @@ export function Floodlight({ c }: { c: string }) {
       <B p={[0, 1.4, 0]} s={[0.06, 0.2, 0.06]} c="#33373b" />
       <group position={[0, 1.58, 0]} rotation={[0.25, 0, 0]}>
         <B p={[0, 0, 0]} s={[0.46, 0.36, 0.14]} c="#e0b020" />
-        <B p={[0, 0, 0.075]} s={[0.4, 0.3, 0.02]} c="#fff8e0" e={c} ei={1.6} />
+        <LampFace p={[0, 0, 0.075]} s={[0.4, 0.3, 0.02]} c="#fff8e0" e={c} ei={1.6} />
         <B p={[0, 0.2, -0.03]} s={[0.3, 0.03, 0.06]} c="#26292d" />
       </group>
       <Glow p={[0, 1.6, 0.25]} size={2.8} color={c} opacity={0.5} />
@@ -237,7 +238,7 @@ function Lamp({ y, height, c }: { y: number; height: number; c: string }) {
     <group position={[0, y, 0]}>
       <B p={[0, (height - y) / 2, 0]} s={[0.012, height - y, 0.012]} c="#111111" />
       <B p={[0, 0.03, 0]} s={[0.07, 0.06, 0.07]} c="#2a2d30" />
-      <B p={[0, -0.03, 0]} s={[0.1, 0.1, 0.1]} c="#fff6d8" e={c} ei={1.8} />
+      <LampFace p={[0, -0.03, 0]} s={[0.1, 0.1, 0.1]} c="#fff6d8" e={c} ei={1.8} />
       <Glow p={[0, -0.03, 0]} size={1.9} color={c} opacity={0.42} />
     </group>
   );
@@ -312,7 +313,7 @@ function PanelLight({ w, d, y }: { w: number; d: number; y: number }) {
   return (
     <group position={[0, y, 0]}>
       <B p={[0, 0, 0]} s={[w + 0.06, 0.04, d + 0.06]} c="#55595c" />
-      <B p={[0, -0.03, 0]} s={[w, 0.012, d]} c="#fff4d0" e={WARM} ei={1.4} />
+      <LampFace p={[0, -0.03, 0]} s={[w, 0.012, d]} c="#fff4d0" e={WARM} ei={1.4} />
       <Glow p={[0, -0.3, 0]} size={2.4} color={WARM} opacity={0.28} />
     </group>
   );

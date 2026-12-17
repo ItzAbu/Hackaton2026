@@ -1,5 +1,5 @@
 import { Component, useMemo, type CSSProperties, type ReactNode } from "react";
-import { OfficeCorridorBackdrop } from "../game/engine";
+import { OfficeCorridorBackdrop, SiteCorridorBackdrop } from "../game/engine";
 import { SANS } from "./pixelStyle";
 
 // Palette "ufficio anni 90": crema, ocra, marrone caldo. Testo #2b2118 su carta #fffaf0 = circa 15:1 (AA).
@@ -106,14 +106,15 @@ class BackdropBoundary extends Component<{ children: ReactNode }, { failed: bool
   }
 }
 
-/** Sfondo delle schermate pre-gioco: corridoio 3D con vignetta; senza WebGL, corridoio SVG. */
-export function OfficeBackdrop() {
+/** Sfondo delle schermate pre-gioco: corridoio 3D con vignetta (cantiere per l'elettricista); senza WebGL, corridoio SVG. */
+export function OfficeBackdrop({ role }: { role?: string }) {
   const webgl = useMemo(() => hasWebGL(), []);
   if (!webgl) return <Corridor />;
+  const site = role === "elettricista";
   return (
-    <div aria-hidden style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none", background: "#cdb98f" }}>
+    <div aria-hidden style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none", background: site ? "#a59d8c" : "#cdb98f" }}>
       <BackdropBoundary>
-        <OfficeCorridorBackdrop />
+        {site ? <SiteCorridorBackdrop /> : <OfficeCorridorBackdrop />}
       </BackdropBoundary>
       <div
         style={{
@@ -140,10 +141,10 @@ const cardStyle: CSSProperties = {
 };
 
 /** Sfondo corridoio + card "documento" in carta con intestazione. */
-export function OfficeShell({ kicker, title, children }: { kicker: string; title: string; children: ReactNode }) {
+export function OfficeShell({ kicker, title, role, children }: { kicker: string; title: string; role?: string; children: ReactNode }) {
   return (
     <div style={{ position: "relative", minHeight: "100%", display: "flex", justifyContent: "center", padding: "20px 16px 40px", background: OFFICE.cream }}>
-      <OfficeBackdrop />
+      <OfficeBackdrop role={role} />
       <article style={cardStyle}>
         <header
           style={{
