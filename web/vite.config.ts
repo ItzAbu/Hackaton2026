@@ -7,5 +7,8 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: { "/api": "http://localhost:3000" },
+    // Su Windows alcune scritture (editor, agenti) non arrivano al watcher e Vite serve moduli vecchi:
+    // il polling controlla i file a intervalli e li ricarica sempre.
+    watch: { usePolling: true, interval: 300 },
   },
 });

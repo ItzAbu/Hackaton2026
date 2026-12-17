@@ -199,3 +199,7 @@ File: web/src/game/engine/Hand.tsx, web/src/game/engine/Clipboard.tsx
 ## 2026-12-17 22:08 - fe-ui
 Schermo intero all'avvio (dal clic su Inizia), overlay con 30 s per rientrare e chiusura della prova alla scadenza, messaggio nella schermata finale; Ctrl+Q risolve l'esercizio solo con il server finto. Verificato in Edge headless (2 prove, Ctrl+Q ok). TODOLIST punti 3-4.
 File: web/src/candidate
+
+## 2026-12-17 22:20 - capo-frontend
+Livelli successivi rotti: il dev server serviva di nuovo un modulo vecchio (RoomResultScreen senza import di useFullscreenGuard) perché su Windows il watcher non vedeva alcune scritture; attivato il polling in vite.config.ts e riavviato. Aggiunto aggancio di prova solo sviluppo (window.__escapeTest) per provare porta e portale in Edge headless: percorso completo delle 5 stanze verificato.
+File: web/vite.config.ts, web/src/candidate/GameScreen.tsx

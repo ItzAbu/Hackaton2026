@@ -342,6 +342,24 @@ function GameView({
     bubbleTimer.current = window.setTimeout(() => setBubble(null), BUBBLE_MS);
   }
 
+  // Solo sviluppo: aggancio per le prove automatiche nel browser (il mouse agganciato non è disponibile lì).
+  const testHookRef = useRef<{ clickProp: (id: string) => void; enterPortal: () => void } | null>(null);
+  useEffect(() => {
+    testHookRef.current = {
+      clickProp: (id: string) => onPropClick(id),
+      enterPortal: () => { if (!endedRef.current) void endRoom("solved"); },
+    };
+  });
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    const w = window as unknown as { __escapeTest?: unknown };
+    w.__escapeTest = {
+      clickProp: (id: string) => testHookRef.current?.clickProp(id),
+      enterPortal: () => testHookRef.current?.enterPortal(),
+    };
+    return () => { delete w.__escapeTest; };
+  }, []);
+
   function onPropClick(propId: string) {
     if (endedRef.current) return;
     const prop = room.scene.props.find((p) => p.id === propId);
