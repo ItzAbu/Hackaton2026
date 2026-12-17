@@ -3,107 +3,159 @@ import { useFrame } from "@react-three/fiber";
 import type { Group } from "three";
 
 export const C = {
-  wood: "#7a5a3c",
-  metal: "#4a5d78",
-  dark: "#26303f",
-  light: "#c9d6e6",
-  screen: "#ff9a3c",
+  beige: "#cdbf9c",
+  ivory: "#e6dfc8",
+  white: "#f1eee6",
+  grey: "#8e949a",
+  greyLight: "#a9aeb2",
+  greyDark: "#50555b",
+  dark: "#26292d",
+  alu: "#b9bdc1",
+  wood: "#8a6a46",
+  screen: "#7fe0a0",
+  amber: "#ffb84a",
   green: "#5be08a",
-  leaf: "#4f9a62",
-  door: "#6f86a8",
+  leaf: "#4f8a52",
+  pot: "#b3643a",
 };
 
-type Box = { p: [number, number, number]; s: [number, number, number]; c: string; e?: string; ei?: number };
+type V3 = [number, number, number];
+type Box = { p: V3; s: V3; c: string; e?: string; ei?: number; r?: V3 };
 
-function B({ p, s, c, e, ei = 1 }: Box) {
+function B({ p, s, c, e, ei = 1, r }: Box) {
   return (
-    <mesh position={p}>
+    <mesh position={p} rotation={r}>
       <boxGeometry args={s} />
       <meshStandardMaterial color={c} flatShading emissive={e ?? "#000000"} emissiveIntensity={e ? ei : 0} />
     </mesh>
   );
 }
 
+/** Scrivania beige con monitor CRT e tastiera. Fronte verso +z. */
 export function Terminal() {
   return (
     <group>
-      <B p={[0, 0.75, 0]} s={[1.6, 0.1, 0.8]} c={C.wood} />
-      <B p={[-0.7, 0.37, 0]} s={[0.1, 0.75, 0.7]} c={C.metal} />
-      <B p={[0.7, 0.37, 0]} s={[0.1, 0.75, 0.7]} c={C.metal} />
-      <B p={[0, 0.9, -0.1]} s={[0.12, 0.2, 0.1]} c={C.dark} />
-      <B p={[0, 1.3, -0.1]} s={[0.9, 0.6, 0.08]} c={C.dark} />
-      <B p={[0, 1.3, -0.05]} s={[0.78, 0.48, 0.02]} c={C.screen} e={C.screen} ei={0.9} />
-      <B p={[0, 0.82, 0.22]} s={[0.6, 0.03, 0.22]} c={C.light} />
+      <B p={[0, 0.75, 0]} s={[1.6, 0.06, 0.8]} c={C.beige} />
+      <B p={[-0.72, 0.36, 0]} s={[0.06, 0.72, 0.76]} c={C.beige} />
+      <B p={[0.55, 0.36, 0]} s={[0.4, 0.72, 0.76]} c={C.beige} />
+      <B p={[0.55, 0.5, 0.39]} s={[0.34, 0.2, 0.02]} c={C.ivory} />
+      <B p={[0.55, 0.5, 0.41]} s={[0.12, 0.03, 0.02]} c={C.greyDark} />
+      <B p={[0.55, 0.2, 0.39]} s={[0.34, 0.2, 0.02]} c={C.ivory} />
+      <B p={[0.55, 0.2, 0.41]} s={[0.12, 0.03, 0.02]} c={C.greyDark} />
+      {/* CRT */}
+      <B p={[-0.2, 0.82, -0.05]} s={[0.4, 0.08, 0.4]} c={C.ivory} />
+      <B p={[-0.2, 1.17, 0]} s={[0.78, 0.62, 0.5]} c={C.ivory} />
+      <B p={[-0.2, 1.12, -0.38]} s={[0.5, 0.42, 0.3]} c={C.ivory} />
+      <B p={[-0.2, 1.19, 0.26]} s={[0.62, 0.46, 0.02]} c="#2b3a2f" e={C.screen} ei={0.8} />
+      <B p={[-0.2, 1.19, 0.275]} s={[0.5, 0.34, 0.01]} c={C.screen} e={C.screen} ei={1} />
+      <B p={[0.1, 0.9, 0.26]} s={[0.04, 0.04, 0.02]} c={C.green} e={C.green} />
+      {/* tastiera */}
+      <B p={[-0.2, 0.8, 0.28]} s={[0.6, 0.03, 0.18]} c={C.greyLight} />
     </group>
   );
 }
 
+/** Scrivania con lampada e fogli. */
 export function Desk() {
   return (
     <group>
-      <B p={[0, 0.75, 0]} s={[2, 0.1, 0.9]} c={C.wood} />
-      {[-0.9, 0.9].map((x) => (
-        <B key={x} p={[x, 0.37, 0]} s={[0.1, 0.75, 0.8]} c={C.metal} />
+      <B p={[0, 0.75, 0]} s={[2, 0.07, 0.9]} c={C.wood} />
+      <B p={[-0.9, 0.36, 0]} s={[0.07, 0.72, 0.8]} c={C.greyDark} />
+      <B p={[0.65, 0.36, 0]} s={[0.55, 0.72, 0.8]} c={C.greyLight} />
+      {[0.2, 0.42, 0.62].map((y) => (
+        <group key={y}>
+          <B p={[0.65, y, 0.41]} s={[0.5, 0.17, 0.02]} c={C.grey} />
+          <B p={[0.65, y, 0.43]} s={[0.14, 0.03, 0.02]} c={C.dark} />
+        </group>
       ))}
-      <B p={[0.5, 0.88, 0]} s={[0.4, 0.15, 0.3]} c={C.light} />
+      {/* fogli */}
+      <B p={[-0.2, 0.8, 0.1]} s={[0.4, 0.015, 0.3]} c={C.white} r={[0, 0.2, 0]} />
+      <B p={[0, 0.815, 0.05]} s={[0.4, 0.015, 0.3]} c="#f6f1d8" r={[0, -0.15, 0]} />
+      {/* lampada */}
+      <B p={[-0.7, 0.81, -0.2]} s={[0.22, 0.04, 0.22]} c={C.dark} />
+      <B p={[-0.7, 1.05, -0.2]} s={[0.04, 0.5, 0.04]} c={C.dark} />
+      <B p={[-0.6, 1.3, -0.15]} s={[0.3, 0.1, 0.22]} c="#3a6b4a" r={[0, 0, -0.2]} />
+      <B p={[-0.6, 1.24, -0.15]} s={[0.22, 0.02, 0.16]} c="#fff0b0" e="#ffe08a" ei={1} />
     </group>
   );
 }
 
+/** Lavagna bianca con cornice in alluminio, su cavalletto. */
 export function Whiteboard() {
   return (
     <group>
-      <B p={[0, 1.6, 0]} s={[2.6, 1.5, 0.08]} c={C.metal} />
-      <B p={[0, 1.6, 0.05]} s={[2.45, 1.35, 0.02]} c="#f1f5fa" />
-      <B p={[0, 0.8, 0]} s={[0.08, 1.6, 0.08]} c={C.dark} />
-      <B p={[0, 0.88, 0.08]} s={[2, 0.05, 0.1]} c={C.dark} />
+      <B p={[0, 1.65, 0]} s={[2.6, 1.5, 0.06]} c={C.alu} />
+      <B p={[0, 1.65, 0.035]} s={[2.44, 1.34, 0.02]} c="#f4f4ee" />
+      <B p={[0, 0.92, 0.1]} s={[2.2, 0.05, 0.14]} c={C.alu} />
+      <B p={[-1.1, 0.48, -0.05]} s={[0.07, 0.96, 0.07]} c={C.greyDark} />
+      <B p={[1.1, 0.48, -0.05]} s={[0.07, 0.96, 0.07]} c={C.greyDark} />
+      <B p={[-1.1, 0.04, 0.05]} s={[0.12, 0.08, 0.6]} c={C.greyDark} />
+      <B p={[1.1, 0.04, 0.05]} s={[0.12, 0.08, 0.6]} c={C.greyDark} />
+      {/* appunti: solo tratti colorati */}
+      <B p={[-0.5, 2.0, 0.05]} s={[1.0, 0.03, 0.005]} c="#2d5fa8" />
+      <B p={[-0.3, 1.8, 0.05]} s={[1.4, 0.03, 0.005]} c="#2d5fa8" />
+      <B p={[0.5, 1.45, 0.05]} s={[0.8, 0.03, 0.005]} c="#b83a3a" />
+      <B p={[0.9, 0.97, 0.18]} s={[0.12, 0.03, 0.03]} c="#b83a3a" />
     </group>
   );
 }
 
+/** Schedario/armadio metallico grigio con cassetti e lucine. */
 export function ServerRack({ active }: { active: boolean }) {
-  const leds = [0.4, 0.8, 1.2, 1.6];
+  const rows = [0.35, 0.75, 1.15, 1.55];
   return (
     <group>
-      <B p={[0, 1.1, 0]} s={[1, 2.2, 0.9]} c={C.dark} />
-      {leds.map((y, i) => (
+      <B p={[0, 1, 0]} s={[1, 2, 0.8]} c={C.grey} />
+      {rows.map((y, i) => (
         <group key={y}>
-          <B p={[0, y + 0.1, 0.46]} s={[0.85, 0.28, 0.03]} c={C.metal} />
+          <B p={[0, y + 0.1, 0.41]} s={[0.88, 0.34, 0.03]} c={C.greyLight} />
+          <B p={[0, y + 0.18, 0.44]} s={[0.3, 0.04, 0.03]} c={C.dark} />
           <B
-            p={[0.3, y + 0.1, 0.49]}
+            p={[0.34, y + 0.02, 0.44]}
             s={[0.06, 0.06, 0.02]}
-            c={active ? (i % 2 ? C.green : C.screen) : "#333a44"}
-            e={active ? (i % 2 ? C.green : C.screen) : undefined}
+            c={active ? (i % 2 ? C.green : C.amber) : "#3a3f45"}
+            e={active ? (i % 2 ? C.green : C.amber) : undefined}
             ei={1.2}
           />
         </group>
       ))}
+      <B p={[0, 2.02, 0]} s={[1.04, 0.05, 0.84]} c={C.greyDark} />
     </group>
   );
 }
 
+/** CRT grande su carrello. */
 export function LogMonitor() {
   return (
     <group>
-      <B p={[0, 0.05, 0]} s={[0.9, 0.1, 0.6]} c={C.dark} />
-      <B p={[0, 0.6, 0]} s={[0.15, 1.1, 0.15]} c={C.metal} />
-      <B p={[0, 1.7, 0]} s={[2.2, 1.3, 0.12]} c={C.dark} />
-      <B p={[0, 1.7, 0.07]} s={[2.0, 1.1, 0.02]} c="#1d4f7a" e="#3b8fd6" ei={0.7} />
-      {[0.35, 0.1, -0.15, -0.4].map((y, i) => (
-        <B key={y} p={[-0.4 + i * 0.05, 1.7 + y, 0.09]} s={[1.0 - i * 0.12, 0.05, 0.01]} c={C.screen} e={C.screen} />
+      <B p={[0, 0.9, 0]} s={[1.3, 0.06, 0.9]} c={C.greyDark} />
+      <B p={[0, 0.4, 0]} s={[1.3, 0.04, 0.9]} c={C.greyDark} />
+      {[-0.6, 0.6].flatMap((x) => [-0.4, 0.4].map((z) => <B key={`${x}${z}`} p={[x, 0.45, z]} s={[0.05, 0.9, 0.05]} c={C.alu} />))}
+      {[-0.6, 0.6].flatMap((x) => [-0.4, 0.4].map((z) => <B key={`w${x}${z}`} p={[x, 0.05, z]} s={[0.1, 0.1, 0.1]} c={C.dark} />))}
+      <B p={[0, 1.55, 0]} s={[1.9, 1.3, 0.8]} c={C.ivory} />
+      <B p={[0, 1.5, -0.6]} s={[1.3, 0.9, 0.5]} c={C.ivory} />
+      <B p={[0, 1.57, 0.41]} s={[1.65, 1.05, 0.02]} c="#26372d" e={C.screen} ei={0.5} />
+      <B p={[0, 1.57, 0.43]} s={[1.5, 0.9, 0.01]} c="#2e6b4a" e={C.screen} ei={0.55} />
+      {[0.3, 0.1, -0.1, -0.3].map((y, i) => (
+        <B key={y} p={[-0.3 + i * 0.04, 1.57 + y, 0.44]} s={[0.9 - i * 0.12, 0.05, 0.01]} c="#d8ffe4" e="#d8ffe4" ei={0.9} />
       ))}
+      <B p={[0.8, 1.04, 0.41]} s={[0.05, 0.05, 0.02]} c={C.green} e={C.green} />
     </group>
   );
 }
 
+/** Schedario grigio a 4 cassetti. */
 export function Cabinet() {
   return (
     <group>
-      <B p={[0, 1, 0]} s={[1.2, 2, 0.6]} c={C.metal} />
-      <B p={[-0.3, 1, 0.31]} s={[0.55, 1.8, 0.02]} c="#5a6f8c" />
-      <B p={[0.3, 1, 0.31]} s={[0.55, 1.8, 0.02]} c="#5a6f8c" />
-      <B p={[-0.05, 1, 0.34]} s={[0.04, 0.2, 0.03]} c={C.light} />
-      <B p={[0.05, 1, 0.34]} s={[0.04, 0.2, 0.03]} c={C.light} />
+      <B p={[0, 0.7, 0]} s={[0.9, 1.4, 0.6]} c={C.grey} />
+      {[0.2, 0.55, 0.9, 1.25].map((y) => (
+        <group key={y}>
+          <B p={[0, y - 0.03, 0.31]} s={[0.8, 0.3, 0.02]} c={C.greyLight} />
+          <B p={[0, y + 0.05, 0.33]} s={[0.25, 0.04, 0.03]} c={C.dark} />
+          <B p={[0, y - 0.1, 0.33]} s={[0.2, 0.07, 0.01]} c={C.white} />
+        </group>
+      ))}
     </group>
   );
 }
@@ -113,20 +165,25 @@ export function Plant() {
     <group>
       <mesh position={[0, 0.25, 0]}>
         <cylinderGeometry args={[0.3, 0.22, 0.5, 6]} />
-        <meshStandardMaterial color="#c9733a" flatShading />
+        <meshStandardMaterial color={C.pot} flatShading />
       </mesh>
-      <mesh position={[0, 0.85, 0]}>
+      <mesh position={[0, 0.5, 0]}>
+        <cylinderGeometry args={[0.27, 0.27, 0.03, 6]} />
+        <meshStandardMaterial color="#4a3526" flatShading />
+      </mesh>
+      <mesh position={[0, 0.9, 0]}>
         <icosahedronGeometry args={[0.45, 0]} />
         <meshStandardMaterial color={C.leaf} flatShading />
       </mesh>
-      <mesh position={[0.2, 1.2, 0.05]}>
+      <mesh position={[0.2, 1.3, 0.05]}>
         <icosahedronGeometry args={[0.28, 0]} />
-        <meshStandardMaterial color="#62b077" flatShading />
+        <meshStandardMaterial color="#62a066" flatShading />
       </mesh>
     </group>
   );
 }
 
+/** Porta bianca con maniglia e targhetta (solo un rettangolo scuro). */
 export function Door({ open }: { open: boolean }) {
   const ref = useRef<Group>(null);
   useFrame((_, dt) => {
@@ -137,17 +194,22 @@ export function Door({ open }: { open: boolean }) {
   });
   return (
     <group>
-      <B p={[-1.05, 1.3, 0]} s={[0.2, 2.6, 0.3]} c={C.dark} />
-      <B p={[1.05, 1.3, 0]} s={[0.2, 2.6, 0.3]} c={C.dark} />
-      <B p={[0, 2.65, 0]} s={[2.3, 0.2, 0.3]} c={C.dark} />
+      <B p={[-1.05, 1.3, 0]} s={[0.2, 2.6, 0.3]} c={C.greyLight} />
+      <B p={[1.05, 1.3, 0]} s={[0.2, 2.6, 0.3]} c={C.greyLight} />
+      <B p={[0, 2.65, 0]} s={[2.3, 0.2, 0.3]} c={C.greyLight} />
+      <B p={[1.05, 2.3, 0.16]} s={[0.06, 0.06, 0.02]} c={open ? C.green : C.amber} e={open ? C.green : C.amber} ei={0.9} />
       <group ref={ref}>
-        <B p={[0, 1.25, 0]} s={[1.9, 2.5, 0.12]} c={C.door} />
-        <B p={[0.6, 1.2, 0.08]} s={[0.1, 0.25, 0.05]} c={C.screen} e={open ? C.green : C.screen} ei={0.6} />
+        <B p={[0, 1.25, 0]} s={[1.9, 2.5, 0.12]} c={C.white} />
+        <B p={[0, 1.65, 0.065]} s={[1.5, 0.9, 0.01]} c="#e4e0d4" />
+        <B p={[0, 0.7, 0.065]} s={[1.5, 0.8, 0.01]} c="#e4e0d4" />
+        <B p={[0, 2.05, 0.07]} s={[0.4, 0.14, 0.02]} c={C.dark} />
+        <B p={[0.7, 1.15, 0.1]} s={[0.12, 0.05, 0.08]} c={C.alu} />
+        <B p={[0.66, 1.15, 0.14]} s={[0.2, 0.04, 0.04]} c={C.alu} />
       </group>
     </group>
   );
 }
 
 export function Generic(): ReactNode {
-  return <B p={[0, 0.5, 0]} s={[1, 1, 1]} c={C.metal} />;
+  return <B p={[0, 0.5, 0]} s={[1, 1, 1]} c={C.grey} />;
 }
