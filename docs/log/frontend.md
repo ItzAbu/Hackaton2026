@@ -27,3 +27,19 @@ File: web/src/candidate/GameScreen.tsx
 ## 2026-12-17 17:05 - capo-frontend
 Type-check e build verdi; verificato che il server finto non entri nella build. Aggiornato stato e proposta campi prop in decisioni.md.
 File: docs/stato-frontend.md, docs/log/decisioni.md
+
+## 2026-12-17 17:09 - gpt
+Lint: ESLint flat config con typescript-eslint e react-hooks, script npm run lint. TypeScript 7 -> 6.0.3 perché typescript-eslint non supporta la 7. 8 errori react-hooks segnalati nella coda, non corretti.
+File: web/package.json, web/package-lock.json, web/eslint.config.js, docs/coda-gpt-frontend.md
+
+## 2026-12-17 17:10 - gpt
+Test del server finto con vitest (consenso, versione, risposta ripetuta, aiuti finiti, eventi duplicati); script npm test.
+File: web/package.json, web/package-lock.json, web/src/services/mock/mockApi.test.ts, docs/coda-gpt-frontend.md
+
+## 2026-12-17 17:10 - gpt
+Test del client HTTP con fetch finto: 204, 200, errori del contratto, Retry-After, errore di rete, corpo e percorso del consenso.
+File: web/src/services/httpApi.test.ts, docs/coda-gpt-frontend.md
+
+## 2026-12-17 17:11 - gpt
+Test di TelemetryCore con timer finti e jsdom: gruppi da 100, nuovo invio con stessi id dopo errore, divisione su 413, position_sample solo dopo setPosition.
+File: web/package.json, web/package-lock.json, web/src/game/telemetry/core.test.ts, docs/coda-gpt-frontend.md

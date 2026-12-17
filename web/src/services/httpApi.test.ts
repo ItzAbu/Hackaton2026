@@ -1,0 +1,63 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "../types/api";
+import { httpApi } from "./httpApi";
+
+function stubFetch(impl: (url: string, init?: RequestInit) => Promise<Response>) {
+  const fn = vi.fn(impl);
+  vi.stubGlobal("fetch", fn);
+  return fn;
+}
+const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...headers } });
+
+async function caught(p: Promise<unknown>) {
+  const e = await p.then(() => null, (err: unknown) => err);
+  expect(e).toBeInstanceOf(ApiError);
+  return e as ApiError;
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe("httpApi", () => {
+  it("204 → undefined", async () => {
+    stubFetch(async () => new Response(null, { status: 204 }));
+    await expect(httpApi.consent("TOKEN", "v1")).resolves.toBeUndefined();
+  });
+
+  it("200 → JSON", async () => {
+    const body = { sessionId: "s1", startedAt: "2026-12-17T15:00:00.000Z", timeLimitSec: 1200, remainingSec: 1200 };
+    stubFetch(async () => json(200, body));
+    await expect(httpApi.start("TOKEN")).resolves.toEqual(body);
+  });
+
+  it("410 invite_expired → ApiError", async () => {
+    stubFetch(async () => json(410, { error: "invite_expired", message: "x" }));
+    const e = await caught(httpApi.getPlay("TOKEN"));
+    expect(e.status).toBe(410);
+    expect(e.code).toBe("invite_expired");
+    expect(e.message).toBe("x");
+  });
+
+  it("429 con Retry-After → retryAfterSec", async () => {
+    stubFetch(async () => json(429, { error: "rate_limited", message: "piano" }, { "Retry-After": "3" }));
+    const e = await caught(httpApi.hint("TOKEN", "dev-1", "p1"));
+    expect(e.code).toBe("rate_limited");
+    expect(e.retryAfterSec).toBe(3);
+  });
+
+  it("fetch che lancia → network_error", async () => {
+    stubFetch(async () => { throw new TypeError("offline"); });
+    const e = await caught(httpApi.getPlay("TOKEN"));
+    expect(e.status).toBe(0);
+    expect(e.code).toBe("network_error");
+  });
+
+  it("consent invia { accepted, version } al percorso giusto", async () => {
+    const fn = stubFetch(async () => new Response(null, { status: 204 }));
+    await httpApi.consent("TOKEN", "2026-12-17");
+    const [url, init] = fn.mock.calls[0];
+    expect(url).toBe("/api/play/TOKEN/consent");
+    expect(init?.method).toBe("POST");
+    expect(JSON.parse(String(init?.body))).toEqual({ accepted: true, version: "2026-12-17" });
+  });
+});
