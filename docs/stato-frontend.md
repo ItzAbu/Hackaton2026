@@ -12,12 +12,14 @@
 - web/ creato: Vite + React 19 + TypeScript + three.js con @react-three/fiber e drei. `npm run dev` (porta 5173, proxy `/api` → localhost:3000), `npm run build`.
 - Tipi dal contratto MVP (web/src/types/api.ts) e GameApi con client HTTP (web/src/services/). Server finto solo in sviluppo: `/play/demo?mock`. Le soluzioni di prova non entrano nella build (verificato).
 - Flusso candidato: link `/play/:token` → informativa e consenso → istruzioni → gioco → schermata finale (enigmi risolti e durata, nessun punteggio). Ripresa dopo ricaricamento.
-- Stanza 3D `dev-1` in stile pixel, ambientata in un ufficio anni '90 (scelte del team in "Hackaton Punti di interesse.txt"), camera a clic (vista d'insieme / zoom sull'oggetto), oggetti cliccabili, indicatori degli enigmi, porta che si apre a stanza risolta.
-- Cursore: mano pixel-art con l'indice puntato, si illumina sugli oggetti cliccabili.
-- Enigmi 2D sopra la scena per choice, code-fix, sequence, numeric, match.
+- Gioco dello sviluppatore completo sul server finto: 5 stanze in prima persona (ufficio anni '90, texture appena pixelate), mani a blocchetti, porta con portale, enigmi 2D a tema dell'oggetto (lavagna, foglio, monitor, console), editor di codice, 15 linguaggi, pausa, musica, schermo intero. Percorso completo delle 5 stanze provato nel browser.
 - Telemetria: tutti e solo gli eventi di docs/dati.md, invio a gruppi ogni 5 s con nuovi tentativi, coda salvata in sessionStorage, nulla prima del consenso.
 
 ## In corso
+**Gioco dello sviluppatore col server vero.** Il backend ha portato su main il contratto versione 2 con le nostre proposte (5 stanze, enigmi a caso, linguaggi, pausa, codice libero, rotationY/label).
+- Da fare: fare merge di main, provare il gioco SENZA `?mock` (server su :3000) e togliere da web/src/services/httpApi.ts il commento "da allineare quando il backend conferma".
+- Da fare: confermare con il backend le aggiunte a docs/dati.md ("Dati del sito" e "Aggiunte del gioco versione 2": linguaggio, pause, enigmi estratti).
+
 **Gioco dell'ELETTRICISTA** (TODOLIST.txt; proposta in docs/log/decisioni.md, da confermare dal backend). Separato da quello dello sviluppatore: stesso motore, link diverso (`/play/demo-elettricista?mock`), codice in cartelle proprie.
 - Fatto: 5 stanze e 47 prove (pratiche con `data.view` e teoriche) in web/src/services/mock/elettricista/; 5 cantieri 3D e 7 oggetti nuovi in web/src/game/engine/cantiere/; nessuna scelta del linguaggio per questo ruolo; prop posizionate fuori dai mobili (test mockLayout verde). Provato nel browser: si entra nella prima stanza senza errori.
 - Da fare (interrotto dal limite di utilizzo):
@@ -33,12 +35,8 @@
 - Solo sviluppo: Ctrl+Q risolve l'esercizio, window.__escapeTest / __escapeEngineTest per le prove automatiche.
 
 ## Richieste all'altro team
-- **NUOVO, da confermare: schermo intero obbligatorio.** Proposta in docs/log/decisioni.md: eventi `fullscreen_exit`/`fullscreen_enter` da aggiungere a docs/dati.md insieme, motivo di chiusura dedicato `"fullscreen"` visibile all'azienda. Ora il client non invia tipi nuovi e chiude con `reason: "exit"`.
-- **NUOVO, da confermare: pausa con tempo fermo e modifica libera del codice.** Proposte in docs/log/decisioni.md: endpoint pause/resume con limite di 5 minuti; answer `{ code: string[] }` per i code-fix con soluzioni accettate. Numero e durata delle pause sono un dato nuovo da aggiungere a docs/dati.md insieme. Nota: la normalizzazione proposta toglie l'indentazione, che in Python conta: sul server va gestita meglio.
-- **NUOVO, da confermare: scelta del linguaggio degli esercizi (15 linguaggi).** Proposta in docs/log/decisioni.md: `languages` in GET /play, `{ language }` in start, varianti di codice per linguaggio nel catalogo. Il linguaggio scelto è un dato nuovo: va aggiunto a docs/dati.md con l'accordo di tutti e due. Le varianti scritte dal frontend (web/src/services/mock/mockCode.ts) possono servire come base per il catalogo, ma non sono state compilate.
-- **Layout delle stanze:** dimensioni in web/src/game/engine/layouts.ts (`LAYOUTS`; porta sempre a nord, z = -depth/2). Le prop del catalogo devono stare fuori dai mobili decorativi: web/src/services/mock/mockLayout.test.ts lo controlla e si può riusare sul catalogo del server.
-- **NUOVO, da confermare: 5 stanze per ruolo (Stagista → Tech Lead), layout diversi, enigmi estratti a caso dal server.** Proposta completa con le modifiche al contratto in docs/log/decisioni.md (2026-12-17). Il frontend la implementa intanto con il server finto; serve il vostro ok per scriverla su main e il catalogo con i pool di enigmi sul server.
-- **Campi facoltativi delle prop** (proposta in docs/log/decisioni.md): `rotationY` (radianti) e `label` (nome mostrato al passaggio del mouse). Il motore funziona anche senza.
-- **Tipi di prop** (ora disegnati come mobili d'ufficio) riconosciuti dal motore: `terminal`, `door`, `whiteboard`, `server-rack`, `log-monitor`, `desk`, `cabinet`, `plant` (altri tipi diventano un cubo). Stanza 12x12, x e z tra -6 e 6, porta sulla parete z = -6. Esempio completo di disposizione: web/src/services/mock/mockRoom.ts.
-- **Dashboard aziende:** App.tsx carica `web/src/company/routes.tsx` se esiste; deve esportare un componente React (`default` o `CompanyRoutes`) che gestisce le rotte diverse da `/play/...`.
-- Il server in sviluppo sulla porta 3000; `inviteUrl` su `http://localhost:5173/play/<token>`.
+- **NUOVO, da confermare: gioco per l'ELETTRICISTA e campo `role`.** Proposta in docs/log/decisioni.md: `role: { id, title, usesLanguages }` in GET /play, `start` senza linguaggio per l'elettricista, 5 stanze in uffici in costruzione, campo facoltativo `data.view` (wiring, panel, multimeter, procedure) solo per la presentazione, nuovi tipi di prop, ruolo scelto alla creazione del candidato. Il catalogo di prova (web/src/services/mock/elettricista/catalog.ts) può fare da base per quello del server, ma va ricontrollato da un elettricista.
+- **Da confermare: schermo intero obbligatorio.** Proposta in docs/log/decisioni.md: eventi `fullscreen_exit`/`fullscreen_enter` da aggiungere a docs/dati.md insieme, motivo di chiusura dedicato `"fullscreen"` visibile all'azienda. Ora il client non invia tipi nuovi e chiude con `reason: "exit"`.
+- **Layout delle stanze:** dimensioni in web/src/game/engine/layouts.ts e engine/cantiere/layouts.ts (`LAYOUTS`; porta sempre a nord, z = -depth/2). Le prop del catalogo devono stare fuori dai mobili decorativi e restare raggiungibili: web/src/services/mock/mockLayout.test.ts lo controlla e si può riusare sul catalogo del server.
+- **Tipi di prop** disegnati dal motore: sviluppatore `terminal`, `door`, `whiteboard`, `server-rack`, `log-monitor`, `desk`, `cabinet`, `plant`; elettricista anche `electrical-panel`, `junction-box`, `cable-reel`, `workbench`, `blueprint-table`, `ladder`, `work-light` (altri tipi diventano un cubo).
+- Solo sviluppo: Ctrl+Q (devSolve) esiste solo nel server finto; il server vero non deve offrirlo.
