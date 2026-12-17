@@ -1,5 +1,6 @@
 // Guida al colloquio: domande suggerite da regole statiche, a partire dai risultati della prova.
 // Sono spunti per una conversazione, non giudizi. Nessuna domanda su vita privata o stati d'animo.
+import { skillName } from "./format";
 import type { CandidateDetail } from "./types";
 
 export interface InterviewQuestion {
@@ -33,7 +34,7 @@ export function buildInterviewQuestions(d: CandidateDetail): InterviewQuestion[]
 
   for (const p of puzzles) {
     const n = /^p(\d+)$/.exec(p.puzzleId)?.[1] ?? String(p.level);
-    const link = `Enigma ${n} (${p.skill})`;
+    const link = `Enigma ${n} (${skillName(p.skill)})`;
     const hard = !p.solved || p.wrongAttempts >= 2 || p.hintsUsed >= 2;
     if (hard && STRUGGLE[p.puzzleId]) priority.push({ text: STRUGGLE[p.puzzleId], link });
     else if (p.solved && DEEPER[p.puzzleId]) deeper.push({ text: DEEPER[p.puzzleId], link });

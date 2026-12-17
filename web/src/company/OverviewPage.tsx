@@ -241,7 +241,7 @@ export function OverviewPage() {
   return (
     <div className="co-stack">
       <Onboarding rows={rows} />
-      <div className="co-kpis">
+      <div className="co-kpis co-kpis-flex">
         {kpis.map((k) => (
           <div className="co-kpi" key={k.label}>
             <div className="co-kpi-value">{k.value}</div>

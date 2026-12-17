@@ -56,3 +56,17 @@ export function describeEvent(e: TimelineEntry): string {
       return e.type;
   }
 }
+
+// Nomi leggibili delle competenze (mappa unica); se manca, resta il nome grezzo.
+export const SKILL_LABEL: Record<string, string> = {
+  "lettura-codice": "Lettura del codice",
+  debug: "Debug",
+  logica: "Logica",
+};
+export const skillName = (s: string): string => SKILL_LABEL[s] ?? s;
+
+// Data breve completa, es. "17 dic".
+export function shortDate(iso: string | null | undefined): string {
+  if (!iso) return "-";
+  return new Date(iso).toLocaleDateString("it-IT", { day: "numeric", month: "short" }).replace(".", "");
+}

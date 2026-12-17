@@ -28,11 +28,7 @@ export const PUZZLE_TYPE_LABEL: Record<string, string> = {
   match: "collega le coppie",
 };
 
-export const SKILL_LABEL: Record<string, string> = {
-  "lettura-codice": "lettura del codice",
-  debug: "debug",
-  logica: "logica",
-};
+export { SKILL_LABEL } from "./format";
 
 export const GAMES: CatalogGame[] = [
   {

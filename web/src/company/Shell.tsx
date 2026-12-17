@@ -3,6 +3,7 @@ import { PRODUCT_NAME } from "./brand";
 import { api, clearToken } from "./api";
 import { Icon, Logo } from "./icons";
 import { NAV, describePath } from "./nav";
+import { usePageTitle } from "./pagetitle";
 import { Link, navigate } from "./router";
 import type { Company } from "./types";
 
@@ -10,7 +11,9 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
   const [company, setCompany] = useState<Company | null>(null);
   const [navOpen, setNavOpen] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
-  const info = describePath(path);
+  const base = describePath(path);
+  const custom = usePageTitle(path);
+  const info = { ...base, title: custom ?? base.title };
 
   useEffect(() => {
     api.me().then((r) => setCompany(r.company)).catch(() => {});

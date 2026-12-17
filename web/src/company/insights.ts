@@ -1,6 +1,6 @@
 // Sintesi della prova: frasi descrittive SOLO sul compito svolto.
 // Niente giudizi su carattere, emozioni o idoneità: decide una persona (docs/dati.md).
-import { SKILL_LABEL } from "./catalog";
+import { skillName as niceSkill } from "./format";
 import type { CandidateDetail } from "./types";
 
 // Di cosa tratta ogni enigma della stanza dev-1 (docs/room-schema.md).
@@ -17,7 +17,8 @@ export interface Insights {
   toExplore: string[];
 }
 
-const skillName = (s: string) => SKILL_LABEL[s] ?? s;
+// Dentro una frase la competenza va in minuscolo ("lettura del codice").
+const skillName = (s: string) => { const n = niceSkill(s); return n.charAt(0).toLowerCase() + n.slice(1); };
 const puzzleNo = (id: string, level: number) => (/^p(\d+)$/.exec(id)?.[1] ?? String(level));
 
 function topicOf(id: string): string {

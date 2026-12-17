@@ -23,7 +23,7 @@ export const NAV: NavItem[] = [
 
 // Titolo e briciole di pane per un percorso (anche per le pagine non nel menu).
 export function describePath(path: string): { title: string; crumbs: { label: string; to?: string }[]; active: string } {
-  const home = { label: "Area aziende", to: "/company" };
+  const home = { label: "Panoramica", to: "/company" };
   let m: RegExpExecArray | null;
   if (path === "/company") return { title: "Panoramica", crumbs: [{ label: "Panoramica" }], active: "/company" };
   if (path === "/company/candidates")

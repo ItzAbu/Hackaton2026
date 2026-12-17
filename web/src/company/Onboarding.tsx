@@ -17,6 +17,8 @@ export function Onboarding({ rows }: { rows: CandidateListItem[] }) {
     { label: "Prova il confronto", done: getFlag("compare"), to: "/company/compare" },
   ];
   const n = steps.filter((s) => s.done).length;
+  // Tutti i passi completati: la card sparisce da sola.
+  if (n === steps.length) return null;
 
   return (
     <section className="co-card co-onboard" aria-labelledby="co-h-onb">

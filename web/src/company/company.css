@@ -293,3 +293,30 @@ button.co-danger { background: var(--err); color: #fff; }
 .co-notfound { text-align: center; }
 .co-notfound svg { max-width: 220px; width: 60%; height: auto; }
 .co-has-tip { cursor: help; }
+
+/* B17: rifiniture dopo gli screenshot */
+.co-kpis-flex { display: flex; flex-wrap: wrap; gap: var(--space); }
+.co-kpis-flex .co-kpi { flex: 1 1 calc(25% - 12px); min-width: 150px; box-sizing: border-box; }
+.co-kpis-flex.co-kpis-3 .co-kpi { flex-basis: calc(33.333% - 11px); }
+@media (max-width: 700px) { .co-kpis-flex .co-kpi, .co-kpis-flex.co-kpis-3 .co-kpi { flex-basis: calc(50% - 8px); min-width: 130px; } }
+.co-panel > :not(.co-print-title) + * { margin-top: calc(var(--space) * 1.5); }
+.co-th-btn { font-size: inherit; text-transform: inherit; letter-spacing: inherit; color: inherit; }
+.co-list-table th, .co-list-table td { white-space: nowrap; }
+.co-list-table td:last-child, .co-list-table th:last-child { min-width: 64px; }
+.co-chart-cap { max-width: 760px; margin: 0 auto; }
+.co-axis-strong { font-weight: 700; fill: var(--text); }
+.co-has-tip { text-decoration: underline dotted; text-underline-offset: 4px; }
+.co-kpi.co-has-tip, .co-card.co-has-tip { text-decoration: none; }
+.co-kpi-value .co-has-tip, .co-metric-value .co-has-tip { color: var(--muted); }
+.co-list-table th, .co-list-table td { padding: 8px 8px; }
+.co-list-table .co-progress { width: 56px; }
+.co-list-table .co-cell-bar { gap: 6px; }
+.co-app .co-top { margin-top: var(--space); }
+.co-funnel li { grid-template-columns: 130px 1fr 230px; }
+@media (max-width: 700px) { .co-funnel li { grid-template-columns: 1fr; } }
+.co-app .co-questions { margin-top: var(--space); }
+.co-tabs { overflow-x: auto; scrollbar-width: thin; }
+@media (max-width: 700px) {
+  .co-tab { flex: 0 0 auto; padding: 10px 14px; }
+  .co-chart-cap .co-axis { font-size: 19px; }
+}

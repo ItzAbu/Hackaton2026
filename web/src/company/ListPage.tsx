@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { api } from "./api";
-import { STATUS_LABEL, mmss } from "./format";
+import { STATUS_LABEL, mmss, shortDate } from "./format";
 import { isConcluded, rankMap } from "./benchmark";
 import { InvitePanel } from "./InvitePanel";
 import { navigate } from "./router";
 import type { CandidateListItem, CandidateStatus, CreatedCandidate } from "./types";
-import { CandAvatar, ErrorBox, Progress, Skeleton, StatusBadge, latestDate, relDate, useToast } from "./ui";
+import { CandAvatar, ErrorBox, Progress, Skeleton, StatusBadge, latestDate, useToast } from "./ui";
 
 type SortKey = "recent" | "score" | "duration" | "name" | "rank";
 
@@ -221,11 +221,11 @@ export function ListPage() {
               </div>
             ) : (
               <div className="co-scroll">
-                <table className="co-table co-clickable">
+                <table className="co-table co-clickable co-list-table">
                   <thead>
                     <tr>
                       <th><span className="co-sr">Seleziona per confrontare</span></th>
-                      <th>Candidato</th>
+                      <th scope="col">Candidato</th>
                       <th>Stato</th>
                       <th>Enigmi</th>
                       <th>Durata</th>
@@ -290,7 +290,7 @@ export function ListPage() {
                             ) : "-"}
                           </td>
                           <td>{ranks.has(c.id) ? `${ranks.get(c.id)}°` : "-"}</td>
-                          <td>{relDate(latestDate(c))}</td>
+                          <td>{shortDate(latestDate(c))}</td>
                         </tr>
                       );
                     })}

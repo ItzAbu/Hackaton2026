@@ -16,6 +16,8 @@ export interface Benchmark {
   n: number;
   /** Percentuale (0-100) di ALTRI conclusi con punteggio più basso, null se meno di MIN_BENCHMARK conclusi. */
   percentile: number | null;
+  /** Posizione (1 = migliore) tra i conclusi; a pari punteggio stessa posizione. */
+  rank: number;
 }
 
 export function percentileOf(id: string, all: CandidateListItem[]): Benchmark | null {
@@ -23,9 +25,10 @@ export function percentileOf(id: string, all: CandidateListItem[]): Benchmark | 
   const me = done.find((c) => c.id === id);
   if (!me) return null;
   const n = done.length;
-  if (n < MIN_BENCHMARK) return { n, percentile: null };
+  const rank = 1 + done.filter((c) => c.id !== id && fraction(c) > fraction(me)).length;
+  if (n < MIN_BENCHMARK) return { n, percentile: null, rank };
   const lower = done.filter((c) => c.id !== id && fraction(c) < fraction(me)).length;
-  return { n, percentile: Math.round((lower / (n - 1)) * 100) };
+  return { n, percentile: Math.round((lower / (n - 1)) * 100), rank };
 }
 
 /** Posizione (1 = migliore) tra i conclusi; a pari punteggio stessa posizione. */

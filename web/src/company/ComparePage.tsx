@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { setFlag } from "./localstore";
 import { api } from "./api";
-import { STATUS_LABEL, mmss, pct } from "./format";
+import { STATUS_LABEL, mmss, pct, skillName } from "./format";
 import { Link } from "./router";
 import type { CandidateDetail } from "./types";
 import { ErrorBox, Skeleton, StatusBadge } from "./ui";
@@ -17,48 +17,54 @@ function readIds(): string[] {
 function SkillGroupChart({ details }: { details: CandidateDetail[] }) {
   const skills = [...new Set(details.flatMap((d) => d.score?.bySkill.map((s) => s.skill) ?? []))];
   if (skills.length === 0) return <p className="co-muted">Nessun punteggio per competenza disponibile.</p>;
-  const W = 560, H = 260, m = { l: 36, r: 8, t: 16, b: 40 };
+  const W = 640, H = 300, m = { l: 48, r: 12, t: 22, b: 44 };
   const iw = W - m.l - m.r, ih = H - m.t - m.b;
   const slot = iw / skills.length;
-  const bw = (slot * 0.8) / details.length;
+  const gap = 3;
+  const bw = Math.min(40, (slot * 0.8) / details.length - gap);
+  const groupW = details.length * (bw + gap) - gap;
+  const yOf = (f: number) => m.t + ih - f * ih;
   const frac = (d: CandidateDetail, sk: string): number | null => {
     const s = d.score?.bySkill.find((x) => x.skill === sk);
-    return s && s.max > 0 ? s.score / s.max : null;
+    return s && s.max > 0 ? Math.min(1, s.score / s.max) : null;
   };
   return (
-    <figure className="co-chart">
+    <figure className="co-chart co-chart-cap">
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="co-cmp-t" className="co-svg">
         <title id="co-cmp-t">Punteggio per competenza, un gruppo di barre per competenza e una barra per candidato</title>
-        {[0, 0.5, 1].map((f) => (
+        {[0, 0.25, 0.5, 0.75, 1].map((f) => (
           <g key={f}>
-            <line x1={m.l} x2={W - m.r} y1={m.t + ih - f * ih} y2={m.t + ih - f * ih} className="co-grid" />
-            <text x={m.l - 6} y={m.t + ih - f * ih + 4} textAnchor="end" className="co-axis">{Math.round(f * 100)}%</text>
+            <line x1={m.l} x2={W - m.r} y1={yOf(f)} y2={yOf(f)} className="co-grid" />
+            <text x={m.l - 6} y={yOf(f) + 4} textAnchor="end" className="co-axis">{Math.round(f * 100)}%</text>
           </g>
         ))}
-        {skills.map((sk, i) => (
-          <g key={sk}>
-            {details.map((d, k) => {
-              const f = frac(d, sk);
-              const h = (f ?? 0) * ih;
-              const x = m.l + i * slot + slot * 0.1 + k * bw;
-              return (
-                <g key={d.candidate.id}>
-                  <rect x={x} y={m.t + ih - h} width={bw - 2} height={h} rx={2} fill={COLORS[k]}>
-                    <title>{`${d.candidate.name}, ${sk}: ${f == null ? "-" : Math.round(f * 100) + "%"}`}</title>
-                  </rect>
-                  <text x={x + (bw - 2) / 2} y={m.t + ih - h - 3} textAnchor="middle" className="co-axis">
-                    {MARKS[k]}
-                  </text>
-                </g>
-              );
-            })}
-            <text x={m.l + i * slot + slot / 2} y={H - 18} textAnchor="middle" className="co-axis">{sk}</text>
-          </g>
-        ))}
+        <line x1={m.l} x2={m.l} y1={m.t} y2={m.t + ih} className="co-axisline" />
+        {skills.map((sk, i) => {
+          const gx = m.l + i * slot + (slot - groupW) / 2;
+          return (
+            <g key={sk}>
+              {details.map((d, k) => {
+                const f = frac(d, sk);
+                const h = (f ?? 0) * ih;
+                const x = gx + k * (bw + gap);
+                return (
+                  <g key={d.candidate.id}>
+                    <rect x={x} y={m.t + ih - h} width={bw} height={h} rx={2} fill={COLORS[k]}>
+                      <title>{`${d.candidate.name}, ${skillName(sk)}: ${f == null ? "n.d." : Math.round(f * 100) + "%"}`}</title>
+                    </rect>
+                    <text x={x + bw / 2} y={m.t + ih - h - 4} textAnchor="middle" className="co-axis co-axis-strong">
+                      {MARKS[k]}
+                    </text>
+                  </g>
+                );
+              })}
+              <text x={m.l + i * slot + slot / 2} y={H - 16} textAnchor="middle" className="co-axis">{skillName(sk)}</text>
+            </g>
+          );
+        })}
         <line x1={m.l} x2={W - m.r} y1={m.t + ih} y2={m.t + ih} className="co-axisline" />
       </svg>
       <figcaption>
-        <strong>Punteggio per competenza</strong>
         <span className="co-legend">
           {details.map((d, k) => (
             <span key={d.candidate.id}>
@@ -125,7 +131,7 @@ export function ComparePage() {
         const s = d.score?.bySkill.find((x) => x.skill === sk);
         return s && s.max > 0 ? s.score / s.max : null;
       });
-      out.push({ label: `Competenza: ${sk}`, values: f.map((x) => (x == null ? null : pct(x))), best: bestOf(f, "max") });
+      out.push({ label: `Competenza: ${skillName(sk)}`, values: f.map((x) => (x == null ? null : pct(x))), best: bestOf(f, "max") });
     }
     const solved = details.map((d) => (d.puzzles ? d.puzzles.filter((p) => p.solved).length : null));
     out.push({
@@ -134,24 +140,21 @@ export function ComparePage() {
       best: bestOf(solved, "max"),
     });
     const dur = details.map((d) => d.session?.durationSec ?? null);
-    out.push({ label: "Durata", values: dur.map((x) => (x == null ? null : mmss(x))), best: bestOf(dur, "min") });
+    out.push({ label: "Durata", values: dur.map((x) => (x == null ? null : mmss(x))) });
     const acc = details.map((d) => d.metrics?.accuracy ?? null);
     out.push({ label: "Precisione", values: acc.map((x) => (x == null ? null : pct(x))), best: bestOf(acc, "max") });
-    const hints = details.map((d) => d.metrics?.hintsUsed ?? null);
+    // Gli aiuti contano solo per chi ha risolto almeno un enigma (0 aiuti senza giocare non è un merito).
+    const hints = details.map((d, i) => ((solved[i] ?? 0) > 0 ? (d.metrics?.hintsUsed ?? null) : null));
     out.push({
       label: "Aiuti usati",
       values: details.map((d) => (d.metrics ? `${d.metrics.hintsUsed}/${d.metrics.hintsAvailable}` : null)),
       best: bestOf(hints, "min"),
     });
-    const anom = details.map((d) =>
-      d.metrics ? d.metrics.anomalies.focusLostCount + d.metrics.anomalies.pasteCount : null,
-    );
     out.push({
       label: "Anomalie (finestra lasciata, incolla)",
       values: details.map((d) =>
         d.metrics ? `${d.metrics.anomalies.focusLostCount} + ${d.metrics.anomalies.pasteCount}` : null,
       ),
-      best: bestOf(anom, "min"),
     });
     return out;
   }, [details]);
@@ -221,7 +224,7 @@ export function ComparePage() {
                     const best = r.best?.includes(i);
                     return (
                       <td key={details[i].candidate.id} className={best ? "co-best" : undefined}>
-                        {v ?? "-"}
+                        {v ?? <span title="Dato non disponibile o non calcolabile">n.d.</span>}
                         {best && <span className="co-sr"> (valore migliore)</span>}
                       </td>
                     );
@@ -231,7 +234,7 @@ export function ComparePage() {
             </tbody>
           </table>
         </div>
-        <p className="co-caption">Il valore migliore di ogni riga è in grassetto con un segno a sinistra. Durata, aiuti e anomalie: meno è meglio. Anomalie = finestra lasciata + incolla.</p>
+        <p className="co-caption">Il valore migliore è in grassetto con un segno a sinistra, solo per punteggio, competenze, enigmi risolti, precisione e aiuti usati (meno è meglio, e solo tra chi ha risolto almeno un enigma). Durata e anomalie non sono evidenziate: da sole non dicono chi ha lavorato meglio. Anomalie = finestra lasciata + incolla.</p>
       </section>
 
       <section className="co-card" aria-labelledby="co-h-cmpchart">

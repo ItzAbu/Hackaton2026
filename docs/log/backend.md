@@ -79,3 +79,7 @@ File: web/src/company
 ## 2026-12-17 18:05 - be-dashboard
 B16: sintesi della prova (punti forti e da approfondire, solo sul compito), scheda Colloquio con domande suggerite e note solo locali, messaggio d'invito pronto con mailto, primi passi in panoramica, 404 curata
 File: web/src/company
+
+## 2026-12-17 18:17 - be-dashboard
+B17: correzioni dagli screenshot reali (grafico di confronto, evidenziazioni corrette, nomi delle competenze in italiano, colonne non tagliate, tile ordinate, titolo = nome del candidato, n.d. spiegato, layout mobile delle schede)
+File: web/src/company
