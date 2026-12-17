@@ -227,3 +227,7 @@ File: web/src/candidate/CandidateFlow.tsx, web/src/game/contracts.ts, web/src/ga
 ## 2026-12-17 23:51 - capo-frontend
 Gioco Elettricista (parziale): cantieri 3D e oggetti in engine/cantiere, catalogo in services/mock/elettricista, prop posizionate fuori dai mobili, schermata iniziale senza linguaggio per questo ruolo; provato nel browser. Passaggio di consegne in docs/stato-frontend.md e CLAUDE.md, script di prova in web/scripts/prova-browser.mjs. Interrotto dal limite: mani con forbici e nastro, prove pratiche 2D.
 File: web/src, docs/stato-frontend.md, CLAUDE.md, web/scripts/prova-browser.mjs
+
+## 2026-12-17 23:51 - capo-frontend
+Stato del frontend aggiornato: tolte le righe superate, aggiunto il lavoro col server vero (contratto v2 confermato dal backend), richieste aperte su elettricista e schermo intero.
+File: docs/stato-frontend.md
