@@ -1,0 +1,58 @@
+import type { CandidateStatus, TimelineEntry } from "./types";
+
+export const STATUS_LABEL: Record<CandidateStatus, string> = {
+  invited: "invitato",
+  consented: "consenso dato",
+  playing: "in gioco",
+  finished: "completato",
+  expired: "tempo scaduto",
+};
+
+export function mmss(totalSec: number | null | undefined): string {
+  if (totalSec == null) return "-";
+  const s = Math.max(0, Math.round(totalSec));
+  return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+}
+
+export const mmssMs = (ms: number | null | undefined): string => (ms == null ? "-" : mmss(ms / 1000));
+
+export function pct(v: number | null | undefined): string {
+  return v == null ? "-" : `${Math.round(v * 100)}%`;
+}
+
+export function num(v: number | null | undefined, digits = 2): string {
+  return v == null ? "-" : String(Number(v.toFixed(digits)));
+}
+
+export function dateTime(iso: string | null | undefined): string {
+  if (!iso) return "-";
+  return new Date(iso).toLocaleString("it-IT");
+}
+
+export function describeEvent(e: TimelineEntry): string {
+  const p = e.puzzleId ?? "?";
+  switch (e.type) {
+    case "room_enter":
+      return "Entrato nella stanza";
+    case "room_exit": {
+      const why: Record<string, string> = { solved: "stanza risolta", timeout: "tempo scaduto", exit: "uscita" };
+      return `Uscito dalla stanza (${why[e.reason ?? ""] ?? e.reason ?? "uscita"})`;
+    }
+    case "puzzle_open":
+      return `Aperto enigma ${p}`;
+    case "puzzle_close":
+      return `Chiuso enigma ${p}`;
+    case "answer_submit":
+      return e.correct
+        ? `Risposta corretta a ${p} (tentativo ${e.attempt ?? "?"})`
+        : `Risposta errata a ${p} (tentativo ${e.attempt ?? "?"})`;
+    case "hint_request":
+      return `Chiesto aiuto ${e.hintNumber ?? "?"} su ${p}`;
+    case "focus_lost":
+      return `Finestra lasciata per ${Math.round((e.durationMs ?? 0) / 1000)} s`;
+    case "paste":
+      return `Incollati ${e.chars ?? 0} caratteri in ${p}`;
+    default:
+      return e.type;
+  }
+}

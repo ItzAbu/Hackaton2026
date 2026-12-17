@@ -43,3 +43,11 @@ File: server/src/telemetry
 ## 2026-12-17 17:12 - be-core
 B10: ogni aiuto salvato in HintUse; DELETE salva solo l'hash del token cosi il link risponde 410 come da contratto; dettaglio con timeline dai dati del server; 54 test verdi
 File: server/src/routes, server/src/services
+
+## 2026-12-17 17:21 - capo-backend
+Unito frontend e backend su main (nessun conflitto); tipo prop rack -> server-rack come richiesto dal frontend; verificato che eventi e arrotondamenti del client coincidono con la validazione del server
+File: server/src/rooms/dev-1.ts
+
+## 2026-12-17 17:24 - be-dashboard
+B11: pagina admin in web/src/company (accesso e registrazione, elenco candidati con creazione invito, dettaglio con punteggio per competenza, grafici SVG di tempi e tentativi, metriche spiegate, timeline, cancellazione dati); tsc, build e lint di company/ verdi
+File: web/src/company
