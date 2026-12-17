@@ -1,10 +1,15 @@
 // Schemi degli eventi: solo i tipi di docs/dati.md, nessun campo in più.
 import { z } from "zod";
+import type { Room } from "../rooms/types.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const ms = z.number().int().min(0).max(DAY_MS);
 const coord = z.number().finite().min(-100).max(100);
 const shortText = z.string().min(1).max(40);
+
+/** Campi di incolla ammessi (elenco chiuso): il contenuto incollato non si raccoglie mai. */
+// Nomi inviati dal client: `${tipo di enigma}-text` (web/src/game/puzzles/PuzzlePanel.tsx)
+export const PASTE_FIELDS = ["choice-text", "code-fix-text", "sequence-text", "numeric-text", "match-text", "priority-text"] as const;
 
 const empty = z.object({}).strict();
 
@@ -22,7 +27,7 @@ const dataSchemas = {
   position_sample: z.object({ x: coord, z: coord }).strict(),
   focus_lost: empty,
   focus_gained: z.object({ msAway: ms }).strict(),
-  paste: z.object({ field: shortText, chars: z.number().int().min(0).max(1_000_000) }).strict(),
+  paste: z.object({ field: z.enum(PASTE_FIELDS), chars: z.number().int().min(0).max(1_000_000) }).strict(),
   session_meta: z
     .object({
       device: z.enum(["desktop", "mobile"]),
@@ -55,8 +60,11 @@ const envelope = z
   })
   .strict();
 
-/** Restituisce l'evento validato oppure null (tipo sconosciuto o campi non validi). */
-export function validateEvent(raw: unknown): ValidEvent | null {
+/**
+ * Restituisce l'evento validato oppure null (tipo sconosciuto o campi non validi).
+ * Se è data la stanza, roomId, puzzleId e objectId devono appartenere a quella stanza.
+ */
+export function validateEvent(raw: unknown, room?: Room): ValidEvent | null {
   const env = envelope.safeParse(raw);
   if (!env.success) return null;
   const { type } = env.data;
@@ -65,6 +73,14 @@ export function validateEvent(raw: unknown): ValidEvent | null {
   const data = schema.safeParse(env.data.data ?? {});
   if (!data.success) return null;
   const { id, t, roomId, puzzleId } = env.data;
+  if (room) {
+    if (roomId !== undefined && roomId !== room.id) return null;
+    if (puzzleId !== undefined && !room.puzzles.some((p) => p.id === puzzleId)) return null;
+    if (type === "object_interact") {
+      const objectId = (data.data as { objectId: string }).objectId;
+      if (!room.scene.props.some((p) => p.id === objectId)) return null;
+    }
+  }
   const ev: ValidEvent = { id, t, type: type as EventType, data: data.data };
   if (roomId !== undefined) ev.roomId = roomId;
   if (puzzleId !== undefined) ev.puzzleId = puzzleId;

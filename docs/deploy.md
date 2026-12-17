@@ -30,6 +30,10 @@ Niente: quando una persona fa il giro di unione su `main` (vedi LEGGIMI.md) e il
 
 ## Attenzione
 
+- In produzione il server **non parte** se `JWT_SECRET` ha meno di 32 caratteri o se manca `WEB_URL`: è voluto.
+- Il container gira come utente `node`, non root. Se il provider monta il volume `/data` di proprietà di root e il log dice "permission denied" sul database, su Railway aggiungi la variabile `RAILWAY_RUN_UID=0`; su altri provider imposta i permessi del disco per l'utente 1000.
+- Senza `SEED_DEMO=1` l'azienda demo (`demo@example.com`) viene cancellata all'avvio, così non resta un account con password nota.
+
 - Il sito è **pubblico**: chiunque abbia l'indirizzo può registrare un'azienda. Va bene per la demo; prima di usarlo con candidati veri serve la revisione di sicurezza (docs/todo.md).
 - Con `SEED_DEMO=1` i dati demo vengono ricreati a ogni avvio (sono persone e partite inventate). Toglietela dopo la presentazione.
 - Se un deploy fallisce, il sito resta alla versione precedente: guardate i log del build in Railway.

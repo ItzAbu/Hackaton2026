@@ -1,5 +1,10 @@
 import type { Db } from "../db/client.js";
+import { getRoom } from "../rooms/catalog.js";
+import type { Room } from "../rooms/types.js";
 import { validateEvent, type ValidEvent } from "./schema.js";
+
+/** Tetto di eventi salvati per sessione: gli eccedenti si scartano. */
+export const MAX_EVENTS_PER_SESSION = 5000;
 
 export interface IngestResult {
   accepted: number;
@@ -7,18 +12,30 @@ export interface IngestResult {
   discarded: number;
 }
 
+/**
+ * Valida e salva gli eventi di una sessione. Se `room` manca, la stanza si ricava dalla sessione nel DB.
+ * Gli eventi non validi per la stanza e quelli oltre il tetto vanno in `discarded`.
+ */
 export async function ingestEvents(
   db: Db,
   sessionId: string,
   rawEvents: unknown[],
+  room?: Room,
+  opts: { maxEvents?: number } = {},
 ): Promise<IngestResult> {
+  const maxEvents = opts.maxEvents ?? MAX_EVENTS_PER_SESSION;
+  if (!room) {
+    const s = await db.session.findUnique({ where: { id: sessionId }, select: { roomId: true } });
+    room = s ? getRoom(s.roomId) : undefined;
+    if (!room) return { accepted: 0, duplicates: 0, discarded: rawEvents.length };
+  }
   let discarded = 0;
   let duplicates = 0;
   const seen = new Set<string>();
   const valid: ValidEvent[] = [];
 
   for (const raw of rawEvents) {
-    const ev = validateEvent(raw);
+    const ev = validateEvent(raw, room);
     if (!ev) {
       discarded++;
     } else if (seen.has(ev.id)) {
@@ -38,6 +55,15 @@ export async function ingestEvents(
     const known = new Set(existing.map((e) => e.eventId));
     fresh = valid.filter((e) => !known.has(e.id));
     duplicates += valid.length - fresh.length;
+  }
+
+  if (fresh.length > 0) {
+    const stored = await db.event.count({ where: { sessionId } });
+    const spaceLeft = Math.max(0, maxEvents - stored);
+    if (fresh.length > spaceLeft) {
+      discarded += fresh.length - spaceLeft;
+      fresh = fresh.slice(0, spaceLeft);
+    }
   }
 
   if (fresh.length > 0) {

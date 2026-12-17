@@ -6,10 +6,13 @@ import { newInviteToken, inviteExpiry } from "../auth/invite.js";
 import { config } from "../config.js";
 import { prisma } from "../db/client.js";
 import { AppError, parse } from "../middleware/errors.js";
+import { companyCreateLimit, companyLimit } from "../middleware/rate-limit.js";
 import { DEFAULT_ROOM_ID, getRoom } from "../rooms/catalog.js";
 import { scoreSession } from "../scoring/score.js";
 import { buildMetrics, buildPuzzleStats, buildTimeline, deviceFromEvents } from "../telemetry/stats.js";
-import { candidateStatus, closeIfTimedOut, durationSec } from "../services/session.js";
+import { candidateStatus, closeExpiredSessions, closeIfTimedOut, durationSec } from "../services/session.js";
+
+const MAX_CANDIDATES = 1000;
 
 const createBody = z.object({
   name: z.string().trim().min(1).max(80),
@@ -17,10 +20,13 @@ const createBody = z.object({
 });
 
 export async function candidateRoutes(app: FastifyInstance) {
-  const auth = { preHandler: app.authenticate };
+  const auth = { preHandler: app.authenticate, config: { rateLimit: companyLimit } };
+  const authCreate = { preHandler: app.authenticate, config: { rateLimit: companyCreateLimit } };
 
-  app.post("/", auth, async (request, reply) => {
+  app.post("/", authCreate, async (request, reply) => {
     const body = parse(createBody, request.body);
+    const total = await prisma.candidate.count({ where: { companyId: request.companyId } });
+    if (total >= MAX_CANDIDATES) throw new AppError(409, "conflict", "Limite di candidati raggiunto");
     const candidate = await prisma.candidate.create({
       data: {
         companyId: request.companyId,
@@ -46,9 +52,13 @@ export async function candidateRoutes(app: FastifyInstance) {
       orderBy: { createdAt: "desc" },
       include: { session: { include: { puzzles: true } } },
     });
+    const closedNow = await closeExpiredSessions(
+      prisma,
+      list.flatMap((c) => (c.session ? [c.session] : [])),
+    );
     const candidates = [];
     for (const c of list) {
-      const session = c.session ? await closeIfTimedOut(prisma, c.session) : null;
+      const session = c.session ? (closedNow.get(c.session.id) ?? c.session) : null;
       const room = getRoom(session?.roomId ?? DEFAULT_ROOM_ID)!;
       const closed = !!session?.finishedAt;
       const states = c.session?.puzzles ?? [];

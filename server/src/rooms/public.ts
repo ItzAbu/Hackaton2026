@@ -35,7 +35,14 @@ export function toPublicRoom(room: Room, states: PuzzleStateInput[], remainingSe
     scene: {
       layout: room.scene.layout,
       props: room.scene.props.map((pr) =>
-        pr.type === "door" ? { ...pr, locked: !allSolved } : { ...pr },
+        // Solo campi pubblici noti: un campo riservato aggiunto in futuro non arriva al client
+        ({
+          id: pr.id,
+          type: pr.type,
+          position: pr.position,
+          ...(pr.puzzleId ? { puzzleId: pr.puzzleId } : {}),
+          ...(pr.type === "door" ? { locked: !allSolved } : {}),
+        }),
       ),
     },
     puzzles,

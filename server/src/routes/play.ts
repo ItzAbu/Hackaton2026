@@ -163,8 +163,8 @@ export async function playRoutes(app: FastifyInstance) {
         throw new AppError(429, "rate_limited", "Attendi almeno un secondo tra due risposte", { "Retry-After": "1" });
       }
       const attempts = state.attempts + 1;
-      await tx.puzzleState.update({
-        where: { id: state.id },
+      const upd = await tx.puzzleState.updateMany({
+        where: { id: state.id, attempts: state.attempts, solvedAt: null },
         data: {
           attempts,
           wrongAttempts: check.correct ? state.wrongAttempts : state.wrongAttempts + 1,
@@ -172,6 +172,9 @@ export async function playRoutes(app: FastifyInstance) {
           solvedAt: check.correct ? now : null,
         },
       });
+      if (upd.count === 0) {
+        throw new AppError(429, "rate_limited", "Risposta già in elaborazione, riprova", { "Retry-After": "1" });
+      }
       // Si salva solo l'esito, mai il contenuto della risposta
       await tx.answer.create({ data: { sessionId: session.id, puzzleId: puzzle.id, attempt: attempts, correct: check.correct } });
       const solvedCount = await tx.puzzleState.count({ where: { sessionId: session.id, solvedAt: { not: null } } });
@@ -202,7 +205,11 @@ export async function playRoutes(app: FastifyInstance) {
       if (state.solvedAt) throw new AppError(409, "conflict", "Enigma già risolto");
       if (state.hintsUsed >= puzzle.hints.length) throw new AppError(409, "conflict", "Aiuti finiti");
       const hint = puzzle.hints[state.hintsUsed]!;
-      await tx.puzzleState.update({ where: { id: state.id }, data: { hintsUsed: state.hintsUsed + 1 } });
+      const upd = await tx.puzzleState.updateMany({
+        where: { id: state.id, hintsUsed: state.hintsUsed, solvedAt: null },
+        data: { hintsUsed: state.hintsUsed + 1 },
+      });
+      if (upd.count === 0) throw new AppError(409, "conflict", "Aiuto già in elaborazione, riprova");
       await tx.hintUse.create({
         data: { sessionId: session.id, puzzleId: puzzle.id, hintNumber: state.hintsUsed + 1 },
       });
@@ -222,7 +229,7 @@ export async function playRoutes(app: FastifyInstance) {
     if (session.finishedAt && Date.now() - session.finishedAt.getTime() > 60_000) {
       throw new AppError(410, "session_closed", "La partita è chiusa da troppo tempo");
     }
-    return ingestEvents(prisma, session.id, body.events);
+    return ingestEvents(prisma, session.id, body.events, getRoom(session.roomId));
   });
 
   app.post("/:token/finish", cfg, async (request) => {

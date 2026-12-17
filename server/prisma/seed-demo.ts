@@ -196,7 +196,7 @@ async function main() {
         });
       }
       if (prof.paste && w.id === "p4") {
-        ev(w.start + 8000, "paste", { field: "numeric-answer", chars: 2 }, w.id);
+        ev(w.start + 8000, "paste", { field: "numeric-text", chars: 2 }, w.id);
       }
       if (!spec.open) ev(w.end - 500, "puzzle_close", {}, w.id);
       prevEnd = w.end;
