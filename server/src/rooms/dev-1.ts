@@ -1,0 +1,160 @@
+import type { Room } from "./types.js";
+
+export const dev1: Room = {
+  id: "dev-1",
+  role: "sviluppatore",
+  title: "Sala server",
+  timeLimitSec: 1200,
+  skills: ["lettura-codice", "debug", "logica"],
+  scene: {
+    layout: "sala-server",
+    props: [
+      { id: "terminale-1", type: "terminal", position: [3, 0, -3], puzzleId: "p1" },
+      { id: "terminale-2", type: "terminal", position: [-3, 0, -3], puzzleId: "p2" },
+      { id: "terminale-3", type: "terminal", position: [4, 0, 1], puzzleId: "p3" },
+      { id: "terminale-4", type: "terminal", position: [-4, 0, 1], puzzleId: "p4" },
+      { id: "terminale-5", type: "terminal", position: [0, 0, 4], puzzleId: "p5" },
+      { id: "porta", type: "door", position: [0, 0, -6], locked: true },
+      { id: "rack-1", type: "rack", position: [-4.5, 0, -4.5] },
+      { id: "rack-2", type: "rack", position: [4.5, 0, -4.5] },
+      { id: "rack-3", type: "rack", position: [-4.5, 0, 4.5] },
+      { id: "rack-4", type: "rack", position: [4.5, 0, 4.5] },
+      { id: "scrivania-1", type: "desk", position: [-1.5, 0, 0] },
+      { id: "scrivania-2", type: "desk", position: [1.5, 0, 0] },
+    ],
+  },
+  puzzles: [
+    {
+      id: "p1",
+      level: 1,
+      type: "choice",
+      skill: "lettura-codice",
+      title: "Cosa stampa?",
+      prompt: "Cosa stampa questo codice?",
+      data: {
+        code: [
+          "const nums = [1, 2, 3, 4]",
+          "let total = 0",
+          "for (const n of nums) {",
+          "  if (n % 2 === 0) total += n",
+          "}",
+          "console.log(total)",
+        ],
+        options: [
+          { id: "a", text: "4" },
+          { id: "b", text: "6" },
+          { id: "c", text: "10" },
+        ],
+      },
+      hints: [
+        "Controlla quando la condizione dell'if è vera.",
+        "Vengono sommati solo i numeri pari della lista.",
+      ],
+      solution: { optionId: "b" }, // 2 + 4 = 6
+      expectedSec: 60,
+      points: 100,
+    },
+    {
+      id: "p2",
+      level: 2,
+      type: "code-fix",
+      skill: "debug",
+      title: "Il ciclo infinito",
+      prompt: "Il ciclo non si ferma mai. Quale riga manca e cosa ci va scritto?",
+      data: {
+        code: ["let i = 0", "while (i < 10) {", "  console.log(i)", "}"],
+        expects: "line+text",
+      },
+      hints: ["Guarda cosa cambia a ogni giro.", "Serve una riga nuova dentro il ciclo, dopo la 3."],
+      solution: { line: 4, text: "i++" },
+      expectedSec: 120,
+      points: 100,
+    },
+    {
+      id: "p3",
+      level: 3,
+      type: "sequence",
+      skill: "logica",
+      title: "Ricerca binaria",
+      prompt: "Metti in ordine i passi della ricerca binaria in una lista ordinata.",
+      data: {
+        items: [
+          { id: "s3", text: "Confronta il valore in posizione mid con quello cercato" },
+          { id: "s5", text: "Ripeti i passi finché low <= high; se il ciclo finisce, il valore non c'è" },
+          { id: "s1", text: "Imposta low = 0 e high = lunghezza - 1" },
+          { id: "s4", text: "Se è uguale restituisci mid; se è minore low = mid + 1, altrimenti high = mid - 1" },
+          { id: "s2", text: "Calcola mid, la posizione centrale tra low e high" },
+        ],
+      },
+      hints: [
+        "Prima si definisce l'intervallo di ricerca, poi si guarda al centro.",
+        "Il ciclo di ripetizione è l'ultimo passo: l'intervallo viene ridotto prima di ripartire.",
+      ],
+      solution: { order: ["s1", "s2", "s3", "s4", "s5"] },
+      expectedSec: 180,
+      points: 100,
+    },
+    {
+      id: "p4",
+      level: 4,
+      type: "numeric",
+      skill: "lettura-codice",
+      title: "Cicli annidati",
+      prompt: "Quale numero stampa questo codice?",
+      data: {
+        code: [
+          "let count = 0",
+          "for (let i = 0; i < 4; i++) {",
+          "  for (let j = i; j < 4; j++) {",
+          "    if ((i + j) % 2 === 0) count += i + j",
+          "  }",
+          "}",
+          "console.log(count)",
+        ],
+      },
+      hints: [
+        "Il ciclo interno parte da i, non da 0: elenca le coppie (i, j) con j >= i.",
+        "Conta solo le coppie con somma pari: (0,0) (0,2) (1,1) (1,3) (2,2) (3,3).",
+      ],
+      solution: { value: 18, tolerance: 0 }, // 0+2+2+4+4+6
+      expectedSec: 240,
+      points: 100,
+    },
+    {
+      id: "p5",
+      level: 5,
+      type: "match",
+      skill: "debug",
+      title: "Il log del crash",
+      prompt: "Collega ogni riga del log del crash alla sua causa più probabile.",
+      data: {
+        left: [
+          { id: "l1", text: "TypeError: Cannot read properties of undefined (reading 'name')" },
+          { id: "l2", text: "Error: connect ECONNREFUSED 127.0.0.1:5432" },
+          { id: "l3", text: "FATAL ERROR: JavaScript heap out of memory" },
+          { id: "l4", text: "SyntaxError: Unexpected token '}'" },
+        ],
+        right: [
+          { id: "r3", text: "Una lista cresce senza limite e consuma tutta la memoria" },
+          { id: "r1", text: "Il database non è avviato o la porta è sbagliata" },
+          { id: "r4", text: "C'è una parentesi graffa in più nel file" },
+          { id: "r2", text: "Si accede a una proprietà di un oggetto che non esiste" },
+        ],
+      },
+      hints: [
+        "Il nome dell'errore dice già molto: ECONNREFUSED riguarda una connessione rifiutata.",
+        "'heap out of memory' parla di memoria; 'undefined' di un valore mancante.",
+      ],
+      solution: {
+        pairs: [
+          ["l1", "r2"],
+          ["l2", "r1"],
+          ["l3", "r3"],
+          ["l4", "r4"],
+        ],
+      },
+      expectedSec: 300,
+      points: 100,
+    },
+  ],
+};

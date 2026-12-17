@@ -1,0 +1,64 @@
+// Logica di sessione: stato del candidato, scadenza del tempo (misurato dal server), caricamento invito
+import { createHash } from "node:crypto";
+import type { Candidate, Company, Session } from "@prisma/client";
+import type { Db } from "../db/client.js";
+import { AppError } from "../middleware/errors.js";
+import { getRoom } from "../rooms/catalog.js";
+import type { Room } from "../rooms/types.js";
+
+export type CandidateStatus = "invited" | "consented" | "playing" | "finished" | "expired";
+
+export function candidateStatus(_candidate: unknown, session: Session | null): CandidateStatus {
+  if (!session) return "invited";
+  if (session.finishedAt) return session.endReason === "timeout" ? "expired" : "finished";
+  if (session.startedAt) return "playing";
+  return "consented";
+}
+
+export function remainingSec(session: Session, room: Room, now = new Date()): number {
+  if (!session.startedAt) return room.timeLimitSec;
+  if (session.finishedAt) return 0;
+  const left = room.timeLimitSec - (now.getTime() - session.startedAt.getTime()) / 1000;
+  return Math.max(0, Math.ceil(left));
+}
+
+// Chiude la sessione se il tempo è scaduto; da chiamare a ogni richiesta del candidato
+export async function closeIfTimedOut(db: Db, session: Session, now = new Date()): Promise<Session> {
+  if (!session.startedAt || session.finishedAt) return session;
+  const room = getRoom(session.roomId);
+  if (!room) return session;
+  const deadline = session.startedAt.getTime() + room.timeLimitSec * 1000;
+  if (now.getTime() <= deadline) return session;
+  const result = await db.session.updateMany({
+    where: { id: session.id, finishedAt: null },
+    data: { finishedAt: new Date(deadline), endReason: "timeout" },
+  });
+  if (result.count === 0) {
+    return (await db.session.findUnique({ where: { id: session.id } })) ?? session;
+  }
+  return { ...session, finishedAt: new Date(deadline), endReason: "timeout" };
+}
+
+export type LoadedInvite = Candidate & { company: Company; session: Session | null };
+
+export async function loadInvite(db: Db, token: string): Promise<LoadedInvite> {
+  const candidate = await db.candidate.findUnique({
+    where: { inviteToken: token },
+    include: { company: true, session: true },
+  });
+  if (!candidate) {
+    const tokenHash = createHash("sha256").update(token).digest("hex");
+    const deleted = await db.deletedInvite.findUnique({ where: { tokenHash } });
+    if (deleted) throw new AppError(410, "invite_expired", "I dati di questo invito sono stati cancellati");
+    throw new AppError(404, "not_found", "Invito non trovato");
+  }
+  if (candidate.inviteExpiresAt.getTime() < Date.now() && !candidate.session?.startedAt) {
+    throw new AppError(410, "invite_expired", "L'invito è scaduto");
+  }
+  return candidate;
+}
+
+export function durationSec(session: Session): number | null {
+  if (!session.startedAt || !session.finishedAt) return null;
+  return Math.round((session.finishedAt.getTime() - session.startedAt.getTime()) / 1000);
+}

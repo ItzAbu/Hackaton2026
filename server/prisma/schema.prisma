@@ -1,0 +1,111 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Company {
+  id           String      @id @default(cuid())
+  name         String
+  email        String      @unique
+  passwordHash String
+  createdAt    DateTime    @default(now())
+  candidates   Candidate[]
+}
+
+// Nome ed email del candidato stanno SOLO qui (dati personali separati dalla sessione).
+model Candidate {
+  id              String   @id @default(cuid())
+  companyId       String
+  company         Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name            String
+  email           String
+  inviteToken     String   @unique
+  inviteExpiresAt DateTime
+  createdAt       DateTime @default(now())
+  session         Session?
+
+  @@index([companyId])
+}
+
+// Session.id e' l'identificativo pseudonimo usato da eventi e risposte.
+model Session {
+  id             String        @id @default(cuid())
+  candidateId    String        @unique
+  candidate      Candidate     @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  roomId         String
+  consentVersion String
+  consentedAt    DateTime
+  startedAt      DateTime?
+  finishedAt     DateTime?
+  endReason      String? // "finished" | "timeout"
+  puzzles        PuzzleState[]
+  answers        Answer[]
+  events         Event[]
+  hints          HintUse[]
+}
+
+// Momento in cui e' stato dato ogni aiuto (per la timeline lato server).
+model HintUse {
+  id         String   @id @default(cuid())
+  sessionId  String
+  session    Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  puzzleId   String
+  hintNumber Int
+  createdAt  DateTime @default(now())
+
+  @@index([sessionId])
+}
+
+// Contiene solo l'hash sha256 (hex) dei token d'invito di candidati cancellati,
+// cosi' il link risponde 410 invece di 404. Nessun dato personale.
+model DeletedInvite {
+  tokenHash String   @id
+  deletedAt DateTime @default(now())
+}
+
+model PuzzleState {
+  id            String    @id @default(cuid())
+  sessionId     String
+  session       Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  puzzleId      String
+  attempts      Int       @default(0)
+  wrongAttempts Int       @default(0)
+  hintsUsed     Int       @default(0)
+  solvedAt      DateTime?
+  lastAnswerAt  DateTime?
+
+  @@unique([sessionId, puzzleId])
+}
+
+// Il contenuto della risposta non si salva (non previsto da docs/dati.md).
+model Answer {
+  id        String   @id @default(cuid())
+  sessionId String
+  session   Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  puzzleId  String
+  attempt   Int
+  correct   Boolean
+  createdAt DateTime @default(now())
+
+  @@index([sessionId])
+}
+
+model Event {
+  id         String   @id @default(cuid())
+  sessionId  String
+  session    Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  eventId    String
+  t          Int
+  type       String
+  roomId     String?
+  puzzleId   String?
+  data       String // JSON serializzato, "{}" se vuoto
+  receivedAt DateTime @default(now())
+
+  @@unique([sessionId, eventId])
+  @@index([sessionId, t])
+}
