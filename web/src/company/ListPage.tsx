@@ -1,27 +1,36 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { api, clearToken } from "./api";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { api } from "./api";
 import { STATUS_LABEL, mmss } from "./format";
 import { navigate } from "./router";
-import type { CandidateListItem, Company, CreatedCandidate } from "./types";
+import type { CandidateListItem, CandidateStatus, CreatedCandidate } from "./types";
+import { CandAvatar, ErrorBox, Progress, Skeleton, StatusBadge, latestDate, relDate, useToast } from "./ui";
+
+type SortKey = "recent" | "score" | "duration" | "name";
 
 export function ListPage() {
-  const [company, setCompany] = useState<Company | null>(null);
   const [rows, setRows] = useState<CandidateListItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const [formOpen, setFormOpen] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
   const [created, setCreated] = useState<CreatedCandidate | null>(null);
   const [copied, setCopied] = useState(false);
+
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<CandidateStatus | "all">("all");
+  const [sort, setSort] = useState<SortKey>("recent");
+
+  const toast = useToast();
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await api.listCandidates();
-      setRows(res.candidates);
+      setRows((await api.listCandidates()).candidates);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Errore imprevisto.");
     } finally {
@@ -30,29 +39,27 @@ export function ListPage() {
   }, []);
 
   useEffect(() => {
-    api.me().then((r) => setCompany(r.company)).catch(() => {});
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);
-
-  function logout() {
-    clearToken();
-    navigate("/company/login");
-  }
 
   async function create(e: FormEvent) {
     e.preventDefault();
     setFormError(null);
     setCreated(null);
     setCopied(false);
+    setSending(true);
     try {
       const c = await api.createCandidate(name, email);
       setCreated(c);
       setName("");
       setEmail("");
+      toast.show(`Invito creato per ${c.name}.`);
       void load();
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Errore imprevisto.");
+    } finally {
+      setSending(false);
     }
   }
 
@@ -61,86 +68,221 @@ export function ListPage() {
     try {
       await navigator.clipboard.writeText(created.inviteUrl);
       setCopied(true);
+      toast.show("Link copiato negli appunti.");
     } catch {
       setFormError("Copia non riuscita: seleziona il link e copialo a mano.");
     }
   }
 
-  return (
-    <main className="co-page">
-      <header className="co-header">
-        <h1>{company ? company.name : "Candidati"}</h1>
-        <button type="button" className="secondary" onClick={logout}>Esci</button>
-      </header>
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    let list = (rows ?? []).filter(
+      (c) =>
+        (statusFilter === "all" || c.status === statusFilter) &&
+        (!q || c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q)),
+    );
+    const frac = (c: CandidateListItem) => (c.score && c.score.max > 0 ? c.score.total / c.score.max : -1);
+    list = [...list];
+    if (sort === "recent") list.sort((a, b) => latestDate(b).localeCompare(latestDate(a)));
+    else if (sort === "score") list.sort((a, b) => frac(b) - frac(a));
+    else if (sort === "duration") list.sort((a, b) => (a.durationSec ?? Infinity) - (b.durationSec ?? Infinity));
+    else list.sort((a, b) => a.name.localeCompare(b.name, "it"));
+    return list;
+  }, [rows, query, statusFilter, sort]);
 
-      <section className="panel">
-        <h2>Nuovo candidato</h2>
-        <form onSubmit={create} className="co-inline-form">
-          <label>
-            Nome
-            <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} />
-          </label>
-          <label>
-            Email
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-          </label>
-          <button type="submit">Crea invito</button>
-        </form>
-        {formError && <p className="co-error" role="alert">{formError}</p>}
+  const open = (id: string) => navigate(`/company/candidates/${id}`);
+
+  return (
+    <div className="co-stack">
+      {toast.node}
+
+      <section className="co-card" aria-labelledby="co-h-new">
+        <div className="co-row-between">
+          <div>
+            <h2 className="co-h2" id="co-h-new">Nuovo candidato</h2>
+            {!formOpen && <p className="co-muted">Crea un invito e invia il link al candidato.</p>}
+          </div>
+          <button
+            type="button"
+            className="co-btn co-btn-primary"
+            aria-expanded={formOpen}
+            aria-controls="co-new-form"
+            onClick={() => setFormOpen((v) => !v)}
+          >
+            {formOpen ? "Chiudi" : "Invita candidato"}
+          </button>
+        </div>
+        {formOpen && (
+          <form id="co-new-form" onSubmit={create} className="co-form co-form-top">
+            <div className="co-form-grid">
+              <label className="co-field">
+                <span>Nome</span>
+                <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} autoComplete="off" />
+              </label>
+              <label className="co-field">
+                <span>Email</span>
+                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="off" />
+              </label>
+            </div>
+            <div>
+              <button type="submit" className="co-btn co-btn-primary" disabled={sending}>
+                {sending ? "Creo l'invito..." : "Crea invito"}
+              </button>
+            </div>
+          </form>
+        )}
+        {formError && <p className="co-alert co-alert-err co-form-top" role="alert">{formError}</p>}
         {created && (
-          <div className="co-invite">
+          <div className="co-invite co-alert-ok co-alert" role="status">
             <p>Invito creato per {created.name}. Invia questo link al candidato:</p>
             <div className="co-invite-row">
               <input readOnly value={created.inviteUrl} onFocus={(e) => e.currentTarget.select()} aria-label="Link d'invito" />
-              <button type="button" onClick={() => void copy()}>{copied ? "Copiato" : "Copia link"}</button>
+              <button type="button" className="co-btn co-btn-secondary" onClick={() => void copy()}>
+                {copied ? "Copiato" : "Copia link"}
+              </button>
             </div>
           </div>
         )}
       </section>
 
-      <section className="panel">
+      <section className="co-card" aria-labelledby="co-h-list">
         <div className="co-row-between">
-          <h2>Candidati</h2>
-          <button type="button" className="secondary" onClick={() => void load()} disabled={loading}>
+          <h2 className="co-h2" id="co-h-list">Candidati</h2>
+          <button type="button" className="co-btn co-btn-secondary" onClick={() => void load()} disabled={loading}>
             {loading ? "Aggiorno..." : "Aggiorna"}
           </button>
         </div>
-        {error && <p className="co-error" role="alert">{error}</p>}
-        {rows && rows.length === 0 && <p className="co-muted">Nessun candidato: crea il primo invito qui sopra.</p>}
-        {rows && rows.length > 0 && (
-          <div className="co-scroll">
-            <table className="co-table co-clickable">
-              <thead>
-                <tr>
-                  <th>Nome</th>
-                  <th>Email</th>
-                  <th>Stato</th>
-                  <th>Enigmi risolti</th>
-                  <th>Durata</th>
-                  <th>Punteggio</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((c) => (
-                  <tr
-                    key={c.id}
-                    tabIndex={0}
-                    onClick={() => navigate(`/company/candidates/${c.id}`)}
-                    onKeyDown={(e) => { if (e.key === "Enter") navigate(`/company/candidates/${c.id}`); }}
-                  >
-                    <td>{c.name}</td>
-                    <td>{c.email}</td>
-                    <td>{STATUS_LABEL[c.status] ?? c.status}</td>
-                    <td>{c.solvedCount == null ? "-" : `${c.solvedCount}/${c.totalPuzzles}`}</td>
-                    <td>{c.durationSec == null ? "-" : mmss(c.durationSec)}</td>
-                    <td>{c.score ? `${c.score.total}/${c.score.max}` : "-"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+
+        {error && <ErrorBox message={error} onRetry={() => void load()} />}
+
+        {!rows && !error && (
+          <div className="co-stack" aria-busy="true" aria-label="Caricamento">
+            {Array.from({ length: 5 }, (_, i) => <Skeleton key={i} h={44} />)}
           </div>
         )}
+
+        {rows && rows.length === 0 && (
+          <div className="co-empty">
+            <p className="co-lead">Nessun candidato: usa "Invita candidato" per creare il primo invito.</p>
+            {!formOpen && (
+              <button type="button" className="co-btn co-btn-primary" onClick={() => setFormOpen(true)}>
+                Invita candidato
+              </button>
+            )}
+          </div>
+        )}
+
+        {rows && rows.length > 0 && (
+          <>
+            <div className="co-toolbar">
+              <label className="co-field co-grow">
+                <span>Cerca</span>
+                <input
+                  type="search"
+                  placeholder="Nome o email"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              </label>
+              <label className="co-field">
+                <span>Stato</span>
+                <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as CandidateStatus | "all")}>
+                  <option value="all">Tutti</option>
+                  {(Object.keys(STATUS_LABEL) as CandidateStatus[]).map((s) => (
+                    <option key={s} value={s}>{STATUS_LABEL[s]}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="co-field">
+                <span>Ordina per</span>
+                <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
+                  <option value="recent">Più recenti</option>
+                  <option value="score">Punteggio</option>
+                  <option value="duration">Durata</option>
+                  <option value="name">Nome</option>
+                </select>
+              </label>
+            </div>
+            <p className="co-caption co-count" role="status" aria-live="polite">
+              {visible.length} {visible.length === 1 ? "risultato" : "risultati"} su {rows.length}
+            </p>
+
+            {visible.length === 0 ? (
+              <div className="co-empty">
+                <p className="co-muted">Nessun candidato corrisponde ai filtri.</p>
+                <button
+                  type="button"
+                  className="co-btn co-btn-secondary"
+                  onClick={() => { setQuery(""); setStatusFilter("all"); }}
+                >
+                  Azzera i filtri
+                </button>
+              </div>
+            ) : (
+              <div className="co-scroll">
+                <table className="co-table co-clickable">
+                  <thead>
+                    <tr>
+                      <th>Candidato</th>
+                      <th>Stato</th>
+                      <th>Enigmi</th>
+                      <th>Durata</th>
+                      <th>Punteggio</th>
+                      <th>Data</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visible.map((c) => {
+                      const f = c.score && c.score.max > 0 ? c.score.total / c.score.max : 0;
+                      return (
+                        <tr
+                          key={c.id}
+                          tabIndex={0}
+                          aria-label={`Apri il dettaglio di ${c.name}`}
+                          onClick={() => open(c.id)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              open(c.id);
+                            }
+                          }}
+                        >
+                          <td>
+                            <span className="co-person">
+                              <CandAvatar name={c.name} />
+                              <span>
+                                <strong>{c.name}</strong>
+                                <span className="co-caption co-block">{c.email}</span>
+                              </span>
+                            </span>
+                          </td>
+                          <td><StatusBadge status={c.status} /></td>
+                          <td>
+                            <span className="co-cell-bar">
+                              <Progress value={c.solvedCount ?? 0} max={c.totalPuzzles} label="Enigmi risolti" />
+                              <span>{c.solvedCount ?? 0}/{c.totalPuzzles}</span>
+                            </span>
+                          </td>
+                          <td>{c.durationSec == null ? "-" : mmss(c.durationSec)}</td>
+                          <td>
+                            {c.score ? (
+                              <span className="co-cell-bar">
+                                <Progress value={c.score.total} max={c.score.max} label="Punteggio" />
+                                <span>{c.score.total}/{c.score.max} ({Math.round(f * 100)}%)</span>
+                              </span>
+                            ) : "-"}
+                          </td>
+                          <td>{relDate(latestDate(c))}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
+        )}
       </section>
-    </main>
+    </div>
   );
 }

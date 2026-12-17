@@ -1,0 +1,111 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { PRODUCT_NAME } from "./brand";
+import { api, clearToken } from "./api";
+import { Icon, Logo } from "./icons";
+import { NAV, describePath } from "./nav";
+import { Link, navigate } from "./router";
+import type { Company } from "./types";
+
+export function Shell({ path, children }: { path: string; children: ReactNode }) {
+  const [company, setCompany] = useState<Company | null>(null);
+  const [navOpen, setNavOpen] = useState(false);
+  const [userOpen, setUserOpen] = useState(false);
+  const info = describePath(path);
+
+  useEffect(() => {
+    api.me().then((r) => setCompany(r.company)).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    // Chiude i menu a ogni cambio di pagina.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setNavOpen(false);
+    setUserOpen(false);
+  }, [path]);
+
+  useEffect(() => {
+    document.title = `${info.title} · ${PRODUCT_NAME}`;
+  }, [info.title]);
+
+  function logout() {
+    clearToken();
+    navigate("/company/login");
+  }
+
+  return (
+    <div className="co-shell">
+      <a href="#co-main" className="co-skip">Vai al contenuto</a>
+      <aside className={`co-side${navOpen ? " co-side-open" : ""}`}>
+        <div className="co-side-top">
+          <Link to="/company" className="co-brand">
+            <Logo />
+            <span>{PRODUCT_NAME}</span>
+          </Link>
+          <button
+            type="button"
+            className="co-iconbtn co-menu-toggle"
+            aria-label={navOpen ? "Chiudi il menu" : "Apri il menu"}
+            aria-expanded={navOpen}
+            aria-controls="co-nav"
+            onClick={() => setNavOpen((v) => !v)}
+          >
+            <Icon name={navOpen ? "close" : "menu"} />
+          </button>
+        </div>
+        <nav id="co-nav" className="co-nav" aria-label="Menu principale">
+          {NAV.map((n) => (
+            <Link
+              key={n.to}
+              to={n.to}
+              className={`co-nav-item${info.active === n.to ? " co-nav-active" : ""}`}
+            >
+              <Icon name={n.icon} />
+              <span>{n.label}</span>
+              {n.soon && <span className="co-soon-tag">Presto</span>}
+            </Link>
+          ))}
+        </nav>
+      </aside>
+
+      <div className="co-content">
+        <header className="co-topbar">
+          <div>
+            <nav aria-label="Percorso" className="co-crumbs">
+              <ol>
+                {info.crumbs.map((c, i) => (
+                  <li key={i}>
+                    {c.to ? <Link to={c.to}>{c.label}</Link> : <span aria-current="page">{c.label}</span>}
+                  </li>
+                ))}
+              </ol>
+            </nav>
+            <h1 className="co-title">{info.title}</h1>
+          </div>
+          <div className="co-user">
+            <button
+              type="button"
+              className="co-userbtn"
+              aria-haspopup="menu"
+              aria-expanded={userOpen}
+              onClick={() => setUserOpen((v) => !v)}
+            >
+              <span className="co-avatar" aria-hidden="true">{(company?.name ?? "?").slice(0, 1).toUpperCase()}</span>
+              <span className="co-username">{company?.name ?? "Azienda"}</span>
+            </button>
+            {userOpen && (
+              <div className="co-menu" role="menu">
+                {company && <p className="co-caption">{company.email}</p>}
+                <button type="button" role="menuitem" className="co-btn co-btn-secondary" onClick={logout}>
+                  Esci
+                </button>
+              </div>
+            )}
+          </div>
+        </header>
+        <main id="co-main" className="co-main" tabIndex={-1}>
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}

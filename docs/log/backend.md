@@ -55,3 +55,15 @@ File: web/src/company
 ## 2026-12-17 17:28 - capo-backend
 Corretto il router della pagina admin: dopo il login restava sulla stessa pagina perche' il percorso /company non cambiava e React non ridisegnava
 File: web/src/company/router.tsx
+
+## 2026-12-17 17:37 - be-dashboard
+B12: area aziende con menu laterale, accesso a due colonne, catalogo giochi, pagine Presto disponibile (crea/modifica gioco, posizioni, report, team, impostazioni), privacy e aiuto
+File: web/src/company
+
+## 2026-12-17 17:39 - be-db
+B14: script di dati demo con 8 candidati INVENTATI (Demo Srl, email .test) e partite coerenti, per la presentazione; tocca solo il DB locale e i propri candidati demo
+File: server/prisma/seed-demo.ts
+
+## 2026-12-17 17:40 - be-dashboard
+B13: panoramica con indicatori e grafici, elenco candidati con ricerca/filtri/ordinamento, dettaglio a schede stampabile; scritta docs/todo.md per i due team
+File: web/src/company, docs/todo.md

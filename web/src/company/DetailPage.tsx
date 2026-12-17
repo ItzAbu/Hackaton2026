@@ -1,178 +1,328 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { api } from "./api";
-import { AttemptsChart, SkillBars, TimeChart } from "./charts";
+import { AttemptsChart, TimeChart } from "./charts";
 import { STATUS_LABEL, dateTime, describeEvent, mmss, mmssMs, num, pct } from "./format";
+import { Icon, type IconName } from "./icons";
 import { Link, navigate } from "./router";
-import type { CandidateDetail } from "./types";
+import type { CandidateDetail, TimelineEntry } from "./types";
+import { CandAvatar, ErrorBox, Progress, Skeleton, StatusBadge, useToast } from "./ui";
+
+type TabId = "summary" | "puzzles" | "metrics" | "timeline";
+const TABS: { id: TabId; label: string }[] = [
+  { id: "summary", label: "Riepilogo" },
+  { id: "puzzles", label: "Enigmi" },
+  { id: "metrics", label: "Metriche" },
+  { id: "timeline", label: "Timeline" },
+];
+
+const EVENT_ICON: Record<string, IconName> = {
+  room_enter: "arrow",
+  room_exit: "lock",
+  puzzle_open: "cube",
+  puzzle_close: "cube",
+  answer_submit: "key",
+  hint_request: "help",
+  focus_lost: "eye",
+  paste: "info",
+};
+
+function Empty({ children }: { children: string }) {
+  return <p className="co-muted co-pad">{children}</p>;
+}
+
+function notStarted(status: string): string {
+  return status === "playing"
+    ? "La partita è in corso: i dati saranno disponibili alla chiusura."
+    : "Il candidato non ha ancora iniziato.";
+}
 
 export function DetailPage({ id }: { id: string }) {
   const [data, setData] = useState<CandidateDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [tab, setTab] = useState<TabId>("summary");
+  const [deleting, setDeleting] = useState(false);
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const toast = useToast();
 
-  useEffect(() => {
-    let alive = true;
-    api
-      .getCandidate(id)
-      .then((d) => alive && setData(d))
-      .catch((e) => alive && setError(e instanceof Error ? e.message : "Errore imprevisto."));
-    return () => {
-      alive = false;
-    };
-  }, [id]);
-
-  async function remove() {
-    if (!window.confirm("Cancellare definitivamente tutti i dati del candidato? L'operazione non si può annullare.")) return;
+  const load = useCallback(async () => {
+    setError(null);
+    setData(null);
     try {
-      await api.deleteCandidate(id);
-      navigate("/company");
+      setData(await api.getCandidate(id));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Errore imprevisto.");
     }
+  }, [id]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void load();
+  }, [load]);
+
+  async function remove() {
+    if (!window.confirm("Cancellare definitivamente tutti i dati del candidato? L'operazione non si può annullare.")) return;
+    setDeleting(true);
+    setActionError(null);
+    try {
+      await api.deleteCandidate(id);
+      navigate("/company/candidates");
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : "Errore imprevisto.");
+      setDeleting(false);
+    }
   }
 
-  if (error && !data) {
+  function onTabKey(e: KeyboardEvent<HTMLButtonElement>, i: number) {
+    let n: number;
+    if (e.key === "ArrowRight") n = (i + 1) % TABS.length;
+    else if (e.key === "ArrowLeft") n = (i - 1 + TABS.length) % TABS.length;
+    else if (e.key === "Home") n = 0;
+    else if (e.key === "End") n = TABS.length - 1;
+    else return;
+    e.preventDefault();
+    setTab(TABS[n].id);
+    tabRefs.current[TABS[n].id]?.focus();
+  }
+
+  if (error) {
     return (
-      <main className="co-page">
-        <p className="co-error" role="alert">{error}</p>
-        <Link to="/company">Torna all'elenco</Link>
-      </main>
+      <div className="co-stack">
+        <ErrorBox message={error} onRetry={() => void load()} />
+        <Link to="/company/candidates">Torna all'elenco</Link>
+      </div>
     );
   }
-  if (!data) return <main className="co-page"><p className="co-muted">Caricamento...</p></main>;
+  if (!data) {
+    return (
+      <div className="co-stack" aria-busy="true" aria-label="Caricamento">
+        <Skeleton h={110} />
+        <Skeleton h={150} />
+        <Skeleton h={260} />
+      </div>
+    );
+  }
 
   const { candidate, session, score, puzzles, metrics, timeline } = data;
-  const anomalies = metrics?.anomalies;
+  const a = metrics?.anomalies;
+  const frac = score && score.max > 0 ? score.total / score.max : 0;
+  const solved = puzzles ? puzzles.filter((p) => p.solved).length : null;
+  const dev = session?.device;
+
+  const panelProps = (t: TabId) => ({
+    role: "tabpanel" as const,
+    id: `co-panel-${t}`,
+    "aria-labelledby": `co-tab-${t}`,
+    hidden: tab !== t,
+    className: "co-panel",
+  });
+
+  const indicators: { label: string; value: string }[] = metrics
+    ? [
+        { label: "Enigmi risolti", value: `${solved ?? 0}/${puzzles?.length ?? 0}` },
+        { label: "Precisione", value: pct(metrics.accuracy) },
+        { label: "Tentativi medi", value: num(metrics.avgAttempts) },
+        { label: "Aiuti usati", value: `${metrics.hintsUsed}/${metrics.hintsAvailable}` },
+        { label: "Velocità rispetto al previsto", value: num(metrics.speedVsExpected) },
+        { label: "Regolarità dei tempi", value: num(metrics.consistency) },
+      ]
+    : [];
+
+  const metricCards: { title: string; value: string; text: string }[] = metrics
+    ? [
+        { title: "Precisione", value: pct(metrics.accuracy), text: "Risposte corrette sul totale delle risposte inviate." },
+        { title: "Velocità rispetto al previsto", value: num(metrics.speedVsExpected), text: "Tempo attivo totale diviso il tempo previsto degli enigmi risolti: 1 è in linea, meno di 1 è più veloce." },
+        { title: "Tentativi medi", value: num(metrics.avgAttempts), text: "Tentativi medi per ogni enigma aperto." },
+        { title: "Aiuti", value: `${metrics.hintsUsed}/${metrics.hintsAvailable}`, text: "Aiuti chiesti sul totale disponibile." },
+        { title: "Regolarità dei tempi", value: num(metrics.consistency), text: "Da 0 a 1: quanto il tempo per enigma è regolare rispetto al previsto (1 = costante)." },
+        { title: "Ordine degli enigmi", value: metrics.puzzleOrder.join(" → ") || "-", text: "Ordine di prima apertura degli enigmi." },
+        {
+          title: "Esplorazione",
+          value: `${metrics.exploration.objectsInteracted}/${metrics.exploration.objectsTotal} oggetti`,
+          text: `Oggetti toccati; quota della stanza percorsa: ${pct(metrics.exploration.areaCoverage)}.`,
+        },
+      ]
+    : [];
 
   return (
-    <main className="co-page">
-      <nav><Link to="/company">&larr; Torna all'elenco</Link></nav>
-      <header className="co-header">
-        <h1>{candidate.name}</h1>
-        <span className="co-badge">{STATUS_LABEL[candidate.status] ?? candidate.status}</span>
-      </header>
+    <div className="co-stack">
+      {toast.node}
 
-      <p className="co-notice" role="note">
-        Il punteggio è un supporto alla decisione: decide una persona. Le anomalie (uscite dalla finestra, incolla) vanno chiarite con il candidato e non escludono nessuno.
-      </p>
-      {error && <p className="co-error" role="alert">{error}</p>}
-
-      <section className="panel">
-        <h2>Dati</h2>
-        <dl className="co-dl">
-          <dt>Email</dt><dd>{candidate.email}</dd>
+      <section className="co-card co-detail-head" aria-label="Candidato">
+        <div className="co-person co-person-lg">
+          <CandAvatar name={candidate.name} large />
+          <div>
+            <h2 className="co-title co-title-sm">{candidate.name}</h2>
+            <p className="co-muted">{candidate.email}</p>
+          </div>
+          <StatusBadge status={candidate.status} />
+        </div>
+        <dl className="co-dl co-dl-wrap">
           <dt>Invitato il</dt><dd>{dateTime(candidate.createdAt)}</dd>
-          {session && (
-            <>
-              <dt>Inizio</dt><dd>{dateTime(session.startedAt)}</dd>
-              <dt>Fine</dt><dd>{dateTime(session.finishedAt)}</dd>
-              <dt>Durata</dt><dd>{mmss(session.durationSec)} (limite {mmss(session.timeLimitSec)})</dd>
-              <dt>Motivo di chiusura</dt><dd>{session.endReason ?? "in corso"}</dd>
-              <dt>Versione consenso</dt><dd>{session.consentVersion}</dd>
-              <dt>Dispositivo</dt>
-              <dd>
-                {session.device
-                  ? `${session.device.class}, schermo ${session.device.screenBand}, ${session.device.avgFps} fps medi`
-                  : "non rilevato"}
-              </dd>
-            </>
-          )}
+          <dt>Iniziato il</dt><dd>{session ? dateTime(session.startedAt) : "-"}</dd>
+          <dt>Concluso il</dt><dd>{session?.finishedAt ? dateTime(session.finishedAt) : "-"}</dd>
+          <dt>Durata</dt>
+          <dd>{session?.durationSec != null ? `${mmss(session.durationSec)} (limite ${mmss(session.timeLimitSec)})` : "-"}</dd>
+          <dt>Dispositivo</dt>
+          <dd>{dev ? `${dev.class}, schermo ${dev.screenBand}, ${dev.avgFps} fps medi` : "non rilevato"}</dd>
         </dl>
-        {!session && <p className="co-muted">La partita non è ancora iniziata.</p>}
+        <div className="co-actions co-noprint">
+          <Link to="/company/candidates" className="co-btn co-btn-secondary">Torna all'elenco</Link>
+          <button type="button" className="co-btn co-btn-secondary" onClick={() => window.print()}>Stampa</button>
+          <button type="button" className="co-btn co-btn-danger" onClick={() => void remove()} disabled={deleting}>
+            {deleting ? "Cancello..." : "Cancella tutti i dati"}
+          </button>
+        </div>
+        {actionError && <p className="co-alert co-alert-err" role="alert">{actionError}</p>}
       </section>
 
-      {session && !score && <p className="co-muted">Partita in corso: il punteggio sarà disponibile alla chiusura.</p>}
+      <div className="co-tabs co-noprint" role="tablist" aria-label="Sezioni del dettaglio">
+        {TABS.map((t, i) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            id={`co-tab-${t.id}`}
+            aria-selected={tab === t.id}
+            aria-controls={`co-panel-${t.id}`}
+            tabIndex={tab === t.id ? 0 : -1}
+            className="co-tab"
+            ref={(el) => { tabRefs.current[t.id] = el; }}
+            onClick={() => setTab(t.id)}
+            onKeyDown={(e) => onTabKey(e, i)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
 
-      {score && (
-        <section className="panel">
-          <h2>Punteggio</h2>
-          <p className="co-total">{score.total} <span>/ {score.max}</span></p>
-          <SkillBars skills={score.bySkill} />
-        </section>
-      )}
-
-      {puzzles && puzzles.length > 0 && (
-        <section className="panel">
-          <h2>Enigmi</h2>
-          <div className="co-scroll">
-            <table className="co-table">
-              <thead>
-                <tr>
-                  <th>Livello</th><th>Titolo</th><th>Competenza</th><th>Risolto</th><th>Tempo</th>
-                  <th>Tempo attivo</th><th>Tentativi</th><th>Errori</th><th>Modifiche</th><th>Aiuti</th><th>Punti</th>
-                </tr>
-              </thead>
-              <tbody>
-                {puzzles.map((p) => (
-                  <tr key={p.puzzleId}>
-                    <td>{p.level}</td>
-                    <td>{p.title}</td>
-                    <td>{p.skill}</td>
-                    <td>{p.solved ? "sì" : "no"}</td>
-                    <td>{mmssMs(p.timeMs)}</td>
-                    <td>{mmssMs(p.activeMs)}</td>
-                    <td>{p.attempts}</td>
-                    <td>{p.wrongAttempts}</td>
-                    <td>{p.answerChanges}</td>
-                    <td>{p.hintsUsed}</td>
-                    <td>{p.points}/{p.maxPoints}</td>
-                  </tr>
+      <div {...panelProps("summary")}>
+        <h2 className="co-print-title">Riepilogo</h2>
+        {!score ? (
+          <div className="co-card"><Empty>{session ? "Partita in corso: il punteggio sarà disponibile alla chiusura." : notStarted(candidate.status)}</Empty></div>
+        ) : (
+          <div className="co-stack">
+            <section className="co-card co-score">
+              <div>
+                <p className="co-caption">Punteggio</p>
+                <p className="co-score-big">{score.total}<span> / {score.max}</span></p>
+                <p className="co-lead">{Math.round(frac * 100)}% del massimo</p>
+              </div>
+              <div className="co-skillbars">
+                {score.bySkill.map((s) => (
+                  <div key={s.skill} className="co-skillrow">
+                    <span>{s.skill}</span>
+                    <Progress value={s.score} max={s.max} label={`Competenza ${s.skill}`} />
+                    <span className="co-caption">{s.score}/{s.max}</span>
+                  </div>
                 ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="co-charts">
-            <TimeChart puzzles={puzzles} />
-            <AttemptsChart puzzles={puzzles} />
-          </div>
-        </section>
-      )}
-
-      {metrics && (
-        <section className="panel">
-          <h2>Metriche</h2>
-          <p className="co-muted">Descrivono come si è svolto il compito, non la persona.</p>
-          <dl className="co-metrics">
-            <div><dt>Precisione: {pct(metrics.accuracy)}</dt><dd>Risposte corrette / risposte inviate.</dd></div>
-            <div><dt>Velocità rispetto al previsto: {num(metrics.speedVsExpected)}</dt><dd>Tempo attivo totale / tempo previsto degli enigmi risolti (1 = in linea, meno di 1 = più veloce).</dd></div>
-            <div><dt>Tentativi medi: {num(metrics.avgAttempts)}</dt><dd>Tentativi medi per enigma aperto.</dd></div>
-            <div><dt>Aiuti: {metrics.hintsUsed}/{metrics.hintsAvailable}</dt><dd>Aiuti chiesti sul totale disponibile.</dd></div>
-            <div><dt>Regolarità: {num(metrics.consistency)}</dt><dd>Da 0 a 1: quanto il tempo per enigma è regolare rispetto al previsto (1 = costante).</dd></div>
-            <div><dt>Ordine degli enigmi: {metrics.puzzleOrder.join(", ") || "-"}</dt><dd>Ordine di prima apertura.</dd></div>
-            <div>
-              <dt>Esplorazione: {metrics.exploration.objectsInteracted}/{metrics.exploration.objectsTotal} oggetti, {pct(metrics.exploration.areaCoverage)} della stanza</dt>
-              <dd>Oggetti toccati e quota della stanza percorsa.</dd>
+              </div>
+            </section>
+            <div className="co-kpis">
+              {indicators.map((k) => (
+                <div className="co-kpi" key={k.label}>
+                  <div className="co-kpi-value">{k.value}</div>
+                  <div className="co-kpi-label">{k.label}</div>
+                </div>
+              ))}
             </div>
-            <div>
-              <dt>
-                Anomalie: {anomalies?.focusLostCount ?? 0} uscite dalla finestra ({Math.round((anomalies?.focusLostMs ?? 0) / 1000)} s), {anomalies?.pasteCount ?? 0} incolla ({anomalies?.pasteChars ?? 0} caratteri)
-              </dt>
-              <dd>Da verificare con il candidato: non escludono nessuno.</dd>
-            </div>
-          </dl>
-        </section>
-      )}
+          </div>
+        )}
+        <p className="co-notice co-top" role="note">
+          Il punteggio è un supporto alla decisione: decide una persona. Il candidato può chiedere spiegazioni e revisione.
+        </p>
+      </div>
 
-      {timeline && (
-        <section className="panel">
-          <h2>Timeline</h2>
-          {timeline.length === 0 ? (
-            <p className="co-muted">Nessuna tappa registrata.</p>
-          ) : (
-            <ol className="co-timeline">
-              {timeline.map((e, i) => (
-                <li key={i}><time>{mmssMs(e.t)}</time> {describeEvent(e)}</li>
+      <div {...panelProps("puzzles")}>
+        <h2 className="co-print-title">Enigmi</h2>
+        {!puzzles || puzzles.length === 0 ? (
+          <div className="co-card"><Empty>{notStarted(candidate.status)}</Empty></div>
+        ) : (
+          <section className="co-card">
+            <div className="co-scroll">
+              <table className="co-table">
+                <thead>
+                  <tr>
+                    <th>Livello</th><th>Titolo</th><th>Competenza</th><th>Risolto</th><th>Tempo</th>
+                    <th>Tempo attivo</th><th>Tentativi</th><th>Errori</th><th>Modifiche</th><th>Aiuti</th><th>Punti</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {puzzles.map((p) => (
+                    <tr key={p.puzzleId}>
+                      <td>{p.level}</td>
+                      <td>{p.title}</td>
+                      <td>{p.skill}</td>
+                      <td>{p.solved ? "sì" : "no"}</td>
+                      <td>{mmssMs(p.timeMs)}</td>
+                      <td>{mmssMs(p.activeMs)}</td>
+                      <td>{p.attempts}</td>
+                      <td>{p.wrongAttempts}</td>
+                      <td>{p.answerChanges}</td>
+                      <td>{p.hintsUsed}</td>
+                      <td>{p.points}/{p.maxPoints}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="co-charts">
+              <TimeChart puzzles={puzzles} />
+              <AttemptsChart puzzles={puzzles} />
+            </div>
+          </section>
+        )}
+      </div>
+
+      <div {...panelProps("metrics")}>
+        <h2 className="co-print-title">Metriche</h2>
+        {!metrics ? (
+          <div className="co-card"><Empty>{notStarted(candidate.status)}</Empty></div>
+        ) : (
+          <div className="co-stack">
+            <p className="co-muted">Descrivono come si è svolto il compito, non la persona.</p>
+            <div className="co-grid-cards">
+              {metricCards.map((m) => (
+                <section className="co-card co-metric" key={m.title}>
+                  <p className="co-caption">{m.title}</p>
+                  <p className="co-metric-value">{m.value}</p>
+                  <p className="co-muted">{m.text}</p>
+                </section>
+              ))}
+            </div>
+            <section className="co-card co-card-warn">
+              <h3 className="co-h2">Anomalie</h3>
+              <p>
+                {a?.focusLostCount ?? 0} uscite dalla finestra ({Math.round((a?.focusLostMs ?? 0) / 1000)} s in totale),{" "}
+                {a?.pasteCount ?? 0} incolla ({a?.pasteChars ?? 0} caratteri).
+              </p>
+              <p className="co-muted">Da chiarire con il candidato, non escludono nessuno.</p>
+            </section>
+          </div>
+        )}
+      </div>
+
+      <div {...panelProps("timeline")}>
+        <h2 className="co-print-title">Timeline</h2>
+        {!timeline ? (
+          <div className="co-card"><Empty>{notStarted(candidate.status)}</Empty></div>
+        ) : timeline.length === 0 ? (
+          <div className="co-card"><Empty>Nessuna tappa registrata.</Empty></div>
+        ) : (
+          <section className="co-card">
+            <ol className="co-vtimeline">
+              {timeline.map((e: TimelineEntry, i) => (
+                <li key={i}>
+                  <span className="co-vt-icon" aria-hidden="true"><Icon name={EVENT_ICON[e.type] ?? "info"} size={16} /></span>
+                  <time className="co-vt-time">{mmssMs(e.t)}</time>
+                  <span>{describeEvent(e)}</span>
+                </li>
               ))}
             </ol>
-          )}
-        </section>
-      )}
-
-      <section className="panel">
-        <h2>Dati del candidato</h2>
-        <button type="button" className="co-danger" onClick={() => void remove()}>
-          Cancella tutti i dati del candidato
-        </button>
-      </section>
-    </main>
+          </section>
+        )}
+      </div>
+      <p className="co-caption co-print-only">Stato: {STATUS_LABEL[candidate.status]}. Stampato da Area aziende.</p>
+    </div>
   );
 }
