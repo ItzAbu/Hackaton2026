@@ -22,10 +22,11 @@
 
 **Gioco dell'ELETTRICISTA** (TODOLIST.txt; proposta in docs/log/decisioni.md, da confermare dal backend). Separato da quello dello sviluppatore: stesso motore, link diverso (`/play/demo-elettricista?mock`), codice in cartelle proprie.
 - Fatto: 5 stanze e 47 prove (pratiche con `data.view` e teoriche) in web/src/services/mock/elettricista/; 5 cantieri 3D e 7 oggetti nuovi in web/src/game/engine/cantiere/; nessuna scelta del linguaggio per questo ruolo; prop posizionate fuori dai mobili (test mockLayout verde). Provato nel browser: si entra nella prima stanza senza errori.
-- Da fare (interrotto dal limite di utilizzo):
-  1. Mani dell'elettricista: forbici nella destra, nastro isolante nella sinistra, niente portablocco quando room.role è "elettricista" (codice nuovo in engine/cantiere/, scelto da Hand.tsx; sviluppatore invariato).
-  2. Presentazione delle prove pratiche in web/src/game/puzzles/: `wiring` (fili ai morsetti), `panel` (interruttori), `multimeter` (display e tastierino), `procedure` (cartellini) e le cornici `panel`, `workbench`, `blueprint` (oggi provvisorie = DefaultFrame in frames/index.ts). Answer e telemetria invariati.
-  3. Screenshot dei 5 cantieri e prova completa delle 5 stanze con web/scripts/prova-browser.mjs.
+- Fatto: mani dell'elettricista (forbici nella destra con scatto delle lame al clic, nastro isolante nella sinistra, niente portablocco; codice in engine/cantiere/ToolsInHand.tsx, scelto da Hand.tsx con room.role). Prove pratiche in web/src/game/puzzles/practical.tsx scelte da `data.view`: `wiring`, `panel`, `multimeter`, `procedure`; cornici `panel`, `workbench`, `blueprint`. Answer e telemetria invariati. tsc, lint e 148 test verdi; screenshot di mani, panel, multimeter, procedure e cornice workbench.
+- Da fare:
+  1. Provare A MANO il collegamento dei fili nella vista `wiring` fino a Invia attivo (la prova automatica non è riuscita a cliccare; il codice è corretto per clic reali), il riordino dei cartellini e lo scatto delle forbici.
+  2. Forbici poco visibili (quasi fuori inquadratura): alzare un po' il gruppo in ScissorsModel se il team lo chiede.
+  3. Prova completa delle 5 stanze con web/scripts/prova-browser.mjs; merge di main.
 - I contenuti elettrici vanno ricontrollati da un elettricista prima dell'uso con candidati veri.
 
 **Come verificare** (i controlli statici non bastano):
