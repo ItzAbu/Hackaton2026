@@ -4,17 +4,11 @@ import { CanvasTexture, DoubleSide, Group, Mesh, MeshLambertMaterial, Quaternion
 import { nowSeconds, reducedMotion, sheetQueue } from "./anim";
 import { crisp, pixelate } from "./textures";
 
-const W = 0.11;
-const H = 0.15;
-const SHEET_W = 0.095;
-const SHEET_H = 0.13;
+const W = 0.14;
+const H = 0.19;
+const SHEET_W = 0.122;
+const SHEET_H = 0.168;
 const MAX_STACK = 5;
-/** polso (sistema del braccio: z verso il gomito) e inclinazione del polso verso l'alto/camera (rad) */
-const WRIST: [number, number, number] = [0, 0.015, 0.045];
-const TILT = 0.8;
-/** faccia posteriore della tavoletta davanti al palmo (z del polso) e quota del suo bordo inferiore */
-const BZ = 0.021;
-const Y0 = 0;
 // distanze reali tra i piani (>= 2 mm): niente z-fighting tra tavoletta, foglio di base e fogli impilati
 const PAPER_Z = 0.0085;
 const SLOT_Z0 = 0.0115;
@@ -121,15 +115,19 @@ export function makeSheetTexture(title: string) {
   return crisp(new CanvasTexture(c));
 }
 
-/** Modello del portablocco (figlio del gruppo della mano sinistra): tavoletta, molla, fogli. */
+/** Portablocco in piedi (origine = centro della tavoletta, z verso chi guarda) con la mano sinistra che lo tiene da sopra. */
 export function ClipboardModel({
   state,
   groupRef,
   skin,
+  sleeve,
+  cuff,
 }: {
   state: ClipState;
   groupRef: RefObject<Group | null>;
-  skin?: MeshLambertMaterial;
+  skin: MeshLambertMaterial;
+  sleeve: MeshLambertMaterial;
+  cuff: MeshLambertMaterial;
 }) {
   const slots = useRef<(Mesh | null)[]>([]);
   const applied = useRef(-1);
@@ -141,7 +139,6 @@ export function ClipboardModel({
       ruled,
       board: new MeshLambertMaterial({ map: wood }),
       paper: new MeshLambertMaterial({ map: ruled, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
-      metal: new MeshLambertMaterial({ color: "#aeb4ba" }),
       // ogni foglio ha un offset di profondità proprio, crescente con la posizione nella pila
       slotMats: Array.from(
         { length: MAX_STACK },
@@ -158,7 +155,6 @@ export function ClipboardModel({
       res.ruled.dispose();
       res.board.dispose();
       res.paper.dispose();
-      res.metal.dispose();
       res.slotMats.forEach((m) => m.dispose());
     },
     [res],
@@ -181,11 +177,8 @@ export function ClipboardModel({
   });
 
   return (
-    // sistema "polso": origine al polso, y lungo la mano (verso le dita), z = normale della tavoletta (verso chi guarda).
-    // Il polso è piegato verso l'alto di TILT: la tavoletta poggia sopra l'avambraccio, inclinata verso la camera.
-    <group position={WRIST} rotation={[-Math.PI / 2 + TILT, 0, 0]}>
-      {skin && <ClipHand skin={skin} />}
-      <group ref={groupRef} position={[0, H / 2 - Y0, BZ + 0.006]}>
+    <>
+      <group ref={groupRef}>
         <mesh material={res.board}>
           <boxGeometry args={[W, H, 0.012]} />
         </mesh>
@@ -207,53 +200,66 @@ export function ClipboardModel({
             <planeGeometry args={[SHEET_W - 0.006, SHEET_H - 0.012]} />
           </mesh>
         ))}
-        {/* molla */}
-        <mesh position={[0, H / 2 - 0.014, 0.014]} material={res.metal}>
-          <boxGeometry args={[0.065, 0.022, 0.016]} />
-        </mesh>
       </group>
-    </group>
+      <ClipHand skin={skin} sleeve={sleeve} cuff={cuff} />
+    </>
   );
 }
 
-/** Mano sinistra: polso e palmo dietro la tavoletta; le dita sono in catena col palmo, salgono oltre il bordo superiore
- *  (con gioco) e si piegano davanti. Ogni falange parte dalla fine della precedente. */
-function ClipHand({ skin }: { skin: MeshLambertMaterial }) {
-  const top = H - Y0;
-  const palmEnd = top - 0.03;
-  const joint = top + 0.012 - palmEnd;
-  // x, falange 2, falange 3, spessore
+const SK = 0.0175;
+/** Mano sinistra a blocchi: palmo dietro la tavoletta, dita che salgono oltre il bordo superiore e si piegano davanti
+ *  (3 blocchi per dito, uno per falange), pollice di 2 blocchi dietro; avambraccio (manica e polsino) che scende a sinistra, dietro. */
+function ClipHand({ skin, sleeve, cuff }: { skin: MeshLambertMaterial; sleeve: MeshLambertMaterial; cuff: MeshLambertMaterial }) {
+  const palmTop = H / 2 - 0.012;
+  const PZ = -0.034;
+  // x, lunghezza delle tre falangi
   const fingers: [number, number, number, number][] = [
-    [-0.027, 0.05, 0.03, 0.0175],
-    [-0.009, 0.056, 0.032, 0.0175],
-    [0.009, 0.052, 0.03, 0.017],
-    [0.027, 0.045, 0.026, 0.015],
+    [-0.027, 0.03, 0.04, 0.028],
+    [-0.009, 0.032, 0.042, 0.03],
+    [0.009, 0.03, 0.04, 0.028],
+    [0.027, 0.026, 0.034, 0.024],
   ];
   return (
     <>
-      <mesh position={[0, 0.0225, 0]} material={skin}>
-        <boxGeometry args={[0.06, 0.045, 0.028]} />
+      <mesh position={[0, palmTop - 0.035, PZ]} material={skin}>
+        <boxGeometry args={[0.075, 0.07, 0.028]} />
       </mesh>
-      <mesh position={[0, (0.045 + palmEnd) / 2, 0]} material={skin}>
-        <boxGeometry args={[0.08, palmEnd - 0.045, 0.03]} />
-      </mesh>
-      {fingers.map(([x, l2, l3, w]) => (
-        <group key={x} position={[x, palmEnd, 0]}>
-          <mesh position={[0, joint / 2, 0]} material={skin}>
-            <boxGeometry args={[w, joint, w]} />
+      {fingers.map(([x, l1, l2, l3]) => (
+        <group key={x} position={[x, palmTop, PZ]}>
+          <mesh position={[0, l1 / 2, 0]} material={skin}>
+            <boxGeometry args={[SK, l1, SK]} />
           </mesh>
-          <group position={[0, joint, 0]} rotation={[1.5, 0, 0]}>
-            <mesh position={[0, l2 / 2 - w / 2, 0]} material={skin}>
-              <boxGeometry args={[w, l2 + w, w]} />
+          <group position={[0, l1, 0]} rotation={[1.5, 0, 0]}>
+            <mesh position={[0, l2 / 2, 0]} material={skin}>
+              <boxGeometry args={[SK, l2, SK]} />
             </mesh>
-            <group position={[0, l2, 0]} rotation={[0.95, 0, 0]}>
+            <group position={[0, l2, 0]} rotation={[1.1, 0, 0]}>
               <mesh position={[0, l3 / 2, 0]} material={skin}>
-                <boxGeometry args={[w * 0.9, l3, w * 0.9]} />
+                <boxGeometry args={[SK * 0.9, l3, SK * 0.9]} />
               </mesh>
             </group>
           </group>
         </group>
       ))}
+      <group position={[0.046, palmTop - 0.05, PZ]} rotation={[0, 0, -0.5]}>
+        <mesh position={[0, 0.019, 0]} material={skin}>
+          <boxGeometry args={[0.02, 0.038, 0.02]} />
+        </mesh>
+        <group position={[0, 0.038, 0]} rotation={[0, 0, -0.2]}>
+          <mesh position={[0, 0.015, 0]} material={skin}>
+            <boxGeometry args={[0.018, 0.03, 0.018]} />
+          </mesh>
+        </group>
+      </group>
+      {/* avambraccio dietro la tavoletta, verso il basso a sinistra */}
+      <group position={[0, palmTop - 0.07, PZ]} rotation={[0, 0, -0.55]}>
+        <mesh position={[0, -0.015, 0]} material={cuff}>
+          <boxGeometry args={[0.08, 0.03, 0.05]} />
+        </mesh>
+        <mesh position={[0, -0.255, 0]} material={sleeve}>
+          <boxGeometry args={[0.074, 0.45, 0.05]} />
+        </mesh>
+      </group>
     </>
   );
 }

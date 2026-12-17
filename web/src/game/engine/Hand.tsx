@@ -84,8 +84,9 @@ const WB_REACH: V3 = [0.08, -0.05, -0.52];
 const WB_HOLD = PINCH([0.16, -0.18, -0.46], [0.3, 0.2, -0.1]);
 const CAB_REACH: V3 = [0.05, -0.12, -0.52];
 const TERM_REACH: V3 = [0.05, -0.08, -0.5];
-const RACK_REACH: V3 = [0.1, -0.08, -0.5];
-const RACK_PULL: V3 = [-0.02, -0.1, -0.4];
+const RACK_REACH: V3 = [0.06, -0.14, -0.5];
+const RACK_PULL: V3 = [0.0, -0.16, -0.38];
+const RACK_KEY: V3 = [0.05, -0.2, -0.46];
 const DESK_REACH: V3 = [0.05, -0.15, -0.48];
 const DESK_PULL: V3 = [0.0, -0.2, -0.38];
 
@@ -106,14 +107,17 @@ const CUES: Record<string, Key[]> = {
     { t: 0.5, k: POINT(TERM_REACH) },
     { t: 0.8, k: null },
   ],
-  // afferra la maniglia (0.4 s) e apre lo sportello
+  // afferra la maniglia (0.28 s), tira il cassetto della console (fino a 0.58 s), poi preme un tasto (0.78 s)
   "server-rack": [
     { t: 0, k: null },
-    { t: 0.3, k: OPEN(RACK_REACH) },
-    { t: 0.4, k: GRIP(RACK_REACH) },
-    { t: 0.75, k: GRIP(RACK_PULL, [0.1, -0.3, 0]) },
-    { t: 0.8, k: OPEN(RACK_PULL, [0.1, -0.3, 0]) },
-    { t: 0.9, k: null },
+    { t: 0.2, k: OPEN(RACK_REACH) },
+    { t: 0.28, k: GRIP(RACK_REACH) },
+    { t: 0.58, k: GRIP(RACK_PULL, [0.1, -0.2, 0]) },
+    { t: 0.62, k: POINT(RACK_PULL, [0.1, -0.2, 0]) },
+    { t: 0.72, k: POINT(RACK_KEY) },
+    { t: 0.78, k: POINT([0.05, -0.225, -0.46]) },
+    { t: 0.86, k: POINT(RACK_KEY) },
+    { t: 0.95, k: null },
   ],
   // tira il cassetto
   desk: [
@@ -184,11 +188,10 @@ interface RightApi {
   set: (pose: Pose, marker: boolean) => void;
 }
 
-/** Mano destra con dita articolate (indice, tre dita, pollice) e il pennarello da tenere in pinza. Origine = polso, la mano punta verso -z.
- *  Vista da dietro: pollice a sinistra (-x), poi indice, medio, anulare, mignolo. */
+/** Mano destra a blocchi: manica, polsino, palmo, quattro dita da 3 blocchi (uno per falange), pollice da 2, più il pennarello in pinza.
+ *  Origine = polso, la mano punta verso -z. Vista da dietro: pollice a sinistra (-x), poi indice, medio, anulare, mignolo. */
 function RightHand({ mats, apiRef }: { mats: Mats; apiRef: Ref<RightApi> }) {
-  const idx = useRef<[Group | null, Group | null]>([null, null]);
-  const oth = useRef<[Group | null, Group | null][]>([[null, null], [null, null], [null, null]]);
+  const fing = useRef<(Group | null)[][]>([[], [], [], []]);
   const thumb = useRef<Group>(null);
   const thumb2 = useRef<Group>(null);
   const marker = useRef<Group>(null);
@@ -198,16 +201,11 @@ function RightHand({ mats, apiRef }: { mats: Mats; apiRef: Ref<RightApi> }) {
     apiRef,
     () => ({
       set(pose, showMarker) {
-        const [a, b] = idx.current;
-        if (a && b) {
-          a.rotation.x = -pose.ib * 1.25;
-          b.rotation.x = -pose.ib * 1.3;
-        }
-        oth.current.forEach(([c, d], i) => {
-          if (!c || !d) return;
-          const k = pose.oc * (1 - i * 0.04);
-          c.rotation.x = -k * 1.25;
-          d.rotation.x = -k * 1.3;
+        fing.current.forEach((js, i) => {
+          const k = i === 0 ? pose.ib : pose.oc * (1 - i * 0.04);
+          if (js[0]) js[0].rotation.x = -k * 1.2;
+          if (js[1]) js[1].rotation.x = -k * 1.3;
+          if (js[2]) js[2].rotation.x = -k * 1.0;
         });
         if (thumb.current) thumb.current.rotation.set(-0.1 - 0.3 * pose.th, 0.35 - 0.75 * pose.th, 0);
         if (thumb2.current) thumb2.current.rotation.x = -0.1 - 0.5 * pose.th;
@@ -217,48 +215,52 @@ function RightHand({ mats, apiRef }: { mats: Mats; apiRef: Ref<RightApi> }) {
     [],
   );
 
-  // x, falange 1, falange 2, larghezza (indice più lungo e affusolato)
-  const fingers: [number, number, number, number][] = [
-    [-0.027, 0.044, 0.038, 0.017],
-    [-0.009, 0.04, 0.034, 0.0175],
-    [0.009, 0.036, 0.03, 0.0165],
-    [0.027, 0.029, 0.025, 0.0145],
+  // x, lunghezza delle tre falangi, larghezza (indice più lungo)
+  const fingers: [number, number, number, number, number][] = [
+    [-0.027, 0.034, 0.028, 0.022, 0.0165],
+    [-0.009, 0.036, 0.03, 0.024, 0.0165],
+    [0.009, 0.033, 0.027, 0.021, 0.0165],
+    [0.027, 0.028, 0.022, 0.018, 0.0165],
   ];
+  const PALM_Z = -0.075;
   return (
     <>
-      {/* avambraccio con manica e polsino */}
+      {/* avambraccio: manica e polsino, 1 blocco ciascuno */}
       <Box s={[0.066, 0.056, 0.42]} p={[0, 0, 0.285]} m={sleeve} />
-      <Box s={[0.07, 0.06, 0.03]} p={[0, 0, 0.06]} m={cuff} />
-      {/* polso, palmo e rilievo del pollice */}
-      <Box s={[0.056, 0.032, 0.05]} p={[0, 0, 0.02]} m={skin} />
-      <Box s={[0.076, 0.026, 0.07]} p={[0, 0, -0.04]} m={skin} />
-      <Box s={[0.03, 0.03, 0.045]} p={[-0.03, -0.008, -0.03]} m={skin} />
-      {fingers.map(([x, L1, L2, w], i) => (
+      <Box s={[0.072, 0.062, 0.03]} p={[0, 0, 0.06]} m={cuff} />
+      {/* palmo: 1 blocco */}
+      <Box s={[0.072, 0.028, 0.12]} p={[0, 0, -0.015]} m={skin} />
+      {fingers.map(([x, a, b, c, w], i) => (
         <group
           key={i}
-          position={[x, 0, -0.075]}
+          position={[x, 0, PALM_Z]}
           ref={(g) => {
-            if (i === 0) idx.current[0] = g;
-            else oth.current[i - 1][0] = g;
+            fing.current[i][0] = g;
           }}
         >
-          <Box s={[w, w, L1 + 0.004]} p={[0, 0, -L1 / 2]} m={skin} />
+          <Box s={[w, w, a]} p={[0, 0, -a / 2]} m={skin} />
           <group
-            position={[0, 0, -L1]}
+            position={[0, 0, -a]}
             ref={(g) => {
-              if (i === 0) idx.current[1] = g;
-              else oth.current[i - 1][1] = g;
+              fing.current[i][1] = g;
             }}
           >
-            <Box s={[w * (i === 0 ? 0.8 : 0.9), w * (i === 0 ? 0.8 : 0.9), L2]} p={[0, 0, -L2 / 2]} m={skin} />
-            {i === 0 && <Box s={[w * 0.6, w * 0.6, 0.01]} p={[0, 0, -L2 - 0.004]} m={skin} />}
+            <Box s={[w, w, b]} p={[0, 0, -b / 2]} m={skin} />
+            <group
+              position={[0, 0, -b]}
+              ref={(g) => {
+                fing.current[i][2] = g;
+              }}
+            >
+              <Box s={[w * 0.92, w * 0.92, c]} p={[0, 0, -c / 2]} m={skin} />
+            </group>
           </group>
         </group>
       ))}
-      <group ref={thumb} position={[-0.04, -0.004, -0.045]}>
-        <Box s={[0.02, 0.02, 0.034]} p={[0, 0, -0.017]} m={skin} />
-        <group ref={thumb2} position={[0, 0, -0.034]}>
-          <Box s={[0.017, 0.017, 0.03]} p={[0, 0, -0.015]} m={skin} />
+      <group ref={thumb} position={[-0.04, -0.002, -0.03]}>
+        <Box s={[0.02, 0.02, 0.034]} p={[-0.006, 0, -0.017]} m={skin} />
+        <group ref={thumb2} position={[-0.006, 0, -0.034]}>
+          <Box s={[0.018, 0.018, 0.03]} p={[0, 0, -0.015]} m={skin} />
         </group>
       </group>
       {/* pennarello tenuto in pinza */}
@@ -271,23 +273,12 @@ function RightHand({ mats, apiRef }: { mats: Mats; apiRef: Ref<RightApi> }) {
   );
 }
 
-/** Avambraccio sinistro (z lungo il braccio, gomito verso +z fuori campo). Polso, mano e portablocco: vedi Clipboard.tsx. */
-function LeftHand({ mats }: { mats: Mats }) {
-  const { sleeve, cuff } = mats;
-  return (
-    <>
-      <Box s={[0.066, 0.056, 0.45]} p={[0, 0, 0.285]} m={sleeve} />
-      <Box s={[0.074, 0.064, 0.03]} p={[0, 0, 0.06]} m={cuff} />
-    </>
-  );
-}
-
 /* ---------- Hands ---------- */
 
-// avambraccio quasi orizzontale, dal basso a sinistra verso il centro; il portablocco ci poggia sopra
-const REST_L = { p: [-0.12, -0.2, -0.5] as V3, r: [0.1, -0.75, -0.4] as V3 };
-// lettura: tutto un po' più al centro e più vicino, stessa presa
-const READ_L = { p: [0.14, -0.16, -0.42] as V3, r: [0.08, -1.3, 0] as V3 };
+// portablocco dritto, in basso a sinistra, un po' inclinato all'indietro e ruotato verso il centro (come nella foto di riferimento)
+const REST_L = { p: [-0.22, -0.13, -0.5] as V3, r: [-0.2, 0.35, -0.08] as V3 };
+// lettura: un po' più al centro e più vicino, stessa presa
+const READ_L = { p: [-0.1, -0.08, -0.42] as V3, r: [-0.25, 0.12, 0] as V3 };
 
 /**
  * Due mani 3D attaccate alla camera, disegnate in un secondo passaggio sopra la scena
@@ -538,8 +529,7 @@ export function Hands({ moving, aiming, boards, paused }: { moving: boolean; aim
       <ambientLight intensity={1.1} />
       <directionalLight position={[0.5, 1, 1]} intensity={1.2} />
       <group ref={left}>
-        <LeftHand mats={mats} />
-        <ClipboardModel state={clipState} groupRef={clip} skin={mats.skin} />
+        <ClipboardModel state={clipState} groupRef={clip} skin={mats.skin} sleeve={mats.sleeve} cuff={mats.cuff} />
       </group>
       <SheetFlight state={clipState} clip={clip} />
       <group ref={right}>

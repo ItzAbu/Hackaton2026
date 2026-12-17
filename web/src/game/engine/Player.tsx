@@ -168,6 +168,24 @@ export function Player(props: PlayerProps) {
     };
   }, [gl, latest]);
 
+  // solo in sviluppo: le prove automatiche posano il giocatore (x, z, yaw, pitch) senza mouse
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    const w = window as unknown as { __escapeEngineTest?: Record<string, unknown> };
+    const t = (w.__escapeEngineTest ??= {});
+    t.setPose = (x: number, z: number, yaw: number, pitch = 0) => {
+      const s = st.current;
+      s.x = x;
+      s.z = z;
+      s.yaw = yaw;
+      s.pitch = pitch;
+      get().camera.position.set(x, EYE, z);
+    };
+    return () => {
+      delete t.setPose;
+    };
+  }, [get]);
+
   // in pausa: niente movimento e pointer lock rilasciato
   useEffect(() => {
     if (!paused) {

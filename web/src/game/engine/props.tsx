@@ -1,7 +1,8 @@
-import { useRef, type ReactNode, type RefObject } from "react";
+import { useEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
-import type { Group, Mesh, MeshBasicMaterial } from "three";
+import { CanvasTexture, type Group, type Mesh, type MeshBasicMaterial } from "three";
 import { markerHeld, phase, type AnimVal } from "./anim";
+import { crisp } from "./textures";
 
 type Anim = { anim: RefObject<AnimVal> };
 
@@ -168,57 +169,115 @@ export function Whiteboard({ anim, id }: Anim & { id: string }) {
   );
 }
 
-/** Armadio server: lo sportello frontale ruota sul lato sinistro e scopre le lucine, che lampeggiano veloci. */
+/** Testo verde del terminale del rack: texture creata una sola volta (testo, quindi filtro lineare come le altre). */
+function consoleTexture() {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 148;
+  const g = c.getContext("2d");
+  if (g) {
+    g.fillStyle = "#04140a";
+    g.fillRect(0, 0, 256, 148);
+    g.fillStyle = "#4dff88";
+    g.font = "bold 15px 'Courier New', Courier, monospace";
+    g.textBaseline = "top";
+    ["SRV-01  console", "> avvio servizi... OK", "> rete .......... OK", "> disco ......... OK", "> accesso: in attesa", "> _"].forEach((l, i) => g.fillText(l, 10, 10 + i * 22));
+    g.fillStyle = "rgba(0,0,0,0.25)";
+    for (let y = 0; y < 148; y += 4) g.fillRect(0, y, 256, 1);
+  }
+  return crisp(new CanvasTexture(c));
+}
+
+const smoothstep = (x: number) => {
+  const c = x < 0 ? 0 : x > 1 ? 1 : x;
+  return c * c * (3 - 2 * c);
+};
+
+/** Pannelli frontali del rack (y del centro, altezza): sotto e sopra il cassetto della console. */
+const RACK_PANELS: [number, number][] = [[0.2, 0.28], [0.5, 0.28], [0.8, 0.28], [1.4, 0.28], [1.7, 0.28]];
+/** listelli lisci sopra e sotto la fronte del cassetto */
+const RACK_PLATES: [number, number][] = [[0.97, 0.06], [1.23, 0.06]];
+const DRAWER_Y = 1.1;
+const DRAWER_TRAVEL = 0.4;
+
+/** Armadio server con console estraibile a metà altezza: il cassetto scorre in avanti, lo schermo piatto si alza e si accende
+ *  e le lucine lampeggiano. A riposo sta tutto dentro l'ingombro di 1 x 0.8 m. */
 export function ServerRack({ active, anim }: { active: boolean } & Anim) {
-  const rows = [0.35, 0.75, 1.15, 1.55];
-  const door = useRef<Group>(null);
-  const inner = useRef<Group>(null);
+  const drawer = useRef<Group>(null);
+  const hinge = useRef<Group>(null);
   const leds = useRef<(Mesh | null)[]>([]);
+  const face = useRef<MeshBasicMaterial>(null);
+  const tex = useMemo(() => consoleTexture(), []);
+  useEffect(() => () => tex.dispose(), [tex]);
   useFrame(() => {
     const a = anim.current;
-    const o = phase(a, 0.4, 0.75);
-    if (door.current) door.current.rotation.y = -o * 1.7;
-    if (inner.current) inner.current.visible = o > 0.02;
-    if (o > 0.02) {
-      leds.current.forEach((m, i) => {
-        if (m) m.visible = Math.sin(a.t * 26 + i * 2.3) > -0.2;
-      });
+    const o = phase(a, 0.28, 0.58);
+    if (drawer.current) drawer.current.position.z = 0.41 + o * DRAWER_TRAVEL;
+    // lo schermo si ripiega prima del cassetto, nella chiusura
+    const sc = smoothstep((a.t - 0.4) / 0.3) * smoothstep((a.live - 0.5) * 2);
+    if (hinge.current) hinge.current.rotation.x = 1.55 - sc * 1.7;
+    if (face.current) {
+      const on = smoothstep((a.t - 0.6) / 0.15) * (sc > 0.9 ? 1 : 0);
+      face.current.color.setScalar(on * (0.85 + 0.15 * Math.sin(a.t * 30)));
     }
+    const blink = a.live > 0 && a.t > 0.2;
+    leds.current.forEach((m, i) => {
+      if (m) m.visible = blink && Math.sin(a.t * 26 + i * 2.3) > -0.2;
+    });
   });
   return (
     <group>
       <B p={[0, 1, 0]} s={[1, 2, 0.8]} c={C.grey} />
-      <group ref={inner} visible={false}>
-        <B p={[0, 1.05, 0.403]} s={[0.88, 1.8, 0.004]} c="#15181b" />
-        {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-          <mesh
-            key={i}
-            ref={(m) => {
-              leds.current[i] = m;
-            }}
-            position={[-0.3 + (i % 2) * 0.6, 0.35 + Math.floor(i / 2) * 0.4, 0.408]}
-          >
-            <boxGeometry args={[0.08, 0.05, 0.01]} />
-            <meshBasicMaterial color={i % 3 ? C.green : C.amber} />
-          </mesh>
-        ))}
-      </group>
-      {/* sportello: cardine a sinistra (x = -0.44) */}
-      <group ref={door} position={[-0.44, 0, 0]}>
-        <group position={[0.44, 0, 0]}>
-          {rows.map((y, i) => (
-            <group key={y}>
-              <B p={[0, y + 0.1, 0.41]} s={[0.88, 0.34, 0.03]} c={C.greyLight} />
-              <B p={[0, y + 0.18, 0.44]} s={[0.3, 0.04, 0.03]} c={C.dark} />
-              <B
-                p={[0.34, y + 0.02, 0.44]}
-                s={[0.06, 0.06, 0.02]}
-                c={active ? (i % 2 ? C.green : C.amber) : "#3a3f45"}
-                e={active ? (i % 2 ? C.green : C.amber) : undefined}
-                ei={1.2}
-              />
-            </group>
+      {RACK_PANELS.map(([y, h], i) => (
+        <group key={y}>
+          <B p={[0, y, 0.41]} s={[0.88, h, 0.03]} c={C.greyLight} />
+          <B p={[0, y + 0.07, 0.435]} s={[0.3, 0.04, 0.02]} c={C.dark} />
+          {[0.34, 0.26].map((x, k) => (
+            <B
+              key={x}
+              p={[x, y - 0.06, 0.435]}
+              s={[0.05, 0.05, 0.02]}
+              c={active ? (i % 2 ? C.green : C.amber) : "#3a3f45"}
+              e={active ? (i % 2 ? C.green : C.amber) : undefined}
+              ei={k ? 0.6 : 1.2}
+            />
           ))}
+          {[0.34, 0.26].map((x, k) => (
+            <mesh
+              key={x}
+              ref={(m) => {
+                leds.current[i * 2 + k] = m;
+              }}
+              position={[x, y - 0.06, 0.449]}
+              visible={false}
+            >
+              <boxGeometry args={[0.05, 0.05, 0.01]} />
+              <meshBasicMaterial color={(i + k) % 3 ? C.green : C.amber} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+      {RACK_PLATES.map(([y, h]) => (
+        <B key={y} p={[0, y, 0.41]} s={[0.88, h, 0.03]} c={C.greyLight} />
+      ))}
+      {/* vano del cassetto (visibile quando è aperto) */}
+      <B p={[0, DRAWER_Y, 0.402]} s={[0.88, 0.2, 0.004]} c="#15181b" />
+      {/* cassetto-console: origine = centro della fronte */}
+      <group ref={drawer} position={[0, DRAWER_Y, 0.41]}>
+        <B p={[0, 0, 0]} s={[0.88, 0.2, 0.03]} c={C.greyLight} />
+        <B p={[0, -0.04, 0.03]} s={[0.3, 0.035, 0.03]} c={C.dark} />
+        <B p={[0, 0.05, -0.3]} s={[0.84, 0.03, 0.56]} c={C.greyDark} />
+        {/* tastiera */}
+        <B p={[0, 0.077, -0.14]} s={[0.56, 0.024, 0.16]} c={C.dark} />
+        <B p={[0, 0.0925, -0.14]} s={[0.5, 0.007, 0.12]} c={C.alu} />
+        {/* schermo piatto: cerniera sul lato posteriore, ripiegato è sdraiato sopra la tastiera con la faccia in giù */}
+        <B p={[0, 0.08, -0.27]} s={[0.4, 0.07, 0.03]} c={C.greyDark} />
+        <group ref={hinge} position={[0, 0.115, -0.27]} rotation={[1.55, 0, 0]}>
+          <B p={[0, 0.14, 0]} s={[0.46, 0.28, 0.02]} c={C.dark} />
+          <mesh position={[0, 0.14, 0.0108]}>
+            <planeGeometry args={[0.4, 0.23]} />
+            <meshBasicMaterial ref={face} map={tex} color="#000000" />
+          </mesh>
         </group>
       </group>
       <B p={[0, 2.02, 0]} s={[1.04, 0.05, 0.84]} c={C.greyDark} />

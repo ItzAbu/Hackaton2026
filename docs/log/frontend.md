@@ -203,3 +203,7 @@ File: web/src/candidate
 ## 2026-12-17 22:20 - capo-frontend
 Livelli successivi rotti: il dev server serviva di nuovo un modulo vecchio (RoomResultScreen senza import di useFullscreenGuard) perché su Windows il watcher non vedeva alcune scritture; attivato il polling in vite.config.ts e riavviato. Aggiunto aggancio di prova solo sviluppo (window.__escapeTest) per provare porta e portale in Edge headless: percorso completo delle 5 stanze verificato.
 File: web/vite.config.ts, web/src/candidate/GameScreen.tsx
+
+## 2026-12-17 22:47 - fe-3d
+Mani a blocchetti (un cubetto per falange), rack con console estraibile (cassetto, schermo che si alza con testo da terminale, tasto premuto), portablocco dritto in basso a sinistra tenuto da sopra come in armposexample.jpeg. Verificato con screenshot; aggancio di prova del motore solo in sviluppo. TODOLIST punti 1-3.
+File: web/src/game/engine

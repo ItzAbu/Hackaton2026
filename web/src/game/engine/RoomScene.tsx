@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import type { Group } from "three";
 import type { RoomSceneProps } from "../contracts";
-import { clearAnims, genericSheetTitle, markerHeld, queueSheet, reducedMotion, releaseAnims, startAnim } from "./anim";
+import { clearAnims, devTime, genericSheetTitle, markerHeld, queueSheet, reducedMotion, releaseAnims, startAnim } from "./anim";
 import { Decor } from "./Decor";
 import { Hands, HandOverlay } from "./Hand";
 import { footprint, itemSize, NO_COLLIDE, PROP_SIZE, resolveLayout, type Box } from "./layouts";
@@ -16,7 +16,7 @@ const DPR = Math.min(typeof window === "undefined" ? 1 : window.devicePixelRatio
 
 /** durata dell'animazione prima di aprire il pannello (la porta gestisce già i suoi stati) */
 const ANIM_MS: Record<string, number> = {
-  terminal: 400, "log-monitor": 400, whiteboard: 300, "server-rack": 400, cabinet: 450, desk: 350, plant: 250,
+  terminal: 400, "log-monitor": 400, whiteboard: 300, "server-rack": 450, cabinet: 450, desk: 350, plant: 250,
 };
 
 function FpsMeter({ onFps }: { onFps?: (n: number) => void }) {
@@ -130,6 +130,31 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
     },
     [room.id],
   );
+
+  // solo in sviluppo: permette alle prove automatiche di avviare l'animazione di una prop senza il clic (il pointer lock non c'è)
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    const w = window as unknown as { __escapeEngineTest?: Record<string, unknown> };
+    const t = (w.__escapeEngineTest ??= {});
+    Object.assign(t, {
+      playAnim: (propId: string) => {
+        const p = roomRef.current.scene.props.find((q) => q.id === propId);
+        if (p) startAnim(propId, ANIM_MS[p.type] ?? 400, 30000, p.type);
+      },
+      release: () => releaseAnims(),
+      slow: (n: number) => {
+        devTime.slow = n;
+      },
+      propIds: () => roomRef.current.scene.props.map((q) => q.id + ":" + q.type + "@" + q.position.join(",") + "/" + (q.rotationY ?? 0)),
+    });
+    return () => {
+      delete t.playAnim;
+      delete t.release;
+      delete t.slow;
+      devTime.slow = 1;
+      delete t.propIds;
+    };
+  }, []);
 
   const handleLock = (l: boolean) => {
     if (!l) {
