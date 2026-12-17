@@ -60,5 +60,5 @@ Proposta del team backend del 17/12/2026: **da confermare con il frontend** (reg
 | Account amministratore: email, hash della password | creato da script | gestione del servizio | finché serve |
 
 - Il candidato nel portale vede lo stato dei suoi inviti, **non** punteggi né metriche.
-- L'amministratore vede numeri aggregati e l'anagrafica delle aziende clienti, **non** nomi, email o risultati dei candidati. Le recensioni dei candidati gli arrivano senza nome.
+- L'amministratore (gestore della piattaforma) vede numeri aggregati, l'anagrafica delle aziende clienti e l'elenco dei candidati di tutte le aziende (nome, email, azienda, stato, livello, punteggio in percentuale), per gestire il servizio e rispondere alle richieste di cancellazione. Decisione dell'utente del 17/12/2026. Non vede gli eventi né il dettaglio delle metriche. Le recensioni dei candidati restano senza nome.
 - Il testo delle recensioni non si usa per valutare nessuno.

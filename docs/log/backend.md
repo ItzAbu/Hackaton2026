@@ -175,3 +175,11 @@ File: web/src/company
 ## 2026-12-17 20:47 - be-core
 S1: account unico con richiesta azienda approvata dall'amministratore (registrazione diretta delle aziende chiusa), apertura dell'area aziende con l'account utente, email di esito; test adeguati; flusso provato via API
 File: server, docs/api-sito.md, docs/dati.md
+
+## 2026-12-17 20:56 - be-dati
+A1: l'amministratore vede l'elenco dei candidati di tutte le aziende (filtri per azienda, stato e ricerca, 50 per pagina); ogni azienda continua a vedere solo i propri. Informativa aggiornata (versione 2026-12-17-v2), dati.md e pagina Privacy allineati
+File: server/src/admin, server/src/services/consent.ts, docs/dati.md, docs/api-sito.md, web/src/company/PrivacyPage.tsx, web/src/company/landing/LandingPage.tsx
+
+## 2026-12-17 20:56 - be-dashboard
+A2: pagina Candidati nell'amministrazione con tutti i candidati di tutte le aziende, filtri e paginazione; dal dettaglio azienda si vedono i suoi candidati
+File: web/src/company/admin

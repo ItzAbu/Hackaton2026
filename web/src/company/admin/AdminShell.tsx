@@ -15,6 +15,7 @@ interface NavItem {
 const NAV: NavItem[] = [
   { to: "/admin", label: "Panoramica", icon: "home" },
   { to: "/admin/companies", label: "Aziende", icon: "briefcase" },
+  { to: "/admin/candidates", label: "Candidati", icon: "users" },
   { to: "/admin/requests", label: "Richieste", icon: "shield" },
   { to: "/admin/reviews", label: "Recensioni", icon: "team" },
   { to: "/admin/revenue", label: "Guadagni", icon: "chart", soon: true },

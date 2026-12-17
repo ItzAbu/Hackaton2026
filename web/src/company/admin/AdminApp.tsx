@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Link, navigate } from "../router";
 import { AdminShell } from "./AdminShell";
+import { CandidatesPage } from "./CandidatesPage";
 import { CompaniesPage, CompanyDetailPage } from "./CompaniesPage";
 import { LoginPage } from "./LoginPage";
 import { OverviewPage } from "./OverviewPage";
@@ -30,6 +31,9 @@ function Routed({ path }: { path: string }) {
         <CompanyDetailPage key={id} id={id} onTitle={setDetailTitle} />
       </AdminShell>
     );
+  }
+  if (path === "/admin/candidates") {
+    return <AdminShell path={path} title="Candidati"><CandidatesPage /></AdminShell>;
   }
   if (path === "/admin/requests") {
     return <AdminShell path={path} title="Richieste aziende"><RequestsPage /></AdminShell>;

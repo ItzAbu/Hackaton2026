@@ -131,7 +131,51 @@ describe("amministrazione", () => {
     }
   });
 
+  it("candidati di tutte le aziende: elenco, filtri e conteggio", async () => {
+    // Seconda azienda creata qui (dopo il test overview, che conta gli inviti)
+    const other = await prisma.company.create({
+      data: { name: `Beta ${suffix}`, email: `adm-${suffix}-b@example.com`, passwordHash: "x" },
+    });
+    await prisma.candidate.create({
+      data: {
+        companyId: other.id, name: "Altro Candidato", email: `other-${suffix}@example.com`,
+        inviteToken: `tok-${suffix}-b`, inviteExpiresAt: new Date(Date.now() + 86400000),
+      },
+    });
+
+    const all = (await get(`/api/admin/candidates?q=${suffix}`, adminAuth)).json();
+    // q trova per email dei 3 candidati della prima azienda e per nome azienda/email dell'altro
+    expect(all.pageSize).toBe(50);
+    const ids = new Set(all.candidates.map((c: any) => c.companyId));
+    expect(ids.has(companyId)).toBe(true);
+    expect(ids.has(other.id)).toBe(true);
+    expect(all.total).toBe(4);
+
+    const one = (await get(`/api/admin/candidates?companyId=${companyId}`, adminAuth)).json();
+    expect(one.total).toBe(3);
+    expect(one.candidates.every((c: any) => c.companyId === companyId)).toBe(true);
+    const finished = one.candidates.find((c: any) => c.email === SECRET_EMAIL);
+    expect(finished).toMatchObject({ companyName: `Azienda ${suffix}`, status: "finished", language: null });
+    expect(finished.scorePct).toBeGreaterThan(0);
+    expect(one.candidates.find((c: any) => c.status === "expired").scorePct).not.toBeUndefined();
+
+    // q per nome azienda, senza distinzione maiuscole/minuscole
+    const byCompany = (await get(`/api/admin/candidates?q=BETA%20${suffix.toUpperCase()}`, adminAuth)).json();
+    expect(byCompany.total).toBe(1);
+    expect(byCompany.candidates[0].companyId).toBe(other.id);
+
+    const st = (await get(`/api/admin/candidates?companyId=${companyId}&status=invited`, adminAuth)).json();
+    expect(st.total).toBe(1);
+    expect((await get(`/api/admin/candidates?companyId=${companyId}&page=2`, adminAuth)).json().candidates).toHaveLength(0);
+    expect((await get("/api/admin/candidates?status=boh", adminAuth)).statusCode).toBe(400);
+
+    const detail = (await get(`/api/admin/companies/${companyId}`, adminAuth)).json();
+    expect(detail.candidatesCount).toBe(3);
+  });
+
   it("token azienda o assente: 401", async () => {
+    expect((await get("/api/admin/candidates", companyAuth)).statusCode).toBe(401);
+    expect((await get("/api/admin/candidates", {})).statusCode).toBe(401);
     expect((await get("/api/admin/overview", companyAuth)).statusCode).toBe(401);
     expect((await get("/api/admin/reviews", {})).statusCode).toBe(401);
   });

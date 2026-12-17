@@ -134,7 +134,9 @@ export function CompanyDetailPage({ id, onTitle }: { id: string; onTitle: (t: st
 
   return (
     <div className="co-stack">
-      <p className="co-banner" role="note">Per privacy qui non compaiono i dati dei singoli candidati.</p>
+      <p className="co-banner" role="note">
+        I risultati dei singoli candidati restano nell'area dell'azienda; da qui puoi vedere l'elenco dei candidati invitati.
+      </p>
       <section className="co-card" aria-labelledby="ad-h-anag">
         <h2 className="co-h2" id="ad-h-anag">Anagrafica</h2>
         <dl className="ad-dl">
@@ -145,6 +147,7 @@ export function CompanyDetailPage({ id, onTitle }: { id: string; onTitle: (t: st
         </dl>
       </section>
       <div className="co-kpis">
+        <Kpi label="Candidati" value={fInt(data.candidatesCount ?? c.candidatesCount)} />
         <Kpi label="Inviti" value={fInt(c.invites)} />
         <Kpi label="Partite iniziate" value={fInt(c.started)} />
         <Kpi label="Partite concluse" value={fInt(c.completed)} />
@@ -159,6 +162,7 @@ export function CompanyDetailPage({ id, onTitle }: { id: string; onTitle: (t: st
         <RoomsTable rooms={rooms} />
       </section>
       <div>
+        <Link to={`/admin/candidates?companyId=${encodeURIComponent(c.id)}`} className="co-btn">Vedi i candidati</Link>{" "}
         <Link to="/admin/companies" className="co-btn co-btn-secondary">Torna alle aziende</Link>
       </div>
     </div>

@@ -1,0 +1,94 @@
+// Elenco admin dei candidati di tutte le aziende (GET /api/admin/candidates).
+// Riusa candidateStatus/closeExpiredSessions/gameResult come /api/candidates dell'azienda.
+import type { Prisma } from "@prisma/client";
+import { prisma } from "../db/client.js";
+import { gameResult } from "../services/results.js";
+import { candidateStatus, closeExpiredSessions } from "../services/session.js";
+
+export const CANDIDATES_PAGE_SIZE = 50;
+export type AdminCandidateStatus = "invited" | "consented" | "playing" | "finished" | "expired";
+
+export interface CandidatesFilter {
+  companyId?: string;
+  q?: string;
+  status?: AdminCandidateStatus;
+  page: number;
+}
+
+// Filtro di stato a livello di database (specchio di candidateStatus)
+function statusWhere(status: AdminCandidateStatus): Prisma.CandidateWhereInput {
+  switch (status) {
+    case "invited":
+      return { session: { is: null } };
+    case "consented":
+      return { session: { is: { startedAt: null, finishedAt: null } } };
+    case "playing":
+      return { session: { is: { startedAt: { not: null }, finishedAt: null } } };
+    case "expired":
+      return { session: { is: { finishedAt: { not: null }, endReason: "timeout" } } };
+    case "finished":
+      // endReason può essere null: `not` da solo escluderebbe quelle righe
+      return {
+        session: { is: { finishedAt: { not: null }, OR: [{ endReason: null }, { endReason: { not: "timeout" } }] } },
+      };
+  }
+}
+
+// Ricerca: `contains` di Prisma su SQLite diventa LIKE, che è case-insensitive per i caratteri ASCII
+// (mode: "insensitive" non è supportato da SQLite). Le lettere accentate restano case-sensitive.
+function buildWhere(f: CandidatesFilter): Prisma.CandidateWhereInput {
+  const and: Prisma.CandidateWhereInput[] = [];
+  if (f.companyId) and.push({ companyId: f.companyId });
+  if (f.status) and.push(statusWhere(f.status));
+  if (f.q) {
+    and.push({
+      OR: [{ name: { contains: f.q } }, { email: { contains: f.q } }, { company: { name: { contains: f.q } } }],
+    });
+  }
+  return and.length ? { AND: and } : {};
+}
+
+export async function listAdminCandidates(f: CandidatesFilter) {
+  const where = buildWhere(f);
+  const [total, list] = await Promise.all([
+    prisma.candidate.count({ where }),
+    prisma.candidate.findMany({
+      where,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      skip: (f.page - 1) * CANDIDATES_PAGE_SIZE,
+      take: CANDIDATES_PAGE_SIZE,
+      include: { company: { select: { name: true } }, session: { include: { puzzles: true, rooms: true } } },
+    }),
+  ]);
+
+  // Chiude le sessioni scadute della sola pagina, poi rilegge le stanze di quelle chiuse in una query sola
+  const closedNow = await closeExpiredSessions(
+    prisma,
+    list.flatMap((c) => (c.session ? [c.session] : [])),
+  );
+  const reread = closedNow.size
+    ? await prisma.roomState.findMany({ where: { sessionId: { in: [...closedNow.keys()] } } })
+    : [];
+
+  const candidates = list.map((c) => {
+    const session = c.session ? (closedNow.get(c.session.id) ?? c.session) : null;
+    const rooms = session && closedNow.has(session.id) ? reread.filter((r) => r.sessionId === session.id) : (c.session?.rooms ?? []);
+    const res = session ? gameResult(session, rooms, c.session?.puzzles ?? []) : null;
+    const closed = !!session?.finishedAt;
+    return {
+      id: c.id,
+      name: c.name,
+      email: c.email,
+      companyId: c.companyId,
+      companyName: c.company.name,
+      status: candidateStatus(c, session),
+      levelReached: res?.levelReached ?? 0,
+      language: session?.language ?? null,
+      scorePct: closed && res && res.max > 0 ? Math.round((res.total / res.max) * 1000) / 1000 : null,
+      createdAt: c.createdAt.toISOString(),
+      startedAt: session?.startedAt?.toISOString() ?? null,
+      finishedAt: session?.finishedAt?.toISOString() ?? null,
+    };
+  });
+  return { candidates, total, page: f.page, pageSize: CANDIDATES_PAGE_SIZE };
+}

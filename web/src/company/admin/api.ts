@@ -68,8 +68,29 @@ export interface AdminCompany {
   lastActivityAt: string | null;
   rating: number | null;
 }
+export interface AdminCandidate {
+  id: string;
+  name: string;
+  email: string;
+  companyId: string;
+  companyName: string;
+  status: "invited" | "consented" | "playing" | "finished" | "expired";
+  levelReached: number | null;
+  language: string | null;
+  scorePct: number | null;
+  createdAt: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+}
+export interface AdminCandidatesResponse {
+  candidates: AdminCandidate[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
 export interface CompanyDetail {
-  company: AdminCompany;
+  candidatesCount?: number;
+  company: AdminCompany & { candidatesCount?: number };
   series: SeriesPoint[];
   rooms: RoomStat[];
 }
@@ -144,6 +165,14 @@ export const adminApi = {
       `/company-requests/${encodeURIComponent(id)}/reject`,
       note ? { note } : {},
     ),
+  candidates: (p: { companyId?: string; q?: string; status?: string; page?: number }) => {
+    const qs = new URLSearchParams();
+    if (p.companyId) qs.set("companyId", p.companyId);
+    if (p.q) qs.set("q", p.q);
+    if (p.status) qs.set("status", p.status);
+    qs.set("page", String(p.page ?? 1));
+    return request<AdminCandidatesResponse>("GET", `/candidates?${qs.toString()}`);
+  },
   reviews: (author: string, rating: string) =>
     request<ReviewsResponse>("GET", `/reviews?author=${author}${rating ? `&rating=${rating}` : ""}`),
 };

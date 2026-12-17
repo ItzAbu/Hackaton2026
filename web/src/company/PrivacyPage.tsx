@@ -41,7 +41,7 @@ export function PrivacyPage() {
             subito ogni suo dato, con il pulsante di cancellazione.
           </dd>
           <dt>Chi vede cosa</dt>
-          <dd>L'azienda vede punteggi e metriche, non gli eventi grezzi.</dd>
+          <dd>Ogni azienda vede solo i propri candidati: punteggi e metriche, non gli eventi grezzi. Il gestore della piattaforma vede l'elenco di tutti i candidati (nome, email, azienda, stato, punteggio in percentuale) per gestire il servizio e le richieste di cancellazione.</dd>
           <dt>Chi decide</dt>
           <dd>Decide una persona: il punteggio non esclude nessuno in automatico. Il candidato può chiedere spiegazioni e revisione.</dd>
           <dt>Equità</dt>

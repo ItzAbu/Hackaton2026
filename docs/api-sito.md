@@ -149,3 +149,11 @@ e da quel momento l'utente apre l'area aziende con lo stesso account.
 - `POST /company-requests/:id/approve` → crea l'azienda (nome dalla richiesta, email = email dell'utente, stessa password dell'utente) e la collega all'utente; email di conferma all'utente. 200 `{ "request", "company": { "id", "name" } }` · 409 se non è pending o se esiste già un'azienda con quell'email.
 - `POST /company-requests/:id/reject` body `{ "note"?: max 500 }` → 200 `{ "request" }`; email all'utente con la nota · 409 se non è pending.
 - `GET /overview` aggiunge `totals.pendingCompanyRequests`.
+
+### Amministrazione — candidati di tutte le aziende (17/12/2026, decisione dell'utente)
+Ogni azienda vede solo i propri candidati (già così: `/api/candidates` filtra per azienda). Il gestore della piattaforma vede tutti i candidati di tutte le aziende.
+- `GET /api/admin/candidates?companyId=&q=&status=&page=1` (token admin): 50 per pagina, dal più recente.
+  200 `{ "candidates": [ { "id", "name", "email", "companyId", "companyName", "status", "levelReached", "language", "scorePct", "createdAt", "startedAt", "finishedAt" } ], "total", "page", "pageSize": 50 }`.
+  `q` cerca in nome, email e nome azienda (case-insensitive). `status`: invited|consented|playing|finished|expired. `scorePct` = punti/massimo per le partite concluse, altrimenti `null`.
+- `GET /api/admin/companies/:id` aggiunge `candidatesCount`.
+Non c'è un dettaglio admin del singolo candidato: per i risultati completi resta l'area dell'azienda.

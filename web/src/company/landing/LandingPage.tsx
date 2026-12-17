@@ -32,7 +32,7 @@ const FAQ: { q: string; a: string }[] = [
   { q: "Su quali dispositivi si gioca?", a: "Da un computer con un browser recente, senza installare nulla. Il gioco è pensato per tastiera e mouse; su telefono e tablet l'esperienza può essere limitata." },
   { q: "Chi decide chi assumere?", a: "Una persona. Il punteggio è un supporto alla decisione: non esclude nessun candidato in automatico e va letto insieme al colloquio." },
   { q: "Come funziona la cancellazione dei dati?", a: "I dati dei candidati vengono cancellati in automatico dopo 180 giorni. La cancellazione anticipata è possibile a richiesta; chi ha un account utente può eliminarlo in qualsiasi momento." },
-  { q: "Il candidato vede il proprio punteggio?", a: "No: punteggi e metriche li vede solo l'azienda. Il candidato vede lo stato dei suoi inviti e può sempre rivolgersi all'azienda per chiarimenti." },
+  { q: "Il candidato vede il proprio punteggio?", a: "No: punteggi e metriche li vede l'azienda che l'ha invitato (e il gestore della piattaforma solo in percentuale). Il candidato vede lo stato dei suoi inviti e può sempre rivolgersi all'azienda per chiarimenti." },
   { q: "Quanto costa?", a: "Piani in arrivo: oggi il servizio è gratuito per la prova. Prima di qualsiasi pagamento ti avvisiamo con chiarezza." },
   { q: "Serve un account per giocare?", a: "No. Basta il link d'invito. L'account utente è facoltativo e serve solo a ritrovare tutti gli inviti in un posto solo." },
 ];
