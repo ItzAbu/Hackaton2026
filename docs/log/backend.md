@@ -51,3 +51,7 @@ File: server/src/rooms/dev-1.ts
 ## 2026-12-17 17:24 - be-dashboard
 B11: pagina admin in web/src/company (accesso e registrazione, elenco candidati con creazione invito, dettaglio con punteggio per competenza, grafici SVG di tempi e tentativi, metriche spiegate, timeline, cancellazione dati); tsc, build e lint di company/ verdi
 File: web/src/company
+
+## 2026-12-17 17:28 - capo-backend
+Corretto il router della pagina admin: dopo il login restava sulla stessa pagina perche' il percorso /company non cambiava e React non ridisegnava
+File: web/src/company/router.tsx

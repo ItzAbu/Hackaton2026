@@ -8,13 +8,15 @@ export function navigate(path: string, replace = false): void {
 }
 
 export function usePathname(): string {
-  const [path, setPath] = useState(location.pathname);
+  // Oggetto nuovo a ogni navigazione: si ridisegna anche se il percorso è lo stesso
+  // (es. dopo il login su /company, quando cambia solo il token salvato).
+  const [state, setState] = useState({ path: location.pathname });
   useEffect(() => {
-    const on = () => setPath(location.pathname);
+    const on = () => setState({ path: location.pathname });
     window.addEventListener("popstate", on);
     return () => window.removeEventListener("popstate", on);
   }, []);
-  return path;
+  return state.path;
 }
 
 export function Link({ to, children, className }: { to: string; children: ReactNode; className?: string }) {
