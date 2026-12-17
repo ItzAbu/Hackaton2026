@@ -1,17 +1,22 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { api } from "./api";
+import { MIN_BENCHMARK, percentileOf, type Benchmark } from "./benchmark";
 import { AttemptsChart, TimeChart } from "./charts";
-import { STATUS_LABEL, dateTime, describeEvent, mmss, mmssMs, num, pct } from "./format";
+import { STATUS_LABEL, dateTime, describeEvent, mmss, mmssMs, num, pct, skillName } from "./format";
+import { setPageTitle } from "./pagetitle";
 import { Icon, type IconName } from "./icons";
 import { Link, navigate } from "./router";
 import type { CandidateDetail, TimelineEntry } from "./types";
+import { InsightsCard, InterviewPanel } from "./DetailExtras";
+import { clearNotes, setFlag } from "./localstore";
 import { CandAvatar, ErrorBox, Progress, Skeleton, StatusBadge, useToast } from "./ui";
 
-type TabId = "summary" | "puzzles" | "metrics" | "timeline";
+type TabId = "summary" | "puzzles" | "metrics" | "interview" | "timeline";
 const TABS: { id: TabId; label: string }[] = [
   { id: "summary", label: "Riepilogo" },
   { id: "puzzles", label: "Enigmi" },
   { id: "metrics", label: "Metriche" },
+  { id: "interview", label: "Colloquio" },
   { id: "timeline", label: "Timeline" },
 ];
 
@@ -25,6 +30,26 @@ const EVENT_ICON: Record<string, IconName> = {
   focus_lost: "eye",
   paste: "info",
 };
+
+const KPI_TIP: Record<string, string> = {
+  "Enigmi risolti": "Enigmi risolti sul totale della stanza.",
+  "Precisione": "Risposte corrette sul totale delle risposte inviate.",
+  "Tentativi medi": "Tentativi medi per ogni enigma aperto.",
+  "Aiuti usati": "Aiuti chiesti sul totale disponibile.",
+  "Velocità rispetto al previsto": "Tempo attivo diviso il tempo previsto: 1 è in linea, meno di 1 è più veloce.",
+  "Regolarità dei tempi": "Da 0 a 1: quanto il tempo per enigma è regolare (1 = costante).",
+};
+
+const WHY = {
+  accuracy: "Nessuna risposta inviata: non si può calcolare.",
+  speed: "Nessun enigma risolto: manca il tempo di confronto.",
+  attempts: "Nessun enigma aperto: non si può calcolare.",
+  consistency: "Servono almeno due enigmi con tempi misurati.",
+};
+
+function Nd({ why }: { why?: string }) {
+  return <span className="co-has-tip" title={why ?? "Dato non calcolabile"}>n.d.</span>;
+}
 
 function Empty({ children }: { children: string }) {
   return <p className="co-muted co-pad">{children}</p>;
@@ -43,6 +68,7 @@ export function DetailPage({ id }: { id: string }) {
   const [tab, setTab] = useState<TabId>("summary");
   const [deleting, setDeleting] = useState(false);
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [bench, setBench] = useState<Benchmark | null>(null);
   const toast = useToast();
 
   const load = useCallback(async () => {
@@ -60,12 +86,33 @@ export function DetailPage({ id }: { id: string }) {
     void load();
   }, [load]);
 
+  useEffect(() => {
+    setFlag("report");
+  }, []);
+
+  const candName = data?.candidate.name;
+  useEffect(() => {
+    if (!candName) return;
+    setPageTitle(window.location.pathname, candName);
+    return () => setPageTitle(window.location.pathname, null);
+  }, [candName]);
+
+  useEffect(() => {
+    let live = true;
+    api.listCandidates().then(
+      (r) => { if (live) setBench(percentileOf(id, r.candidates)); },
+      () => { /* il confronto è facoltativo */ },
+    );
+    return () => { live = false; };
+  }, [id]);
+
   async function remove() {
     if (!window.confirm("Cancellare definitivamente tutti i dati del candidato? L'operazione non si può annullare.")) return;
     setDeleting(true);
     setActionError(null);
     try {
       await api.deleteCandidate(id);
+      clearNotes(id);
       navigate("/company/candidates");
     } catch (e) {
       setActionError(e instanceof Error ? e.message : "Errore imprevisto.");
@@ -117,24 +164,24 @@ export function DetailPage({ id }: { id: string }) {
     className: "co-panel",
   });
 
-  const indicators: { label: string; value: string }[] = metrics
+  const indicators: { label: string; value: string | null; why?: string }[] = metrics
     ? [
         { label: "Enigmi risolti", value: `${solved ?? 0}/${puzzles?.length ?? 0}` },
-        { label: "Precisione", value: pct(metrics.accuracy) },
-        { label: "Tentativi medi", value: num(metrics.avgAttempts) },
+        { label: "Precisione", value: metrics.accuracy == null ? null : pct(metrics.accuracy), why: WHY.accuracy },
+        { label: "Tentativi medi", value: metrics.avgAttempts == null ? null : num(metrics.avgAttempts), why: WHY.attempts },
         { label: "Aiuti usati", value: `${metrics.hintsUsed}/${metrics.hintsAvailable}` },
-        { label: "Velocità rispetto al previsto", value: num(metrics.speedVsExpected) },
-        { label: "Regolarità dei tempi", value: num(metrics.consistency) },
+        { label: "Velocità rispetto al previsto", value: metrics.speedVsExpected == null ? null : num(metrics.speedVsExpected), why: WHY.speed },
+        { label: "Regolarità dei tempi", value: metrics.consistency == null ? null : num(metrics.consistency), why: WHY.consistency },
       ]
     : [];
 
-  const metricCards: { title: string; value: string; text: string }[] = metrics
+  const metricCards: { title: string; value: string | null; text: string; why?: string }[] = metrics
     ? [
-        { title: "Precisione", value: pct(metrics.accuracy), text: "Risposte corrette sul totale delle risposte inviate." },
-        { title: "Velocità rispetto al previsto", value: num(metrics.speedVsExpected), text: "Tempo attivo totale diviso il tempo previsto degli enigmi risolti: 1 è in linea, meno di 1 è più veloce." },
-        { title: "Tentativi medi", value: num(metrics.avgAttempts), text: "Tentativi medi per ogni enigma aperto." },
+        { title: "Precisione", value: metrics.accuracy == null ? null : pct(metrics.accuracy), why: WHY.accuracy, text: "Risposte corrette sul totale delle risposte inviate." },
+        { title: "Velocità rispetto al previsto", value: metrics.speedVsExpected == null ? null : num(metrics.speedVsExpected), why: WHY.speed, text: "Tempo attivo totale diviso il tempo previsto degli enigmi risolti: 1 è in linea, meno di 1 è più veloce." },
+        { title: "Tentativi medi", value: metrics.avgAttempts == null ? null : num(metrics.avgAttempts), why: WHY.attempts, text: "Tentativi medi per ogni enigma aperto." },
         { title: "Aiuti", value: `${metrics.hintsUsed}/${metrics.hintsAvailable}`, text: "Aiuti chiesti sul totale disponibile." },
-        { title: "Regolarità dei tempi", value: num(metrics.consistency), text: "Da 0 a 1: quanto il tempo per enigma è regolare rispetto al previsto (1 = costante)." },
+        { title: "Regolarità dei tempi", value: metrics.consistency == null ? null : num(metrics.consistency), why: WHY.consistency, text: "Da 0 a 1: quanto il tempo per enigma è regolare rispetto al previsto (1 = costante)." },
         { title: "Ordine degli enigmi", value: metrics.puzzleOrder.join(" → ") || "-", text: "Ordine di prima apertura degli enigmi." },
         {
           title: "Esplorazione",
@@ -207,27 +254,36 @@ export function DetailPage({ id }: { id: string }) {
                 <p className="co-caption">Punteggio</p>
                 <p className="co-score-big">{score.total}<span> / {score.max}</span></p>
                 <p className="co-lead">{Math.round(frac * 100)}% del massimo</p>
+                {bench && (
+                  <p className="co-caption co-bench">
+                    {bench.percentile != null
+                      ? `${bench.rank}° su ${bench.n} candidati conclusi${bench.percentile > 0 ? `, meglio del ${bench.percentile}% degli altri` : ""}.`
+                      : `Confronto disponibile da ${MIN_BENCHMARK} candidati conclusi.`}{" "}
+                    Confronto con i candidati della stessa azienda, non una norma generale.
+                  </p>
+                )}
               </div>
               <div className="co-skillbars">
                 {score.bySkill.map((s) => (
                   <div key={s.skill} className="co-skillrow">
-                    <span>{s.skill}</span>
-                    <Progress value={s.score} max={s.max} label={`Competenza ${s.skill}`} />
+                    <span>{skillName(s.skill)}</span>
+                    <Progress value={s.score} max={s.max} label={`Competenza ${skillName(s.skill)}`} />
                     <span className="co-caption">{s.score}/{s.max}</span>
                   </div>
                 ))}
               </div>
             </section>
-            <div className="co-kpis">
+            <div className="co-kpis co-kpis-flex co-kpis-3">
               {indicators.map((k) => (
-                <div className="co-kpi" key={k.label}>
-                  <div className="co-kpi-value">{k.value}</div>
+                <div className="co-kpi co-has-tip" key={k.label} title={KPI_TIP[k.label]}>
+                  <div className="co-kpi-value">{k.value ?? <Nd why={k.why} />}</div>
                   <div className="co-kpi-label">{k.label}</div>
                 </div>
               ))}
             </div>
           </div>
         )}
+        {score && <InsightsCard data={data} />}
         <p className="co-notice co-top" role="note">
           Il punteggio è un supporto alla decisione: decide una persona. Il candidato può chiedere spiegazioni e revisione.
         </p>
@@ -252,7 +308,7 @@ export function DetailPage({ id }: { id: string }) {
                     <tr key={p.puzzleId}>
                       <td>{p.level}</td>
                       <td>{p.title}</td>
-                      <td>{p.skill}</td>
+                      <td>{skillName(p.skill)}</td>
                       <td>{p.solved ? "sì" : "no"}</td>
                       <td>{mmssMs(p.timeMs)}</td>
                       <td>{mmssMs(p.activeMs)}</td>
@@ -283,9 +339,9 @@ export function DetailPage({ id }: { id: string }) {
             <p className="co-muted">Descrivono come si è svolto il compito, non la persona.</p>
             <div className="co-grid-cards">
               {metricCards.map((m) => (
-                <section className="co-card co-metric" key={m.title}>
+                <section className="co-card co-metric co-has-tip" key={m.title} title={m.text}>
                   <p className="co-caption">{m.title}</p>
-                  <p className="co-metric-value">{m.value}</p>
+                  <p className="co-metric-value">{m.value ?? <Nd why={m.why} />}</p>
                   <p className="co-muted">{m.text}</p>
                 </section>
               ))}
@@ -300,6 +356,11 @@ export function DetailPage({ id }: { id: string }) {
             </section>
           </div>
         )}
+      </div>
+
+      <div {...panelProps("interview")}>
+        <h2 className="co-print-title">Colloquio</h2>
+        <InterviewPanel data={data} />
       </div>
 
       <div {...panelProps("timeline")}>

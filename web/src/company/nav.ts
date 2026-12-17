@@ -10,6 +10,7 @@ export interface NavItem {
 export const NAV: NavItem[] = [
   { to: "/company", label: "Panoramica", icon: "home" },
   { to: "/company/candidates", label: "Candidati", icon: "users" },
+  { to: "/company/compare", label: "Confronta", icon: "compare" },
   { to: "/company/games", label: "Giochi", icon: "cube" },
   { to: "/company/games/new", label: "Crea gioco", icon: "plus", soon: true },
   { to: "/company/positions", label: "Posizioni", icon: "briefcase", soon: true },
@@ -22,7 +23,7 @@ export const NAV: NavItem[] = [
 
 // Titolo e briciole di pane per un percorso (anche per le pagine non nel menu).
 export function describePath(path: string): { title: string; crumbs: { label: string; to?: string }[]; active: string } {
-  const home = { label: "Area aziende", to: "/company" };
+  const home = { label: "Panoramica", to: "/company" };
   let m: RegExpExecArray | null;
   if (path === "/company") return { title: "Panoramica", crumbs: [{ label: "Panoramica" }], active: "/company" };
   if (path === "/company/candidates")
@@ -33,6 +34,8 @@ export function describePath(path: string): { title: string; crumbs: { label: st
       crumbs: [home, { label: "Candidati", to: "/company/candidates" }, { label: "Dettaglio" }],
       active: "/company/candidates",
     };
+  if (path === "/company/compare")
+    return { title: "Confronta candidati", crumbs: [home, { label: "Candidati", to: "/company/candidates" }, { label: "Confronta" }], active: path };
   if (path === "/company/games") return { title: "Giochi", crumbs: [home, { label: "Giochi" }], active: path };
   if (path === "/company/games/new")
     return { title: "Crea gioco", crumbs: [home, { label: "Giochi", to: "/company/games" }, { label: "Crea gioco" }], active: path };

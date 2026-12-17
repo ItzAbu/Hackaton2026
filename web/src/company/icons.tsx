@@ -32,6 +32,7 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1.1-1.5 2.2M12 17v.01" />
     </>
   ),
+  compare: <path d="M4 20V10h4v10M10 20V4h4v16M16 20v-7h4v7M3 20h18" />,
   menu: <path d="M4 6h16M4 12h16M4 18h16" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
   clock: (

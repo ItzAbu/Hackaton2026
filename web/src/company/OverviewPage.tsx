@@ -1,9 +1,85 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "./api";
+import { funnel, isConcluded, puzzleStats, type PuzzleStat } from "./benchmark";
 import { mmss } from "./format";
 import { Link } from "./router";
-import type { CandidateListItem, CandidateStatus } from "./types";
+import type { CandidateDetail, CandidateListItem, CandidateStatus } from "./types";
+import { Onboarding } from "./Onboarding";
 import { CandAvatar, ErrorBox, Skeleton, StatusBadge, latestDate, relDate } from "./ui";
+
+function Funnel({ rows }: { rows: CandidateListItem[] }) {
+  const { steps, stops } = funnel(rows);
+  const top = Math.max(1, steps[0].count);
+  return (
+    <section className="co-card" aria-labelledby="co-h-funnel">
+      <h2 className="co-h2" id="co-h-funnel">Imbuto del processo</h2>
+      <ol className="co-funnel">
+        {steps.map((s) => (
+          <li key={s.label}>
+            <span>{s.label}</span>
+            <span className="co-funnel-track" aria-hidden="true">
+              <span className="co-funnel-fill" style={{ width: `${(s.count / top) * 100}%` }} />
+            </span>
+            <span>
+              <strong>{s.count}</strong>
+              <span className="co-caption">
+                {s.fromPrev == null ? "" : ` (${Math.round(s.fromPrev * 100)}% del passo precedente)`}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <p className="co-muted co-top">
+        <strong>Dove si fermano:</strong> {stops.length ? stops.join("; ") + "." : "nessun candidato fermo."}
+      </p>
+    </section>
+  );
+}
+
+function HardPuzzles({ rows }: { rows: CandidateListItem[] }) {
+  const [stats, setStats] = useState<PuzzleStat[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [used, setUsed] = useState(0);
+  const ids = useMemo(
+    () => rows.filter(isConcluded).map((c) => c.id).slice(0, 30),
+    [rows],
+  );
+  useEffect(() => {
+    let live = true;
+    Promise.all(ids.map((id) => api.getCandidate(id))).then(
+      (d: CandidateDetail[]) => { if (live) { setStats(puzzleStats(d)); setUsed(d.length); } },
+      () => { if (live) setFailed(true); },
+    );
+    return () => { live = false; };
+  }, [ids]);
+  return (
+    <section className="co-card" aria-labelledby="co-h-hard">
+      <h2 className="co-h2" id="co-h-hard">Enigmi più difficili</h2>
+      {ids.length === 0 ? (
+        <p className="co-muted">Compariranno quando ci saranno candidati con la partita conclusa.</p>
+      ) : failed ? (
+        <p className="co-muted">Non è stato possibile caricare i dettagli degli enigmi.</p>
+      ) : !stats ? (
+        <div className="co-stack" aria-busy="true" aria-label="Caricamento enigmi">
+          <Skeleton h={28} /><Skeleton h={28} /><Skeleton h={28} />
+        </div>
+      ) : (
+        <>
+          <ul className="co-list co-hard">
+            {stats.map((s) => (
+              <li key={s.puzzleId}>
+                <span><strong>{s.puzzleId}</strong> {s.title}</span>
+                <span>Risolto dal <strong>{Math.round(s.solvedShare * 100)}%</strong></span>
+                <span>{s.avgAttempts == null ? "-" : `${Number(s.avgAttempts.toFixed(1))} tentativi`}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="co-caption">Ordinati dal più difficile. Calcolati su {used} candidati conclusi{ids.length === 30 ? " (massimo 30)" : ""}.</p>
+        </>
+      )}
+    </section>
+  );
+}
 
 const STATUS_COLOR: Record<CandidateStatus, string> = {
   invited: "#6f86b8",
@@ -140,10 +216,13 @@ export function OverviewPage() {
 
   if (rows.length === 0) {
     return (
+      <div className="co-stack">
+      <Onboarding rows={rows} />
       <div className="co-card co-empty">
         <h2 className="co-h2">Nessun candidato per ora</h2>
         <p className="co-lead">Invita il primo candidato: riceverà un link per giocare la stanza e qui vedrai i risultati.</p>
         <Link to="/company/candidates" className="co-btn co-btn-primary">Invita il primo candidato</Link>
+      </div>
       </div>
     );
   }
@@ -161,7 +240,8 @@ export function OverviewPage() {
 
   return (
     <div className="co-stack">
-      <div className="co-kpis">
+      <Onboarding rows={rows} />
+      <div className="co-kpis co-kpis-flex">
         {kpis.map((k) => (
           <div className="co-kpi" key={k.label}>
             <div className="co-kpi-value">{k.value}</div>
@@ -184,6 +264,9 @@ export function OverviewPage() {
           <StatusBar counts={counts} total={rows.length} />
         </section>
       </div>
+
+      <Funnel rows={rows} />
+      <HardPuzzles rows={rows} />
 
       <section className="co-card" aria-labelledby="co-h-recent">
         <div className="co-row-between">

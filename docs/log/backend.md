@@ -71,3 +71,15 @@ File: web/src/company, docs/todo.md
 ## 2026-12-17 17:49 - capo-backend
 Deploy su Railway: il server serve anche web/dist con fallback per le pagine del sito, Dockerfile unico, avvio con prisma db push e dati demo facoltativi, guida in docs/deploy.md
 File: server/src/app.ts, server/src/config.ts, server/src/middleware/errors.ts, server/start.sh, server/package.json, Dockerfile, railway.json, .dockerignore, docs/deploy.md
+
+## 2026-12-17 18:02 - be-dashboard
+B15: confronto con i candidati della stessa azienda (percentile e posizione), imbuto del processo ed enigmi piu difficili in panoramica, pagina Confronta per 2-4 candidati
+File: web/src/company
+
+## 2026-12-17 18:05 - be-dashboard
+B16: sintesi della prova (punti forti e da approfondire, solo sul compito), scheda Colloquio con domande suggerite e note solo locali, messaggio d'invito pronto con mailto, primi passi in panoramica, 404 curata
+File: web/src/company
+
+## 2026-12-17 18:17 - be-dashboard
+B17: correzioni dagli screenshot reali (grafico di confronto, evidenziazioni corrette, nomi delle competenze in italiano, colonne non tagliate, tile ordinate, titolo = nome del candidato, n.d. spiegato, layout mobile delle schede)
+File: web/src/company

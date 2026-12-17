@@ -41,7 +41,11 @@ function BarChart({
   const ih = H - M.t - M.b;
   const slot = iw / Math.max(n, 1);
   const y = (v: number) => M.t + ih - (v / max) * ih;
-  const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => f * max);
+  // Per i conteggi piccoli solo tick interi (niente 0.3, 0.8).
+  const ticks =
+    unit === "tentativi" && max <= 5
+      ? Array.from({ length: max + 1 }, (_, i) => i)
+      : [0, 0.25, 0.5, 0.75, 1].map((f) => f * max);
   const bw = stacked ? slot * 0.5 : (slot * 0.7) / series.length;
 
   return (

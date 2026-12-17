@@ -259,3 +259,64 @@ button.co-danger { background: var(--err); color: #fff; }
   .co-progress-fill { background: #000 !important; }
   .co-app a { color: #000; text-decoration: none; }
 }
+
+/* Benchmark, imbuto, confronto */
+.co-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.co-bench { margin-top: 6px; }
+.co-funnel { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.co-funnel li { display: grid; grid-template-columns: 130px 1fr 150px; gap: 10px; align-items: center; }
+.co-funnel-track { background: var(--panel-2); border-radius: 6px; height: 22px; overflow: hidden; }
+.co-funnel-fill { display: block; height: 100%; background: var(--accent-2); border-radius: 6px; min-width: 2px; }
+@media (max-width: 700px) { .co-funnel li { grid-template-columns: 1fr; gap: 2px; } }
+.co-hard li { display: grid; grid-template-columns: 1fr 140px 110px; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--co-border); }
+@media (max-width: 700px) { .co-hard li { grid-template-columns: 1fr; } }
+.co-cmp th, .co-cmp td { white-space: normal; min-width: 130px; vertical-align: top; }
+.co-cmp tbody th { color: var(--muted); font-weight: 600; min-width: 170px; }
+.co-cmp-mark { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; color: #111; font-weight: 800; font-size: .8rem; }
+.co-best { font-weight: 700; background: rgba(79, 191, 138, .12); box-shadow: inset 3px 0 0 var(--ok); }
+.co-actionbar { display: flex; align-items: center; gap: var(--space); flex-wrap: wrap; margin: var(--space) 0; }
+.co-th-btn { background: none; border: 0; color: inherit; font: inherit; font-weight: 600; cursor: pointer; padding: 0; }
+.co-th-btn:hover { text-decoration: underline; }
+.co-check { width: 18px; height: 18px; }
+
+/* B16: sintesi, colloquio, primi passi, 404 */
+.co-bullets { margin: 6px 0 0; padding-left: 1.2em; display: grid; gap: 6px; }
+.co-questions { margin: 0; padding-left: 1.4em; display: grid; gap: var(--space); }
+.co-questions p { margin: 0; }
+.co-field textarea { resize: vertical; min-height: 6em; }
+.co-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.co-steps li { display: flex; gap: 10px; align-items: center; }
+.co-step-mark { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--co-border); display: inline-flex; align-items: center; justify-content: center; font-size: .8rem; flex: none; }
+.co-step-done .co-step-mark { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
+.co-step-done .co-step-text { text-decoration: line-through; color: var(--muted); }
+.co-onboard .co-progress { width: 100%; height: 10px; }
+.co-notfound { text-align: center; }
+.co-notfound svg { max-width: 220px; width: 60%; height: auto; }
+.co-has-tip { cursor: help; }
+
+/* B17: rifiniture dopo gli screenshot */
+.co-kpis-flex { display: flex; flex-wrap: wrap; gap: var(--space); }
+.co-kpis-flex .co-kpi { flex: 1 1 calc(25% - 12px); min-width: 150px; box-sizing: border-box; }
+.co-kpis-flex.co-kpis-3 .co-kpi { flex-basis: calc(33.333% - 11px); }
+@media (max-width: 700px) { .co-kpis-flex .co-kpi, .co-kpis-flex.co-kpis-3 .co-kpi { flex-basis: calc(50% - 8px); min-width: 130px; } }
+.co-panel > :not(.co-print-title) + * { margin-top: calc(var(--space) * 1.5); }
+.co-th-btn { font-size: inherit; text-transform: inherit; letter-spacing: inherit; color: inherit; }
+.co-list-table th, .co-list-table td { white-space: nowrap; }
+.co-list-table td:last-child, .co-list-table th:last-child { min-width: 64px; }
+.co-chart-cap { max-width: 760px; margin: 0 auto; }
+.co-axis-strong { font-weight: 700; fill: var(--text); }
+.co-has-tip { text-decoration: underline dotted; text-underline-offset: 4px; }
+.co-kpi.co-has-tip, .co-card.co-has-tip { text-decoration: none; }
+.co-kpi-value .co-has-tip, .co-metric-value .co-has-tip { color: var(--muted); }
+.co-list-table th, .co-list-table td { padding: 8px 8px; }
+.co-list-table .co-progress { width: 56px; }
+.co-list-table .co-cell-bar { gap: 6px; }
+.co-app .co-top { margin-top: var(--space); }
+.co-funnel li { grid-template-columns: 130px 1fr 230px; }
+@media (max-width: 700px) { .co-funnel li { grid-template-columns: 1fr; } }
+.co-app .co-questions { margin-top: var(--space); }
+.co-tabs { overflow-x: auto; scrollbar-width: thin; }
+@media (max-width: 700px) {
+  .co-tab { flex: 0 0 auto; padding: 10px 14px; }
+  .co-chart-cap .co-axis { font-size: 19px; }
+}

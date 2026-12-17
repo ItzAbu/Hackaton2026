@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { api } from "./api";
-import { STATUS_LABEL, mmss } from "./format";
+import { STATUS_LABEL, mmss, shortDate } from "./format";
+import { isConcluded, rankMap } from "./benchmark";
+import { InvitePanel } from "./InvitePanel";
 import { navigate } from "./router";
 import type { CandidateListItem, CandidateStatus, CreatedCandidate } from "./types";
-import { CandAvatar, ErrorBox, Progress, Skeleton, StatusBadge, latestDate, relDate, useToast } from "./ui";
+import { CandAvatar, ErrorBox, Progress, Skeleton, StatusBadge, latestDate, useToast } from "./ui";
 
-type SortKey = "recent" | "score" | "duration" | "name";
+type SortKey = "recent" | "score" | "duration" | "name" | "rank";
 
 export function ListPage() {
   const [rows, setRows] = useState<CandidateListItem[] | null>(null);
@@ -18,13 +20,18 @@ export function ListPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [created, setCreated] = useState<CreatedCandidate | null>(null);
-  const [copied, setCopied] = useState(false);
 
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<CandidateStatus | "all">("all");
   const [sort, setSort] = useState<SortKey>("recent");
 
+  const [selected, setSelected] = useState<string[]>([]);
   const toast = useToast();
+  const ranks = useMemo(() => rankMap(rows ?? []), [rows]);
+
+  function toggle(id: string) {
+    setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : s.length >= 4 ? s : [...s, id]));
+  }
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -47,7 +54,6 @@ export function ListPage() {
     e.preventDefault();
     setFormError(null);
     setCreated(null);
-    setCopied(false);
     setSending(true);
     try {
       const c = await api.createCandidate(name, email);
@@ -63,17 +69,6 @@ export function ListPage() {
     }
   }
 
-  async function copy() {
-    if (!created) return;
-    try {
-      await navigator.clipboard.writeText(created.inviteUrl);
-      setCopied(true);
-      toast.show("Link copiato negli appunti.");
-    } catch {
-      setFormError("Copia non riuscita: seleziona il link e copialo a mano.");
-    }
-  }
-
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     let list = (rows ?? []).filter(
@@ -85,10 +80,11 @@ export function ListPage() {
     list = [...list];
     if (sort === "recent") list.sort((a, b) => latestDate(b).localeCompare(latestDate(a)));
     else if (sort === "score") list.sort((a, b) => frac(b) - frac(a));
+    else if (sort === "rank") list.sort((a, b) => (ranks.get(a.id) ?? Infinity) - (ranks.get(b.id) ?? Infinity));
     else if (sort === "duration") list.sort((a, b) => (a.durationSec ?? Infinity) - (b.durationSec ?? Infinity));
     else list.sort((a, b) => a.name.localeCompare(b.name, "it"));
     return list;
-  }, [rows, query, statusFilter, sort]);
+  }, [rows, query, statusFilter, sort, ranks]);
 
   const open = (id: string) => navigate(`/company/candidates/${id}`);
 
@@ -132,17 +128,7 @@ export function ListPage() {
           </form>
         )}
         {formError && <p className="co-alert co-alert-err co-form-top" role="alert">{formError}</p>}
-        {created && (
-          <div className="co-invite co-alert-ok co-alert" role="status">
-            <p>Invito creato per {created.name}. Invia questo link al candidato:</p>
-            <div className="co-invite-row">
-              <input readOnly value={created.inviteUrl} onFocus={(e) => e.currentTarget.select()} aria-label="Link d'invito" />
-              <button type="button" className="co-btn co-btn-secondary" onClick={() => void copy()}>
-                {copied ? "Copiato" : "Copia link"}
-              </button>
-            </div>
-          </div>
-        )}
+        {created && <InvitePanel created={created} onToast={toast.show} />}
       </section>
 
       <section className="co-card" aria-labelledby="co-h-list">
@@ -198,6 +184,7 @@ export function ListPage() {
                 <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
                   <option value="recent">Più recenti</option>
                   <option value="score">Punteggio</option>
+                  <option value="rank">Posizione</option>
                   <option value="duration">Durata</option>
                   <option value="name">Nome</option>
                 </select>
@@ -206,6 +193,20 @@ export function ListPage() {
             <p className="co-caption co-count" role="status" aria-live="polite">
               {visible.length} {visible.length === 1 ? "risultato" : "risultati"} su {rows.length}
             </p>
+
+            <div className="co-actionbar">
+              <button
+                type="button"
+                className="co-btn co-btn-primary"
+                disabled={selected.length < 2 || selected.length > 4}
+                onClick={() => navigate(`/company/compare?ids=${selected.join(",")}`)}
+              >
+                Confronta ({selected.length})
+              </button>
+              <span className="co-caption">
+                Spunta da 2 a 4 candidati conclusi. La posizione è un confronto con i candidati conclusi della tua azienda, non una norma generale.
+              </span>
+            </div>
 
             {visible.length === 0 ? (
               <div className="co-empty">
@@ -220,14 +221,18 @@ export function ListPage() {
               </div>
             ) : (
               <div className="co-scroll">
-                <table className="co-table co-clickable">
+                <table className="co-table co-clickable co-list-table">
                   <thead>
                     <tr>
-                      <th>Candidato</th>
+                      <th><span className="co-sr">Seleziona per confrontare</span></th>
+                      <th scope="col">Candidato</th>
                       <th>Stato</th>
                       <th>Enigmi</th>
                       <th>Durata</th>
                       <th>Punteggio</th>
+                      <th aria-sort={sort === "rank" ? "ascending" : "none"}>
+                        <button type="button" className="co-th-btn" onClick={() => setSort("rank")} title="Ordina per posizione">Posizione</button>
+                      </th>
                       <th>Data</th>
                     </tr>
                   </thead>
@@ -247,6 +252,18 @@ export function ListPage() {
                             }
                           }}
                         >
+                          <td onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                            {isConcluded(c) && (
+                              <input
+                                type="checkbox"
+                                className="co-check"
+                                checked={selected.includes(c.id)}
+                                disabled={!selected.includes(c.id) && selected.length >= 4}
+                                onChange={() => toggle(c.id)}
+                                aria-label={`Seleziona ${c.name} per il confronto`}
+                              />
+                            )}
+                          </td>
                           <td>
                             <span className="co-person">
                               <CandAvatar name={c.name} />
@@ -272,7 +289,8 @@ export function ListPage() {
                               </span>
                             ) : "-"}
                           </td>
-                          <td>{relDate(latestDate(c))}</td>
+                          <td>{ranks.has(c.id) ? `${ranks.get(c.id)}°` : "-"}</td>
+                          <td>{shortDate(latestDate(c))}</td>
                         </tr>
                       );
                     })}
