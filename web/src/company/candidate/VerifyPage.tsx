@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { Logo } from "../icons";
-import { PRODUCT_NAME } from "../brand";
+import { BrandLogo } from "../brand/Logo";
 import { Link } from "../router";
 import { ApiError, candidateApi } from "./api";
 import { usePageTitle } from "./title";
@@ -40,8 +39,7 @@ export function VerifyPage() {
       <main className="co-auth-wrap">
         <div className="co-auth-top">
           <Link to="/candidate" className="co-brand">
-            <Logo size={30} />
-            <span>{PRODUCT_NAME}</span>
+            <BrandLogo height={64} />
           </Link>
         </div>
         <h1 className="co-auth-h1">Verifica email</h1>

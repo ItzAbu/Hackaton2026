@@ -84,7 +84,7 @@ function HardPuzzles({ rows }: { rows: CandidateListItem[] }) {
 const STATUS_COLOR: Record<CandidateStatus, string> = {
   invited: "#6e6e78",
   consented: "#a8a8b3",
-  playing: "#8b8cf6",
+  playing: "#22b8f0",
   finished: "#5ec99a",
   expired: "#e0786f",
 };

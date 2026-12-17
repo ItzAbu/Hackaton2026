@@ -10,7 +10,7 @@ export interface Mail {
 }
 
 const smtpUrl = process.env.SMTP_URL;
-const from = process.env.MAIL_FROM ?? "Escape Hiring <no-reply@localhost>";
+const from = process.env.MAIL_FROM ?? "SkillEscape <no-reply@localhost>";
 const transport = smtpUrl ? nodemailer.createTransport(smtpUrl) : null;
 
 // In test le email finiscono qui invece che nel log

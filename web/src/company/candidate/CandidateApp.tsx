@@ -1,8 +1,7 @@
 // Area utente (parte 3 del sito): account unico per candidati e per chi registra un'azienda.
+import { BrandLogo } from "../brand/Logo";
 import { useEffect, useState, type ReactNode } from "react";
 import "./candidate.css";
-import { PRODUCT_NAME } from "../brand";
-import { Logo } from "../icons";
 import { Link, navigate } from "../router";
 import { candidateApi, getToken, logout, type Account } from "./api";
 import { AuthPage } from "./AuthPage";
@@ -27,8 +26,7 @@ function TopBar({ path, account }: { path: string; account: Account }) {
     <header className="cp-top">
       <div className="cp-top-in">
         <Link to="/" className="cp-brand">
-          <Logo size={26} />
-          <span>{PRODUCT_NAME}</span>
+          <BrandLogo height={34} />
           <span className="cp-brand-sub">Area utente</span>
         </Link>
         <nav className="cp-nav" aria-label="Area utente">

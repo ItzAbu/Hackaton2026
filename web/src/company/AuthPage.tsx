@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { PRODUCT_NAME } from "./brand";
+import { BrandLogo } from "./brand/Logo";
 import { ApiError, api, setToken } from "./api";
-import { Icon, Logo, type IconName } from "./icons";
+import { Icon, type IconName } from "./icons";
 import { Link, navigate } from "./router";
 
 const NOTES: { icon: IconName; text: string }[] = [
@@ -46,8 +46,7 @@ export function AuthPage() {
       <main className="co-auth-wrap">
         <div className="co-auth-top">
           <Link to="/" className="co-brand">
-            <Logo size={30} />
-            <span>{PRODUCT_NAME}</span>
+            <BrandLogo height={64} />
           </Link>
           <Link to="/">
             <span aria-hidden="true" style={{ display: "inline-flex", transform: "scaleX(-1)" }}>

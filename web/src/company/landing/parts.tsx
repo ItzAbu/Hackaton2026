@@ -1,7 +1,7 @@
 // Parti condivise dalle pagine pubbliche: barra a pillola, footer, animazione d'ingresso.
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { PRODUCT_NAME } from "../brand";
-import { Logo } from "../icons";
+import { COMPANY_LEGAL_NAME, PRODUCT_NAME } from "../brand";
+import { BrandLogo } from "../brand/Logo";
 import { getToken } from "../api";
 import { Link } from "../router";
 
@@ -51,13 +51,13 @@ export function LandingNav({ home = "" }: { home?: string }) {
     <header className="lp-navwrap">
       <nav className="lp-nav" aria-label="Principale">
         <Link to="/" className="lp-nav-brand">
-          <Logo size={26} />
-          <span>{PRODUCT_NAME}</span>
+          <BrandLogo height={30} />
+          <span className="lp-sr">{PRODUCT_NAME}</span>
         </Link>
         <ul className="lp-nav-links">
           <li><a href={`${home}#come-funziona`}>Come funziona</a></li>
-          <li><a href={`${home}#trasparenza`}>Trasparenza</a></li>
-          <li><a href={`${home}#candidati`}>Per i candidati</a></li>
+          <li><a href={`${home}#prezzi`}>Prezzi</a></li>
+          <li><a href={`${home}#chi-siamo`}>Chi siamo</a></li>
           <li><a href={`${home}#faq`}>FAQ</a></li>
         </ul>
         <div className="lp-nav-cta">
@@ -66,7 +66,7 @@ export function LandingNav({ home = "" }: { home?: string }) {
           <Link to={company ? "/company" : "/company/login"} className="lp-nav-login">Area aziende</Link>
           {!company && (
             <Link to="/candidate/register?next=company" className="co-btn co-btn-primary lp-btn-sm">
-              Prova gratis <Chevron />
+              Richiedi una demo <Chevron />
             </Link>
           )}
         </div>
@@ -81,37 +81,32 @@ export function LandingFooter() {
       <div className="lp-footer-grid">
         <div className="lp-footer-about">
           <Link to="/" className="co-brand">
-            <Logo size={26} />
-            <span>{PRODUCT_NAME}</span>
+            <BrandLogo height={40} />
+            <span className="lp-sr">{PRODUCT_NAME}</span>
           </Link>
-          <p>Valuta le competenze dei candidati con un&apos;escape room 3D, con consenso e trasparenza.</p>
+          <p>{COMPANY_LEGAL_NAME}. Recruiting gamificato con escape room virtuali, sfide pratiche e realtà virtuale.</p>
         </div>
         <div>
-          <h3>Prodotto</h3>
+          <h3>{PRODUCT_NAME}</h3>
           <ul>
             <li><a href="/#come-funziona">Come funziona</a></li>
-            <li><a href="/#prodotto">Report e confronto</a></li>
-            <li><a href="/#trasparenza">Trasparenza e dati</a></li>
-            <li><a href="/#faq">Domande frequenti</a></li>
-            <li><Link to="/company/login">Area aziende</Link></li>
+            <li><a href="/#prezzi">Prezzi</a></li>
+            <li><a href="/#chi-siamo">Chi siamo</a></li>
             <li><Link to="/candidate/login">Area utente</Link></li>
+            <li><Link to="/company/login">Area aziende</Link></li>
           </ul>
         </div>
         <div>
-          <h3>Risorse</h3>
+          <h3>Informazioni legali</h3>
           <ul>
+            <li><Link to="/privacy">Privacy</Link></li>
             <li><Link to="/help">Aiuto</Link></li>
-            <li><Link to="/privacy">Privacy e dati</Link></li>
+            <li><span className="lp-soon">Cookie Policy <i>Presto</i></span></li>
+            <li><span className="lp-soon">Termini di servizio <i>Presto</i></span></li>
           </ul>
-        </div>
-        <div>
-          <h3>Contatti</h3>
-          <p className="lp-footer-note">
-            Progetto nato in un hackathon: al momento non ci sono recapiti pubblici. Per domande sui dati rivolgiti all&apos;azienda che ti ha inviato l&apos;invito.
-          </p>
         </div>
       </div>
-      <p className="lp-footer-copy">© 2026 {PRODUCT_NAME} – progetto hackathon</p>
+      <p className="lp-footer-copy">© 2026 {COMPANY_LEGAL_NAME}</p>
     </footer>
   );
 }

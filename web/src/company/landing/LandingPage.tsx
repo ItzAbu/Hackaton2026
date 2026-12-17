@@ -1,16 +1,71 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect } from "react";
 import "./landing.css";
-import { PRODUCT_NAME } from "../brand";
+import { COMPANY_LEGAL_NAME, PRODUCT_NAME, TAGLINE } from "../brand";
+import { BrandLogo } from "../brand/Logo";
 import { Icon, type IconName } from "../icons";
 import { Link } from "../router";
-import { CandidatesMock, CompareMock, ReportMock } from "./Mockups";
 import { Chevron, LandingFooter, LandingNav, Reveal } from "./parts";
 
-const STEPS: { icon: IconName; title: string; text: string }[] = [
-  { icon: "plus", title: "Crea l'invito", text: "Inserisci nome ed email del candidato e ottieni un link personale, valido per una sola partita." },
-  { icon: "cube", title: "Il candidato gioca", text: "Legge cosa viene misurato, dà il consenso e affronta le stanze del suo ruolo, direttamente dal browser." },
-  { icon: "chart", title: "Leggi il report", text: "Nel dettaglio trovi i punteggi per competenza, le metriche e una guida al colloquio." },
+const DEMO_LINK = "/candidate/register?next=company";
+
+const COMPANY_STEPS: { t: string; d: string }[] = [
+  { t: "Crea l'account e chiedi l'accesso", d: "Ti registri come utente e chiedi l'accesso per la tua azienda: lo approva l'amministratore." },
+  { t: "Scegli il piano e il gioco", d: "Scegli il piano, poi seleziona le sfide o gli scenari VR più adatti al ruolo." },
+  { t: "Invita i candidati", d: "Inserisci nome ed email e ottieni un link personale per ogni candidato." },
+  { t: "Leggi il report completo", d: "Ricevi report sulle reali capacità di problem solving dei candidati." },
 ];
+
+const CANDIDATE_STEPS: { t: string; d: string }[] = [
+  { t: "Iscriviti gratuitamente", d: "Crei il tuo account in pochi secondi, oppure giochi direttamente dal link ricevuto dall'azienda." },
+  { t: "Affronta sfide pratiche", d: "Escape room e prove coinvolgenti, direttamente dal browser." },
+  { t: "Metti in mostra il tuo talento", d: "Dimostri quello che sai fare, oltre il CV." },
+];
+
+const BENEFITS: { icon: IconName; title: string; text: string }[] = [
+  { icon: "shield", title: "Valutazione oggettiva e meritocratica", text: "Meno bias legati al CV: contano le competenze dimostrate sul campo." },
+  { icon: "cube", title: "Esperienza coinvolgente e innovativa", text: "Gamification e realtà virtuale rendono la selezione stimolante." },
+  { icon: "team", title: "Multisettoriale e scalabile via cloud", text: "Una soluzione adatta ad aziende di qualsiasi settore e dimensione." },
+  { icon: "chart", title: "Reportistica dettagliata", text: "Report pronti per il team HR, inclusi in tutti i piani." },
+];
+
+const PLANS: { name: string; price: string; target: string; rows: [string, boolean][]; pro?: boolean }[] = [
+  {
+    name: "Starter",
+    price: "€490",
+    target: "Ideale per piccole imprese e startup.",
+    rows: [["Fino a 50 candidati al mese", true], ["Massimo 3 giochi", true], ["Fruizione da browser, senza VR", false], ["Reportistica completa inclusa", true]],
+  },
+  {
+    name: "Pro",
+    price: "€1.490",
+    target: "Ideale per PMI in crescita.",
+    pro: true,
+    rows: [["Fino a 250 candidati al mese", true], ["Massimo 8 giochi", true], ["Supporto visori VR incluso", true], ["Reportistica completa inclusa", true]],
+  },
+  {
+    name: "Enterprise",
+    price: "€3.990",
+    target: "Ideale per grandi aziende.",
+    rows: [["Candidati illimitati", true], ["Giochi illimitati", true], ["Supporto visori VR incluso", true], ["Reportistica completa inclusa", true]],
+  },
+];
+
+const STATS: { n: string; title: string; text: string }[] = [
+  { n: "+8,1%", title: "Recruitment software, mondo", text: "CAGR: da 3,77 mld USD (2026) a 5,3 mld USD (2030)." },
+  { n: "+7,6%", title: "Recruitment software, Italia", text: "CAGR: da 92,4 mln USD (2026) a 122,2 mln USD (2030)." },
+  { n: "+25,24%", title: "Gamification, mondo", text: "CAGR: da 36,46 mld USD (2026) a 112,32 mld USD (2031)." },
+];
+
+const TEAM: { name: string; role: string }[] = [
+  { name: "Abu Shahid Islam", role: "Full-stack Developer" },
+  { name: "Nikita Simakov", role: "Front-end Developer" },
+  { name: "Oleh Odokii", role: "Back-end Developer" },
+  { name: "Francesco Muzi", role: "Back-end Developer" },
+  { name: "Matteo Scoccianti", role: "Front-end Developer & Business Planner" },
+  { name: "Federico Russo", role: "Public Relations (PR)" },
+];
+
+const initials = (n: string) => n.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 
 const TRUST: { icon: IconName; title: string; text: string }[] = [
   { icon: "shield", title: "Consenso prima di giocare", text: "Il candidato vede cosa viene misurato e perché. Senza consenso non parte alcun dato." },
@@ -19,44 +74,20 @@ const TRUST: { icon: IconName; title: string; text: string }[] = [
   { icon: "users", title: "Decide una persona", text: "Il punteggio è un supporto: non esclude nessuno in automatico." },
 ];
 
-const CANDIDATE: { icon: IconName; title: string; text: string }[] = [
-  { icon: "key", title: "Ricevi l'invito", text: "L'azienda ti manda un link personale, per email o come QR code. Vale per una sola partita e ha una scadenza." },
-  { icon: "cube", title: "Gioca dal browser", text: "Nessuna installazione: basta un computer con un browser recente. Puoi giocare quando vuoi, entro la scadenza." },
-  { icon: "users", title: "Account utente facoltativo", text: "Puoi giocare anche solo col link. Con un account vedi tutti i tuoi inviti in un unico posto." },
-  { icon: "shield", title: "Consenso e trasparenza", text: "Prima di iniziare vedi cosa viene misurato e perché. Senza il tuo consenso non parte alcun dato." },
-];
-
 const FAQ: { q: string; a: string }[] = [
   { q: "Quali dati raccoglie il gioco?", a: "Solo quelli legati al compito: risposte, tempi, tentativi, aiuti usati e alcuni segnali sul comportamento in gioco (per esempio quante volte si lascia la finestra). Niente webcam, microfono, schermo, indirizzo IP né stime di emozioni o personalità." },
   { q: "Quanto dura una partita?", a: "Dipende dal ruolo e dalle stanze: ogni stanza ha un tempo limite, mostrato prima di iniziare. L'invito ha una scadenza, quindi puoi scegliere tu quando giocare." },
-  { q: "Su quali dispositivi si gioca?", a: "Da un computer con un browser recente, senza installare nulla. Il gioco è pensato per tastiera e mouse; su telefono e tablet l'esperienza può essere limitata." },
+  { q: "Su quali dispositivi si gioca?", a: "Da un computer con un browser recente, senza installare nulla. Il gioco è pensato per tastiera e mouse; su telefono e tablet l'esperienza può essere limitata. Il supporto ai visori VR è incluso nei piani Pro ed Enterprise." },
   { q: "Chi decide chi assumere?", a: "Una persona. Il punteggio è un supporto alla decisione: non esclude nessun candidato in automatico e va letto insieme al colloquio." },
   { q: "Come funziona la cancellazione dei dati?", a: "I dati dei candidati vengono cancellati in automatico dopo 180 giorni. La cancellazione anticipata è possibile a richiesta; chi ha un account utente può eliminarlo in qualsiasi momento." },
   { q: "Il candidato vede il proprio punteggio?", a: "No: punteggi e metriche li vede l'azienda che l'ha invitato (e il gestore della piattaforma solo in percentuale). Il candidato vede lo stato dei suoi inviti e può sempre rivolgersi all'azienda per chiarimenti." },
-  { q: "Quanto costa?", a: "Piani in arrivo: oggi il servizio è gratuito per la prova. Prima di qualsiasi pagamento ti avvisiamo con chiarezza." },
-  { q: "Serve un account per giocare?", a: "No. Basta il link d'invito. L'account utente è facoltativo e serve solo a ritrovare tutti gli inviti in un posto solo." },
+  { q: "Quanto costa?", a: "Per candidati, studenti e lavoratori esterni è completamente gratuito. Per le aziende ci sono tre piani annuali, Starter, Pro ed Enterprise: trovi prezzi e differenze nella sezione Prezzi." },
+  { q: "Serve un account per giocare?", a: "No. Basta il link d'invito. L'account utente è gratuito e serve a ritrovare tutti gli inviti in un posto solo." },
 ];
-
-function ProductSection({ title, text, bullets, children, reverse }: { title: string; text: string; bullets: string[]; children: ReactNode; reverse?: boolean }) {
-  return (
-    <div className={`lp-product${reverse ? " lp-product-rev" : ""}`}>
-      <Reveal className="lp-product-text">
-        <h3>
-          {title} <Chevron />
-        </h3>
-        <p>{text}</p>
-        <ul className="lp-bullets">
-          {bullets.map((b) => <li key={b}>{b}</li>)}
-        </ul>
-      </Reveal>
-      <Reveal className="lp-product-mock" delay={120}>{children}</Reveal>
-    </div>
-  );
-}
 
 export function LandingPage() {
   useEffect(() => {
-    document.title = `${PRODUCT_NAME} · Valuta i candidati con un'escape room`;
+    document.title = `${PRODUCT_NAME} · ${TAGLINE}`;
   }, []);
 
   return (
@@ -66,19 +97,17 @@ export function LandingPage() {
         <section className="lp-hero" aria-labelledby="lp-h1">
           <div className="lp-hero-inner">
             <Reveal>
-              <p className="lp-eyebrow">Valutazione dei candidati, in forma di gioco</p>
-              <h1 id="lp-h1">Valuta le competenze dei candidati con un&apos;escape room</h1>
+              <div className="lp-hero-logo"><BrandLogo height={110} /></div>
+              <h1 id="lp-h1">Trasforma la selezione del personale in un&apos;esperienza immersiva</h1>
               <p className="lp-sub">
-                Per ogni ruolo una stanza 3D con enigmi di difficoltà crescente. Tu ricevi un report per competenza e una guida al colloquio, il candidato sa sempre cosa viene misurato.
+                Valuta le reali competenze pratiche dei candidati con escape room virtuali, sfide interattive e realtà virtuale.
               </p>
               <div className="lp-hero-cta">
-                <Link to="/candidate/register?next=company" className="co-btn co-btn-primary lp-btn-lg">
-                  Prova gratis <Chevron />
+                <Link to={DEMO_LINK} className="co-btn co-btn-primary lp-btn-lg">
+                  Richiedi una demo <Chevron />
                 </Link>
-                <a href="#come-funziona" className="co-btn co-btn-secondary lp-btn-lg">Come funziona</a>
+                <Link to="/candidate/register" className="co-btn co-btn-secondary lp-btn-lg">Partecipa gratis</Link>
               </div>
-              <p className="lp-hero-note">Come iniziare: crea il tuo account utente, chiedi l'accesso per la tua azienda e inizi a invitare i candidati.</p>
-              <p className="lp-hero-note">Decide sempre una persona: il punteggio non filtra nessuno in automatico.</p>
             </Reveal>
           </div>
         </section>
@@ -86,61 +115,139 @@ export function LandingPage() {
         <section id="come-funziona" className="lp-section" aria-labelledby="lp-steps">
           <Reveal className="lp-head">
             <h2 id="lp-steps">Come funziona</h2>
-            <p>Tre passi, dall&apos;invito al report, senza installare nulla.</p>
+            <p>Per le aziende e per i candidati, senza installare nulla.</p>
           </Reveal>
-          <ol className="lp-steps">
-            {STEPS.map((s, i) => (
+          <div className="lp-cols">
+            <Reveal>
+              <div className="lp-col">
+                <span className="lp-col-tag">Per le aziende</span>
+                <h3>Dalla scelta del piano al report</h3>
+                <ol>
+                  {COMPANY_STEPS.map((s) => (
+                    <li key={s.t}><strong>{s.t}</strong>{s.d}</li>
+                  ))}
+                </ol>
+              </div>
+            </Reveal>
+            <Reveal delay={90}>
+              <div className="lp-col lp-col-b">
+                <span className="lp-col-tag">Per i candidati</span>
+                <h3>Gratis, dal browser</h3>
+                <ol>
+                  {CANDIDATE_STEPS.map((s) => (
+                    <li key={s.t}><strong>{s.t}</strong>{s.d}</li>
+                  ))}
+                </ol>
+              </div>
+            </Reveal>
+          </div>
+        </section>
+
+        <section id="perche" className="lp-section" aria-labelledby="lp-why">
+          <Reveal className="lp-head">
+            <h2 id="lp-why">Perché scegliere {PRODUCT_NAME}</h2>
+          </Reveal>
+          <ul className="lp-trust">
+            {BENEFITS.map((t, i) => (
+              <li key={t.title}>
+                <Reveal delay={i * 70} className="lp-trust-card">
+                  <span className="lp-step-icon"><Icon name={t.icon} size={22} /></span>
+                  <h3>{t.title}</h3>
+                  <p>{t.text}</p>
+                </Reveal>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section id="prezzi" className="lp-section" aria-labelledby="lp-price">
+          <Reveal className="lp-head">
+            <h2 id="lp-price">Prezzi</h2>
+            <p>Tre piani annuali scalabili. La reportistica completa è inclusa in tutti.</p>
+          </Reveal>
+          <ul className="lp-plans">
+            {PLANS.map((p, i) => (
+              <li key={p.name}>
+                <Reveal delay={i * 80} className="lp-plan-wrap">
+                  <div className={`lp-plan${p.pro ? " lp-plan-pro" : ""}`}>
+                    {p.pro && <span className="lp-plan-badge">Consigliato</span>}
+                    <h3>{p.name}</h3>
+                    <p className="lp-plan-for">{p.target}</p>
+                    <p className="lp-plan-price">{p.price}<span>/ anno</span></p>
+                    <ul>
+                      {p.rows.map(([r, ok]) => (
+                        <li key={r} className={ok ? "" : "lp-no"}>{r}</li>
+                      ))}
+                    </ul>
+                    <Link to={DEMO_LINK} className={`co-btn ${p.pro ? "co-btn-primary" : "co-btn-secondary"}`}>
+                      Scegli {p.name} <Chevron />
+                    </Link>
+                  </div>
+                </Reveal>
+              </li>
+            ))}
+          </ul>
+          <Reveal>
+            <div className="lp-free">
+              <strong>Per candidati e studenti è gratis</strong>
+              <span>L&apos;utilizzo della piattaforma per candidati, studenti e lavoratori esterni è completamente gratuito.</span>
+            </div>
+          </Reveal>
+        </section>
+
+        <section id="mercato" className="lp-section" aria-labelledby="lp-now">
+          <Reveal className="lp-head">
+            <h2 id="lp-now">Perché adesso</h2>
+            <p>Il recruiting digitale e la gamification crescono: è il momento di cambiare il modo di selezionare.</p>
+          </Reveal>
+          <ul className="lp-stats">
+            {STATS.map((s, i) => (
               <li key={s.title}>
-                <Reveal delay={i * 90} className="lp-step">
-                  <span className="lp-step-n">0{i + 1}</span>
-                  <span className="lp-step-icon"><Icon name={s.icon} size={22} /></span>
+                <Reveal delay={i * 80} className="lp-stat">
+                  <span className="lp-stat-n">{s.n}</span>
                   <h3>{s.title}</h3>
                   <p>{s.text}</p>
                 </Reveal>
               </li>
             ))}
-          </ol>
+          </ul>
+          <p className="lp-note">Stime di mercato 2026-2031</p>
         </section>
 
-        <section id="prodotto" className="lp-section lp-products" aria-labelledby="lp-prod">
+        <section id="chi-siamo" className="lp-section" aria-labelledby="lp-team">
           <Reveal className="lp-head">
-            <h2 id="lp-prod">Tutto quello che serve per decidere</h2>
-            <p>Dal quadro generale al singolo candidato, con numeri che puoi spiegare.</p>
+            <h2 id="lp-team">Chi siamo</h2>
+            <p>Il team di {COMPANY_LEGAL_NAME}.</p>
           </Reveal>
-          <ProductSection
-            title="Panoramica dei candidati"
-            text="Segui ogni invito dalla creazione al completamento e capisci a colpo d'occhio come procede il processo."
-            bullets={[
-              "Stato di ogni candidato, da invitato a completato",
-              "Imbuto del processo e distribuzione dei punteggi",
-              "Benchmark interno con i candidati già conclusi",
-            ]}
-          >
-            <CandidatesMock />
-          </ProductSection>
-          <ProductSection
-            reverse
-            title="Report per competenza"
-            text="Nel dettaglio del candidato trovi punteggi, metriche e una sintesi che descrive solo il compito svolto, con domande utili per il colloquio."
-            bullets={[
-              "Punteggi calcolati dal server, non alterabili dal browser",
-              "Metriche su tempi, tentativi e aiuti",
-              "Guida al colloquio con domande suggerite dai risultati",
-            ]}
-          >
-            <ReportMock />
-          </ProductSection>
-          <ProductSection
-            title="Confronto tra candidati"
-            text="Metti fianco a fianco fino a quattro candidati, per competenza e per metrica, e discutine con il tuo team."
-            bullets={[
-              "Grafico per competenza con lettere A-D",
-              "Tabella con i valori migliori evidenziati",
-              "Pagina pronta da stampare",
-            ]}
-          >
-            <CompareMock />
-          </ProductSection>
+          <ul className="lp-team">
+            {TEAM.map((m, i) => (
+              <li key={m.name}>
+                <Reveal delay={(i % 3) * 70} className="lp-member">
+                  <span className="lp-avatar" aria-hidden="true">{initials(m.name)}</span>
+                  <div>
+                    <h3>{m.name}</h3>
+                    <p>{m.role}</p>
+                  </div>
+                </Reveal>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section id="contatti" className="lp-section" aria-labelledby="lp-contact">
+          <Reveal>
+            <div className="lp-contact">
+              <h2 id="lp-contact" className="lp-contact-h">Richiedi una demo</h2>
+              <p>
+                Vuoi vedere {PRODUCT_NAME} in azione? Crea il tuo account e richiedi l&apos;accesso per la tua azienda. Ci trovi anche a eventi e conferenze dedicati al mondo HR.
+              </p>
+              <div className="lp-hero-cta">
+                <Link to={DEMO_LINK} className="co-btn co-btn-primary lp-btn-lg">
+                  Richiedi una demo <Chevron />
+                </Link>
+              </div>
+            </div>
+          </Reveal>
         </section>
 
         <section id="trasparenza" className="lp-section" aria-labelledby="lp-trust">
@@ -166,30 +273,6 @@ export function LandingPage() {
           </Reveal>
         </section>
 
-        <section id="candidati" className="lp-section" aria-labelledby="lp-cand">
-          <Reveal className="lp-head">
-            <h2 id="lp-cand">Per i candidati</h2>
-            <p>Hai ricevuto un invito? Ecco cosa aspettarti.</p>
-          </Reveal>
-          <ul className="lp-trust">
-            {CANDIDATE.map((t, i) => (
-              <li key={t.title}>
-                <Reveal delay={i * 70} className="lp-trust-card">
-                  <span className="lp-step-icon"><Icon name={t.icon} size={22} /></span>
-                  <h3>{t.title}</h3>
-                  <p>{t.text}</p>
-                </Reveal>
-              </li>
-            ))}
-          </ul>
-          <Reveal className="lp-center">
-            <div className="lp-hero-cta">
-              <Link to="/candidate/register" className="co-btn co-btn-secondary lp-btn-lg">Crea un account utente</Link>
-              <Link to="/candidate/login" className="lp-textlink">Hai già un account? Accedi <Chevron /></Link>
-            </div>
-          </Reveal>
-        </section>
-
         <section id="faq" className="lp-section lp-faq-sec" aria-labelledby="lp-faq">
           <Reveal className="lp-head">
             <h2 id="lp-faq">Domande frequenti</h2>
@@ -202,19 +285,6 @@ export function LandingPage() {
                 <p>{f.a}</p>
               </details>
             ))}
-          </Reveal>
-        </section>
-
-        <section className="lp-cta" aria-labelledby="lp-cta-h">
-          <Reveal>
-            <h2 id="lp-cta-h">Prova {PRODUCT_NAME} con la tua azienda</h2>
-            <p>Tre passi: crea il tuo account utente, chiedi l&apos;accesso per la tua azienda (lo approva l&apos;amministratore), poi invita il primo candidato e leggi il report.</p>
-            <div className="lp-hero-cta">
-              <Link to="/candidate/register?next=company" className="co-btn co-btn-primary lp-btn-lg">
-                Prova gratis <Chevron />
-              </Link>
-              <Link to="/company/login" className="co-btn co-btn-secondary lp-btn-lg">Area aziende</Link>
-            </div>
           </Reveal>
         </section>
       </main>

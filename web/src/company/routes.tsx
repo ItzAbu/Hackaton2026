@@ -17,6 +17,7 @@ import { CreateGamePage, EditGamePage, PositionsPage, SettingsPage, TeamPage } f
 import { ReportsPage } from "./reports/ReportsPage";
 import { ReviewPage } from "./ReviewPage";
 import { PRODUCT_NAME } from "./brand";
+import markUrl from "./brand/skillescape-mark.png";
 import { getToken, setUnauthorizedHandler } from "./api";
 import { navigate, usePathname } from "./router";
 import { CandidateApp } from "./candidate/CandidateApp";
@@ -61,6 +62,18 @@ export default function CompanyRoutes() {
 
 function CompanyArea({ path }: { path: string }) {
   const token = getToken();
+
+  useEffect(() => {
+    // Favicon del servizio: crea il link se manca.
+    let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (!link) {
+      link = document.createElement("link");
+      link.rel = "icon";
+      document.head.appendChild(link);
+    }
+    link.type = "image/png";
+    link.href = markUrl;
+  }, []);
 
   useEffect(() => {
     setUnauthorizedHandler(() => navigate("/company/login", true));

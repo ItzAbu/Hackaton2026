@@ -1,5 +1,6 @@
 import { ComingSoon, SoonButton, SoonField } from "./ComingSoon";
 import { DEV_ROOMS } from "./rooms";
+import { PLANS, formatCandidates, formatGames, formatPrice } from "./plans";
 
 const STEPS = ["Ruolo e ambientazione", "Enigmi", "Tempo e punteggio", "Anteprima e pubblicazione"];
 
@@ -135,6 +136,31 @@ export function SettingsPage() {
         <div className="co-actions">
           <SoonButton kind="primary">Salva</SoonButton>
         </div>
+      </section>
+      <section className="co-card">
+        <h2 className="co-h2">Piano</h2>
+        <p>
+          <strong>Periodo di prova: nessun piano attivo</strong>
+        </p>
+        <div className="co-grid-cards">
+          {PLANS.map((p) => (
+            <div key={p.id}>
+              <h3 className="co-h2">
+                {p.name}
+                {p.recommended ? " (consigliato)" : ""}
+              </h3>
+              <p>
+                <strong>{formatPrice(p.yearlyPriceEur)}</strong>
+              </p>
+              <ul className="co-list">
+                <li>{formatCandidates(p)}</li>
+                <li>{formatGames(p)}</li>
+                <li>{p.vr ? "Realtà virtuale inclusa" : "Senza realtà virtuale"}</li>
+              </ul>
+            </div>
+          ))}
+        </div>
+        <p className="co-muted">L'attivazione dei piani arriverà presto. I candidati usano il servizio gratis.</p>
       </section>
     </ComingSoon>
   );

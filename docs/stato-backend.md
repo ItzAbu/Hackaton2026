@@ -14,7 +14,7 @@
 - Aziende: crea, elenca, cancella candidati.
 - Pagina admin in web/src/company/ (`/company`, `/company/login`, `/company/candidates/:id`), caricata da App.tsx: accesso, elenco e creazione inviti, dettaglio con grafici SVG di tempi e tentativi, metriche, timeline, cancellazione.
 - Telemetria: validazione degli eventi di docs/dati.md, statistiche per enigma, metriche, timeline aggregata, cancellazione automatica a 180 giorni.
-- Area aziende da prodotto: menu laterale, panoramica con indicatori e grafici, elenco con ricerca e filtri, dettaglio a schede stampabile, catalogo giochi, pagine "Presto disponibile" (crea/modifica gioco, posizioni, report, team, impostazioni), privacy e aiuto. Nome provvisorio "Escape Hiring" in web/src/company/brand.ts.
+- Area aziende da prodotto: menu laterale, panoramica con indicatori e grafici, elenco con ricerca e filtri, dettaglio a schede stampabile, catalogo giochi, pagine "Presto disponibile" (crea/modifica gioco, posizioni, report, team, impostazioni), privacy e aiuto. Nome ufficiale "SkillEscape" (SkillEscape S.r.l.) e logo in web/src/company/brand.ts e brand/.
 - Dati demo INVENTATI per la presentazione: da server/ `npx tsx prisma/seed-demo.ts` (8 candidati di Demo Srl con email .test).
 - Dati demo: `npm run db:seed` crea "Demo Srl" (demo@example.com) e un candidato con link d'invito stampato a console.
 

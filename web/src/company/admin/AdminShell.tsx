@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { BrandLogo } from "../brand/Logo";
 import { PRODUCT_NAME } from "../brand";
-import { Icon, Logo, type IconName } from "../icons";
+import { Icon, type IconName } from "../icons";
 import { Link, navigate } from "../router";
 import { adminApi, clearAdminToken } from "./api";
 import { REQUESTS_CHANGED } from "./RequestsPage";
@@ -82,9 +83,8 @@ export function AdminShell({
       <aside className={`co-side${navOpen ? " co-side-open" : ""}`}>
         <div className="co-side-top">
           <Link to="/admin" className="co-brand ad-brand">
-            <Logo />
+            <BrandLogo height={32} />
             <span className="ad-brand-text">
-              <span className="ad-brand-name">{PRODUCT_NAME}</span>
               <span className="ad-badge">Amministrazione</span>
             </span>
           </Link>

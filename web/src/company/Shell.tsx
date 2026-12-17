@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { BrandLogo } from "./brand/Logo";
 import { PRODUCT_NAME } from "./brand";
 import { api, clearToken } from "./api";
-import { Icon, Logo } from "./icons";
+import { Icon } from "./icons";
 import { NAV, describePath } from "./nav";
 import { usePageTitle } from "./pagetitle";
 import { Link, navigate } from "./router";
@@ -43,8 +44,7 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
       <aside className={`co-side${navOpen ? " co-side-open" : ""}`}>
         <div className="co-side-top">
           <Link to="/company" className="co-brand">
-            <Logo />
-            <span>{PRODUCT_NAME}</span>
+            <BrandLogo height={34} />
           </Link>
           <button
             type="button"

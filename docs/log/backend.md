@@ -183,3 +183,15 @@ File: server/src/admin, server/src/services/consent.ts, docs/dati.md, docs/api-s
 ## 2026-12-17 20:56 - be-dashboard
 A2: pagina Candidati nell'amministrazione con tutti i candidati di tutte le aziende, filtri e paginazione; dal dettaglio azienda si vedono i suoi candidati
 File: web/src/company/admin
+
+## 2026-12-17 21:03 - be-dashboard
+K3: piani SkillEscape (Starter, Pro, Enterprise) in un'unica fonte, mostrati in Guadagni (ancora Presto, senza cifre) e nelle Impostazioni dell'area aziende
+File: web/src/company/plans.ts, web/src/company/admin/RevenuePage.tsx, web/src/company/SoonPages.tsx
+
+## 2026-12-17 21:04 - be-dashboard
+K2: palette blu e azzurra dal logo SkillEscape in area aziende, area utente e amministrazione, logo ufficiale nelle barre e negli accessi, favicon, puntatore normale
+File: web/src/company
+
+## 2026-12-17 21:05 - be-dashboard
+K1: homepage SkillEscape dal documento aziendale (hero, come funziona per aziende e candidati, vantaggi, prezzi, perché adesso, chi siamo, contatti, footer con ragione sociale); capo: nome nel server, decisione registrata, sottotitolo centrato
+File: web/src/company/landing, server/src/mail/mailer.ts, server/.env.example, docs/log/decisioni.md, docs/stato-backend.md

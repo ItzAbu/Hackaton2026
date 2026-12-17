@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { BrandLogo } from "../brand/Logo";
 import { PRODUCT_NAME } from "../brand";
-import { Icon, Logo } from "../icons";
+import { Icon } from "../icons";
 import { Link, navigate } from "../router";
 import { AdminApiError, adminApi, setAdminToken } from "./api";
 
@@ -35,8 +36,7 @@ export function LoginPage() {
       <main className="co-auth-wrap">
         <div className="co-auth-top">
           <Link to="/" className="co-brand">
-            <Logo size={30} />
-            <span>{PRODUCT_NAME}</span>
+            <BrandLogo height={64} />
             <span className="ad-badge">Amministrazione</span>
           </Link>
           <Link to="/">

@@ -96,3 +96,9 @@ Richiesta del team (TODOLIST.txt): negli esercizi col codice il candidato modifi
 - Il codice libero non si esegue sul server e non si salva; per Python l'indentazione conta nel confronto.
 - La stanza dev-1 resta nel catalogo solo per mostrare le partite vecchie.
 - Il catalogo di prova del frontend (web/src/services/mock) è stato portato sul server come base; i testi definitivi ora stanno in server/src/rooms/. Il server finto resta per lo sviluppo.
+
+## 2026-12-17 - identità SkillEscape (richiesta dell'utente)
+- Nome del servizio: SkillEscape (SkillEscape S.r.l.), logo ufficiale fornito dall'azienda (visore VR), dati in Hackaton-2027/dati_aziendali_e_contenuti_sito_web_skillescape.md.
+- Il logo è un'immagine fornita dall'azienda (non generata né presa dal web): ritagliata e ridotta in web/src/company/brand/. Eccezione voluta alla regola "loghi in SVG".
+- Palette del sito dai colori del logo (blu navy, blu, azzurro). Piani annuali Starter, Pro, Enterprise mostrati nel sito; i pagamenti non ci sono ancora.
+- Puntatore del mouse normale in tutto il sito (/, /company, /candidate, /admin). La mano disegnata resta solo nel gioco (/play, frontend): se la volete togliere anche lì, va cambiato web/src/styles/global.css.
