@@ -440,7 +440,7 @@ function GameView({
   const devSolveRef = useRef<() => void>(() => {});
   useEffect(() => {
     devSolveRef.current = () => {
-      if (!api.devSolve || endedRef.current || ending) return;
+      if (!import.meta.env.DEV || !api.devSolve || endedRef.current || ending) return;
       const target = openPuzzle ?? room.puzzles.find((p) => !p.solved);
       if (!target || target.solved) return;
       api
@@ -454,7 +454,7 @@ function GameView({
     };
   });
   useEffect(() => {
-    if (!api.devSolve) return;
+    if (!import.meta.env.DEV || !api.devSolve) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey && e.code === "KeyQ") {
         e.preventDefault();
