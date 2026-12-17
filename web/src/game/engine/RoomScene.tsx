@@ -3,7 +3,7 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import type { Group } from "three";
 import type { RoomSceneProps } from "../contracts";
 import { Decor } from "./Decor";
-import { HandOverlay } from "./Hand";
+import { Hands, HandOverlay } from "./Hand";
 import { footprint, itemSize, NO_COLLIDE, PROP_SIZE, resolveLayout, type Box } from "./layouts";
 import { Player } from "./Player";
 import { PORTAL_ID } from "./Portal";
@@ -128,9 +128,10 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
           onHover={setHoverId}
           onMoving={setMoving}
         />
+        <Hands moving={moving && !paused} aiming={label !== null && !paused} />
         <FpsMeter onFps={onFps} />
       </Canvas>
-      <HandOverlay label={label} moving={moving && !paused} />
+      <HandOverlay label={label} />
       {fadeRoom === room.id && (
         <div
           aria-hidden

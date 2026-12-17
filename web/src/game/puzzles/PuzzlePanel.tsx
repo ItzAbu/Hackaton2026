@@ -72,8 +72,8 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track }: Puz
     if (counted) changes.current += 1;
     if (status?.kind === "err") setStatus(null);
   };
-  const onPaste = (chars: number) =>
-    track("paste", { field: `${puzzle.type}-text`, chars }, { puzzleId: pid });
+  const onPaste = (chars: number, field?: string) =>
+    track("paste", { field: field ?? `${puzzle.type}-text`, chars }, { puzzleId: pid });
 
   const doSubmit = async () => {
     const a = answerRef.current;
@@ -123,6 +123,12 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track }: Puz
 
   // Invio invia la risposta, tranne quando il focus è su un pulsante, un menu o un riepilogo
   const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) {
+      e.preventDefault();
+      e.stopPropagation();
+      void doSubmit();
+      return;
+    }
     if (e.key !== "Enter" || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
     const tag = (e.target as HTMLElement).tagName;
     if (tag === "BUTTON" || tag === "SELECT" || tag === "SUMMARY" || tag === "TEXTAREA") return;

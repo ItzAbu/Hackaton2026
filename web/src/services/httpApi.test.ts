@@ -69,4 +69,14 @@ describe("httpApi", () => {
     expect(init?.method).toBe("POST");
     expect(JSON.parse(String(init?.body))).toEqual({ language: "kotlin" });
   });
+
+  it("pause e resume fanno POST ai percorsi giusti", async () => {
+    const fn = stubFetch(async () => json(200, { remainingSec: 100, pauseLeftSec: 250 }));
+    await expect(httpApi.pause("TOKEN", "stagista")).resolves.toEqual({ remainingSec: 100, pauseLeftSec: 250 });
+    await httpApi.resume("TOKEN", "stagista");
+    expect(fn.mock.calls.map(([u, i]) => [u, i?.method])).toEqual([
+      ["/api/play/TOKEN/rooms/stagista/pause", "POST"],
+      ["/api/play/TOKEN/rooms/stagista/resume", "POST"],
+    ]);
+  });
 });

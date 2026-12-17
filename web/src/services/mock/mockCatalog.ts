@@ -6,6 +6,7 @@ import {
   JD01, JD02, JD03, JD03_FIX, JD04, LANGUAGES, MD01, MD02, MD03, MD04, MD04_ACCEPT, MD04_FIX, SD01, SD02, SD03, SD03_ACCEPT,
   SD03_FIX, ST01, ST02, ST03, ST04, ST04_FIX, TL01, TL02, TL02_ACCEPT, TL02_FIX, build, type Snippets,
 } from "./mockCode";
+import { codeMatches } from "./mockCheck";
 
 export { LANGUAGES };
 
@@ -22,6 +23,8 @@ export type CatalogProp = RoomProp & { slot?: boolean };
 export interface Variant {
   data: Puzzle["data"];
   solution: Answer;
+  /** solo code-fix a modifica libera: soluzioni accettate, la prima è la versione corretta */
+  accepted?: string[][];
 }
 
 /** Enigma del catalogo: con `variants` (tutti i linguaggi) `data` è solo il valore di riserva. */
@@ -92,16 +95,26 @@ function numericV(h: Head, value: number, snippets: Snippets): CatalogPuzzle {
   return { ...head(h), type: "numeric", data: variants.python.data as never, variants };
 }
 
-/** code-fix con codice diverso per linguaggio: la riga da correggere si trova per testo, così le righe numerate sono sempre coerenti */
-function codeFixV(h: Head, snippets: Snippets, fixOf: (lang: LanguageId) => { wrong: string; example: string; accept: RegExp }): CatalogPuzzle {
+/**
+ * code-fix a modifica libera: il candidato riscrive tutto il codice. La riga sbagliata si trova per testo;
+ * `alts` dà righe corrette equivalenti. Il vecchio formato { line, text } resta accettato.
+ */
+function codeFixV(
+  h: Head,
+  snippets: Snippets,
+  fixOf: (lang: LanguageId) => { wrong: string; example: string; accept: RegExp; alts?: string[] },
+): CatalogPuzzle {
   const checks = {} as Record<LanguageId, (a: Answer) => boolean>;
   const variants = perLanguage<Variant>((language) => {
     const code = build(language, snippets[language]);
-    const { wrong, example, accept } = fixOf(language);
-    const line = code.findIndex((l) => l.trim() === wrong) + 1;
-    if (line === 0) throw new Error(`${h.id}/${language}: riga da correggere non trovata`);
-    checks[language] = (a) => "line" in a && a.line === line && accept.test(norm(a.text ?? ""));
-    return { data: { code, language, expects: "line+text" }, solution: { line, text: example } };
+    const { wrong, example, accept, alts = [] } = fixOf(language);
+    const idx = code.findIndex((l) => l.trim() === wrong);
+    if (idx < 0) throw new Error(`${h.id}/${language}: riga da correggere non trovata`);
+    const line = idx + 1;
+    const accepted = [example, ...alts.filter((x) => x !== example)].map((fixed) => code.map((l, i) => (i === idx ? l.replace(l.trim(), () => fixed) : l)));
+    checks[language] = (a) =>
+      "code" in a ? codeMatches(a.code, accepted) : "line" in a && a.line === line && accept.test(norm(a.text ?? ""));
+    return { data: { code, language, expects: "code" }, solution: { code: accepted[0] }, accepted };
   });
   mockSecrets[h.id] = {
     hints: h.hints,
@@ -135,6 +148,21 @@ function match(h: Head, pairs: [string, string][]): CatalogPuzzle {
   return { ...head(h), type: "match", data: { left, right: scramble(right) } };
 }
 
+/** jd-03: forme equivalenti della riga corretta (`i < n` o `i <= n - 1`, `i++` o `i += 1` o `i = i + 1`) */
+function jd03Alts(lang: LanguageId, fixed: string): string[] {
+  const bases = [fixed];
+  if (/ < [^;]+;/.test(fixed)) bases.push(fixed.replace(/ < ([^;]+);/, " <= $1 - 1;"));
+  if (lang === "python") bases.push(fixed.replace("range(len(nums))", "range(0, len(nums))"));
+  const out = new Set<string>(bases);
+  for (const b of bases) {
+    if (!/\+\+/.test(b)) continue;
+    out.add(b.replace(/(\$?i)\+\+/, "$1 += 1"));
+    out.add(b.replace(/(\$?i)\+\+/, "$1 = $1 + 1"));
+  }
+  out.delete(fixed);
+  return [...out];
+}
+
 const H = (id: string, level: number, skill: string, title: string, prompt: string, ...hints: [string, string]): Head => ({
   id, level, skill, title, prompt, hints,
 });
@@ -164,7 +192,7 @@ const junior: CatalogPuzzle[] = [
     ["19", "20", "12"], 0, JD02),
   codeFixV(H("jd-03", 2, "debug", "Un giro di troppo", "Il ciclo legge un elemento oltre la fine dell'array e il programma va in errore o dà un risultato sbagliato. Clicca la riga sbagliata e scrivi come va corretta.",
       "L'ultimo indice valido è lunghezza - 1.", "Guarda la condizione o l'intervallo del ciclo."),
-    JD03, (l) => ({ wrong: JD03_FIX[l][0], example: JD03_FIX[l][1], accept: JD03_FIX[l][2] })),
+    JD03, (l) => ({ wrong: JD03_FIX[l][0], example: JD03_FIX[l][1], accept: JD03_FIX[l][2], alts: jd03Alts(l, JD03_FIX[l][1]) })),
   numericV(H("jd-04", 2, "lettura-codice", "Il ciclo while", "Il ciclo while ripete il blocco finché la condizione è vera. Quanto vale passi alla fine? (Con i decimali o senza, il risultato non cambia.)",
       "Scrivi i valori di n a ogni giro: 100, 50, 25, ...", "Si esce quando n non è più maggiore di 10."),
     4, JD04),

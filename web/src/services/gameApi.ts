@@ -1,5 +1,5 @@
 import type {
-  Answer, AnswerResult, EventsResult, FinishResult, GameEvent, HintResult, LanguageId, PlayInfo, Room, StartResult,
+  Answer, AnswerResult, EventsResult, FinishResult, GameEvent, HintResult, LanguageId, PauseResult, PlayInfo, Room, StartResult,
 } from "../types/api";
 
 // Interfaccia unica verso il server, una funzione per endpoint candidato del contratto.
@@ -11,6 +11,8 @@ export interface GameApi {
   getRoom(token: string, roomId: string): Promise<Room>;
   answer(token: string, roomId: string, puzzleId: string, answer: Answer): Promise<AnswerResult>;
   hint(token: string, roomId: string, puzzleId: string): Promise<HintResult>;
+  pause(token: string, roomId: string): Promise<PauseResult>;
+  resume(token: string, roomId: string): Promise<PauseResult>;
   sendEvents(token: string, sessionId: string, events: GameEvent[]): Promise<EventsResult>;
   finish(token: string): Promise<FinishResult>;
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ChoiceData, CodeFixData, MatchData, NumericData, SequenceData } from "../../types/api";
 import type { TypeProps } from "./types";
+import { CodeEditor } from "./CodeEditor";
 import { CodeBlock, Highlighted, LangLabel, languageOf } from "./highlight";
 
 /** Istruzioni operative numerate, sempre visibili sopra l'input. */
@@ -36,7 +37,28 @@ export function ChoiceInput({ data, disabled, onAnswer }: TypeProps<ChoiceData>)
 
 type Sel = { kind: "edit"; n: number } | { kind: "insert"; at: number } | null;
 
-export function CodeFixInput({ data, disabled, onAnswer, onPaste }: TypeProps<CodeFixData>) {
+export function CodeFixInput(props: TypeProps<CodeFixData>) {
+  return (props.data.expects as string) === "code" ? <CodeFixEditor {...props} /> : <CodeFixLineInput {...props} />;
+}
+
+function CodeFixEditor({ data, disabled, onAnswer, onPaste }: TypeProps<CodeFixData>) {
+  const lang = languageOf(data);
+  return (
+    <div style={{ display: "grid", gap: 12 }}>
+      <Steps items={[
+        "Leggi il codice e trova il problema.",
+        "Correggilo direttamente nell'editor (puoi modificare, aggiungere o togliere righe).",
+        "Premi Invia (o Ctrl+Invio).",
+      ]} />
+      <LangLabel language={lang} />
+      <CodeEditor original={data.code} language={lang} disabled={disabled}
+        onChange={(lines, counted) => onAnswer(lines ? { code: lines } : null, counted)}
+        onPaste={(n) => onPaste(n, "code-editor")} />
+    </div>
+  );
+}
+
+function CodeFixLineInput({ data, disabled, onAnswer, onPaste }: TypeProps<CodeFixData>) {
   const [sel, setSel] = useState<Sel>(null);
   const [text, setText] = useState("");
   const withText = data.expects === "line+text";

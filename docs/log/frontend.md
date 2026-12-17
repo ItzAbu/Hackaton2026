@@ -115,3 +115,23 @@ File: web/src/game/engine
 ## 2026-12-17 18:35 - capo-frontend
 GameScreen: stati della porta (bloccata, sbloccata, aperta) e passaggio di stanza dal portale. Interfaccia RoomSceneProps: doorState e onPortalEnter.
 File: web/src/candidate/GameScreen.tsx, web/src/game/contracts.ts
+
+## 2026-12-17 18:45 - capo-frontend
+Proposte al backend: pausa con tempo fermo (endpoint pause/resume, limite 5 minuti) e modifica libera del codice (answer { code } per code-fix). In attesa di conferma.
+File: docs/log/decisioni.md
+
+## 2026-12-17 18:49 - fe-3d
+Due mani 3D low-poly sopra la scena (destra con indice che interagisce, sinistra semiaperta), con bob, respiro, tocco e dito illuminato; keybinds.ts con tasti personalizzabili salvati solo in localStorage. TODOLIST punti 2-3.
+File: web/src/game/engine
+
+## 2026-12-17 18:51 - fe-api
+Server finto: pausa con cronometro fermo (budget 300 s, 409 su risposte in pausa), codice libero per i code-fix con soluzioni accettate e normalizzazione, limiti 200 righe/10 KB. 57 test verdi.
+File: web/src/types/api.ts, web/src/services
+
+## 2026-12-17 18:51 - fe-rooms
+Editor di codice libero per i code-fix (expects code): evidenziazione, numeri di riga, Tab/Shift+Tab, indentazione, marcatori delle righe modificate, ripristino, Ctrl+Invio, limiti; telemetria a sessioni di modifica, mai tasti o contenuto. TODOLIST punto 4.
+File: web/src/game/puzzles
+
+## 2026-12-17 18:55 - fe-ui
+Menu di pausa col tempo fermo (api.pause/resume, budget mostrato, velo sulla scena), sottopagina Tasti per cambiare i comandi, legenda aggiornata, Termina prova. TODOLIST punto 3.
+File: web/src/candidate

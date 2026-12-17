@@ -1,14 +1,20 @@
 // Server finto in memoria, flusso a 5 stanze con enigmi a caso (proposta in docs/log/decisioni.md). Solo sviluppo.
 import { ApiError, type LanguageId, type Puzzle, type Room, type RoomStatus, type RoomSummary } from "../../types/api";
 import type { GameApi } from "../gameApi";
+import { validateCode } from "./mockCheck";
 import { LANGUAGES, mockCatalog, mockSecrets, type CatalogPuzzle, type CatalogRoom } from "./mockCatalog";
 
 const wait = (ms = 150) => new Promise((r) => setTimeout(r, ms));
 const CONSENT_VERSION = "2026-12-17";
 
+/** budget totale di pausa per partita */
+const PAUSE_BUDGET_MS = 300_000;
+
 interface RoomState {
   status: RoomStatus;
   startedAt: number;
+  /** pausa totale (ms) già trascorsa quando la stanza è stata aperta */
+  pauseAtStart: number;
   puzzles?: Puzzle[];
 }
 
@@ -18,9 +24,23 @@ const state = {
   startedAt: 0,
   finishedAt: 0,
   sessionId: "mock-session",
-  rooms: new Map<string, RoomState>(mockCatalog.map((r, i) => [r.id, { status: i === 0 ? "available" : "locked", startedAt: 0 }])),
+  rooms: new Map<string, RoomState>(mockCatalog.map((r, i) => [r.id, { status: i === 0 ? "available" : "locked", startedAt: 0, pauseAtStart: 0 }])),
   receivedIds: new Set<string>(),
+  /** pause chiuse (ms) e inizio della pausa in corso (0 = nessuna) */
+  pausedMs: 0,
+  pausedAt: 0,
 };
+
+/** ms di pausa usati finora; la pausa in corso conta solo fino a esaurimento del budget */
+const pauseUsedMs = () =>
+  Math.min(PAUSE_BUDGET_MS, state.pausedMs + (state.pausedAt ? Date.now() - state.pausedAt : 0));
+const pauseLeftSec = () => Math.max(0, Math.ceil((PAUSE_BUDGET_MS - pauseUsedMs()) / 1000));
+
+function endPause() {
+  if (!state.pausedAt) return;
+  state.pausedMs = pauseUsedMs();
+  state.pausedAt = 0;
+}
 
 const catalogRoom = (id: string): CatalogRoom => {
   const r = mockCatalog.find((x) => x.id === id);
@@ -28,7 +48,9 @@ const catalogRoom = (id: string): CatalogRoom => {
   return r;
 };
 const remainingSec = (c: CatalogRoom, s: RoomState) =>
-  s.startedAt ? Math.max(0, c.timeLimitSec - Math.floor((Date.now() - s.startedAt) / 1000)) : c.timeLimitSec;
+  s.startedAt
+    ? Math.max(0, c.timeLimitSec - Math.floor((Date.now() - s.startedAt - (pauseUsedMs() - s.pauseAtStart)) / 1000))
+    : c.timeLimitSec;
 
 function unlockNext(id: string) {
   const i = mockCatalog.findIndex((r) => r.id === id);
@@ -40,6 +62,8 @@ function unlockNext(id: string) {
 
 // Chiude le stanze il cui tempo è scaduto e sblocca la successiva.
 function refresh() {
+  // budget di pausa esaurito: il server riprende da solo
+  if (state.pausedAt && pauseUsedMs() >= PAUSE_BUDGET_MS) endPause();
   for (const c of mockCatalog) {
     const s = state.rooms.get(c.id)!;
     if (s.status === "playing" && remainingSec(c, s) === 0) {
@@ -152,6 +176,7 @@ export const mockApi: GameApi = {
     if (!s.puzzles) {
       s.puzzles = pickPuzzles(c, state.language ?? "python");
       s.startedAt = Date.now();
+      s.pauseAtStart = pauseUsedMs();
       s.status = "playing";
     }
     const ids = s.puzzles.map((p) => p.id);
@@ -159,6 +184,7 @@ export const mockApi: GameApi = {
     const props = c.props.map(({ slot, ...p }) => (slot ? { ...p, puzzleId: ids[k++] } : p));
     const room: Room = {
       id: c.id, title: c.title, level: c.level, timeLimitSec: c.timeLimitSec, remainingSec: remainingSec(c, s),
+      paused: state.pausedAt > 0, pauseLeftSec: pauseLeftSec(),
       role: "sviluppatore", skills: c.skills, scene: { layout: c.layout, props }, puzzles: structuredClone(s.puzzles),
     };
     return room;
@@ -167,7 +193,9 @@ export const mockApi: GameApi = {
     await wait(300);
     guard();
     const { c, s } = playable(roomId);
+    if (state.pausedAt) throw new ApiError(409, "conflict", "Partita in pausa");
     if (!s.puzzles) throw new ApiError(409, "conflict", "Stanza non ancora aperta.");
+    if ("code" in answer) validateCode(answer.code);
     const p = puzzleOf(s, puzzleId);
     if (p.solved) throw new ApiError(409, "conflict", "Enigma già risolto.");
     p.attempts += 1;
@@ -186,11 +214,30 @@ export const mockApi: GameApi = {
     await wait();
     guard();
     const { s } = playable(roomId);
+    if (state.pausedAt) throw new ApiError(409, "conflict", "Partita in pausa");
     const p = puzzleOf(s, puzzleId);
     const hints = mockSecrets[puzzleId].hints;
     if (p.solved || p.hintsUsed >= hints.length) throw new ApiError(409, "conflict", "Aiuti finiti.");
     p.hintsUsed += 1;
     return { hint: hints[p.hintsUsed - 1], hintNumber: p.hintsUsed, hintsLeft: hints.length - p.hintsUsed };
+  },
+  async pause(_t, roomId) {
+    await wait();
+    guard();
+    const { c, s } = playable(roomId);
+    if (!s.puzzles) throw new ApiError(409, "conflict", "Stanza non ancora aperta.");
+    if (state.pausedAt) throw new ApiError(409, "conflict", "Partita già in pausa.");
+    if (pauseLeftSec() === 0) throw new ApiError(409, "conflict", "Pausa esaurita.");
+    state.pausedAt = Date.now();
+    return { remainingSec: remainingSec(c, s), pauseLeftSec: pauseLeftSec() };
+  },
+  async resume(_t, roomId) {
+    await wait();
+    guard();
+    const { c, s } = playable(roomId);
+    if (!state.pausedAt) throw new ApiError(409, "conflict", "Partita non in pausa.");
+    endPause();
+    return { remainingSec: remainingSec(c, s), pauseLeftSec: pauseLeftSec() };
   },
   async sendEvents(_t, sessionId, events) {
     await wait(50);
@@ -210,6 +257,7 @@ export const mockApi: GameApi = {
     guard(false);
     if (!state.startedAt) throw new ApiError(409, "conflict", "Partita non avviata.");
     refresh();
+    endPause();
     if (!state.finishedAt) state.finishedAt = Date.now();
     const durationSec = Math.round((state.finishedAt - state.startedAt) / 1000);
     const n = solvedTotal();

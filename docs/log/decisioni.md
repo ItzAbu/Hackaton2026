@@ -75,3 +75,17 @@ Richiesta del team dopo la seconda prova della demo (TODOLIST.txt): all'inizio i
 - Il client riceve solo la variante del linguaggio scelto, sempre senza soluzione.
 - Dato raccolto in più: il linguaggio scelto. Scopo: mostrare gli esercizi nel linguaggio del candidato e confrontare candidati a parità di linguaggio. Va aggiunto a docs/dati.md con l'accordo dei due team.
 - Frontend nel frattempo: implementa la scelta e le varianti sul server finto.
+
+## 2026-12-17 - proposta frontend: pausa con tempo fermo (DA CONFERMARE dal backend)
+Richiesta del team (TODOLIST.txt): con Tab il gioco va in pausa e il tempo si ferma; menu con Continua, Comandi (tasti personalizzabili), Termina prova.
+- Il tempo lo misura il server, quindi servono due endpoint: `POST /play/:token/rooms/:roomId/pause` → `{ remainingSec, pauseLeftSec }` e `POST /play/:token/rooms/:roomId/resume` → `{ remainingSec, pauseLeftSec }`.
+- Durante la pausa il cronometro della stanza è fermo; `answers` e `hint` rispondono `409 conflict` ("partita in pausa"). Il client nasconde la scena e gli enigmi durante la pausa (non si può pensare all'enigma a tempo fermo).
+- Limite anti-abuso proposto: al massimo 5 minuti di pausa in tutta la partita (`pauseLeftSec`); finiti quelli, il server riprende da solo e `pause` risponde `409`.
+- Dato nuovo: numero e durata delle pause (calcolati dal server dagli endpoint). Scopo: calcolare il tempo effettivo e verificare la correttezza della prova. Va aggiunto a docs/dati.md con l'accordo dei due team. I tasti scelti dal candidato restano solo nel suo browser (localStorage) e non vengono inviati.
+
+## 2026-12-17 - proposta frontend: modifica libera del codice negli enigmi code-fix (DA CONFERMARE dal backend)
+Richiesta del team (TODOLIST.txt): negli esercizi col codice il candidato modifica liberamente il codice in un editor, invece di scegliere una riga e scriverne una sola.
+- Nuovo formato di `answer` per `code-fix` (docs/room-schema.md): `{ "code": ["riga 1", "riga 2", ...] }` (tutto il codice modificato, max 200 righe / 10 KB). Il vecchio `{ line, text }` resta accettato per compatibilità.
+- `data.expects` diventa `"code"` per gli enigmi a modifica libera.
+- Valutazione sul server: si normalizza (spazi a inizio/fine riga, righe vuote, `;` finale, virgolette) e si confronta con una o più soluzioni accettate (`solution.accepted: string[][]`). Niente esecuzione di codice sul server (sicurezza). In seguito si potrà passare a test eseguiti in una sandbox.
+- Nessun dato nuovo: il codice inviato è già una risposta (oggi il server salva le risposte senza contenuto; per la revisione umana potrebbe servire salvarlo: da decidere insieme e scrivere in docs/dati.md).
