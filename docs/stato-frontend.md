@@ -18,10 +18,19 @@
 - Telemetria: tutti e solo gli eventi di docs/dati.md, invio a gruppi ogni 5 s con nuovi tentativi, coda salvata in sessionStorage, nulla prima del consenso.
 
 ## In corso
-- Prova a mano della nuova versione (5 stanze, prima persona): non ancora vista nel browser.
-- Coda GPT: lint, test del server finto, del client HTTP e della telemetria.
-- Non ancora provato a mano nel browser fino in fondo.
-- Texture: tunnel verso il Mac non aperto; la stanza usa colori e motivi generati da codice finché non si generano `muro-ufficio`, `pavimento-ufficio`, `soffitto-ufficio` (stile aggiornato in docs/assets.json).
+**Gioco dell'ELETTRICISTA** (TODOLIST.txt; proposta in docs/log/decisioni.md, da confermare dal backend). Separato da quello dello sviluppatore: stesso motore, link diverso (`/play/demo-elettricista?mock`), codice in cartelle proprie.
+- Fatto: 5 stanze e 47 prove (pratiche con `data.view` e teoriche) in web/src/services/mock/elettricista/; 5 cantieri 3D e 7 oggetti nuovi in web/src/game/engine/cantiere/; nessuna scelta del linguaggio per questo ruolo; prop posizionate fuori dai mobili (test mockLayout verde). Provato nel browser: si entra nella prima stanza senza errori.
+- Da fare (interrotto dal limite di utilizzo):
+  1. Mani dell'elettricista: forbici nella destra, nastro isolante nella sinistra, niente portablocco quando room.role è "elettricista" (codice nuovo in engine/cantiere/, scelto da Hand.tsx; sviluppatore invariato).
+  2. Presentazione delle prove pratiche in web/src/game/puzzles/: `wiring` (fili ai morsetti), `panel` (interruttori), `multimeter` (display e tastierino), `procedure` (cartellini) e le cornici `panel`, `workbench`, `blueprint` (oggi provvisorie = DefaultFrame in frames/index.ts). Answer e telemetria invariati.
+  3. Screenshot dei 5 cantieri e prova completa delle 5 stanze con web/scripts/prova-browser.mjs.
+- I contenuti elettrici vanno ricontrollati da un elettricista prima dell'uso con candidati veri.
+
+**Come verificare** (i controlli statici non bastano):
+- `cd web && npx tsc -p tsconfig.json && npm run lint && npm test`, poi `npx vite build` e grep in dist/ di `__escapeTest`, `__escapeEngineTest`, `devSolve`: devono essere 0.
+- Dev server: `npx vite --host 127.0.0.1 --port 5173 --force` (il polling in vite.config.ts evita moduli vecchi su Windows).
+- `node web/scripts/prova-browser.mjs <cartella-profilo> [url]` (Edge headless); chiudere poi i processi msedge di quel profilo.
+- Solo sviluppo: Ctrl+Q risolve l'esercizio, window.__escapeTest / __escapeEngineTest per le prove automatiche.
 
 ## Richieste all'altro team
 - **NUOVO, da confermare: schermo intero obbligatorio.** Proposta in docs/log/decisioni.md: eventi `fullscreen_exit`/`fullscreen_enter` da aggiungere a docs/dati.md insieme, motivo di chiusura dedicato `"fullscreen"` visibile all'azienda. Ora il client non invia tipi nuovi e chiude con `reason: "exit"`.

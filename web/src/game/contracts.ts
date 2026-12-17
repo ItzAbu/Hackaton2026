@@ -46,7 +46,10 @@ export interface PuzzlePanelProps {
 
 /** whiteboard = lavagna; paper = foglio sul portablocco (schedario, scrivania); monitor = schermo del pc con finestra
  *  in stile sistema operativo anni 2000 (terminal, log-monitor); console = console del rack (server-rack). */
-export type PanelTheme = "whiteboard" | "paper" | "monitor" | "console" | "default";
+export type PanelTheme =
+  | "whiteboard" | "paper" | "monitor" | "console" | "default"
+  // elettricista: quadro elettrico (lamiera grigia, interruttori), banco da lavoro (legno e attrezzi), progetto (carta blu)
+  | "panel" | "workbench" | "blueprint";
 
 /** Tema del pannello per tipo di prop. */
 export function themeForProp(type: string | undefined): PanelTheme {
@@ -55,6 +58,9 @@ export function themeForProp(type: string | undefined): PanelTheme {
     case "cabinet": case "desk": return "paper";
     case "terminal": case "log-monitor": return "monitor";
     case "server-rack": return "console";
+    case "electrical-panel": case "junction-box": return "panel";
+    case "workbench": case "cable-reel": return "workbench";
+    case "blueprint-table": return "blueprint";
     default: return "default";
   }
 }

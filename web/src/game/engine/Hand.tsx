@@ -122,6 +122,8 @@ const CUES: Record<string, Key[]> = {
 };
 CUES["log-monitor"] = CUES.terminal;
 CUES["server-rack"] = CUES.terminal; // tocco breve sullo schermo della fronte
+// prop dell'elettricista: per ora lo stesso tocco breve (le mani con forbici e nastro verranno dopo)
+for (const k of ["electrical-panel", "junction-box", "workbench", "blueprint-table", "cable-reel"]) CUES[k] = CUES.terminal;
 
 /** Presa del pennarello in base all'avanzamento (0..1): la mano va alla lavagna, lo prende, lo porta in posizione. */
 const GRAB_KEYS: Key[] = [

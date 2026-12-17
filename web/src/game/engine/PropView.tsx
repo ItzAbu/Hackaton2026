@@ -7,6 +7,7 @@ import { PROP_SIZE } from "./layouts";
 import { PortalView } from "./Portal";
 
 type DoorState = "locked" | "unlocked" | "open";
+import { BlueprintTable, CableReel, ElectricalPanel, JunctionBox, Ladder, WorkLight, Workbench } from "./cantiere/props";
 import { Cabinet, Desk, Door, FakeShadow, Generic, LogMonitor, Plant, ServerRack, Terminal, Whiteboard } from "./props";
 
 function Body({ prop, doorState, anim }: { prop: RoomProp; doorState: DoorState; anim: RefObject<AnimVal> }) {
@@ -24,6 +25,13 @@ function Body({ prop, doorState, anim }: { prop: RoomProp; doorState: DoorState;
     case "desk": return <Desk anim={anim} />;
     case "cabinet": return <Cabinet anim={anim} />;
     case "plant": return <Plant anim={anim} />;
+    case "electrical-panel": return <ElectricalPanel anim={anim} />;
+    case "junction-box": return <JunctionBox anim={anim} />;
+    case "cable-reel": return <CableReel anim={anim} />;
+    case "workbench": return <Workbench anim={anim} />;
+    case "blueprint-table": return <BlueprintTable anim={anim} />;
+    case "ladder": return <Ladder />;
+    case "work-light": return <WorkLight />;
     default: return <Generic />;
   }
 }
@@ -52,7 +60,9 @@ function Indicator({ y }: { y: number }) {
   );
 }
 
-const INDICATOR_Y: Record<string, number> = { "log-monitor": 2.6, "server-rack": 2.45, whiteboard: 2.5, terminal: 1.85 };
+const INDICATOR_Y: Record<string, number> = { "log-monitor": 2.6, "server-rack": 2.45, whiteboard: 2.5, terminal: 1.85,
+  "electrical-panel": 2.55, "junction-box": 2.0, "cable-reel": 1.25, workbench: 2.2, "blueprint-table": 1.4, ladder: 1.95, "work-light": 2.1,
+};
 
 export function PropView({
   prop,

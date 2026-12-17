@@ -19,3 +19,9 @@ Stack: web = Vite, React, TypeScript, three.js con @react-three/fiber; server = 
 - File comuni (configurazioni alla radice): li modifica una persona alla volta, avvisando l'altra.
 - Le grafiche raster si generano sul Mac con tools/genera_asset.mjs e docs/assets.json, mai con segnaposto o immagini prese dal web. Icone e loghi restano SVG.
 - Ogni modifica va registrata nello storico con tools/log.mjs. Le decisioni comuni vanno in docs/log/decisioni.md.
+
+## Ripartire da un contesto vuoto (team frontend)
+- Prima di lavorare leggi: TODOLIST.txt e "Hackaton Punti di interesse.txt" alla radice (richieste del team dopo ogni prova della demo, non sono in git), docs/stato-frontend.md (fatto, in corso con i prossimi passi, come verificare) e le ultime voci di docs/log/decisioni.md.
+- Due giochi sullo stesso motore: sviluppatore `/play/demo?mock`, elettricista `/play/demo-elettricista?mock`. Senza `?mock` si usa il server vero.
+- Interfacce interne tra le parti del frontend: web/src/game/contracts.ts.
+- Un lavoro è finito solo dopo la prova nel browser (web/scripts/prova-browser.mjs), non basta che tsc e i test passino.

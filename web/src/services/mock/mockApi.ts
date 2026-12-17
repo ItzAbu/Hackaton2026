@@ -1,8 +1,21 @@
 // Server finto in memoria, flusso a 5 stanze con enigmi a caso (proposta in docs/log/decisioni.md). Solo sviluppo.
-import { ApiError, type Answer, type AnswerResult, type LanguageId, type Puzzle, type Room, type RoomStatus, type RoomSummary } from "../../types/api";
+import { ApiError, type Answer, type AnswerResult, type Language, type LanguageId, type Puzzle, type Room, type RoomStatus, type RoomSummary, type RoleInfo } from "../../types/api";
 import type { GameApi } from "../gameApi";
 import { validateCode } from "./mockCheck";
 import { LANGUAGES, mockCatalog, mockSecrets, type CatalogPuzzle, type CatalogRoom } from "./mockCatalog";
+import { elettricistaCatalog } from "./elettricista/catalog";
+
+// Due giochi distinti con lo stesso motore: il token sceglie il gioco ("demo-elettricista..." = elettricista).
+interface Game { role: RoleInfo; rooms: CatalogRoom[]; languages: Language[] }
+const GAMES: Record<"sviluppatore" | "elettricista", Game> = {
+  sviluppatore: { role: { id: "sviluppatore", title: "Sviluppatore", usesLanguages: true }, rooms: mockCatalog, languages: LANGUAGES },
+  elettricista: { role: { id: "elettricista", title: "Elettricista", usesLanguages: false }, rooms: elettricistaCatalog, languages: [] },
+};
+let game: Game = GAMES.sviluppatore;
+const rooms = () => game.rooms;
+function selectGame(token: string) {
+  game = token.startsWith("demo-elettricista") ? GAMES.elettricista : GAMES.sviluppatore;
+}
 
 const wait = (ms = 150) => new Promise((r) => setTimeout(r, ms));
 const CONSENT_VERSION = "2026-12-17";
@@ -24,7 +37,10 @@ const state = {
   startedAt: 0,
   finishedAt: 0,
   sessionId: "mock-session",
-  rooms: new Map<string, RoomState>(mockCatalog.map((r, i) => [r.id, { status: i === 0 ? "available" : "locked", startedAt: 0, pauseAtStart: 0 }])),
+  rooms: new Map<string, RoomState>(
+    [mockCatalog, elettricistaCatalog].flatMap((cat) =>
+      cat.map((r, i): [string, RoomState] => [r.id, { status: i === 0 ? "available" : "locked", startedAt: 0, pauseAtStart: 0 }])),
+  ),
   receivedIds: new Set<string>(),
   /** pause chiuse (ms) e inizio della pausa in corso (0 = nessuna) */
   pausedMs: 0,
@@ -43,7 +59,7 @@ function endPause() {
 }
 
 const catalogRoom = (id: string): CatalogRoom => {
-  const r = mockCatalog.find((x) => x.id === id);
+  const r = rooms().find((x) => x.id === id);
   if (!r) throw new ApiError(404, "not_found", "Stanza inesistente.");
   return r;
 };
@@ -53,8 +69,8 @@ const remainingSec = (c: CatalogRoom, s: RoomState) =>
     : c.timeLimitSec;
 
 function unlockNext(id: string) {
-  const i = mockCatalog.findIndex((r) => r.id === id);
-  const next = mockCatalog[i + 1];
+  const i = rooms().findIndex((r) => r.id === id);
+  const next = rooms()[i + 1];
   const s = next && state.rooms.get(next.id);
   if (s && s.status === "locked") s.status = "available";
   return next?.id ?? null;
@@ -64,7 +80,7 @@ function unlockNext(id: string) {
 function refresh() {
   // budget di pausa esaurito: il server riprende da solo
   if (state.pausedAt && pauseUsedMs() >= PAUSE_BUDGET_MS) endPause();
-  for (const c of mockCatalog) {
+  for (const c of [...mockCatalog, ...elettricistaCatalog]) {
     const s = state.rooms.get(c.id)!;
     if (s.status === "playing" && remainingSec(c, s) === 0) {
       s.status = "timeout";
@@ -93,9 +109,12 @@ const hasCode = (p: CatalogPuzzle) => "code" in p.data && Array.isArray(p.data.c
 
 const isLogic = (p: CatalogPuzzle) => p.skill === "logica";
 
-// Estrae pick enigmi a caso, con almeno metà di enigmi con codice e almeno uno di logica, e li rende nel linguaggio scelto.
+const isPractical = (p: CatalogPuzzle) => "view" in p.data && !!p.data.view;
+
+// Estrae pick enigmi a caso. Sviluppatore: almeno metà con codice e uno di logica. Altri ruoli: almeno una prova pratica (con view) e una teorica.
+// Gli enigmi con codice si rendono nel linguaggio scelto.
 // Si rimescola finché le regole sono rispettate (i pool sono grandi: pochi tentativi).
-export function pickPuzzles(c: CatalogRoom, language: LanguageId): Puzzle[] {
+export function pickPuzzles(c: CatalogRoom, language: LanguageId = "python"): Puzzle[] {
   const pool = [...c.pool];
   let picked: CatalogPuzzle[] = [];
   for (let attempt = 0; attempt < 1000; attempt++) {
@@ -104,11 +123,14 @@ export function pickPuzzles(c: CatalogRoom, language: LanguageId): Puzzle[] {
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
     picked = pool.slice(0, c.pick);
-    if (picked.filter(hasCode).length >= Math.ceil(c.pick / 2) && picked.some(isLogic)) break;
+    const ok = c.role
+      ? picked.some(isPractical) && picked.some((p) => !isPractical(p))
+      : picked.filter(hasCode).length >= Math.ceil(c.pick / 2) && picked.some(isLogic);
+    if (ok) break;
   }
   return picked.map(({ variants, ...p }) => {
     const puzzle = structuredClone(p) as Puzzle;
-    if (variants) puzzle.data = structuredClone(variants[language].data) as never;
+    if (variants && language in variants) puzzle.data = structuredClone(variants[language].data) as never;
     return puzzle;
   });
 }
@@ -120,14 +142,14 @@ function puzzleOf(s: RoomState, id: string) {
 }
 
 const summaries = (): RoomSummary[] =>
-  mockCatalog.map((c) => ({
+  rooms().map((c) => ({
     id: c.id, level: c.level, title: c.title, layout: c.layout, timeLimitSec: c.timeLimitSec,
     puzzleCount: c.pick, status: state.rooms.get(c.id)!.status,
   }));
 
 const currentRoomId = () => {
-  const open = mockCatalog.find((c) => ["playing", "available"].includes(state.rooms.get(c.id)!.status));
-  return (open ?? mockCatalog[mockCatalog.length - 1]).id;
+  const open = rooms().find((c) => ["playing", "available"].includes(state.rooms.get(c.id)!.status));
+  return (open ?? rooms()[rooms().length - 1]).id;
 };
 const solvedTotal = () => [...state.rooms.values()].reduce((n, s) => n + (s.puzzles?.filter((p) => p.solved).length ?? 0), 0);
 
@@ -155,15 +177,17 @@ function submit(roomId: string, puzzleId: string, answer: Answer | null): Answer
 }
 
 export const mockApi: GameApi = {
-  async getPlay() {
+  async getPlay(t) {
+    selectGame(t);
     await wait();
     if (state.consented) refresh();
     return {
       candidateName: "Giulia Rossi",
       companyName: "Acme Srl (prova)",
       status: state.finishedAt ? "finished" : state.startedAt ? "playing" : state.consented ? "consented" : "invited",
+      role: game.role,
       rooms: summaries(),
-      languages: LANGUAGES,
+      languages: game.languages,
       consent: {
         version: CONSENT_VERSION,
         text:
@@ -173,29 +197,32 @@ export const mockApi: GameApi = {
           "Il risultato aiuta una persona a decidere: non esclude nessuno in automatico.",
       },
       session:
-        state.startedAt && !state.finishedAt && state.language
-          ? { sessionId: state.sessionId, currentRoomId: currentRoomId(), language: state.language }
+        state.startedAt && !state.finishedAt && (state.language || !game.role.usesLanguages)
+          ? { sessionId: state.sessionId, currentRoomId: currentRoomId(), ...(state.language && { language: state.language }) }
           : undefined,
     };
   },
-  async consent(_t, version) {
+  async consent(t, version) {
+    selectGame(t);
     await wait();
     if (version !== CONSENT_VERSION) throw new ApiError(400, "validation_error", "Versione del consenso errata.");
     if (state.startedAt) throw new ApiError(409, "conflict", "Partita già iniziata.");
     state.consented = true;
   },
-  async start(_t, language) {
+  async start(t, language) {
+    selectGame(t);
     await wait();
     guard(false);
-    if (!LANGUAGES.some((l) => l.id === language)) throw new ApiError(400, "validation_error", "Linguaggio non valido.");
+    if (game.role.usesLanguages && !LANGUAGES.some((l) => l.id === language)) throw new ApiError(400, "validation_error", "Linguaggio non valido.");
     if (state.finishedAt) throw new ApiError(410, "session_closed", "Sessione chiusa.");
     if (!state.startedAt) {
       state.startedAt = Date.now();
-      state.language = language;
+      state.language = game.role.usesLanguages ? (language ?? null) : null;
     }
     return { sessionId: state.sessionId, startedAt: new Date(state.startedAt).toISOString(), currentRoomId: currentRoomId() };
   },
-  async getRoom(_t, roomId) {
+  async getRoom(t, roomId) {
+    selectGame(t);
     await wait();
     guard();
     const { c, s } = playable(roomId);
@@ -211,19 +238,22 @@ export const mockApi: GameApi = {
     const room: Room = {
       id: c.id, title: c.title, level: c.level, timeLimitSec: c.timeLimitSec, remainingSec: remainingSec(c, s),
       paused: state.pausedAt > 0, pauseLeftSec: pauseLeftSec(),
-      role: "sviluppatore", skills: c.skills, scene: { layout: c.layout, props }, puzzles: structuredClone(s.puzzles),
+      role: c.role ?? "sviluppatore", skills: c.skills, scene: { layout: c.layout, props }, puzzles: structuredClone(s.puzzles),
     };
     return room;
   },
-  async answer(_t, roomId, puzzleId, answer) {
+  async answer(t, roomId, puzzleId, answer) {
+    selectGame(t);
     await wait(300);
     return submit(roomId, puzzleId, answer);
   },
-  async devSolve(_t, roomId, puzzleId) {
+  async devSolve(t, roomId, puzzleId) {
+    selectGame(t);
     await wait(50);
     return submit(roomId, puzzleId, null);
   },
-  async hint(_t, roomId, puzzleId) {
+  async hint(t, roomId, puzzleId) {
+    selectGame(t);
     await wait();
     guard();
     const { s } = playable(roomId);
@@ -234,7 +264,8 @@ export const mockApi: GameApi = {
     p.hintsUsed += 1;
     return { hint: hints[p.hintsUsed - 1], hintNumber: p.hintsUsed, hintsLeft: hints.length - p.hintsUsed };
   },
-  async pause(_t, roomId) {
+  async pause(t, roomId) {
+    selectGame(t);
     await wait();
     guard();
     const { c, s } = playable(roomId);
@@ -244,7 +275,8 @@ export const mockApi: GameApi = {
     state.pausedAt = Date.now();
     return { remainingSec: remainingSec(c, s), pauseLeftSec: pauseLeftSec() };
   },
-  async resume(_t, roomId) {
+  async resume(t, roomId) {
+    selectGame(t);
     await wait();
     guard();
     const { c, s } = playable(roomId);
@@ -252,7 +284,8 @@ export const mockApi: GameApi = {
     endPause();
     return { remainingSec: remainingSec(c, s), pauseLeftSec: pauseLeftSec() };
   },
-  async sendEvents(_t, sessionId, events) {
+  async sendEvents(t, sessionId, events) {
+    selectGame(t);
     await wait(50);
     if (!state.consented) throw new ApiError(403, "consent_required", "Serve il consenso.");
     if (sessionId !== state.sessionId) throw new ApiError(400, "validation_error", "sessionId diverso.");
@@ -265,7 +298,8 @@ export const mockApi: GameApi = {
     if (import.meta.env.DEV) console.debug("[mock] eventi", events);
     return { accepted, duplicates, discarded: 0 };
   },
-  async finish() {
+  async finish(t) {
+    selectGame(t);
     await wait();
     guard(false);
     if (!state.startedAt) throw new ApiError(409, "conflict", "Partita non avviata.");
@@ -274,11 +308,11 @@ export const mockApi: GameApi = {
     if (!state.finishedAt) state.finishedAt = Date.now();
     const durationSec = Math.round((state.finishedAt - state.startedAt) / 1000);
     const n = solvedTotal();
-    const total = mockCatalog.reduce((t, c) => t + c.pick, 0);
+    const total = rooms().reduce((n, c) => n + c.pick, 0);
     const roomsSolved = [...state.rooms.values()].filter((s) => s.status === "solved").length;
     return {
-      roomsSolved, roomsTotal: mockCatalog.length, solvedCount: n, totalPuzzles: total, durationSec,
-      message: `Grazie Giulia! Hai risolto ${n} enigmi su ${total} in ${roomsSolved} stanze su ${mockCatalog.length}. L'azienda ti contatterà.`,
+      roomsSolved, roomsTotal: rooms().length, solvedCount: n, totalPuzzles: total, durationSec,
+      message: `Grazie Giulia! Hai risolto ${n} enigmi su ${total} in ${roomsSolved} stanze su ${rooms().length}. L'azienda ti contatterà.`,
     };
   },
 };

@@ -36,7 +36,7 @@ interface Session {
   sessionId: string;
   /** ora di avvio della partita (ms); in ripresa è il primo valore noto, cioè il caricamento. */
   startMs: number;
-  language: LanguageId;
+  language?: LanguageId;
 }
 
 const stepOf: Record<string, 1 | 2 | 3 | 4> = { consent: 1, intro: 2, room: 3, roomResult: 3, end: 4 };

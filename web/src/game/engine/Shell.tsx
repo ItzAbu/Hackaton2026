@@ -1,10 +1,11 @@
 import { AdditiveBlending, DoubleSide } from "three";
 import type { LayoutDef } from "./layouts";
+import { SiteShell } from "./cantiere/SiteShell";
 import { useCeilingTexture, usePatternTexture, usePlasterTexture } from "./textures";
 
-type WallName = "north" | "south" | "west" | "east";
+export type WallName = "north" | "south" | "west" | "east";
 
-function wallXf(n: WallName, w: number, d: number): { pos: [number, number, number]; rot: number; len: number } {
+export function wallXf(n: WallName, w: number, d: number): { pos: [number, number, number]; rot: number; len: number } {
   switch (n) {
     case "north": return { pos: [0, 0, -d / 2], rot: 0, len: w };
     case "south": return { pos: [0, 0, d / 2], rot: Math.PI, len: w };
@@ -78,7 +79,7 @@ function Wall({ def, name }: { def: LayoutDef; name: WallName }) {
 }
 
 /** Pareti, pavimento, soffitto e plafoniere di un layout. Nessun elemento intercetta i raggi. */
-export function Shell({ def }: { def: LayoutDef }) {
+function OfficeShell({ def }: { def: LayoutDef }) {
   const { width: w, depth: d, height: h } = def;
   const floorTex = usePatternTexture(def.floor.kind, def.floor.c1, def.floor.c2, w / def.floor.tile, d / def.floor.tile);
   const ceilTex = useCeilingTexture(def.ceil.c1, def.ceil.c2, w / def.ceil.tile, d / def.ceil.tile);
@@ -116,4 +117,9 @@ export function Shell({ def }: { def: LayoutDef }) {
       ))}
     </group>
   );
+}
+
+/** Sceglie il guscio: ufficio finito oppure cantiere (gioco dell'elettricista). */
+export function Shell({ def }: { def: LayoutDef }) {
+  return def.site ? <SiteShell def={def} /> : <OfficeShell def={def} />;
 }

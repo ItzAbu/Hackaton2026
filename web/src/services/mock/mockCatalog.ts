@@ -35,6 +35,8 @@ export interface CatalogRoom {
   level: number;
   title: string;
   layout: LayoutId;
+  /** assente = sviluppatore */
+  role?: string;
   timeLimitSec: number;
   pick: number;
   skills: string[];

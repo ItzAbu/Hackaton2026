@@ -64,29 +64,33 @@ function Controls() {
 }
 
 export function IntroScreen({ api, token, info, onStarted }: {
-  api: GameApi; token: string; info: PlayInfo; onStarted: (s: StartResult, language: LanguageId, fullscreen: boolean) => void;
+  api: GameApi; token: string; info: PlayInfo; onStarted: (s: StartResult, language: LanguageId | undefined, fullscreen: boolean) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [language, setLanguage] = useState<LanguageId | null>(null);
 
+  // solo i ruoli con esercizi di codice scelgono il linguaggio (l'elettricista no)
+  const needsLanguage = info.role?.usesLanguages ?? info.languages.length > 0;
+  const ready = !needsLanguage || !!language;
+
   async function start() {
-    if (!language) return;
+    if (!ready) return;
     startMusic(); // gesto utente (anche in ripresa, quando il consenso era già dato)
     const fs = requestFullscreenNow(); // SINCRONO nel gesto, prima di qualsiasi await
     setBusy(true);
     setError(null);
     try {
-      const started = await api.start(token, language);
+      const started = await api.start(token, language ?? undefined);
       // se il browser non lo supporta o lo rifiuta la prova parte senza la regola
-      onStarted(started, language, await fs);
+      onStarted(started, language ?? undefined, await fs);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Impossibile avviare la partita. Riprova.");
       setBusy(false);
     }
   }
 
-  const disabled = busy || !language;
+  const disabled = busy || !ready;
 
   return (
     <OfficeShell kicker="Istruzioni" title="Prima di entrare">
@@ -102,6 +106,9 @@ export function IntroScreen({ api, token, info, onStarted }: {
         <li>Punta un oggetto con il dito e clicca per usarlo.</li>
         <li>Tab (o P) apre la pausa: da lì puoi riprendere, rivedere i comandi o terminare la prova. Esc esce dallo schermo intero.</li>
         <li>Ogni stanza ha il suo tempo, che parte quando entri. Lo scadere non chiude la prova: passi alla stanza successiva.</li>
+        {info.role?.id === "elettricista" && (
+          <li>Trovi prove teoriche e prove pratiche: collegare fili, scegliere interruttori, usare il multimetro, ordinare le fasi di lavoro.</li>
+        )}
         <li>I tentativi sono illimitati, ma errori e aiuti richiesti contano nella valutazione.</li>
         <li>Se ricarichi la pagina, la partita riprende dalla stanza in cui eri.</li>
       </ul>
@@ -113,6 +120,7 @@ export function IntroScreen({ api, token, info, onStarted }: {
         La prova si svolge a schermo intero. Se esci dallo schermo intero hai 30 secondi per rientrare, poi la prova termina.
       </p>
 
+      {needsLanguage && (<>
       <h2 style={sectionTitle}>Linguaggio</h2>
       <p id="lang-help" style={{ margin: "0 0 10px" }}>Scegli il linguaggio in cui vuoi gli esercizi con codice.</p>
       <div
@@ -142,10 +150,11 @@ export function IntroScreen({ api, token, info, onStarted }: {
           );
         })}
       </div>
+      </>)}
 
       <div style={{ marginTop: 22, paddingTop: 18, borderTop: `2px dashed ${OFFICE.ink}` }}>
         {error && <p role="alert" style={{ color: OFFICE.red, fontWeight: 700, marginTop: 0 }}>{error}</p>}
-        {!language && <p style={{ margin: "0 0 12px", color: OFFICE.soft }}>Scegli il linguaggio per poter iniziare.</p>}
+        {!ready && <p style={{ margin: "0 0 12px", color: OFFICE.soft }}>Scegli il linguaggio per poter iniziare.</p>}
         <button
           style={{ ...docButton, fontSize: 24, padding: "16px 56px", opacity: disabled ? 0.55 : 1, cursor: disabled ? "not-allowed" : "pointer" }}
           onClick={start}

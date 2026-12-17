@@ -15,4 +15,8 @@ export const FRAMES: Record<PanelTheme, ComponentType<FrameProps>> = {
   monitor: MonitorFrame,
   console: ConsoleFrame,
   default: DefaultFrame,
+  // provvisori: le cornici dell'elettricista arrivano con il prossimo task
+  panel: DefaultFrame,
+  workbench: DefaultFrame,
+  blueprint: DefaultFrame,
 };

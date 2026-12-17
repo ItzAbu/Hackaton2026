@@ -7,7 +7,8 @@ import type {
 export interface GameApi {
   getPlay(token: string): Promise<PlayInfo>;
   consent(token: string, version: string): Promise<void>;
-  start(token: string, language: LanguageId): Promise<StartResult>;
+  /** language richiesto solo se role.usesLanguages */
+  start(token: string, language?: LanguageId): Promise<StartResult>;
   getRoom(token: string, roomId: string): Promise<Room>;
   answer(token: string, roomId: string, puzzleId: string, answer: Answer): Promise<AnswerResult>;
   hint(token: string, roomId: string, puzzleId: string): Promise<HintResult>;

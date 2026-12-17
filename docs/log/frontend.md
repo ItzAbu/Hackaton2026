@@ -211,3 +211,19 @@ File: web/src/game/engine
 ## 2026-12-17 23:00 - fe-3d
 Rack semplificato su richiesta del team: solo uno schermo incassato sulla facciata che si accende al tocco con il menu verde e si spegne alla chiusura; tolti cassetto, tastiera e gesto della maniglia.
 File: web/src/game/engine/props.tsx, web/src/game/engine/Hand.tsx
+
+## 2026-12-17 23:07 - capo-frontend
+Proposta al backend: gioco per Elettricista (5 stanze in uffici in costruzione, prove pratiche con data.view facoltativo e teoriche), campo role nel contratto.
+File: docs/log/decisioni.md
+
+## 2026-12-17 23:16 - fe-api
+Gioco Elettricista sul server finto (file separati in services/mock/elettricista): 5 stanze, 47 prove (pratiche con data.view e teoriche), almeno 1 pratica e 1 teorica per partita; role in PlayInfo, start senza linguaggio per l'elettricista. Sviluppatore invariato.
+File: web/src/types/api.ts, web/src/services
+
+## 2026-12-17 23:16 - capo-frontend
+CandidateFlow: linguaggio facoltativo nella sessione (l'elettricista non lo usa); temi panel/workbench/blueprint in contracts.ts con cornici provvisorie.
+File: web/src/candidate/CandidateFlow.tsx, web/src/game/contracts.ts, web/src/game/puzzles/frames/index.ts
+
+## 2026-12-17 23:51 - capo-frontend
+Gioco Elettricista (parziale): cantieri 3D e oggetti in engine/cantiere, catalogo in services/mock/elettricista, prop posizionate fuori dai mobili, schermata iniziale senza linguaggio per questo ruolo; provato nel browser. Passaggio di consegne in docs/stato-frontend.md e CLAUDE.md, script di prova in web/scripts/prova-browser.mjs. Interrotto dal limite: mani con forbici e nastro, prove pratiche 2D.
+File: web/src, docs/stato-frontend.md, CLAUDE.md, web/scripts/prova-browser.mjs

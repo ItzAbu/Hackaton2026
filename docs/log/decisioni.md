@@ -99,3 +99,30 @@ Richiesta del team (TODOLIST.txt): negli esercizi col codice il candidato modifi
 - Nuovi eventi proposti per docs/dati.md: `fullscreen_exit` e `fullscreen_enter` con `{ msAway }`. Scopo: correttezza della prova, come `focus_lost`. Fino all'accordo il client usa i soli `focus_lost`/`focus_gained` già previsti e non invia tipi nuovi.
 - La chiusura per uscita dallo schermo intero usa `room_exit` con `reason: "exit"`; proposta di un motivo dedicato `"fullscreen"` così l'azienda lo distingue da un abbandono volontario.
 - Equità: avviso chiaro prima di iniziare, 30 secondi per rientrare con un bottone ben visibile, e l'azienda vede il motivo della chiusura: decide una persona, non l'automatismo (docs/dati.md).
+
+## 2026-12-17 - proposta frontend: gioco per ELETTRICISTA e più ruoli (DA CONFERMARE dal backend)
+Richiesta del team (TODOLIST.txt): un gioco con lo stesso stile per il ruolo di elettricista, con prove pratiche e teoriche, ambientato in un ufficio in costruzione dove l'elettricista esegue i lavori; in mano tiene forbici da elettricista e nastro isolante. Va nella direzione del bando (premia i settori non informatici).
+
+**Contratto (candidato):**
+- `GET /play/:token` aggiunge `role: { id, title, usesLanguages }`. Per `elettricista` `usesLanguages` è false e `languages` è vuoto: `start` non richiede `language`.
+- `Room.role` (già nello schema) vale `elettricista`: il client sceglie mani, oggetti e aspetto in base al ruolo.
+- Nuovo campo FACOLTATIVO `data.view` negli enigmi: solo un suggerimento di presentazione per il client, il formato di `answer` NON cambia:
+  - `"wiring"` su un `match`: collegare i fili ai morsetti trascinando (es. fase/neutro/terra);
+  - `"panel"` su un `choice`: scegliere l'interruttore giusto su un quadro disegnato;
+  - `"multimeter"` su un `numeric`: leggere/calcolare il valore su un multimetro disegnato;
+  - `"procedure"` su un `sequence`: mettere in ordine le fasi di lavoro con cartellini da cantiere.
+  Senza `view` l'enigma si mostra come oggi.
+
+**Stanze del ruolo `elettricista` (uffici in costruzione):**
+| Livello | id | Titolo | `scene.layout` | Dimensioni | Tempo | Enigmi per partita | Pool minimo |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | `el-apprendista` | Apprendista | `cantiere-ingresso` | 10x8 | 6 min | 3 | 6 |
+| 2 | `el-aiuto` | Aiuto elettricista | `cantiere-openspace` | 14x10 | 8 min | 3 | 6 |
+| 3 | `el-qualificato` | Elettricista qualificato | `cantiere-riunioni` | 10x8 | 10 min | 4 | 8 |
+| 4 | `el-specializzato` | Elettricista specializzato | `cantiere-locale-tecnico` | 12x10 | 12 min | 4 | 8 |
+| 5 | `el-responsabile` | Responsabile tecnico | `cantiere-direzione` | 10x10 | 14 min | 4 | 8 |
+- Ogni partita estrae almeno 1 prova pratica (con `view`) e almeno 1 teorica per stanza.
+- Competenze: `sicurezza`, `circuiti`, `normativa`, `diagnosi`, `calcolo`, `logica`. Riferimento: norma CEI 64-8 e DM 37/08. I contenuti vanno fatti ricontrollare da un elettricista prima dell'uso con candidati veri.
+- Nuovi tipi di prop (solo aspetto): `electrical-panel` (quadro), `junction-box` (scatola di derivazione), `cable-reel` (bobina), `workbench` (banco con multimetro), `blueprint-table` (tavolo con i progetti), `ladder` (scala), `work-light` (faro da cantiere).
+- Aziende: alla creazione del candidato si sceglie il ruolo (`POST /candidates` con `role`), da definire dal backend.
+- Frontend nel frattempo: tutto sul server finto (`/play/demo-elettricista?mock`).

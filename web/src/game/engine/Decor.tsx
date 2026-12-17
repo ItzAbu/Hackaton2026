@@ -1,5 +1,6 @@
 import { B, C, FakeShadow, Plant } from "./props";
-import { itemSize, NO_COLLIDE, type Item, type Palette } from "./layouts";
+import { isSiteKind, itemSize, NO_COLLIDE, type Item, type Palette } from "./layouts";
+import { SiteBody } from "./cantiere/SiteDecor";
 
 const LED = ["#5be08a", "#ffb84a", "#4af0ff", "#5be08a"];
 const BOOKS = ["#8a2a2a", "#2a4a7a", "#3a6a3a", "#c9a24a", "#5a3a6a", "#d8d0b8"];
@@ -32,7 +33,8 @@ function Monitor({ x = 0, z = -0.1, y = 0.76 }: { x?: number; z?: number; y?: nu
   );
 }
 
-function Body({ it, pal }: { it: Item; pal: Palette }) {
+function Body({ it, pal, height }: { it: Item; pal: Palette; height: number }) {
+  if (isSiteKind(it.k)) return <SiteBody it={it} kind={it.k} pal={pal} height={height} />;
   const [w, d, h] = itemSize(it);
   switch (it.k) {
     case "counter":
@@ -177,13 +179,13 @@ function Body({ it, pal }: { it: Item; pal: Palette }) {
 }
 
 /** Mobili decorativi del layout (non interattivi, nessun testo). */
-export function Decor({ items, pal }: { items: Item[]; pal: Palette }) {
+export function Decor({ items, pal, height = 3 }: { items: Item[]; pal: Palette; height?: number }) {
   return (
     <>
       {items.map((it, i) => (
         <group key={i} position={[it.x, 0, it.z]} rotation={[0, it.ry ?? 0, 0]}>
           {!NO_COLLIDE.has(it.k) && it.k !== "divider" && <FakeShadow w={itemSize(it)[0]} d={itemSize(it)[1]} />}
-          <Body it={it} pal={pal} />
+          <Body it={it} pal={pal} height={height} />
         </group>
       ))}
     </>

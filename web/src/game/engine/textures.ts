@@ -65,7 +65,7 @@ export function useOptionalTexture(name: string, repeatX: number, repeatY: numbe
 }
 
 
-const SZ = 32;
+export const SZ = 32;
 
 function hashSeed(s: string): number {
   let h = 2166136261;
@@ -84,7 +84,7 @@ function rng(seed: number) {
 }
 
 /** Rumore leggero pixel per pixel: punti un po' più scuri e un po' più chiari. */
-function speckle(g: CanvasRenderingContext2D, rnd: () => number, amount: number) {
+export function speckle(g: CanvasRenderingContext2D, rnd: () => number, amount: number) {
   for (let y = 0; y < SZ; y++) {
     for (let x = 0; x < SZ; x++) {
       const v = rnd();
@@ -99,7 +99,7 @@ function speckle(g: CanvasRenderingContext2D, rnd: () => number, amount: number)
   }
 }
 
-function build(key: string, repeatX: number, repeatY: number, draw: (g: CanvasRenderingContext2D, rnd: () => number) => void): CanvasTexture {
+export function build(key: string, repeatX: number, repeatY: number, draw: (g: CanvasRenderingContext2D, rnd: () => number) => void): CanvasTexture {
   const c = document.createElement("canvas");
   c.width = c.height = SZ;
   const g = c.getContext("2d");

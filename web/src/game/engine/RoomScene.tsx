@@ -17,6 +17,7 @@ const DPR = Math.min(typeof window === "undefined" ? 1 : window.devicePixelRatio
 /** durata dell'animazione prima di aprire il pannello (la porta gestisce già i suoi stati) */
 const ANIM_MS: Record<string, number> = {
   terminal: 400, "log-monitor": 400, whiteboard: 300, "server-rack": 450, cabinet: 450, desk: 350, plant: 250,
+  "electrical-panel": 450, "junction-box": 400, workbench: 400, "blueprint-table": 450, "cable-reel": 450,
 };
 
 function FpsMeter({ onFps }: { onFps?: (n: number) => void }) {
@@ -39,7 +40,9 @@ function FpsMeter({ onFps }: { onFps?: (n: number) => void }) {
 }
 
 export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused, onPosition, onFps, onLockChange }: RoomSceneProps) {
-  const { id: layoutId, def } = resolveLayout(room.scene.layout);
+  // solo in sviluppo: previewLayout(id) forza un altro layout nella scena corrente
+  const [preview, setPreview] = useState<string | null>(null);
+  const { id: layoutId, def } = resolveLayout(preview ?? room.scene.layout);
   const props = room.scene.props;
   const solved = new Set(room.puzzles.filter((p) => p.solved).map((p) => p.id));
 
@@ -142,6 +145,7 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
         if (p) startAnim(propId, ANIM_MS[p.type] ?? 400, 30000, p.type);
       },
       release: () => releaseAnims(),
+      previewLayout: (id: string | null) => setPreview(id),
       slow: (n: number) => {
         devTime.slow = n;
       },
@@ -150,6 +154,7 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
     return () => {
       delete t.playAnim;
       delete t.release;
+      delete t.previewLayout;
       delete t.slow;
       devTime.slow = 1;
       delete t.propIds;
@@ -172,13 +177,13 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
         camera={{ position: [0, 1.6, def.depth / 2 - 1.2], fov: 75, near: 0.1, far: 60 }}
       >
         <color attach="background" args={[def.bg]} />
-        <fog attach="fog" args={[def.bg, 10, 42]} />
+        <fog attach="fog" args={[def.bg, def.fog?.[0] ?? 10, def.fog?.[1] ?? 42]} />
         <ambientLight intensity={def.amb[1]} color={def.amb[0]} />
         <hemisphereLight args={[def.hemi[0], def.hemi[1], def.hemi[2]]} />
         <directionalLight position={[0, 8, 1]} intensity={def.dir[1] * 0.5} color={def.dir[0]} />
         <Shell def={def} />
         <group ref={occluders}>
-          <Decor items={def.items} pal={def.pal} />
+          <Decor items={def.items} pal={def.pal} height={def.height} />
           {props.map((p) => (
             <PropView key={p.id} prop={p} doorState={doorState} pending={!!p.puzzleId && !solved.has(p.puzzleId)} />
           ))}
