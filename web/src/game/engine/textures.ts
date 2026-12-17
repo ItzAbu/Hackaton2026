@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   CanvasTexture,
+  LinearFilter,
+  LinearMipmapLinearFilter,
   NearestFilter,
   RepeatWrapping,
   SRGBColorSpace,
@@ -13,6 +15,23 @@ export function pixelate<T extends Texture>(t: T): T {
   t.magFilter = NearestFilter;
   t.minFilter = NearestFilter;
   t.generateMipmaps = false;
+  t.colorSpace = SRGBColorSpace;
+  t.needsUpdate = true;
+  return t;
+}
+
+let maxAniso = 1;
+/** Anisotropia massima della GPU (la imposta chi ha il renderer). */
+export function setMaxAnisotropy(n: number) {
+  maxAniso = Math.max(1, n);
+}
+
+/** Per le texture con testo o righe sottili: filtro lineare con mipmap e anisotropia, niente scintillio. Va chiamata una volta, alla creazione. */
+export function crisp<T extends Texture>(t: T): T {
+  t.magFilter = LinearFilter;
+  t.minFilter = LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = maxAniso;
   t.colorSpace = SRGBColorSpace;
   t.needsUpdate = true;
   return t;

@@ -4,6 +4,7 @@ import { Raycaster, Vector2, type Group, type Object3D } from "three";
 import type { Box } from "./layouts";
 import { getBinds, onBindsChange } from "./keybinds";
 import { setActiveCanvas } from "./pointerLock";
+import { getSettings, onSettingsChange } from "./settings";
 import { PORTAL_ID, PORTAL_W } from "./Portal";
 
 const SPEED = 3; // m/s
@@ -75,6 +76,7 @@ export function Player(props: PlayerProps) {
     hover: null as string | null, tPos: 0, tRay: 0, lastPos: 0,
     keys: new Set<string>(),
     binds: getBinds(),
+    sens: getSettings().sensitivity,
   });
 
   // posizione iniziale: vicino alla parete opposta alla porta (sud), sguardo verso la porta (nord, -z)
@@ -102,7 +104,11 @@ export function Player(props: PlayerProps) {
       s.binds = getBinds();
       s.keys.clear();
     });
-    const isMoveKey = (code: string) => {
+    s.sens = getSettings().sensitivity;
+    const offSettings = onSettingsChange(() => {
+      s.sens = getSettings().sensitivity;
+    });
+    const isMoveKey =(code: string) => {
       const b = s.binds;
       return [b.forward, b.back, b.left, b.right].some((l) => l.includes(code));
     };
@@ -114,8 +120,9 @@ export function Player(props: PlayerProps) {
     };
     const onMove = (e: MouseEvent) => {
       if (!s.locked || latest.current.paused) return;
-      s.yaw -= e.movementX * SENS;
-      s.pitch = Math.max(-PITCH_MAX, Math.min(PITCH_MAX, s.pitch - e.movementY * SENS));
+      const k = SENS * s.sens;
+      s.yaw -= e.movementX * k;
+      s.pitch = Math.max(-PITCH_MAX, Math.min(PITCH_MAX, s.pitch - e.movementY * k));
     };
     const onDown = (e: MouseEvent) => {
       if (e.button !== 0 || latest.current.paused) return;
@@ -149,6 +156,7 @@ export function Player(props: PlayerProps) {
     window.addEventListener("blur", onBlur);
     return () => {
       offBinds();
+      offSettings();
       document.removeEventListener("pointerlockchange", onLock);
       document.removeEventListener("mousemove", onMove);
       el.removeEventListener("mousedown", onDown);

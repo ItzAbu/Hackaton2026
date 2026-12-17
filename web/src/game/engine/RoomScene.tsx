@@ -17,7 +17,7 @@ const DPR = Math.min(typeof window === "undefined" ? 1 : window.devicePixelRatio
 
 /** durata dell'animazione prima di aprire il pannello (la porta gestisce già i suoi stati) */
 const ANIM_MS: Record<string, number> = {
-  terminal: 500, "log-monitor": 500, whiteboard: 450, "server-rack": 600, cabinet: 700, desk: 450, plant: 400,
+  terminal: 800, "log-monitor": 800, whiteboard: 700, "server-rack": 800, cabinet: 900, desk: 700, plant: 400,
 };
 
 function FpsMeter({ onFps }: { onFps?: (n: number) => void }) {
@@ -108,12 +108,12 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
     const dur = ANIM_MS[prop.type];
     const isCabinet = prop.type === "cabinet";
     const puzzle = prop.puzzleId ? r.puzzles.find((q) => q.id === prop.puzzleId) : undefined;
-    if (isCabinet) queueSheet(puzzle ? puzzle.title : genericSheetTitle(), reducedMotion() ? 0 : 0.2);
+    if (isCabinet) queueSheet(puzzle ? puzzle.title : genericSheetTitle(), 0);
     if (!dur || reducedMotion()) {
       clickCb.current(id);
       return;
     }
-    startAnim(id, dur, puzzle && !puzzle.solved ? 30000 : 3000);
+    startAnim(id, dur, puzzle && !puzzle.solved ? 30000 : 3000, prop.type);
     busy.current = window.setTimeout(() => {
       busy.current = null;
       clickCb.current(id);

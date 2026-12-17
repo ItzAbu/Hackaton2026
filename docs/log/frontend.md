@@ -151,3 +151,11 @@ File: web/src/services/mock
 ## 2026-12-17 19:24 - fe-rooms
 Revisione editor di codice: 14 bug corretti (indentazione a riga 0, undo/redo con execCommand, selezione dopo Tab multi-riga, caret su righe lunghe, allineamento font, selezione visibile, tasti, Ripristina contato due volte, testo perso in CodeFixLineInput, answer_change a sessioni). Funzioni pure in editing.ts con test. TODOLIST punto 4.
 File: web/src/game/puzzles
+
+## 2026-12-17 21:00 - fe-3d (audio)
+Musica di sottofondo generata con Web Audio: 5 brani originali stile lounge/ascensore con crossfade, volume e muto salvati in localStorage, duck durante gli enigmi. Nessun file audio esterno. TODOLIST punti 2-3.
+File: web/src/game/audio
+
+## 2026-12-17 21:08 - fe-3d
+Portablocco sull'avambraccio tenuto da sopra; animazioni con le mani (pennarello in mano, foglio posato sul portablocco portato al centro, tasto premuto, maniglia, cassetto); sfarfallio dei fogli corretto (z-fighting e texture del testo); settings.ts con sensibilità del mouse; OfficeCorridorBackdrop 3D. TODOLIST punti 1, 3, 4, 7, 8.
+File: web/src/game/engine
