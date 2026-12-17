@@ -89,4 +89,28 @@ describe("auth", () => {
     expect(last.json().error).toBe("rate_limited");
     expect(last.headers["retry-after"]).toBeTruthy();
   });
+
+  it("login con email inesistente 401", async () => {
+    const res = await post("/api/auth/login", { email: `nessuno-${suffix}@example.com`, password: "qualunque-1" });
+    expect(res.statusCode).toBe(401);
+    expect(res.json().error).toBe("unauthorized");
+  });
+
+  it("login con content-type non supportato 415", async () => {
+    const res = await app.inject({ method: "POST", url: "/api/auth/login", headers: { "content-type": "application/xml" }, payload: "<a/>" });
+    expect(res.statusCode).toBe(415);
+    expect(res.json().error).toBe("validation_error");
+  });
+
+  it("register: sesta richiesta con la stessa email 429, altra email no", async () => {
+    const same = `test-auth-${suffix}-rl@example.com`;
+    const codes: number[] = [];
+    for (let i = 0; i < 6; i++) {
+      codes.push((await post("/api/auth/register", { company: "Rl Srl", email: same, password })).statusCode);
+    }
+    expect(codes[5]).toBe(429);
+    expect(codes[4]).not.toBe(429);
+    const other = await post("/api/auth/register", { company: "Altra Srl", email: `test-auth-${suffix}-other@example.com`, password });
+    expect(other.statusCode).not.toBe(429);
+  });
 });

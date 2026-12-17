@@ -49,6 +49,9 @@ export function registerErrorHandler(app: FastifyInstance, spaFallback = false) 
     if (status === 400 || err?.validation) {
       return reply.status(400).send({ error: "validation_error", message: "Richiesta non valida (corpo o parametri)" });
     }
+    if (typeof status === "number" && status >= 400 && status < 500) {
+      return reply.status(status).send({ error: "validation_error", message: "Richiesta non valida" });
+    }
     request.log.error(err);
     return reply.status(500).send({ error: "internal_error", message: "Errore interno" });
   });

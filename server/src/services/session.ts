@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import type { Candidate, Company, Session } from "@prisma/client";
 import type { Db } from "../db/client.js";
 import { AppError } from "../middleware/errors.js";
+import { isValidInviteToken } from "../middleware/rate-limit.js";
 import { getRoom } from "../rooms/catalog.js";
 import type { Room } from "../rooms/types.js";
 
@@ -39,9 +40,36 @@ export async function closeIfTimedOut(db: Db, session: Session, now = new Date()
   return { ...session, finishedAt: new Date(deadline), endReason: "timeout" };
 }
 
+// Chiude in blocco le sessioni scadute: selezione in memoria, una sola transazione per aggiornarle
+export async function closeExpiredSessions(
+  client: { session: Db["session"]; $transaction: (ops: any[]) => Promise<unknown> },
+  sessions: Session[],
+  now = new Date(),
+): Promise<Map<string, Session>> {
+  const closed = new Map<string, Session>();
+  const ops: unknown[] = [];
+  const pending: Session[] = [];
+  for (const s of sessions) {
+    if (!s.startedAt || s.finishedAt) continue;
+    const room = getRoom(s.roomId);
+    if (!room) continue;
+    const deadline = s.startedAt.getTime() + room.timeLimitSec * 1000;
+    if (now.getTime() <= deadline) continue;
+    const finishedAt = new Date(deadline);
+    ops.push(client.session.updateMany({ where: { id: s.id, finishedAt: null }, data: { finishedAt, endReason: "timeout" } }));
+    pending.push({ ...s, finishedAt, endReason: "timeout" });
+  }
+  if (ops.length > 0) {
+    await client.$transaction(ops);
+    for (const s of pending) closed.set(s.id, s);
+  }
+  return closed;
+}
+
 export type LoadedInvite = Candidate & { company: Company; session: Session | null };
 
 export async function loadInvite(db: Db, token: string): Promise<LoadedInvite> {
+  if (!isValidInviteToken(token)) throw new AppError(404, "not_found", "Invito non trovato");
   const candidate = await db.candidate.findUnique({
     where: { inviteToken: token },
     include: { company: true, session: true },

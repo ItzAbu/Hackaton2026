@@ -53,7 +53,7 @@ Priorità: **P1** serve per la demo, **P2** rende il prodotto credibile, **P3** 
 - [ ] P3 · Seconda stanza (Archivio, ruolo Contabile) quando il motore la supporta.
 
 ### Server: qualità e sicurezza
-- [ ] P1 · Test in coda GPT: G01 (casi limite) e G02 (tempo scaduto).
+- [x] P1 · Test dei casi limite e del tempo scaduto (G01, G02): 66 test verdi.
 - [x] P1 · Dati demo (inventati) per la presentazione: `npx tsx prisma/seed-demo.ts` da server/
 - [ ] P2 · Revisione di sicurezza con l'agente `revisore` prima del merge finale.
 - [ ] P2 · Campi facoltativi delle prop `rotationY` e `label` nel catalogo (richiesta del frontend).

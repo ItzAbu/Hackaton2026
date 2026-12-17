@@ -6,7 +6,8 @@ import { Link } from "./router";
 import type { CandidateDetail } from "./types";
 import { ErrorBox, Skeleton, StatusBadge } from "./ui";
 
-const COLORS = ["#4e8fe8", "#e0903a", "#4fbf8a", "#c27ad9"];
+// Quattro tonalità sobrie e distinguibili (più la lettera A-D).
+const COLORS = ["#8b8cf6", "#d4d4d8", "#5eb8c9", "#d6a35e"];
 const MARKS = ["A", "B", "C", "D"];
 
 function readIds(): string[] {

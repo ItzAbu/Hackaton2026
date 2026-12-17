@@ -2,13 +2,12 @@ import { useState, type FormEvent } from "react";
 import { PRODUCT_NAME } from "./brand";
 import { ApiError, api, setToken } from "./api";
 import { Icon, Logo, type IconName } from "./icons";
-import { navigate } from "./router";
+import { Link, navigate } from "./router";
 
-const VALUES: { icon: IconName; title: string; text: string }[] = [
-  { icon: "cube", title: "Escape room 3D per ruolo", text: "Ogni ruolo ha la sua stanza, con enigmi di difficoltà crescente." },
-  { icon: "chart", title: "Punteggi per competenza", text: "Calcolati sul server: il candidato non può alterarli dal browser." },
-  { icon: "shield", title: "Trasparenza e consenso", text: "Il candidato sa cosa viene misurato e dà il consenso prima di giocare." },
-  { icon: "users", title: "Decide una persona", text: "Il punteggio è un supporto: non esclude nessuno in automatico." },
+const NOTES: { icon: IconName; text: string }[] = [
+  { icon: "shield", text: "Consenso del candidato" },
+  { icon: "users", text: "Decide sempre una persona" },
+  { icon: "clock", text: "Dati conservati 180 giorni" },
 ];
 
 function errorText(err: unknown): string {
@@ -17,7 +16,10 @@ function errorText(err: unknown): string {
 }
 
 export function AuthPage() {
-  const [tab, setTab] = useState<"login" | "register">("login");
+  // ?tab=register apre direttamente la scheda "Crea account".
+  const [tab, setTab] = useState<"login" | "register">(() =>
+    new URLSearchParams(location.search).get("tab") === "register" ? "register" : "login",
+  );
   const [company, setCompany] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -47,31 +49,26 @@ export function AuthPage() {
 
   return (
     <div className="co-auth">
-      <section className="co-auth-intro" aria-label="Presentazione">
-        <div className="co-brand co-brand-lg">
-          <Logo size={36} />
-          <span>{PRODUCT_NAME}</span>
+      <main className="co-auth-wrap">
+        <div className="co-auth-top">
+          <Link to="/" className="co-brand">
+            <Logo size={30} />
+            <span>{PRODUCT_NAME}</span>
+          </Link>
+          <Link to="/">
+            <span aria-hidden="true" style={{ display: "inline-flex", transform: "scaleX(-1)" }}>
+              <Icon name="arrow" size={16} />
+            </span>
+            <span>Torna al sito</span>
+          </Link>
         </div>
-        <h1 className="co-auth-h1">Valuta i candidati giocando, non solo leggendo un CV.</h1>
-        <p className="co-lead">
-          {PRODUCT_NAME} permette alle aziende di valutare i candidati con un'escape room 3D pensata per il ruolo da assumere.
+        <h1 className="co-auth-h1">{tab === "login" ? "Bentornato" : "Crea il tuo account"}</h1>
+        <p className="co-auth-sub">
+          {tab === "login"
+            ? "Accedi all'area aziende per leggere i report dei candidati."
+            : "Crea l'account della tua azienda e invia il primo invito."}
         </p>
-        <ul className="co-values">
-          {VALUES.map((v) => (
-            <li key={v.title}>
-              <span className="co-values-icon"><Icon name={v.icon} /></span>
-              <div>
-                <strong>{v.title}</strong>
-                <p>{v.text}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <main className="co-auth-side">
-        <div className="co-card co-auth-box">
-          <h2 className="co-h2">Area aziende</h2>
+        <div className="co-auth-box">
           <div className="co-tabs" role="tablist" aria-label="Accesso">
             <button type="button" role="tab" id="co-tab-login" aria-selected={tab === "login"} className="co-tab" onClick={() => pick("login")}>
               Accedi
@@ -102,6 +99,14 @@ export function AuthPage() {
             </button>
           </form>
         </div>
+        <ul className="co-auth-note">
+          {NOTES.map((n) => (
+            <li key={n.text}>
+              <Icon name={n.icon} size={16} />
+              {n.text}
+            </li>
+          ))}
+        </ul>
       </main>
     </div>
   );

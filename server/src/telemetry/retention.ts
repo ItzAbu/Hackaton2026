@@ -1,20 +1,50 @@
 import { config } from "../config.js";
 import type { Db } from "../db/client.js";
+import { getRoom } from "../rooms/catalog.js";
 
 const SIX_HOURS = 6 * 60 * 60 * 1000;
+/** Limite di riserva (secondi) per sessioni di una stanza non più in catalogo. */
+const FALLBACK_LIMIT_SEC = 24 * 60 * 60;
 
 /**
- * Cancella i candidati la cui sessione è finita da più di retentionDays (cascade su sessione, risposte, eventi)
- * e le righe DeletedInvite più vecchie di retentionDays.
- * Restituisce solo il numero di candidati cancellati (DeletedInvite non è contato).
+ * Cancella (cascade su sessione, risposte, eventi) i candidati:
+ *  a) con sessione finita da più di retentionDays;
+ *  b) mai partiti (nessuna Session o startedAt null) con invito scaduto da più di retentionDays;
+ *  c) con sessione avviata e mai chiusa (finishedAt null) il cui startedAt è più vecchio di
+ *     retentionDays + limite di tempo della stanza (la sessione non può più essere in corso).
+ * Cancella anche le righe DeletedInvite più vecchie di retentionDays.
+ * Restituisce il totale dei candidati cancellati (DeletedInvite non è contato).
  */
 export async function purgeExpired(db: Db, now = new Date()): Promise<number> {
   const cutoff = new Date(now.getTime() - config.retentionDays * 24 * 60 * 60 * 1000);
-  const res = await db.candidate.deleteMany({
+
+  const finished = await db.candidate.deleteMany({
     where: { session: { is: { finishedAt: { lt: cutoff } } } },
   });
+
+  const neverStarted = await db.candidate.deleteMany({
+    where: {
+      inviteExpiresAt: { lt: cutoff },
+      OR: [{ session: { is: null } }, { session: { is: { startedAt: null } } }],
+    },
+  });
+
+  const open = await db.session.findMany({
+    where: { finishedAt: null, startedAt: { lt: cutoff } },
+    select: { candidateId: true, roomId: true, startedAt: true },
+  });
+  const abandonedIds = open
+    .filter((s) => {
+      const limitSec = getRoom(s.roomId)?.timeLimitSec ?? FALLBACK_LIMIT_SEC;
+      return s.startedAt!.getTime() < cutoff.getTime() - limitSec * 1000;
+    })
+    .map((s) => s.candidateId);
+  const abandoned = abandonedIds.length
+    ? await db.candidate.deleteMany({ where: { id: { in: abandonedIds } } })
+    : { count: 0 };
+
   await db.deletedInvite.deleteMany({ where: { deletedAt: { lt: cutoff } } });
-  return res.count;
+  return finished.count + neverStarted.count + abandoned.count;
 }
 
 export function startRetentionJob(db: Db): NodeJS.Timeout {

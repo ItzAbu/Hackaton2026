@@ -126,7 +126,7 @@ export function TimeChart({ puzzles }: { puzzles: PuzzleResult[] }) {
       labels={puzzles.map((p) => p.puzzleId)}
       series={[
         { name: "Tempo totale", color: "var(--accent-2)", values: puzzles.map((p) => Math.round((p.timeMs ?? 0) / 1000)) },
-        { name: "Tempo attivo", color: "var(--accent)", values: puzzles.map((p) => Math.round((p.activeMs ?? 0) / 1000)) },
+        { name: "Tempo attivo", color: "var(--co-series-2)", values: puzzles.map((p) => Math.round((p.activeMs ?? 0) / 1000)) },
       ]}
     />
   );
@@ -167,7 +167,7 @@ export function SkillBars({ skills }: { skills: SkillScore[] }) {
             <text x={0} y={yy + 18} className="co-axis">
               {s.skill}
             </text>
-            <rect x={bx} y={yy + 4} width={bwid} height={18} rx={4} fill="var(--panel-2)" />
+            <rect x={bx} y={yy + 4} width={bwid} height={18} rx={4} fill="rgba(255,255,255,0.07)" />
             <rect x={bx} y={yy + 4} width={bwid * f} height={18} rx={4} fill="var(--accent-2)" />
             <text x={bx + bwid + 8} y={yy + 18} className="co-axis">
               {s.score}/{s.max}

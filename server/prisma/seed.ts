@@ -10,6 +10,10 @@ const password = process.env.SEED_PASSWORD ?? "demo-password-123";
 
 async function main() {
   let company = await prisma.company.findUnique({ where: { email: "demo@example.com" } });
+  if (company && process.env.SEED_PASSWORD) {
+    // La password scelta nel deploy vale anche se l'azienda demo esiste già
+    company = await prisma.company.update({ where: { id: company.id }, data: { passwordHash: await bcrypt.hash(password, 10) } });
+  }
   if (!company) {
     company = await prisma.company.create({
       data: {
@@ -34,7 +38,8 @@ async function main() {
       },
     });
   }
-  console.log("Token invito demo:", candidate.inviteToken);
+  // Il token è una credenziale: in produzione non finisce nei log
+  if (process.env.NODE_ENV !== "production") console.log("Token invito demo:", candidate.inviteToken);
 }
 
 main().finally(() => prisma.$disconnect());

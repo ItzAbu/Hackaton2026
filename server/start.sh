@@ -8,5 +8,7 @@ if [ "$SEED_DEMO" = "1" ]; then
   fi
   npx tsx prisma/seed.ts
   npx tsx prisma/seed-demo.ts
+else
+  npx tsx prisma/remove-demo.ts
 fi
 exec npx tsx src/index.ts

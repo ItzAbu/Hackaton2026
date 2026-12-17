@@ -83,3 +83,27 @@ File: web/src/company
 ## 2026-12-17 18:17 - be-dashboard
 B17: correzioni dagli screenshot reali (grafico di confronto, evidenziazioni corrette, nomi delle competenze in italiano, colonne non tagliate, tile ordinate, titolo = nome del candidato, n.d. spiegato, layout mobile delle schede)
 File: web/src/company
+
+## 2026-12-17 18:41 - be-core
+B20: test dei casi limite (409, 404, aiuti finiti, rate limit del login per email) e del tempo scaduto (410, stato expired, finish con riepilogo); fatti da Sonnet invece che da GPT per velocita; 66 test verdi
+File: server/src/routes/edge.test.ts, server/src/routes/timeout.test.ts
+
+## 2026-12-17 18:46 - capo-backend
+Correzioni dalla revisione di sicurezza: token d'invito mascherato nei log, header di sicurezza con @fastify/helmet (CSP, niente iframe, no-referrer), controlli su JWT_SECRET e WEB_URL in produzione, password demo aggiornata e token non stampato in produzione, azienda demo rimossa senza SEED_DEMO, props pubblici solo con campi noti, container non root
+File: server/src/app.ts, server/src/config.ts, server/prisma/seed.ts, server/prisma/remove-demo.ts, server/src/rooms/public.ts, server/start.sh, Dockerfile, docs/deploy.md
+
+## 2026-12-17 18:46 - be-auth
+B21: limite di registrazione per email piu tetto globale in memoria (niente blocco per tutti), limiti per azienda, chiavi fisse per token malformati, login con bcrypt anche per email inesistenti (niente enumerazione dai tempi), errori 4xx di Fastify non piu 500
+File: server/src/auth, server/src/middleware
+
+## 2026-12-17 18:48 - be-dati
+B22: conservazione anche per inviti mai usati e partite abbandonate, tetto di 5000 eventi per sessione, eventi validati contro stanza, enigmi e oggetti; il capo ha allineato i nomi dei campi di paste a quelli inviati davvero dal client (tipo-text)
+File: server/src/telemetry, server/prisma/seed-demo.ts
+
+## 2026-12-17 18:49 - be-core
+B23: limiti per azienda sulle rotte candidati, tetto di 1000 candidati, chiusura delle sessioni scadute in blocco, token malformati scartati senza query, niente condizioni di corsa su risposte e aiuti (update condizionale); 75 test verdi
+File: server/src/routes, server/src/services
+
+## 2026-12-17 19:15 - be-dashboard
+B18: nuovo stile scuro e minimale ispirato a micro1 (font Outfit in locale, accento indaco, navigazione a pillola), pagina pubblica di presentazione con mockup 3D in HTML/SVG, accesso ridisegnato; B19 pagina Report con esportazione CSV (protetta dalla CSV injection) collegata al menu; corretto il punto forte 'senza aiuti' mostrato anche a chi non ha risolto nulla
+File: web/src/company

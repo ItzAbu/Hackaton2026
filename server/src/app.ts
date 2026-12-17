@@ -1,6 +1,7 @@
 // Costruisce l'app Fastify: plugin comuni e rotte. Usato da index.ts e dai test.
 import Fastify from "fastify";
 import cors from "@fastify/cors";
+import helmet from "@fastify/helmet";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -12,12 +13,39 @@ import { authRoutes } from "./auth/routes.js";
 import { playRoutes } from "./routes/play.js";
 import { candidateRoutes } from "./routes/candidates.js";
 
+// Il token d'invito è la credenziale del candidato: mai nei log
+function maskToken(url: string): string {
+  return url.replace(/^\/api\/play\/[^/?]+/, "/api/play/***");
+}
+
 export async function buildApp(opts: { logger?: boolean } = {}) {
   // Nessun log di IP né del nome macchina (docs/dati.md)
   const app = Fastify({
-    logger: opts.logger === false ? false : { level: "info", base: null, serializers: { req: (req) => ({ method: req.method, url: req.url }) } },
+    logger: opts.logger === false ? false : { level: "info", base: null, serializers: { req: (req) => ({ method: req.method, url: maskToken(req.url) }) } },
   });
   await app.register(cors, { origin: config.webUrl });
+  // Header di sicurezza: CSP compatibile con il sito (Vite, React, three.js), niente iframe, niente Referer
+  await app.register(helmet, {
+    contentSecurityPolicy: {
+      useDefaults: false,
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", "data:", "blob:"],
+        fontSrc: ["'self'", "data:"],
+        connectSrc: ["'self'"],
+        workerSrc: ["'self'", "blob:"],
+        objectSrc: ["'none'"],
+        baseUri: ["'self'"],
+        formAction: ["'self'"],
+        frameAncestors: ["'none'"],
+      },
+    },
+    referrerPolicy: { policy: "no-referrer" },
+    crossOriginEmbedderPolicy: false,
+    hsts: config.isProduction ? { maxAge: 15552000 } : false,
+  });
   const webDist = config.webDist ? path.resolve(config.webDist) : undefined;
   const serveWeb = !!webDist && existsSync(path.join(webDist, "index.html"));
   registerErrorHandler(app, serveWeb);

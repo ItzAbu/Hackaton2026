@@ -17,5 +17,8 @@ ENV NODE_ENV=production \
     WEB_DIST=/app/web/dist \
     PORT=3000
 EXPOSE 3000
+# Niente root: l'app gira come utente node; /data è il volume del database
+RUN mkdir -p /data && chown -R node:node /app /data
+USER node
 WORKDIR /app/server
 CMD ["sh", "start.sh"]

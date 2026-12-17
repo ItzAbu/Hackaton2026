@@ -7,7 +7,16 @@ function required(name: string): string {
   return value;
 }
 
+const isProduction = process.env.NODE_ENV === "production";
+
+// In produzione: segreto lungo e indirizzo pubblico obbligatori (link d'invito e CORS)
+if (isProduction) {
+  if ((process.env.JWT_SECRET ?? "").length < 32) throw new Error("JWT_SECRET deve avere almeno 32 caratteri in produzione");
+  if (!process.env.WEB_URL) throw new Error("WEB_URL obbligatoria in produzione (indirizzo pubblico del sito)");
+}
+
 export const config = {
+  isProduction,
   port: Number(process.env.PORT ?? 3000),
   jwtSecret: required("JWT_SECRET"),
   webUrl: process.env.WEB_URL ?? "http://localhost:5173",

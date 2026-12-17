@@ -1,0 +1,41 @@
+.co-rep { color: var(--co-text, rgba(255, 255, 255, 0.9)); max-width: 960px; }
+.co-rep h1 { font-size: 24px; margin: 0 0 4px; }
+.co-rep-sub { color: var(--co-muted, rgba(255, 255, 255, 0.6)); margin: 0 0 20px; font-size: 14px; }
+.co-rep-card {
+  background: var(--co-surface, #1a1a1a);
+  border: 1px solid var(--co-border, rgba(255, 255, 255, 0.08));
+  border-radius: 12px; padding: 16px; margin-bottom: 16px;
+}
+.co-rep-filters { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end; }
+.co-rep-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--co-muted, rgba(255, 255, 255, 0.6)); }
+.co-rep-field select {
+  background: #121212; color: inherit; border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 8px; padding: 8px 10px; font: inherit; min-width: 180px;
+}
+.co-rep-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.co-rep-btn {
+  background: #fff; color: #000; border: 0; border-radius: 8px;
+  padding: 9px 16px; font: inherit; font-weight: 600; cursor: pointer;
+}
+.co-rep-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.co-rep-btn-ghost { background: transparent; color: inherit; border: 1px solid rgba(255, 255, 255, 0.2); }
+.co-rep-progress { font-size: 13px; color: var(--co-muted, rgba(255, 255, 255, 0.6)); margin-top: 10px; }
+.co-rep-error { color: #ff8a8a; font-size: 13px; margin-top: 10px; }
+.co-rep-tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+.co-rep-tablewrap { overflow-x: auto; }
+.co-rep-table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.co-rep-table th, .co-rep-table td {
+  text-align: left; padding: 6px 10px; white-space: nowrap;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.co-rep-table th { color: var(--co-muted, rgba(255, 255, 255, 0.6)); font-weight: 600; }
+.co-rep-note { font-size: 13px; color: var(--co-muted, rgba(255, 255, 255, 0.6)); line-height: 1.5; }
+.co-rep-note p { margin: 0 0 6px; }
+.co-rep-print { display: none; }
+@media print {
+  body * { visibility: hidden; }
+  .co-rep-print, .co-rep-print * { visibility: visible; }
+  .co-rep-print { display: block; position: absolute; left: 0; top: 0; width: 100%; background: #fff; color: #000; padding: 24px; }
+  .co-rep-print table { border-collapse: collapse; width: 100%; font-size: 12px; }
+  .co-rep-print th, .co-rep-print td { border: 1px solid #999; padding: 4px 8px; text-align: left; }
+}
