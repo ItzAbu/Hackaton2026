@@ -14,6 +14,7 @@ model Company {
   passwordHash String
   createdAt    DateTime    @default(now())
   candidates   Candidate[]
+  review       Review?
 }
 
 // Nome ed email del candidato stanno SOLO qui (dati personali separati dalla sessione).
@@ -27,8 +28,13 @@ model Candidate {
   inviteExpiresAt DateTime
   createdAt       DateTime @default(now())
   session         Session?
+  // Account del candidato a cui è collegato l'invito (riscattato col link o abbinato per email verificata)
+  accountId       String?
+  account         CandidateAccount? @relation(fields: [accountId], references: [id], onDelete: SetNull)
 
   @@index([companyId])
+  @@index([email])
+  @@index([accountId])
 }
 
 // Session.id e' l'identificativo pseudonimo usato da eventi e risposte.
@@ -108,4 +114,41 @@ model Event {
 
   @@unique([sessionId, eventId])
   @@index([sessionId, t])
+}
+
+// Account del candidato per il portale "I miei inviti". Facoltativo: si può giocare anche solo col link.
+model CandidateAccount {
+  id                String      @id @default(cuid())
+  name              String
+  email             String      @unique
+  passwordHash      String
+  emailVerifiedAt   DateTime?
+  // Solo l'hash sha256 del codice di verifica, mai il codice in chiaro
+  verifyTokenHash   String?     @unique
+  verifyExpiresAt   DateTime?
+  createdAt         DateTime    @default(now())
+  invites           Candidate[]
+  review            Review?
+}
+
+// Amministratore del servizio (proprietario della piattaforma). Creato solo da script, mai da registrazione.
+model Admin {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+}
+
+// Recensione del servizio: una per azienda o per account candidato, aggiornabile.
+model Review {
+  id                 String            @id @default(cuid())
+  authorType         String            // "company" | "candidate"
+  companyId          String?           @unique
+  company            Company?          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  candidateAccountId String?           @unique
+  candidateAccount   CandidateAccount? @relation(fields: [candidateAccountId], references: [id], onDelete: Cascade)
+  rating             Int               // 1-5
+  comment            String?           // max 1000 caratteri
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
 }

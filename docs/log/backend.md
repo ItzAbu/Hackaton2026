@@ -107,3 +107,43 @@ File: server/src/routes, server/src/services
 ## 2026-12-17 19:15 - be-dashboard
 B18: nuovo stile scuro e minimale ispirato a micro1 (font Outfit in locale, accento indaco, navigazione a pillola), pagina pubblica di presentazione con mockup 3D in HTML/SVG, accesso ridisegnato; B19 pagina Report con esportazione CSV (protetta dalla CSV injection) collegata al menu; corretto il punto forte 'senza aiuti' mostrato anche a chi non ha risolto nulla
 File: web/src/company
+
+## 2026-12-17 19:25 - capo-backend
+Sito diviso in 4 parti (pubblica, aziende, portale candidato, amministrazione): nuove tabelle CandidateAccount, Admin, Review e Candidate.accountId; token con ruolo; modulo email; specifica docs/api-sito.md (API usate solo dal sito, il contratto col frontend non cambia); nuovi dati proposti in docs/dati.md da confermare col frontend; router di primo livello
+File: server/prisma/schema.prisma, server/src/auth/plugin.ts, server/src/auth/routes.ts, server/src/mail/mailer.ts, server/.env.example, docs/api-sito.md, docs/dati.md, web/src/company/routes.tsx
+
+## 2026-12-17 19:26 - be-auth
+B24: account candidato (registrazione, accesso, verifica email con codice monouso a 48 ore, cancellazione) e accesso amministratore; amministratori creati solo da script; limiti dedicati; 23 test
+File: server/src/auth, server/src/middleware/rate-limit.ts, server/prisma/create-admin.ts, server/package.json, server/start.sh
+
+## 2026-12-17 19:27 - be-core
+B25: portale candidato (inviti per account o email verificata, riscatto col link, recensione dopo una prova conclusa), recensione aziendale, QR code e invio email dell'invito; rotte registrate in app.ts
+File: server/src/routes, server/src/app.ts
+
+## 2026-12-17 19:28 - be-dati
+B26: statistiche per l'amministratore (panoramica, aziende, recensioni) solo aggregate e senza dati personali dei candidati; 3 aziende demo inventate con candidati e recensioni demo
+File: server/src/admin, server/prisma/seed-demo.ts, server/src/app.ts
+
+## 2026-12-17 19:30 - be-dashboard
+B28: area amministrazione del servizio (/admin): panoramica con periodo, KPI e andamento, aziende clienti con ricerca e dettaglio senza dati dei candidati, recensioni con riepilogo, Guadagni 'Presto'
+File: web/src/company/admin
+
+## 2026-12-17 19:30 - be-dashboard
+B27: portale candidato (/candidate): accesso e registrazione facoltativi, inbox degli inviti con riscatto da link o QR, verifica email, recensione del servizio, account con cancellazione; provato dal vivo anche da telefono
+File: web/src/company/candidate
+
+## 2026-12-17 19:31 - be-dashboard
+B28: rifiniture dell'area amministrazione (logo e badge, autori delle recensioni, grafico a tutta larghezza)
+File: web/src/company/admin
+
+## 2026-12-17 19:33 - be-dashboard
+B29: homepage con ingressi separati per aziende e candidati, sezione per i candidati, FAQ, pagine pubbliche /privacy e /help; area aziende con QR code e invio email dell'invito, pagina recensione del servizio; pagina Report senza titolo doppio e con date in italiano
+File: web/src/company
+
+## 2026-12-17 19:34 - be-scoring
+G1: catalogo del gioco versione 2 sul server (5 stanze, pool di enigmi, 15 linguaggi, soluzioni e aiuti solo qui), correzione del codice libero con indentazione Python, punteggio sugli enigmi estratti; 98 test
+File: server/src/rooms, server/src/scoring
+
+## 2026-12-17 19:34 - be-dashboard
+B30: card dell'invito con QR e invio email nel dettaglio dei candidati non ancora partiti
+File: web/src/company

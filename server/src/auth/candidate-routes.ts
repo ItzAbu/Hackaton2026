@@ -1,0 +1,117 @@
+import type { FastifyInstance } from "fastify";
+import { createHash, randomBytes } from "node:crypto";
+import { z } from "zod";
+import { config } from "../config.js";
+import { prisma } from "../db/client.js";
+import { sendMail } from "../mail/mailer.js";
+import { AppError, parse } from "../middleware/errors.js";
+import {
+  candidateLoginLimit,
+  candidateRegisterLimit,
+  registerWindowGuard,
+  verifyCodeLimit,
+  verifyResendLimit,
+} from "../middleware/rate-limit.js";
+import { hashPassword, verifyPassword } from "./password.js";
+import { signToken } from "./plugin.js";
+
+const email = z.string().trim().toLowerCase().email().max(254);
+const registerBody = z.object({
+  name: z.string().trim().min(1).max(100),
+  email,
+  password: z.string().min(10).max(200),
+});
+const loginBody = z.object({ email, password: z.string().min(1).max(200) });
+const verifyBody = z.object({ code: z.string().min(1).max(200) });
+
+const VERIFY_TTL_MS = 48 * 60 * 60 * 1000;
+
+const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
+
+const publicAccount = (a: { id: string; name: string; email: string; emailVerifiedAt: Date | null; createdAt: Date }) => ({
+  id: a.id,
+  name: a.name,
+  email: a.email,
+  emailVerified: a.emailVerifiedAt !== null,
+  createdAt: a.createdAt.toISOString(),
+});
+
+// Hash fittizio: login con email inesistente costa quanto uno reale
+const dummyHash = hashPassword("password-fittizia-non-valida");
+
+// Genera un nuovo codice, salva solo l'hash e manda l'email con il link
+async function issueVerification(account: { id: string; name: string; email: string }): Promise<boolean> {
+  const code = randomBytes(24).toString("base64url");
+  await prisma.candidateAccount.update({
+    where: { id: account.id },
+    data: { verifyTokenHash: sha256(code), verifyExpiresAt: new Date(Date.now() + VERIFY_TTL_MS) },
+  });
+  const link = `${config.webUrl}/candidate/verify?code=${code}`;
+  return sendMail({
+    to: account.email,
+    subject: "Conferma il tuo indirizzo email",
+    text:
+      `Ciao ${account.name},\n\n` +
+      `per confermare il tuo indirizzo email apri questo link (valido 48 ore):\n${link}\n\n` +
+      `Se non hai creato tu l'account, ignora questo messaggio.`,
+  });
+}
+
+export async function candidateAuthRoutes(app: FastifyInstance) {
+  const sign = (id: string) => signToken(app, id, "candidate");
+
+  app.post("/register", { config: { rateLimit: candidateRegisterLimit }, preHandler: [registerWindowGuard] }, async (request, reply) => {
+    const body = parse(registerBody, request.body);
+    const existing = await prisma.candidateAccount.findUnique({ where: { email: body.email } });
+    if (existing) throw new AppError(409, "conflict", "Email già registrata");
+    const account = await prisma.candidateAccount.create({
+      data: { name: body.name, email: body.email, passwordHash: await hashPassword(body.password) },
+    });
+    const emailSent = await issueVerification(account);
+    return reply.status(201).send({ token: sign(account.id), account: publicAccount(account), emailSent });
+  });
+
+  app.post("/login", { config: { rateLimit: candidateLoginLimit } }, async (request) => {
+    const body = parse(loginBody, request.body);
+    const account = await prisma.candidateAccount.findUnique({ where: { email: body.email } });
+    const ok = await verifyPassword(body.password, account ? account.passwordHash : await dummyHash);
+    if (!account || !ok) throw new AppError(401, "unauthorized", "Email o password non corretti");
+    return { token: sign(account.id), account: publicAccount(account) };
+  });
+
+  app.get("/me", { preHandler: app.authenticateCandidate }, async (request) => {
+    const account = await prisma.candidateAccount.findUnique({ where: { id: request.candidateAccountId } });
+    if (!account) throw new AppError(401, "unauthorized", "Token non valido");
+    return { account: publicAccount(account) };
+  });
+
+  app.post("/verify", { config: { rateLimit: verifyCodeLimit } }, async (request) => {
+    const body = parse(verifyBody, request.body);
+    const account = await prisma.candidateAccount.findUnique({ where: { verifyTokenHash: sha256(body.code) } });
+    if (!account || !account.verifyExpiresAt || account.verifyExpiresAt.getTime() < Date.now()) {
+      throw new AppError(400, "validation_error", "Codice di verifica errato o scaduto");
+    }
+    await prisma.candidateAccount.update({
+      where: { id: account.id },
+      data: { emailVerifiedAt: new Date(), verifyTokenHash: null, verifyExpiresAt: null },
+    });
+    return { verified: true };
+  });
+
+  app.post("/verify/resend", { config: { rateLimit: verifyResendLimit }, preHandler: app.authenticateCandidate }, async (request) => {
+    const account = await prisma.candidateAccount.findUnique({ where: { id: request.candidateAccountId } });
+    if (!account) throw new AppError(401, "unauthorized", "Token non valido");
+    if (account.emailVerifiedAt) throw new AppError(409, "conflict", "Email già verificata");
+    return { emailSent: await issueVerification(account) };
+  });
+
+  app.delete("/me", { preHandler: app.authenticateCandidate }, async (request, reply) => {
+    const id = request.candidateAccountId;
+    // Gli inviti restano all'azienda ma vengono scollegati; la recensione va a cascata
+    await prisma.$transaction([
+      prisma.candidate.updateMany({ where: { accountId: id }, data: { accountId: null } }),
+      prisma.candidateAccount.deleteMany({ where: { id } }),
+    ]);
+    return reply.status(204).send();
+  });
+}

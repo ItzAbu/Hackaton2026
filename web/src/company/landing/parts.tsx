@@ -51,11 +51,13 @@ export function LandingNav({ home = "" }: { home?: string }) {
         </Link>
         <ul className="lp-nav-links">
           <li><a href={`${home}#come-funziona`}>Come funziona</a></li>
-          <li><a href={`${home}#prodotto`}>Prodotto</a></li>
           <li><a href={`${home}#trasparenza`}>Trasparenza</a></li>
+          <li><a href={`${home}#candidati`}>Per i candidati</a></li>
+          <li><a href={`${home}#faq`}>FAQ</a></li>
         </ul>
         <div className="lp-nav-cta">
-          <Link to="/company/login" className="lp-nav-login">Accedi</Link>
+          <Link to="/candidate/login" className="lp-nav-login lp-nav-cand">Sono un candidato</Link>
+          <Link to="/company/login" className="lp-nav-login">Area aziende</Link>
           <Link to="/company/login?tab=register" className="co-btn co-btn-primary lp-btn-sm">
             Prova gratis <Chevron />
           </Link>
@@ -82,14 +84,16 @@ export function LandingFooter() {
             <li><a href="/#come-funziona">Come funziona</a></li>
             <li><a href="/#prodotto">Report e confronto</a></li>
             <li><a href="/#trasparenza">Trasparenza e dati</a></li>
-            <li><Link to="/company/login">Accedi</Link></li>
+            <li><a href="/#faq">Domande frequenti</a></li>
+            <li><Link to="/company/login">Area aziende</Link></li>
+            <li><Link to="/candidate/login">Portale candidato</Link></li>
           </ul>
         </div>
         <div>
           <h3>Risorse</h3>
           <ul>
-            <li><Link to="/company/help">Aiuto</Link></li>
-            <li><Link to="/company/privacy">Privacy e dati</Link></li>
+            <li><Link to="/help">Aiuto</Link></li>
+            <li><Link to="/privacy">Privacy e dati</Link></li>
           </ul>
         </div>
         <div>

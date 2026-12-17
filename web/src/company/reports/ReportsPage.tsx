@@ -15,6 +15,11 @@ const DAY_MS = 86_400_000;
 
 const iso = (s: string | null) => s ?? "";
 
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+// Solo per l'anteprima: le date ISO diventano leggibili (il CSV resta ISO).
+const previewCell = (c: string | number | boolean | null | undefined): string =>
+  typeof c === "string" && ISO_DATE.test(c) ? dateTime(c) : formatCell(c);
+
 function listTable(items: CandidateListItem[], all: CandidateListItem[]): CsvTable {
   const ranks = rankMap(all);
   return {
@@ -147,7 +152,6 @@ export function ReportsPage() {
 
   return (
     <div className="co-rep">
-      <h1>Report</h1>
       <p className="co-rep-sub">Esporta i risultati dei candidati in CSV, apribile con Excel.</p>
 
       <div className="co-rep-card">
@@ -215,7 +219,7 @@ export function ReportsPage() {
               </thead>
               <tbody>
                 {preview.rows.slice(0, 10).map((r, i) => (
-                  <tr key={i}>{r.map((c, j) => <td key={j}>{formatCell(c)}</td>)}</tr>
+                  <tr key={i}>{r.map((c, j) => <td key={j}>{previewCell(c)}</td>)}</tr>
                 ))}
               </tbody>
             </table>
@@ -229,6 +233,7 @@ export function ReportsPage() {
       <div className="co-rep-card co-rep-note">
         <p>I file contengono dati personali (nome ed email): conservali solo per il tempo necessario alla selezione e non condividerli fuori dall'azienda.</p>
         <p>Il punteggio è un supporto alla decisione: decide una persona.</p>
+        <p>Nell&apos;anteprima le date sono scritte in formato italiano; nel file CSV restano in formato ISO (aaaa-mm-ggThh:mm:ss), più adatto a Excel e ai programmi di analisi.</p>
       </div>
 
       <div className="co-rep-print">

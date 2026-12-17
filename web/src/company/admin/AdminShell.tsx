@@ -1,0 +1,125 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { PRODUCT_NAME } from "../brand";
+import { Icon, Logo, type IconName } from "../icons";
+import { Link, navigate } from "../router";
+import { clearAdminToken } from "./api";
+
+interface NavItem {
+  to: string;
+  label: string;
+  icon: IconName;
+  soon?: boolean;
+}
+
+const NAV: NavItem[] = [
+  { to: "/admin", label: "Panoramica", icon: "home" },
+  { to: "/admin/companies", label: "Aziende", icon: "briefcase" },
+  { to: "/admin/reviews", label: "Recensioni", icon: "team" },
+  { to: "/admin/revenue", label: "Guadagni", icon: "chart", soon: true },
+];
+
+function isActive(path: string, to: string): boolean {
+  return to === "/admin" ? path === "/admin" : path === to || path.startsWith(to + "/");
+}
+
+export function AdminShell({
+  path,
+  title,
+  crumbs,
+  children,
+}: {
+  path: string;
+  title: string;
+  crumbs?: { label: string; to?: string }[];
+  children: ReactNode;
+}) {
+  const [navOpen, setNavOpen] = useState(false);
+
+  useEffect(() => {
+    // Chiude il menu a ogni cambio di pagina.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setNavOpen(false);
+  }, [path]);
+
+  useEffect(() => {
+    document.title = `${title} · Amministrazione · ${PRODUCT_NAME}`;
+  }, [title]);
+
+  function logout() {
+    clearAdminToken();
+    navigate("/admin/login");
+  }
+
+  const trail = crumbs ?? [{ label: title }];
+
+  return (
+    <div className="co-shell">
+      <a href="#ad-main" className="co-skip">Vai al contenuto</a>
+      <aside className={`co-side${navOpen ? " co-side-open" : ""}`}>
+        <div className="co-side-top">
+          <Link to="/admin" className="co-brand ad-brand">
+            <Logo />
+            <span className="ad-brand-text">
+              <span className="ad-brand-name">{PRODUCT_NAME}</span>
+              <span className="ad-badge">Amministrazione</span>
+            </span>
+          </Link>
+          <button
+            type="button"
+            className="co-iconbtn co-menu-toggle"
+            aria-label={navOpen ? "Chiudi il menu" : "Apri il menu"}
+            aria-expanded={navOpen}
+            aria-controls="ad-nav"
+            onClick={() => setNavOpen((v) => !v)}
+          >
+            <Icon name={navOpen ? "close" : "menu"} />
+          </button>
+        </div>
+        <nav id="ad-nav" className="co-nav" aria-label="Menu amministrazione">
+          {NAV.map((n) => (
+            <Link
+              key={n.to}
+              to={n.to}
+              className={`co-nav-item${isActive(path, n.to) ? " co-nav-active" : ""}`}
+            >
+              <Icon name={n.icon} />
+              <span>{n.label}</span>
+              {n.soon && <span className="co-soon-tag">Presto</span>}
+            </Link>
+          ))}
+          <div className="ad-nav-bottom">
+            <Link to="/" className="co-nav-item">
+              <Icon name="arrow" />
+              <span>Vai al sito</span>
+            </Link>
+            <button type="button" className="co-nav-item ad-nav-btn" onClick={logout}>
+              <Icon name="lock" />
+              <span>Esci</span>
+            </button>
+          </div>
+        </nav>
+      </aside>
+
+      <div className="co-content">
+        <header className="co-topbar">
+          <div>
+            <nav aria-label="Percorso" className="co-crumbs">
+              <ol>
+                <li><Link to="/admin">Amministrazione</Link></li>
+                {trail.map((c, i) => (
+                  <li key={i}>
+                    {c.to ? <Link to={c.to}>{c.label}</Link> : <span aria-current="page">{c.label}</span>}
+                  </li>
+                ))}
+              </ol>
+            </nav>
+            <h1 className="co-title">{title}</h1>
+          </div>
+        </header>
+        <main id="ad-main" className="co-main" tabIndex={-1}>
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}

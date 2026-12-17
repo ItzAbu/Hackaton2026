@@ -18,6 +18,7 @@ export const NAV: NavItem[] = [
   { to: "/company/team", label: "Team", icon: "team", soon: true },
   { to: "/company/privacy", label: "Privacy e dati", icon: "shield" },
   { to: "/company/settings", label: "Impostazioni", icon: "gear", soon: true },
+  { to: "/company/review", label: "Lascia una recensione", icon: "info" },
   { to: "/company/help", label: "Aiuto", icon: "help" },
 ];
 

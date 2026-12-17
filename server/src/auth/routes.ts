@@ -4,6 +4,7 @@ import { prisma } from "../db/client.js";
 import { AppError, parse } from "../middleware/errors.js";
 import { loginLimit, registerLimit, registerWindowGuard } from "../middleware/rate-limit.js";
 import { hashPassword, verifyPassword } from "./password.js";
+import { signToken } from "./plugin.js";
 
 const email = z.string().trim().toLowerCase().email().max(254);
 const registerBody = z.object({
@@ -19,7 +20,7 @@ const publicCompany = (c: { id: string; name: string; email: string }) => ({ id:
 const dummyHash = hashPassword("password-fittizia-non-valida");
 
 export async function authRoutes(app: FastifyInstance) {
-  const sign = (companyId: string) => app.jwt.sign({ sub: companyId });
+  const sign = (companyId: string) => signToken(app, companyId, "company");
 
   app.post("/register", { config: { rateLimit: registerLimit }, preHandler: [registerWindowGuard] }, async (request, reply) => {
     const body = parse(registerBody, request.body);

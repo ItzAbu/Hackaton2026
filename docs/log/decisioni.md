@@ -89,3 +89,10 @@ Richiesta del team (TODOLIST.txt): negli esercizi col codice il candidato modifi
 - `data.expects` diventa `"code"` per gli enigmi a modifica libera.
 - Valutazione sul server: si normalizza (spazi a inizio/fine riga, righe vuote, `;` finale, virgolette) e si confronta con una o più soluzioni accettate (`solution.accepted: string[][]`). Niente esecuzione di codice sul server (sicurezza). In seguito si potrà passare a test eseguiti in una sandbox.
 - Nessun dato nuovo: il codice inviato è già una risposta (oggi il server salva le risposte senza contenuto; per la revisione umana potrebbe servire salvarlo: da decidere insieme e scrivere in docs/dati.md).
+
+## 2026-12-17 - gioco versione 2 integrato nel server (team backend, con richiesta dell'utente)
+- Accettate tutte le proposte frontend del 17/12: 5 stanze per ruolo con enigmi a caso, scelta del linguaggio (15), pausa con 5 minuti totali, codice a modifica libera, prop con rotationY e label.
+- Contratto aggiornato alla versione 2 (docs/api-contract.md), schema in docs/room-schema.md, dati nuovi (linguaggio, pause, enigmi estratti) in docs/dati.md.
+- Il codice libero non si esegue sul server e non si salva; per Python l'indentazione conta nel confronto.
+- La stanza dev-1 resta nel catalogo solo per mostrare le partite vecchie.
+- Il catalogo di prova del frontend (web/src/services/mock) è stato portato sul server come base; i testi definitivi ora stanno in server/src/rooms/. Il server finto resta per lo sviluppo.

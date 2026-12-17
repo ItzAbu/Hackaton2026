@@ -63,3 +63,12 @@ Confronto delle risposte sul server: `text` senza spazi e senza `;` finale; `val
 Ogni enigma vale 100 punti e ha 2 aiuti. Testi e soluzioni definitivi solo in `server/` (catalogo stanze).
 
 Per aggiungere un tipo: lo scrivono insieme i due team su main, con questa tabella aggiornata.
+
+## Versione 2 (17/12/2026): stanze del ruolo, pool di enigmi, linguaggi
+
+Accettate le proposte del frontend (docs/log/decisioni.md). Catalogo in server/src/rooms/.
+- Ogni stanza ha `level`, `scene.layout` (uno dei layout di web/src/game/engine/layouts.ts), `pick` (enigmi per partita) e un `pool` di enigmi del suo livello. Gli id degli enigmi sono unici in tutto il catalogo.
+- Prop: campi facoltativi `rotationY` (radianti) e `label` (testo al passaggio del mouse). Nel catalogo le prop con `slot` ricevono i `puzzleId` degli enigmi estratti; `slot` non arriva al client.
+- Gli enigmi con codice hanno una variante per linguaggio (15 linguaggi); il client riceve solo quella scelta, con `data.language`.
+- Nuovo tipo `priority` (formato come nel client, web/src/types/api.ts).
+- `code-fix` con `data.expects: "code"`: risposta `{ "code": ["riga", ...] }` (max 200 righe / 10 KB), confrontata con `solution.accepted` dopo normalizzazione; il vecchio `{ line, text }` resta valido per gli enigmi con `expects` `line` o `line+text`.

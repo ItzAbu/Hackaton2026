@@ -19,6 +19,24 @@ const TRUST: { icon: IconName; title: string; text: string }[] = [
   { icon: "users", title: "Decide una persona", text: "Il punteggio è un supporto: non esclude nessuno in automatico." },
 ];
 
+const CANDIDATE: { icon: IconName; title: string; text: string }[] = [
+  { icon: "key", title: "Ricevi l'invito", text: "L'azienda ti manda un link personale, per email o come QR code. Vale per una sola partita e ha una scadenza." },
+  { icon: "cube", title: "Gioca dal browser", text: "Nessuna installazione: basta un computer con un browser recente. Puoi giocare quando vuoi, entro la scadenza." },
+  { icon: "users", title: "Account facoltativo", text: "Puoi giocare anche solo col link. Con un account vedi tutti i tuoi inviti in un unico posto." },
+  { icon: "shield", title: "Consenso e trasparenza", text: "Prima di iniziare vedi cosa viene misurato e perché. Senza il tuo consenso non parte alcun dato." },
+];
+
+const FAQ: { q: string; a: string }[] = [
+  { q: "Quali dati raccoglie il gioco?", a: "Solo quelli legati al compito: risposte, tempi, tentativi, aiuti usati e alcuni segnali sul comportamento in gioco (per esempio quante volte si lascia la finestra). Niente webcam, microfono, schermo, indirizzo IP né stime di emozioni o personalità." },
+  { q: "Quanto dura una partita?", a: "Dipende dal ruolo e dalle stanze: ogni stanza ha un tempo limite, mostrato prima di iniziare. L'invito ha una scadenza, quindi puoi scegliere tu quando giocare." },
+  { q: "Su quali dispositivi si gioca?", a: "Da un computer con un browser recente, senza installare nulla. Il gioco è pensato per tastiera e mouse; su telefono e tablet l'esperienza può essere limitata." },
+  { q: "Chi decide chi assumere?", a: "Una persona. Il punteggio è un supporto alla decisione: non esclude nessun candidato in automatico e va letto insieme al colloquio." },
+  { q: "Come funziona la cancellazione dei dati?", a: "I dati dei candidati vengono cancellati in automatico dopo 180 giorni. La cancellazione anticipata è possibile a richiesta; chi ha un account candidato può eliminarlo in qualsiasi momento." },
+  { q: "Il candidato vede il proprio punteggio?", a: "No: punteggi e metriche li vede solo l'azienda. Il candidato vede lo stato dei suoi inviti e può sempre rivolgersi all'azienda per chiarimenti." },
+  { q: "Quanto costa?", a: "Piani in arrivo: oggi il servizio è gratuito per la prova. Prima di qualsiasi pagamento ti avvisiamo con chiarezza." },
+  { q: "Serve un account per giocare?", a: "No. Basta il link d'invito. L'account candidato è facoltativo e serve solo a ritrovare tutti gli inviti in un posto solo." },
+];
+
 function ProductSection({ title, text, bullets, children, reverse }: { title: string; text: string; bullets: string[]; children: ReactNode; reverse?: boolean }) {
   return (
     <div className={`lp-product${reverse ? " lp-product-rev" : ""}`}>
@@ -141,9 +159,48 @@ export function LandingPage() {
             ))}
           </ul>
           <Reveal className="lp-center">
-            <Link to="/company/privacy" className="lp-textlink">
+            <Link to="/privacy" className="lp-textlink">
               Leggi tutti i dettagli su privacy e dati <Chevron />
             </Link>
+          </Reveal>
+        </section>
+
+        <section id="candidati" className="lp-section" aria-labelledby="lp-cand">
+          <Reveal className="lp-head">
+            <h2 id="lp-cand">Per i candidati</h2>
+            <p>Hai ricevuto un invito? Ecco cosa aspettarti.</p>
+          </Reveal>
+          <ul className="lp-trust">
+            {CANDIDATE.map((t, i) => (
+              <li key={t.title}>
+                <Reveal delay={i * 70} className="lp-trust-card">
+                  <span className="lp-step-icon"><Icon name={t.icon} size={22} /></span>
+                  <h3>{t.title}</h3>
+                  <p>{t.text}</p>
+                </Reveal>
+              </li>
+            ))}
+          </ul>
+          <Reveal className="lp-center">
+            <div className="lp-hero-cta">
+              <Link to="/candidate/register" className="co-btn co-btn-secondary lp-btn-lg">Crea un account candidato</Link>
+              <Link to="/candidate/login" className="lp-textlink">Hai già un account? Accedi <Chevron /></Link>
+            </div>
+          </Reveal>
+        </section>
+
+        <section id="faq" className="lp-section lp-faq-sec" aria-labelledby="lp-faq">
+          <Reveal className="lp-head">
+            <h2 id="lp-faq">Domande frequenti</h2>
+            <p>Le risposte alle domande più comuni, per aziende e candidati.</p>
+          </Reveal>
+          <Reveal className="lp-faq">
+            {FAQ.map((f) => (
+              <details key={f.q}>
+                <summary>{f.q}</summary>
+                <p>{f.a}</p>
+              </details>
+            ))}
           </Reveal>
         </section>
 
@@ -155,7 +212,7 @@ export function LandingPage() {
               <Link to="/company/login?tab=register" className="co-btn co-btn-primary lp-btn-lg">
                 Prova gratis <Chevron />
               </Link>
-              <Link to="/company/login" className="co-btn co-btn-secondary lp-btn-lg">Accedi</Link>
+              <Link to="/company/login" className="co-btn co-btn-secondary lp-btn-lg">Area aziende</Link>
             </div>
           </Reveal>
         </section>

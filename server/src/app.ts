@@ -11,6 +11,11 @@ import { registerRateLimit } from "./middleware/rate-limit.js";
 import { registerAuth } from "./auth/plugin.js";
 import { authRoutes } from "./auth/routes.js";
 import { playRoutes } from "./routes/play.js";
+import { candidateAuthRoutes } from "./auth/candidate-routes.js";
+import { adminAuthRoutes } from "./auth/admin-routes.js";
+import { portalRoutes } from "./routes/portal.js";
+import { companyReviewRoutes } from "./routes/company-review.js";
+import { adminRoutes } from "./admin/routes.js";
 import { candidateRoutes } from "./routes/candidates.js";
 
 // Il token d'invito è la credenziale del candidato: mai nei log
@@ -56,6 +61,12 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
   await app.register(authRoutes, { prefix: "/api/auth" });
   await app.register(playRoutes, { prefix: "/api/play" });
   await app.register(candidateRoutes, { prefix: "/api/candidates" });
+  // Parti 3 e 4 del sito e recensioni (docs/api-sito.md)
+  await app.register(candidateAuthRoutes, { prefix: "/api/candidate" });
+  await app.register(portalRoutes, { prefix: "/api/candidate" });
+  await app.register(companyReviewRoutes, { prefix: "/api/company" });
+  await app.register(adminAuthRoutes, { prefix: "/api/admin" });
+  await app.register(adminRoutes, { prefix: "/api/admin" });
 
   // Sito compilato servito dallo stesso server (un solo indirizzo pubblico)
   if (serveWeb && webDist) await app.register(fastifyStatic, { root: webDist, wildcard: false });

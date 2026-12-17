@@ -1,10 +1,158 @@
-import { dev1 } from "./dev-1.js";
-import type { Room } from "./types.js";
+// Interfaccia pubblica del catalogo stanze (il resto del server importa solo da qui).
+// Le soluzioni, gli aiuti e le versioni accettate restano nei file del catalogo: le funzioni che
+// producono dati per il client (toPublicRoom) non li copiano mai.
+import { checkAnswer, evaluateAnswer, isAnswerValid } from "./answer.js";
+import { LANGUAGES, isLanguage } from "./languages.js";
+import { ALL_ROOMS, ROOMS_BY_ID, ROOM_OF_PUZZLE, findPuzzle } from "./registry.js";
+import type { LanguageId, Puzzle, Room, SceneProp } from "./types.js";
 
+export { LANGUAGES, isLanguage, checkAnswer, evaluateAnswer, isAnswerValid };
+export type { LanguageId, Room };
+
+/**
+ * Stanza di partenza delle vecchie sessioni (compatibilità con routes/ attuali).
+ * @deprecated le nuove partite iniziano da ROLE_ROOM_IDS[0].
+ */
 export const DEFAULT_ROOM_ID = "dev-1";
 
-const rooms = new Map<string, Room>([[dev1.id, dev1]]);
+/** Le stanze del ruolo in ordine di livello (1 = stagista ... 5 = tech lead). dev-1 non c'è. */
+export const ROLE_ROOM_IDS: string[] = ALL_ROOMS.filter((r) => !r.legacy)
+  .sort((a, b) => (a.level ?? 0) - (b.level ?? 0))
+  .map((r) => r.id);
 
+/** Stanza per id, anche la legacy dev-1. Contiene le soluzioni: mai da inviare al client. */
 export function getRoom(id: string): Room | undefined {
-  return rooms.get(id);
+  return ROOMS_BY_ID.get(id);
+}
+
+/** Dati comuni del riassunto di una stanza (il `status` lo aggiunge chi conosce lo stato della sessione). */
+export function roomSummaryBase(room: Room) {
+  return {
+    id: room.id,
+    level: room.level ?? 1,
+    title: room.title,
+    layout: room.scene.layout,
+    timeLimitSec: room.timeLimitSec,
+    puzzleCount: room.pick ?? room.puzzles.length,
+  };
+}
+
+const hasCode = (p: Puzzle) => Array.isArray(p.data.code);
+const isLogic = (p: Puzzle) => p.skill === "logica";
+
+/**
+ * Estrae `pick` id di enigma dal pool della stanza, con `rng` (0 <= x < 1; passare Math.random in produzione,
+ * un generatore con seme nei test). Regole: almeno metà enigmi con codice (arrotondato per eccesso)
+ * e almeno uno di logica. Si rimescola finché le regole sono rispettate. Per dev-1 restituisce tutti gli enigmi.
+ * Lancia se la stanza non esiste. L'ordine restituito è quello in cui compaiono nella stanza (e sulle prop).
+ */
+export function pickPuzzleIds(roomId: string, rng: () => number): string[] {
+  const room = ROOMS_BY_ID.get(roomId);
+  if (!room) throw new Error(`Stanza sconosciuta: ${roomId}`);
+  if (!room.pick) return room.puzzles.map((p) => p.id);
+  const pool = [...room.puzzles];
+  let picked: Puzzle[] = [];
+  for (let attempt = 0; attempt < 1000; attempt++) {
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    picked = pool.slice(0, room.pick);
+    if (picked.filter(hasCode).length >= Math.ceil(room.pick / 2) && picked.some(isLogic)) break;
+  }
+  return picked.map((p) => p.id);
+}
+
+/** Stato di un enigma nella sessione (da ciò che il server ha salvato). */
+export interface PuzzleStateInput {
+  puzzleId: string;
+  attempts: number;
+  hintsUsed: number;
+  solvedAt: Date | null;
+}
+
+export interface PublicRoomOptions {
+  /** enigmi estratti per questa sessione, nell'ordine in cui sono stati estratti */
+  puzzleIds: string[];
+  /** linguaggio scelto; se assente o sconosciuto vale python */
+  language?: string | null;
+  states: PuzzleStateInput[];
+  remainingSec: number;
+  paused: boolean;
+  pauseLeftSec: number;
+}
+
+/**
+ * Vista per il candidato (forma `Room` di web/src/types/api.ts): solo gli enigmi estratti, nel linguaggio scelto,
+ * senza soluzioni, aiuti, versioni accettate, punti e tempi attesi. Le prop `slot` ricevono a turno i puzzleId
+ * (in ordine di puzzleIds: stessi id = stessa assegnazione). La porta è bloccata finché non sono risolti tutti.
+ */
+export function toPublicRoom(room: Room, o: PublicRoomOptions) {
+  const lang: LanguageId = isLanguage(o.language) ? o.language : "python";
+  const byId = new Map(o.states.map((s) => [s.puzzleId, s]));
+  const chosen = o.puzzleIds
+    .map((id) => room.puzzles.find((p) => p.id === id))
+    .filter((p): p is Puzzle => p !== undefined);
+  const puzzles = chosen.map((p) => {
+    const s = byId.get(p.id);
+    return {
+      id: p.id,
+      level: p.level,
+      type: p.type,
+      skill: p.skill,
+      title: p.title,
+      prompt: p.prompt,
+      // copia profonda dei soli dati pubblici della variante
+      data: structuredClone(p.variants ? (p.variants[lang] ?? p.variants.python).data : p.data),
+      hintsAvailable: p.hints.length,
+      hintsUsed: s?.hintsUsed ?? 0,
+      solved: s?.solvedAt != null,
+      attempts: s?.attempts ?? 0,
+    };
+  });
+  const allSolved = puzzles.length > 0 && puzzles.every((p) => p.solved);
+  let k = 0;
+  const props = room.scene.props.map((pr: SceneProp) => {
+    const puzzleId = pr.slot ? chosen[k++]?.id : pr.puzzleId;
+    // Solo campi pubblici noti: un campo riservato aggiunto in futuro non arriva al client
+    return {
+      id: pr.id,
+      type: pr.type,
+      position: pr.position,
+      ...(pr.rotationY !== undefined ? { rotationY: pr.rotationY } : {}),
+      ...(pr.label !== undefined ? { label: pr.label } : {}),
+      ...(puzzleId ? { puzzleId } : {}),
+      ...(pr.type === "door" ? { locked: !allSolved } : {}),
+    };
+  });
+  return {
+    id: room.id,
+    title: room.title,
+    level: room.level ?? 1,
+    timeLimitSec: room.timeLimitSec,
+    remainingSec: o.remainingSec,
+    paused: o.paused,
+    pauseLeftSec: o.pauseLeftSec,
+    role: room.role,
+    skills: room.skills,
+    scene: { layout: room.scene.layout, props },
+    puzzles,
+  };
+}
+
+/** Aiuti dell'enigma, in ordine (uguali per tutti i linguaggi). [] se l'enigma non esiste. */
+export function getHints(puzzleId: string, _language?: string | null): string[] {
+  return [...(findPuzzle(puzzleId)?.hints ?? [])];
+}
+
+/** Dati non segreti dell'enigma per il dettaglio delle aziende. */
+export function puzzleMeta(puzzleId: string):
+  | { id: string; roomId: string; level: number; skill: string; title: string; type: Puzzle["type"]; points: number; expectedSec: number }
+  | undefined {
+  const p = findPuzzle(puzzleId);
+  if (!p) return undefined;
+  return {
+    id: p.id, roomId: ROOM_OF_PUZZLE.get(p.id)!, level: p.level, skill: p.skill, title: p.title,
+    type: p.type, points: p.points, expectedSec: p.expectedSec,
+  };
 }

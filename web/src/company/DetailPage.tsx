@@ -8,6 +8,7 @@ import { Icon, type IconName } from "./icons";
 import { Link, navigate } from "./router";
 import type { CandidateDetail, TimelineEntry } from "./types";
 import { InsightsCard, InterviewPanel } from "./DetailExtras";
+import { InviteCard } from "./InviteCard";
 import { clearNotes, setFlag } from "./localstore";
 import { CandAvatar, ErrorBox, Progress, Skeleton, StatusBadge, useToast } from "./ui";
 
@@ -245,7 +246,14 @@ export function DetailPage({ id }: { id: string }) {
 
       <div {...panelProps("summary")}>
         <h2 className="co-print-title">Riepilogo</h2>
-        {!score ? (
+        {!score && !session && (candidate.status === "invited" || candidate.status === "consented") ? (
+          <InviteCard
+            id={candidate.id}
+            name={candidate.name}
+            expiresAt={(candidate as { inviteExpiresAt?: string; expiresAt?: string }).inviteExpiresAt ?? (candidate as { expiresAt?: string }).expiresAt}
+            onToast={toast.show}
+          />
+        ) : !score ? (
           <div className="co-card"><Empty>{session ? "Partita in corso: il punteggio sarà disponibile alla chiusura." : notStarted(candidate.status)}</Empty></div>
         ) : (
           <div className="co-stack">

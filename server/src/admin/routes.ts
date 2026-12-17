@@ -1,0 +1,42 @@
+// Rotte di amministrazione (/api/admin): solo aggregati e anagrafica delle aziende.
+// Il login admin è registrato altrove.
+import type { FastifyInstance } from "fastify";
+import { z } from "zod";
+import { AppError, parse } from "../middleware/errors.js";
+import { getCompanyDetail, getOverview, listCompanies, listReviews } from "./stats.js";
+
+const overviewQuery = z.object({ days: z.coerce.number().int().min(7).max(365).default(30) });
+const companiesQuery = z.object({
+  q: z.string().trim().max(100).optional(),
+  sort: z.enum(["createdAt", "invites", "lastActivity"]).default("createdAt"),
+});
+const reviewsQuery = z.object({
+  author: z.enum(["company", "candidate", "all"]).default("all"),
+  rating: z.coerce.number().int().min(1).max(5).optional(),
+});
+
+export async function adminRoutes(app: FastifyInstance) {
+  const auth = { preHandler: app.authenticateAdmin };
+
+  app.get("/overview", auth, async (request) => {
+    const { days } = parse(overviewQuery, request.query);
+    return getOverview(days);
+  });
+
+  app.get("/companies", auth, async (request) => {
+    const { q, sort } = parse(companiesQuery, request.query);
+    return { companies: await listCompanies(q || undefined, sort) };
+  });
+
+  app.get("/companies/:id", auth, async (request) => {
+    const { id } = request.params as { id: string };
+    const detail = await getCompanyDetail(id);
+    if (!detail) throw new AppError(404, "not_found", "Azienda non trovata");
+    return detail;
+  });
+
+  app.get("/reviews", auth, async (request) => {
+    const { author, rating } = parse(reviewsQuery, request.query);
+    return listReviews(author, rating);
+  });
+}

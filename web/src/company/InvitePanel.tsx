@@ -9,6 +9,10 @@ export function InvitePanel({ created, onToast }: { created: CreatedCandidate; o
   const [text, setText] = useState("");
   const [edited, setEdited] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [qrUrl, setQrUrl] = useState<string | null>(null);
+  const [qrBlob, setQrBlob] = useState<Blob | null>(null);
+  const [qrFailed, setQrFailed] = useState(false);
+  const [sending, setSending] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -25,6 +29,46 @@ export function InvitePanel({ created, onToast }: { created: CreatedCandidate; o
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setText(buildInviteMessage({ name: created.name, company, url: created.inviteUrl, expiresAt: created.expiresAt }));
   }, [created, company, edited]);
+
+  // QR code: scaricato con l'header Authorization e mostrato come blob.
+  useEffect(() => {
+    let live = true;
+    let url: string | null = null;
+    api.candidateQr(created.id).then(
+      (b) => {
+        url = URL.createObjectURL(b);
+        if (live) { setQrBlob(b); setQrUrl(url); } else URL.revokeObjectURL(url);
+      },
+      () => { if (live) setQrFailed(true); },
+    );
+    return () => {
+      live = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [created.id]);
+
+  function downloadQr() {
+    if (!qrBlob) return;
+    const a = document.createElement("a");
+    const href = URL.createObjectURL(qrBlob);
+    a.href = href;
+    a.download = `qr-invito-${created.name.replace(/[^\p{L}\p{N}]+/gu, "-").toLowerCase()}.svg`;
+    a.click();
+    URL.revokeObjectURL(href);
+  }
+
+  async function sendEmail() {
+    setErr(null);
+    setSending(true);
+    try {
+      const r = await api.sendInvite(created.id);
+      onToast(r.emailSent ? "Email inviata" : "Email non configurata sul server: copia il link");
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Invio non riuscito.");
+    } finally {
+      setSending(false);
+    }
+  }
 
   async function copy(value: string, ok: string) {
     setErr(null);
@@ -57,9 +101,31 @@ export function InvitePanel({ created, onToast }: { created: CreatedCandidate; o
         <button type="button" className="co-btn co-btn-secondary" onClick={() => void copy(created.inviteUrl, "Link copiato negli appunti.")}>
           Copia link
         </button>
+        <button type="button" className="co-btn co-btn-secondary" disabled={sending} onClick={() => void sendEmail()}>
+          {sending ? "Invio..." : "Invia per email"}
+        </button>
         <a className="co-btn co-btn-secondary" href={mailtoLink(created.email, text)}>
           Apri nel programma di posta
         </a>
+      </div>
+      <div className="co-top">
+        <p><strong>QR code del link</strong></p>
+        {qrUrl ? (
+          <>
+            <img
+              src={qrUrl}
+              alt={`QR code dell'invito per ${created.name}: inquadralo per aprire il gioco`}
+              width={180}
+              height={180}
+              style={{ background: "#fff", padding: 8, borderRadius: 8, display: "block", marginTop: 8 }}
+            />
+            <div className="co-actions co-top">
+              <button type="button" className="co-btn co-btn-secondary" onClick={downloadQr}>Scarica QR</button>
+            </div>
+          </>
+        ) : (
+          <p className="co-caption">{qrFailed ? "QR code non disponibile." : "Caricamento del QR code..."}</p>
+        )}
       </div>
       {err && <p className="co-alert co-alert-err co-top" role="alert">{err}</p>}
     </div>

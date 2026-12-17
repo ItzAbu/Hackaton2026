@@ -1,0 +1,116 @@
+// Client dell'API di amministrazione (/api/admin). Token separato da quello delle aziende.
+import { navigate } from "../router";
+
+const TOKEN_KEY = "adminToken";
+
+export const getAdminToken = (): string | null => localStorage.getItem(TOKEN_KEY);
+export const setAdminToken = (t: string): void => localStorage.setItem(TOKEN_KEY, t);
+export const clearAdminToken = (): void => localStorage.removeItem(TOKEN_KEY);
+
+export class AdminApiError extends Error {
+  status: number;
+  code: string;
+  constructor(status: number, code: string, message: string) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+export interface SeriesPoint {
+  date: string;
+  companies: number;
+  invites: number;
+  started: number;
+  completed: number;
+}
+export interface RoomStat {
+  roomId: string;
+  title: string;
+  started: number;
+  completed: number;
+  avgScorePct: number | null;
+}
+export interface Overview {
+  totals: { companies: number; candidateAccounts: number; invites: number; started: number; completed: number; reviews: number };
+  rates: { startRate: number | null; completionRate: number | null };
+  avgDurationSec: number | null;
+  avgScorePct: number | null;
+  series: SeriesPoint[];
+  devices: Record<string, number>;
+  rooms: RoomStat[];
+  ratings: { company: { count: number; avg: number | null }; candidate: { count: number; avg: number | null } };
+}
+export interface AdminCompany {
+  id: string;
+  name: string;
+  email: string;
+  createdAt: string;
+  invites: number;
+  started: number;
+  completed: number;
+  lastActivityAt: string | null;
+  rating: number | null;
+}
+export interface CompanyDetail {
+  company: AdminCompany;
+  series: SeriesPoint[];
+  rooms: RoomStat[];
+}
+export interface AdminReview {
+  id: string;
+  authorType: "company" | "candidate";
+  authorLabel: string;
+  rating: number;
+  comment: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+export interface ReviewsResponse {
+  reviews: AdminReview[];
+  summary: { count: number; avg: number | null; distribution: Record<string, number> };
+}
+
+async function request<T>(method: string, path: string, body?: unknown, auth = true): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const token = getAdminToken();
+  if (auth && token) headers.Authorization = `Bearer ${token}`;
+  let res: Response;
+  try {
+    res = await fetch(`/api/admin${path}`, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new AdminApiError(0, "network", "Server non raggiungibile. Riprova tra poco.");
+  }
+  let data: unknown = null;
+  try {
+    data = await res.json();
+  } catch {
+    // corpo non JSON
+  }
+  if (!res.ok) {
+    const d = (data ?? {}) as { error?: string; message?: string };
+    if (res.status === 401 && auth) {
+      clearAdminToken();
+      navigate("/admin/login");
+    }
+    throw new AdminApiError(res.status, d.error ?? "error", d.message ?? `Errore ${res.status}`);
+  }
+  return data as T;
+}
+
+export const adminApi = {
+  login: (email: string, password: string) =>
+    request<{ token: string; admin: { id: string; email: string } }>("POST", "/login", { email, password }, false),
+  me: () => request<{ admin: { id: string; email: string } }>("GET", "/me"),
+  overview: (days: number) => request<Overview>("GET", `/overview?days=${days}`),
+  companies: (q: string, sort: string) =>
+    request<{ companies: AdminCompany[] }>("GET", `/companies?q=${encodeURIComponent(q)}&sort=${sort}`),
+  company: (id: string) => request<CompanyDetail>("GET", `/companies/${encodeURIComponent(id)}`),
+  reviews: (author: string, rating: string) =>
+    request<ReviewsResponse>("GET", `/reviews?author=${author}${rating ? `&rating=${rating}` : ""}`),
+};

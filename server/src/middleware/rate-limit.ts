@@ -75,5 +75,23 @@ const companyKey = (req: FastifyRequest) =>
 export const companyLimit = { max: 120, timeWindow: "1 minute", keyGenerator: companyKey };
 export const companyCreateLimit = { max: 30, timeWindow: "1 minute", keyGenerator: companyKey };
 
+// Portale candidato e amministrazione: chiavi con prefisso proprio (bucket separati dalle aziende)
+const emailKey = (prefix: string) => (req: FastifyRequest) => {
+  const email = (req.body as any)?.email;
+  return typeof email === "string" ? `${prefix}:${email.trim().toLowerCase()}` : `${prefix}:anon`;
+};
+export const candidateRegisterLimit = { hook: "preHandler" as const, max: 5, timeWindow: "1 hour", keyGenerator: emailKey("cand-register") };
+export const candidateLoginLimit = { hook: "preHandler" as const, max: 5, timeWindow: "1 minute", keyGenerator: emailKey("cand-login") };
+export const adminLoginLimit = { hook: "preHandler" as const, max: 5, timeWindow: "1 minute", keyGenerator: emailKey("admin-login") };
+// Reinvio verifica: 3/ora per account (chiave dall'hash dell'header Authorization)
+export const verifyResendLimit = {
+  max: 3,
+  timeWindow: "1 hour",
+  keyGenerator: (req: FastifyRequest) =>
+    "cand-resend:" + createHash("sha256").update(String(req.headers.authorization ?? "")).digest("hex").slice(0, 16),
+};
+// Verifica codice: senza IP, chiave fissa globale
+export const verifyCodeLimit = { max: 30, timeWindow: "1 hour", keyGenerator: () => "cand-verify:global" };
+
 export const playLimit = { max: 60, timeWindow: "1 minute", keyGenerator: tokenKey("play") };
 export const eventsLimit = { max: 2, timeWindow: "1 second", keyGenerator: tokenKey("events") };

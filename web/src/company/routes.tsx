@@ -15,9 +15,12 @@ import { PublicPage } from "./landing/PublicPage";
 import { Shell } from "./Shell";
 import { CreateGamePage, EditGamePage, PositionsPage, SettingsPage, TeamPage } from "./SoonPages";
 import { ReportsPage } from "./reports/ReportsPage";
+import { ReviewPage } from "./ReviewPage";
 import { PRODUCT_NAME } from "./brand";
 import { getToken, setUnauthorizedHandler } from "./api";
 import { navigate, usePathname } from "./router";
+import { CandidateApp } from "./candidate/CandidateApp";
+import { AdminApp } from "./admin/AdminApp";
 
 function pageFor(path: string): ReactNode {
   let m: RegExpExecArray | null;
@@ -34,6 +37,7 @@ function pageFor(path: string): ReactNode {
     return <GameDetailPage id={decodeURIComponent(m[1])} />;
   if (path === "/company/positions") return <PositionsPage />;
   if (path === "/company/reports") return <ReportsPage />;
+  if (path === "/company/review") return <ReviewPage />;
   if (path === "/company/team") return <TeamPage />;
   if (path === "/company/privacy") return <PrivacyPage />;
   if (path === "/company/settings") return <SettingsPage />;
@@ -43,11 +47,19 @@ function pageFor(path: string): ReactNode {
 
 // Pagine visibili anche senza accesso: sono testi statici.
 function isPublic(path: string): boolean {
-  return path === "/" || path === "/company/privacy" || path === "/company/help";
+  return path === "/" || path === "/privacy" || path === "/help" || path === "/company/privacy" || path === "/company/help";
 }
 
+// Il sito ha quattro parti: pubblica ("/", "/privacy", "/help"), aziende ("/company"),
+// portale candidato ("/candidate") e amministrazione del servizio ("/admin"). Il gioco è "/play" (frontend).
 export default function CompanyRoutes() {
   const path = usePathname().replace(/\/+$/, "") || "/";
+  if (path === "/candidate" || path.startsWith("/candidate/")) return <div className="co-app"><CandidateApp path={path} /></div>;
+  if (path === "/admin" || path.startsWith("/admin/")) return <div className="co-app"><AdminApp path={path} /></div>;
+  return <CompanyArea path={path} />;
+}
+
+function CompanyArea({ path }: { path: string }) {
   const token = getToken();
 
   useEffect(() => {
@@ -68,6 +80,8 @@ export default function CompanyRoutes() {
   let content: ReactNode;
   if (path === "/company/login") content = token ? null : <AuthPage />;
   else if (!token && path === "/") content = <LandingPage />;
+  else if (path === "/privacy") content = <PublicPage title="Privacy e dati"><PrivacyPage /></PublicPage>;
+  else if (path === "/help") content = <PublicPage title="Aiuto"><HelpPage /></PublicPage>;
   else if (!token && path === "/company/privacy") content = <PublicPage title="Privacy e dati"><PrivacyPage /></PublicPage>;
   else if (!token && path === "/company/help") content = <PublicPage title="Aiuto"><HelpPage /></PublicPage>;
   else if (!token) content = <AuthPage />;

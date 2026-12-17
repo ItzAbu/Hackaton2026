@@ -1,3 +1,4 @@
+import { findPuzzle as findPuzzleForScore } from "../rooms/registry.js";
 import type { Room } from "../rooms/types.js";
 
 export function puzzlePoints(o: {
@@ -42,4 +43,76 @@ export function scoreSession(room: Room, states: ScoreState[]) {
   const bySkill = room.skills.filter((k) => skills.has(k)).map((k) => skills.get(k)!);
   for (const e of skills.values()) if (!bySkill.includes(e)) bySkill.push(e);
   return { total, max, bySkill, byPuzzle };
+}
+
+// ---------------------------------------------------------------------------
+// Punteggi sugli enigmi effettivamente estratti (stanze con pool). Massimo = punti degli enigmi estratti
+// (100 ciascuno). Gli enigmi estratti ma non risolti valgono 0 e contano nel massimo.
+// ---------------------------------------------------------------------------
+
+export interface SkillScore { skill: string; score: number; max: number }
+export interface DrawnScore {
+  total: number;
+  max: number;
+  /** 0-100, 0 se non c'è nulla da valutare */
+  percent: number;
+  bySkill: SkillScore[];
+  byPuzzle: Record<string, { points: number; maxPoints: number }>;
+}
+
+const pct = (n: number, max: number) => (max > 0 ? Math.round((100 * n) / max) : 0);
+
+function addTo(map: Map<string, SkillScore>, skill: string, points: number, max: number) {
+  const e = map.get(skill) ?? { skill, score: 0, max: 0 };
+  e.score += points;
+  e.max += max;
+  map.set(skill, e);
+}
+
+/** Punteggio di una stanza sui soli `puzzleIds` estratti. Id sconosciuti sono ignorati. */
+export function scoreRoomDrawn(puzzleIds: string[], states: ScoreState[]): DrawnScore {
+  const byId = new Map(states.map((s) => [s.puzzleId, s]));
+  const skills = new Map<string, SkillScore>();
+  const byPuzzle: DrawnScore["byPuzzle"] = {};
+  let total = 0;
+  let max = 0;
+  for (const id of puzzleIds) {
+    const p = findPuzzleForScore(id);
+    if (!p) continue;
+    const s = byId.get(id);
+    const points = puzzlePoints({
+      solved: s?.solvedAt != null,
+      wrongAttempts: s?.wrongAttempts ?? 0,
+      hintsUsed: s?.hintsUsed ?? 0,
+      maxPoints: p.points,
+    });
+    byPuzzle[id] = { points, maxPoints: p.points };
+    total += points;
+    max += p.points;
+    addTo(skills, p.skill, points, p.points);
+  }
+  return { total, max, percent: pct(total, max), bySkill: [...skills.values()], byPuzzle };
+}
+
+export interface RoomDrawn { roomId: string; puzzleIds: string[]; states: ScoreState[] }
+
+/** Punteggio dell'intera partita (somma delle stanze aperte) con il dettaglio per stanza e per competenza. */
+export function scoreGame(rooms: RoomDrawn[]) {
+  const skills = new Map<string, SkillScore>();
+  const byRoom: Record<string, DrawnScore> = {};
+  let total = 0;
+  let max = 0;
+  for (const r of rooms) {
+    const sc = scoreRoomDrawn(r.puzzleIds, r.states);
+    byRoom[r.roomId] = sc;
+    total += sc.total;
+    max += sc.max;
+    for (const k of sc.bySkill) addTo(skills, k.skill, k.score, k.max);
+  }
+  return { total, max, percent: pct(total, max), byRoom, bySkill: [...skills.values()] };
+}
+
+/** Punteggio per competenza su più stanze (stessa aggregazione di scoreGame). */
+export function scoreBySkill(rooms: RoomDrawn[]): SkillScore[] {
+  return scoreGame(rooms).bySkill;
 }

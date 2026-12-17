@@ -1,0 +1,308 @@
+// Statistiche per l'amministrazione: SOLO aggregati e anagrafica delle aziende.
+// Mai nome, email o risultati dei singoli candidati (docs/dati.md, "Dati del sito").
+// Le query sono poche e mirate: nessuna query per singolo candidato.
+import type { Prisma } from "@prisma/client";
+import { prisma } from "../db/client.js";
+import { getRoom } from "../rooms/catalog.js";
+import { scoreSession } from "../scoring/score.js";
+
+const DAY = 24 * 60 * 60 * 1000;
+// Il punteggio medio si calcola al massimo sulle ultime 2000 sessioni concluse (costo limitato).
+export const SCORE_SAMPLE_LIMIT = 2000;
+const MAX_COMPANIES = 500;
+
+export interface SeriesPoint {
+  date: string;
+  companies: number;
+  invites: number;
+  started: number;
+  completed: number;
+}
+export interface RoomStat {
+  roomId: string;
+  title: string;
+  started: number;
+  completed: number;
+  avgScorePct: number | null;
+}
+
+const r2 = (n: number): number => Math.round(n * 100) / 100;
+const ratio = (a: number, b: number): number => (b > 0 ? r2(a / b) : 0);
+export const dayKey = (d: Date): string => d.toISOString().slice(0, 10);
+
+/** Un elemento per ogni giorno UTC degli ultimi `days` giorni (oggi incluso), anche a zero. */
+export function emptySeries(days: number, now = new Date()): SeriesPoint[] {
+  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const out: SeriesPoint[] = [];
+  for (let i = days - 1; i >= 0; i--) {
+    out.push({ date: dayKey(new Date(today - i * DAY)), companies: 0, invites: 0, started: 0, completed: 0 });
+  }
+  return out;
+}
+
+export function periodStart(days: number, now = new Date()): Date {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) - (days - 1) * DAY);
+}
+
+/** Mette le date nel giorno giusto della serie; le date fuori periodo si ignorano. */
+export function fillSeries(
+  series: SeriesPoint[],
+  field: "companies" | "invites" | "started" | "completed",
+  dates: (Date | null)[],
+): void {
+  const byDate = new Map(series.map((p) => [p.date, p]));
+  for (const d of dates) {
+    if (!d) continue;
+    const p = byDate.get(dayKey(d));
+    if (p) p[field]++;
+  }
+}
+
+type Scope = { candidate?: Prisma.CandidateWhereInput };
+const completedWhere = (scope: Scope): Prisma.SessionWhereInput => ({
+  ...scope,
+  startedAt: { not: null },
+  finishedAt: { not: null },
+  endReason: "finished",
+});
+
+async function seriesFor(days: number, scope: Scope, withCompanies: boolean): Promise<SeriesPoint[]> {
+  const from = periodStart(days);
+  const series = emptySeries(days);
+  const candidateScope = scope.candidate ?? {};
+  const [companies, invites, started, completed] = await Promise.all([
+    withCompanies ? prisma.company.findMany({ where: { createdAt: { gte: from } }, select: { createdAt: true } }) : [],
+    prisma.candidate.findMany({ where: { ...candidateScope, createdAt: { gte: from } }, select: { createdAt: true } }),
+    prisma.session.findMany({ where: { ...scope, startedAt: { gte: from } }, select: { startedAt: true } }),
+    prisma.session.findMany({
+      where: { ...scope, endReason: "finished", finishedAt: { gte: from } },
+      select: { finishedAt: true },
+    }),
+  ]);
+  fillSeries(series, "companies", companies.map((c) => c.createdAt));
+  fillSeries(series, "invites", invites.map((c) => c.createdAt));
+  fillSeries(series, "started", started.map((s) => s.startedAt));
+  fillSeries(series, "completed", completed.map((s) => s.finishedAt));
+  return series;
+}
+
+/** Durata media (s) e punteggio medio (punti/massimo) sulle ultime sessioni concluse; per stanza e totale. */
+async function completedAverages(scope: Scope) {
+  const sessions = await prisma.session.findMany({
+    where: completedWhere(scope),
+    orderBy: { finishedAt: "desc" },
+    take: SCORE_SAMPLE_LIMIT,
+    select: {
+      roomId: true,
+      startedAt: true,
+      finishedAt: true,
+      puzzles: { select: { puzzleId: true, wrongAttempts: true, hintsUsed: true, solvedAt: true } },
+    },
+  });
+  let durSum = 0;
+  let durN = 0;
+  const pcts: number[] = [];
+  const perRoom = new Map<string, number[]>();
+  for (const s of sessions) {
+    if (s.startedAt && s.finishedAt) {
+      durSum += (s.finishedAt.getTime() - s.startedAt.getTime()) / 1000;
+      durN++;
+    }
+    const room = getRoom(s.roomId);
+    if (!room) continue;
+    const sc = scoreSession(room, s.puzzles);
+    if (sc.max <= 0) continue;
+    const pct = sc.total / sc.max;
+    pcts.push(pct);
+    perRoom.set(s.roomId, [...(perRoom.get(s.roomId) ?? []), pct]);
+  }
+  const avg = (xs: number[]) => (xs.length > 0 ? r2(xs.reduce((a, b) => a + b, 0) / xs.length) : null);
+  return {
+    avgDurationSec: durN > 0 ? Math.round(durSum / durN) : null,
+    avgScorePct: avg(pcts),
+    roomScore: (roomId: string) => avg(perRoom.get(roomId) ?? []),
+  };
+}
+
+async function roomsFor(scope: Scope, roomScore: (id: string) => number | null): Promise<RoomStat[]> {
+  const [started, completed] = await Promise.all([
+    prisma.session.groupBy({ by: ["roomId"], where: { ...scope, startedAt: { not: null } }, _count: { _all: true } }),
+    prisma.session.groupBy({ by: ["roomId"], where: completedWhere(scope), _count: { _all: true } }),
+  ]);
+  const ids = new Set([...started.map((s) => s.roomId), ...completed.map((s) => s.roomId)]);
+  return [...ids].sort().map((roomId) => ({
+    roomId,
+    title: getRoom(roomId)?.title ?? roomId,
+    started: started.find((s) => s.roomId === roomId)?._count._all ?? 0,
+    completed: completed.find((s) => s.roomId === roomId)?._count._all ?? 0,
+    avgScorePct: roomScore(roomId),
+  }));
+}
+
+/** Dispositivi dalle sole sessioni avviate nel periodo, usando l'ultimo evento session_meta di ciascuna. */
+async function deviceCounts(days: number) {
+  const events = await prisma.event.findMany({
+    where: { type: "session_meta", session: { startedAt: { gte: periodStart(days) } } },
+    orderBy: { t: "asc" },
+    select: { sessionId: true, data: true },
+  });
+  const last = new Map<string, string>();
+  for (const e of events) {
+    let device = "";
+    try {
+      const d = JSON.parse(e.data);
+      if (d && typeof d.device === "string") device = d.device;
+    } catch {
+      // dati illeggibili: dispositivo sconosciuto
+    }
+    last.set(e.sessionId, device);
+  }
+  const startedCount = await prisma.session.count({ where: { startedAt: { gte: periodStart(days) } } });
+  const out = { desktop: 0, mobile: 0, tablet: 0, unknown: 0 };
+  for (const d of last.values()) {
+    if (d === "desktop" || d === "mobile" || d === "tablet") out[d]++;
+    else out.unknown++;
+  }
+  out.unknown += Math.max(0, startedCount - last.size);
+  return out;
+}
+
+export async function getOverview(days: number) {
+  const [companies, accounts, invites, started, completed, reviewGroups] = await Promise.all([
+    prisma.company.count(),
+    prisma.candidateAccount.count(),
+    prisma.candidate.count(),
+    prisma.session.count({ where: { startedAt: { not: null } } }),
+    prisma.session.count({ where: completedWhere({}) }),
+    prisma.review.groupBy({ by: ["authorType"], _count: { _all: true }, _avg: { rating: true } }),
+  ]);
+  const [series, averages, devices] = await Promise.all([seriesFor(days, {}, true), completedAverages({}), deviceCounts(days)]);
+  const rooms = await roomsFor({}, averages.roomScore);
+  const rating = (type: string) => {
+    const g = reviewGroups.find((x) => x.authorType === type);
+    return { count: g?._count._all ?? 0, avg: g?._avg.rating != null ? r2(g._avg.rating) : null };
+  };
+  return {
+    totals: { companies, candidateAccounts: accounts, invites, started, completed, reviews: reviewGroups.reduce((s, g) => s + g._count._all, 0) },
+    rates: { startRate: ratio(started, invites), completionRate: ratio(completed, started) },
+    avgDurationSec: averages.avgDurationSec,
+    avgScorePct: averages.avgScorePct,
+    series,
+    devices,
+    rooms,
+    ratings: { company: rating("company"), candidate: rating("candidate") },
+  };
+}
+
+export type CompanyRow = {
+  id: string;
+  name: string;
+  email: string;
+  createdAt: string;
+  invites: number;
+  started: number;
+  completed: number;
+  lastActivityAt: string | null;
+  rating: number | null;
+};
+
+async function loadCompanies(where: Prisma.CompanyWhereInput): Promise<CompanyRow[]> {
+  const companies = await prisma.company.findMany({
+    where,
+    take: MAX_COMPANIES,
+    orderBy: { createdAt: "desc" },
+    select: { id: true, name: true, email: true, createdAt: true, review: { select: { rating: true } } },
+  });
+  if (companies.length === 0) return [];
+  const ids = companies.map((c) => c.id);
+  // Una sola query: solo date e contatori di stato, nessun dato personale dei candidati.
+  const candidates = await prisma.candidate.findMany({
+    where: { companyId: { in: ids } },
+    select: { companyId: true, createdAt: true, session: { select: { startedAt: true, finishedAt: true, endReason: true } } },
+  });
+  const acc = new Map<string, { invites: number; started: number; completed: number; last: number }>();
+  for (const c of candidates) {
+    const a = acc.get(c.companyId) ?? { invites: 0, started: 0, completed: 0, last: 0 };
+    a.invites++;
+    a.last = Math.max(a.last, c.createdAt.getTime());
+    const s = c.session;
+    if (s?.startedAt) {
+      a.started++;
+      a.last = Math.max(a.last, s.startedAt.getTime());
+    }
+    if (s?.finishedAt) {
+      if (s.endReason === "finished") a.completed++;
+      a.last = Math.max(a.last, s.finishedAt.getTime());
+    }
+    acc.set(c.companyId, a);
+  }
+  return companies.map((c) => {
+    const a = acc.get(c.id);
+    return {
+      id: c.id,
+      name: c.name,
+      email: c.email,
+      createdAt: c.createdAt.toISOString(),
+      invites: a?.invites ?? 0,
+      started: a?.started ?? 0,
+      completed: a?.completed ?? 0,
+      lastActivityAt: a && a.last > 0 ? new Date(a.last).toISOString() : null,
+      rating: c.review?.rating ?? null,
+    };
+  });
+}
+
+export type CompanySort = "createdAt" | "invites" | "lastActivity";
+
+export async function listCompanies(q: string | undefined, sort: CompanySort): Promise<CompanyRow[]> {
+  const where: Prisma.CompanyWhereInput = q ? { OR: [{ name: { contains: q } }, { email: { contains: q } }] } : {};
+  const rows = await loadCompanies(where);
+  if (sort === "invites") rows.sort((a, b) => b.invites - a.invites);
+  else if (sort === "lastActivity") rows.sort((a, b) => (b.lastActivityAt ?? "").localeCompare(a.lastActivityAt ?? ""));
+  else rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return rows;
+}
+
+export async function getCompanyDetail(id: string) {
+  const [company] = await loadCompanies({ id });
+  if (!company) return null;
+  const scope: Scope = { candidate: { companyId: id } };
+  const [series, averages] = await Promise.all([seriesFor(30, scope, false), completedAverages(scope)]);
+  const rooms = await roomsFor(scope, averages.roomScore);
+  return { company, series, rooms };
+}
+
+export async function listReviews(author: "company" | "candidate" | "all", rating?: number) {
+  const where: Prisma.ReviewWhereInput = {
+    ...(author !== "all" ? { authorType: author } : {}),
+    ...(rating ? { rating } : {}),
+  };
+  const rows = await prisma.review.findMany({
+    where,
+    orderBy: { updatedAt: "desc" },
+    take: 1000,
+    // Del candidato non si legge nulla (niente account): per le aziende solo il nome.
+    select: {
+      id: true, authorType: true, rating: true, comment: true, createdAt: true, updatedAt: true,
+      company: { select: { name: true } },
+    },
+  });
+  const distribution: Record<string, number> = { "1": 0, "2": 0, "3": 0, "4": 0, "5": 0 };
+  let sum = 0;
+  for (const r of rows) {
+    distribution[String(r.rating)] = (distribution[String(r.rating)] ?? 0) + 1;
+    sum += r.rating;
+  }
+  return {
+    reviews: rows.map((r) => ({
+      id: r.id,
+      authorType: r.authorType,
+      authorLabel: r.authorType === "company" ? (r.company?.name ?? "Azienda") : "Candidato",
+      rating: r.rating,
+      comment: r.comment,
+      createdAt: r.createdAt.toISOString(),
+      updatedAt: r.updatedAt.toISOString(),
+    })),
+    summary: { count: rows.length, avg: rows.length > 0 ? r2(sum / rows.length) : null, distribution },
+  };
+}

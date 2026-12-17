@@ -1,6 +1,6 @@
-# Contratto API (MVP)
+# Contratto API (versione 2)
 
-MVP: **una stanza** di informatica (`dev-1`, "Sala server") con **5 enigmi** di difficoltà crescente, aziende con account, pagina admin con i risultati.
+Ruolo "sviluppatore": **5 stanze** di difficoltà crescente con enigmi estratti a caso, linguaggio scelto dal candidato, aziende con account, pagina admin con i risultati. La stanza `dev-1` della versione 1 resta solo per mostrare le partite vecchie.
 
 ## Convenzioni
 - Base: `/api`. Corpo e risposte in JSON (`Content-Type: application/json`), date in ISO 8601 UTC.
@@ -19,7 +19,9 @@ MVP: **una stanza** di informatica (`dev-1`, "Sala server") con **5 enigmi** di 
 | 404 | `not_found` | risorsa, invito o enigma inesistente |
 | 409 | `conflict` | stato non compatibile (dettaglio in `message`) |
 | 410 | `invite_expired` | invito scaduto (7 giorni) o dati cancellati |
-| 410 | `session_closed` | sessione già finita o tempo scaduto |
+| 409 | `room_locked` | stanza non ancora sbloccata |
+| 410 | `session_closed` | partita già finita |
+| 410 | `room_closed` | stanza risolta o con il tempo scaduto |
 | 413 | `too_many_events` | più di 100 eventi in una chiamata |
 | 429 | `rate_limited` | troppe richieste (header `Retry-After` in secondi) |
 
@@ -176,6 +178,12 @@ Significato delle metriche (solo **come si svolge il compito**, nessuna deduzion
 | `exploration` | oggetti toccati e quota della stanza percorsa (da `position_sample`) |
 | `anomalies` | perdite di focus e incolla: da verificare con il candidato, non escludono nessuno |
 
+#### Aggiunte della versione 2 al dettaglio
+- `language`: linguaggio scelto (o `null` se non ancora iniziata); `pauses: { count, totalSec }`.
+- `rooms: [{ id, level, title, status, startedAt, finishedAt, durationSec, solvedCount, totalPuzzles, score, maxScore }]` in ordine di livello; `score` e `maxScore` sono la somma degli enigmi estratti in quella stanza. `levelReached`: livello più alto risolto (0 se nessuno).
+- Ogni elemento di `puzzles` ha anche `roomId`. Il punteggio totale e quello per competenza sommano gli enigmi effettivamente estratti (massimo = 100 × enigmi estratti).
+- Nell'elenco `GET /candidates` ogni candidato ha anche `levelReached`.
+
 ### DELETE `/candidates/:id`
 Cancella candidato, invito, sessione, risposte, eventi e metriche. Il link d'invito smette di funzionare (`410`).
 - Risposta `204` senza corpo
@@ -185,130 +193,65 @@ Cancella candidato, invito, sessione, risposte, eventi e metriche. Il link d'inv
 
 ## Candidato
 
-Flusso: `GET /play/:token` → `consent` → `start` → `GET room` → (`answers`, `hint`, `events`)* → `finish`.
+Versione 2 (17/12/2026), concordata dai due team: le proposte del frontend in docs/log/decisioni.md (5 stanze per ruolo, enigmi a caso, linguaggio, pausa, codice libero) sono accettate. I tipi del client sono in web/src/types/api.ts.
+
+Flusso: `GET /play/:token` → `consent` → `start { language }` → per ogni stanza sbloccata: `GET room` → (`answers`, `hint`, `pause`/`resume`, `events`)* → stanza successiva → `finish`.
+
+### Stanze del ruolo "sviluppatore"
+Una per livello; la successiva si sblocca quando la precedente è risolta o scade il suo tempo. Gli enigmi sono estratti a caso dal pool del livello al primo `GET` della stanza e restano gli stessi dopo un ricaricamento.
+
+| Livello | id | Titolo | `scene.layout` | Tempo | Enigmi |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `stagista` | Stagista | `reception` | 6 min | 3 |
+| 2 | `junior-dev` | Junior Developer | `open-space` | 8 min | 3 |
+| 3 | `mid-dev` | Mid Developer | `sala-riunioni` | 10 min | 4 |
+| 4 | `senior-dev` | Senior Developer | `sala-server` | 12 min | 4 |
+| 5 | `tech-lead` | Tech Lead | `ufficio-direzione` | 14 min | 4 |
+
+Stato di una stanza (`RoomStatus`): `locked` | `available` | `playing` | `solved` | `timeout`.
 
 ### GET `/play/:token`
-Dati per la schermata iniziale e l'informativa.
-- Risposta `200`: `{ candidateName, companyName, status, room: { id, title, timeLimitSec, puzzleCount }, consent: { version, text } }`
-- Se la partita è in corso, `status` è `"playing"` e c'è anche `session: { sessionId, remainingSec }`, per riprendere dopo un ricaricamento.
+- Risposta `200`: `{ candidateName, companyName, status, rooms: [{ id, level, title, layout, timeLimitSec, puzzleCount, status }], languages: [{ id, name }], consent: { version, text } }`
+- Se la partita è in corso c'è anche `session: { sessionId, currentRoomId, language }` per riprendere.
+- `status` del candidato: `invited` | `consented` | `playing` | `finished` | `expired`.
+- Linguaggi (id): python, javascript, typescript, java, csharp, cpp, c, go, rust, php, kotlin, swift, ruby, dart, scala.
 - Errori: `404 not_found`, `410 invite_expired`
 
-```json
-{
-  "candidateName": "Giulia Rossi",
-  "companyName": "Acme Srl",
-  "status": "invited",
-  "room": { "id": "dev-1", "title": "Sala server", "timeLimitSec": 1200, "puzzleCount": 5 },
-  "consent": {
-    "version": "2026-12-17",
-    "text": "Durante il gioco misuriamo tempi, tentativi, aiuti usati, oggetti toccati, percorso nella stanza e uscite dalla finestra. ..."
-  }
-}
-```
-
 ### POST `/play/:token/consent`
-- Body: `{ accepted: true, version: string }` (`version` deve essere quella ricevuta)
-- Risposta `204`. Ripetere la chiamata non è un errore.
-- Errori: `400 validation_error` (`accepted` diverso da `true` o versione sbagliata), `404`, `410 invite_expired`, `409 conflict` (partita già iniziata)
-
-```json
-{ "accepted": true, "version": "2026-12-17" }
-```
+Invariato: body `{ accepted: true, version }`, `204`; errori `400`, `404`, `409 conflict` (partita iniziata), `410 invite_expired`.
 
 ### POST `/play/:token/start`
-Avvia la partita e il cronometro del server. Se la partita è già in corso restituisce la stessa sessione (ripresa).
-- Body: nessuno
-- Risposta `200`: `{ sessionId, startedAt, timeLimitSec, remainingSec }`
-- Errori: `403 consent_required`, `404`, `410 invite_expired`, `410 session_closed`
-
-```json
-{ "sessionId": "clxs3ss10n", "startedAt": "2026-12-17T15:02:11.000Z", "timeLimitSec": 1200, "remainingSec": 1200 }
-```
+Avvia la partita (non il cronometro delle stanze). Se è già in corso restituisce la stessa sessione e ignora `language`.
+- Body: `{ language }` (uno di `languages`)
+- Risposta `200`: `{ sessionId, startedAt, currentRoomId }`
+- Errori: `400 validation_error` (linguaggio), `403 consent_required`, `404`, `410 invite_expired`, `410 session_closed`
 
 ### GET `/play/:token/rooms/:roomId`
-La stanza come in docs/room-schema.md, **senza** `solution` e `hints`, con lo stato degli enigmi.
-- Risposta `200`: stanza + `remainingSec`; ogni enigma ha `hintsAvailable`, `hintsUsed`, `solved`, `attempts`.
-- Errori: `403 consent_required`, `404`, `409 conflict` (partita non avviata), `410 session_closed`
-
-```json
-{
-  "id": "dev-1",
-  "title": "Sala server",
-  "timeLimitSec": 1200,
-  "remainingSec": 1131,
-  "scene": {
-    "layout": "sala-server",
-    "props": [
-      { "id": "terminale-1", "type": "terminal", "position": [2, 0, -3], "puzzleId": "p1" },
-      { "id": "porta", "type": "door", "position": [0, 0, -6], "locked": true }
-    ]
-  },
-  "puzzles": [
-    {
-      "id": "p1", "level": 1, "type": "choice", "skill": "lettura-codice",
-      "title": "Cosa stampa?",
-      "prompt": "Cosa stampa questo codice?",
-      "data": {
-        "code": ["let x = 2", "x = x * 3 + 1", "console.log(x)"],
-        "options": [ { "id": "a", "text": "7" }, { "id": "b", "text": "8" }, { "id": "c", "text": "9" } ]
-      },
-      "hintsAvailable": 2, "hintsUsed": 0, "solved": false, "attempts": 0
-    }
-  ]
-}
-```
+Solo stanze `available` o `playing`. La prima richiesta avvia il cronometro della stanza e sceglie gli enigmi.
+- Risposta `200`: `{ id, title, level, timeLimitSec, remainingSec, paused, pauseLeftSec, role, skills, scene: { layout, props }, puzzles }`; enigmi nel linguaggio scelto, senza soluzioni né aiuti.
+- Errori: `403 consent_required`, `404`, `409 conflict` (partita non avviata), `409 room_locked`, `410 room_closed` (risolta o tempo scaduto), `410 session_closed`
 
 ### POST `/play/:token/rooms/:roomId/answers`
-Tentativi **illimitati**. Formato di `answer` per tipo: docs/room-schema.md.
-- Body: `{ puzzleId, answer }`
-- Risposta `200`: `{ correct, attempts, puzzleSolved, solvedCount, totalPuzzles, roomSolved }`
-- Errori: `400 validation_error` (formato di `answer` sbagliato per il tipo), `403 consent_required`, `404`, `409 conflict` (enigma già risolto), `410 session_closed`, `429 rate_limited` (minimo 1 secondo tra due risposte allo stesso enigma)
-
-```json
-// richiesta
-{ "puzzleId": "p2", "answer": { "line": 3, "text": "i--" } }
-// risposta 200
-{ "correct": false, "attempts": 2, "puzzleSolved": false, "solvedCount": 1, "totalPuzzles": 5, "roomSolved": false }
-```
+- Body: `{ puzzleId, answer }` (formati in docs/room-schema.md; `code-fix` anche `{ code: string[] }`, max 200 righe / 10 KB)
+- Risposta `200`: `{ correct, attempts, puzzleSolved, solvedCount, totalPuzzles, roomSolved, nextRoomId }` (`nextRoomId` è la stanza sbloccata quando `roomSolved`, `null` altrimenti o all'ultima)
+- Errori: `400`, `403`, `404`, `409 conflict` (enigma risolto o partita in pausa), `409 room_locked`, `410 room_closed`, `410 session_closed`, `429 rate_limited`
 
 ### POST `/play/:token/rooms/:roomId/hint`
-Restituisce l'aiuto successivo dell'enigma. Il punteggio cala (il client non sa di quanto).
-- Body: `{ puzzleId }`
-- Risposta `200`: `{ hint, hintNumber, hintsLeft }`
-- Errori: `404`, `409 conflict` (aiuti finiti o enigma risolto), `410 session_closed`
+- Body `{ puzzleId }` → `200 { hint, hintNumber, hintsLeft }`
+- Errori: `404`, `409 conflict` (aiuti finiti, enigma risolto o in pausa), `410 room_closed`, `410 session_closed`
 
-```json
-{ "hint": "Guarda cosa cambia a ogni giro del ciclo.", "hintNumber": 1, "hintsLeft": 1 }
-```
+### POST `/play/:token/rooms/:roomId/pause` e `/resume`
+Il cronometro della stanza si ferma durante la pausa. Massimo 5 minuti di pausa in tutta la partita: finiti quelli il server riprende da solo.
+- Body: nessuno → `200 { remainingSec, pauseLeftSec }`
+- Errori: `409 conflict` (già in pausa / non in pausa / pausa esaurita / stanza non aperta), `410 room_closed`, `410 session_closed`
 
 ### POST `/play/:token/events`
-Eventi di gioco a gruppi. Tipi e campi: sezione "Eventi" qui sotto, scopo in docs/dati.md.
-- Body: `{ sessionId, events: [ { id, t, type, roomId?, puzzleId?, data? } ] }`, da 1 a 100 eventi, corpo massimo 64 KB.
-- Risposta `200`: `{ accepted, duplicates, discarded }` (contatori)
-- Eventi con `id` già ricevuto: ignorati (`duplicates`). Tipo sconosciuto o campi non validi: scartati (`discarded`), senza far fallire il gruppo.
-- Accettati anche nei 60 secondi dopo la chiusura della sessione (per l'ultimo invio).
-- Errori: `400 validation_error` (corpo non valido o `sessionId` diverso), `403 consent_required`, `413 too_many_events`, `410 session_closed` (oltre i 60 secondi), `429 rate_limited` (più di 2 chiamate al secondo)
-
-```json
-{
-  "sessionId": "clxs3ss10n",
-  "events": [
-    { "id": "6f1c2a1e-6a43-4a5e-9b52-0d6f8e1b7a10", "t": 5200, "type": "puzzle_open", "roomId": "dev-1", "puzzleId": "p1" },
-    { "id": "0b7d3e55-2c1f-4d8a-a3c9-5e2f9a7b1c44", "t": 6000, "type": "position_sample", "roomId": "dev-1", "data": { "x": 1.5, "z": -2.25 } }
-  ]
-}
-```
+Invariato (vedi "Eventi"). `roomId` è l'id di una delle stanze del ruolo; `room_enter` e `room_exit` una volta per stanza.
 
 ### POST `/play/:token/finish`
-Chiude la partita. Il candidato **non** vede il punteggio.
-- Body: nessuno
-- Risposta `200`: `{ solvedCount, totalPuzzles, durationSec, message }`
-- Se il tempo è già scaduto il server ha chiuso la sessione: `finish` restituisce comunque il riepilogo (non è un errore).
+Chiude tutta la partita. Il candidato **non** vede il punteggio.
+- Risposta `200`: `{ roomsSolved, roomsTotal, solvedCount, totalPuzzles, durationSec, message }`
 - Errori: `403 consent_required`, `404`, `409 conflict` (partita non avviata)
-
-```json
-{ "solvedCount": 4, "totalPuzzles": 5, "durationSec": 869, "message": "Grazie Giulia! Hai risolto 4 enigmi su 5. L'azienda ti contatterà." }
-```
 
 ---
 
@@ -331,9 +274,10 @@ Campi comuni: `id` (uuid v4 generato dal client), `t` (intero, ms dall'avvio del
 | `session_meta` | `{ device: "desktop" \| "mobile", screenBand: "<768" \| "768-1279" \| "1280-1919" \| ">=1920", avgFps: int }` |
 
 ## Regole
-- Il tempo lo misura il server da `start`. Allo scadere di `timeLimitSec` la sessione si chiude da sola (`endReason: "timeout"`).
+- Il tempo lo misura il server, per stanza, dal primo `GET` della stanza, escluse le pause. Allo scadere la stanza va in `timeout` e si sblocca la successiva; alla fine dell'ultima (o con `finish`) la partita si chiude.
 - L'invito scade dopo 7 giorni se la partita non è iniziata. Una partita per invito.
-- Gli enigmi sono tutti apribili dall'inizio, in ordine di livello; la porta si apre quando sono tutti risolti.
+- Gli enigmi di una stanza sono tutti apribili; la porta si apre quando sono tutti risolti. Almeno metà degli enigmi estratti ha codice e almeno uno è di logica.
+- Codice libero: valutato confrontando il testo normalizzato con le soluzioni accettate, mai eseguito. L'indentazione conta dove cambia il significato (Python). Il codice inviato non viene salvato.
 - Punteggio calcolato solo dal server: per enigma `maxPoints` ridotto per errori e aiuti; mai inviato al candidato.
 - L'azienda vede punteggi, metriche e timeline aggregata, mai gli eventi grezzi né i `position_sample`.
 - Conservazione: 180 giorni dalla fine della sessione, poi cancellazione automatica (docs/dati.md).

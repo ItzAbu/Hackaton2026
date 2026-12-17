@@ -11,4 +11,7 @@ if [ "$SEED_DEMO" = "1" ]; then
 else
   npx tsx prisma/remove-demo.ts
 fi
+if [ -n "$ADMIN_EMAIL" ] && [ -n "$ADMIN_PASSWORD" ]; then
+  npx tsx prisma/create-admin.ts
+fi
 exec npx tsx src/index.ts

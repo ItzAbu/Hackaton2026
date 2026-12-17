@@ -1,8 +1,11 @@
 // Dati demo per la presentazione: da server/ esegui `npx tsx prisma/seed-demo.ts` (idempotente, serve prima seed.ts).
 // ATTENZIONE: persone e partite sono INVENTATE (azienda "Demo Srl", email @demo.escape-hiring.test).
 // Solo per il database locale di sviluppo: non usarle come dati reali e non caricarle in produzione.
+// Le tre aziende "... Demo", i loro candidati, gli account candidato e le recensioni aggiunti in fondo
+// (seedMoreDemo) sono TUTTI INVENTATI: domini .test, password casuali mai stampate, nessuno puo' accedervi.
 import "dotenv/config";
 import crypto from "node:crypto";
+import bcrypt from "bcryptjs";
 import { PrismaClient } from "@prisma/client";
 import { CONSENT_VERSION } from "../src/services/consent.js";
 
@@ -73,6 +76,140 @@ const PROFILES: Profile[] = [
 function emailFor(name: string): string {
   const [first, last] = name.toLowerCase().split(" ");
   return `${first}.${last}${DEMO_DOMAIN}`;
+}
+
+// Dati inventati per la pagina di amministrazione: aziende, candidati, sessioni e recensioni.
+const DEMO_COMPANIES = [
+  { name: "Nordtech Demo", slug: "nordtech", candidates: 12, daysSpan: 30 },
+  { name: "Studio Alfa Demo", slug: "studio-alfa", candidates: 6, daysSpan: 20 },
+  { name: "Logistica Beta Demo", slug: "logistica-beta", candidates: 9, daysSpan: 28 },
+];
+const FIRST = ["Anna", "Marco", "Irene", "Tommaso", "Beatrice", "Nicola", "Valentina", "Simone", "Marta", "Fabio", "Laura", "Matteo"];
+const LAST = ["Riva", "Sala", "Ferri", "Gatti", "Bruno", "Conti", "Neri", "Villa", "Longo", "Parisi", "Testa", "Monti"];
+const DEVICES = ["desktop", "desktop", "desktop", "mobile", "tablet"];
+const COMPANY_REVIEWS: [number, string][] = [
+  [5, "Ci ha fatto risparmiare tempo nella prima selezione, i report sono chiari."],
+  [4, "Utile per confrontare i candidati, vorremmo più stanze."],
+  [3, "Funziona, ma qualche metrica andrebbe spiegata meglio."],
+];
+const CANDIDATE_REVIEWS: [number, string][] = [
+  [5, "Esperienza piacevole, molto meglio di un test a crocette."],
+  [4, "Enigmi interessanti, il tempo era giusto."],
+  [4, "Chiaro cosa viene raccolto prima di iniziare."],
+  [3, "Divertente ma i comandi mi hanno confuso all'inizio."],
+  [5, "Mi è piaciuto il formato, si capisce davvero come si ragiona."],
+  [3, "Un po' lungo, per il resto ok."],
+];
+
+async function seedMoreDemo(rng: () => number) {
+  const rint = (a: number, b: number) => a + Math.floor(rng() * (b - a + 1));
+  const randomHash = () => bcrypt.hash(crypto.randomBytes(24).toString("base64url"), 10);
+
+  // Idempotenza: toglie solo le aziende "Demo" con dominio .test (candidati, sessioni e recensioni a cascata)
+  // e gli account candidato demo.
+  await prisma.company.deleteMany({ where: { email: { endsWith: DEMO_DOMAIN }, name: { endsWith: " Demo" } } });
+  await prisma.candidateAccount.deleteMany({ where: { email: { endsWith: DEMO_DOMAIN } } });
+
+  const now = Date.now();
+  const companies = [];
+  for (const spec of DEMO_COMPANIES) {
+    const company = await prisma.company.create({
+      data: {
+        name: spec.name,
+        email: `${spec.slug}${DEMO_DOMAIN}`,
+        passwordHash: await randomHash(),
+        createdAt: new Date(now - (spec.daysSpan + 2) * DAY),
+      },
+    });
+    companies.push(company);
+    for (let i = 0; i < spec.candidates; i++) {
+      const createdAt = new Date(now - rng() * spec.daysSpan * DAY);
+      const name = `${FIRST[rint(0, FIRST.length - 1)]} ${LAST[rint(0, LAST.length - 1)]}`;
+      const candidate = await prisma.candidate.create({
+        data: {
+          companyId: company.id,
+          name,
+          email: `${spec.slug}.c${i + 1}${DEMO_DOMAIN}`,
+          inviteToken: crypto.randomBytes(24).toString("base64url"),
+          inviteExpiresAt: new Date(createdAt.getTime() + 7 * DAY),
+          createdAt,
+        },
+      });
+      const roll = rng();
+      if (roll < 0.15) continue; // solo invitato
+      const startedAt = new Date(createdAt.getTime() + rint(1, 30) * 3600 * 1000);
+      if (startedAt.getTime() > now - 3600 * 1000) continue; // troppo recente per essere avviato
+      const timeout = roll > 0.8;
+      const solvedCount = timeout ? rint(1, 3) : rint(3, 5);
+      const durationMs = timeout ? 1200 * 1000 : rint(480, 1100) * 1000;
+      const session = await prisma.session.create({
+        data: {
+          candidateId: candidate.id,
+          roomId: ROOM_ID,
+          consentVersion: CONSENT_VERSION,
+          consentedAt: new Date(startedAt.getTime() - rint(20, 90) * 1000),
+          startedAt,
+          finishedAt: new Date(startedAt.getTime() + durationMs),
+          endReason: timeout ? "timeout" : "finished",
+        },
+      });
+      await prisma.puzzleState.createMany({
+        data: PUZZLES.map((puzzleId, k) => {
+          const solved = k < solvedCount;
+          const wrong = solved ? rint(0, 2) : rint(0, 3);
+          const solvedAt = new Date(startedAt.getTime() + ((k + 1) * durationMs) / (PUZZLES.length + 1));
+          return {
+            sessionId: session.id,
+            puzzleId,
+            attempts: wrong + (solved ? 1 : 0),
+            wrongAttempts: wrong,
+            hintsUsed: rint(0, 1),
+            solvedAt: solved ? solvedAt : null,
+            lastAnswerAt: solved ? solvedAt : null,
+          };
+        }),
+      });
+      await prisma.event.create({
+        data: {
+          sessionId: session.id,
+          eventId: crypto.randomUUID(),
+          t: 300,
+          type: "session_meta",
+          roomId: ROOM_ID,
+          data: JSON.stringify({ device: DEVICES[rint(0, DEVICES.length - 1)], screenBand: "1280-1919", avgFps: rint(40, 60) }),
+          receivedAt: startedAt,
+        },
+      });
+    }
+    console.log(`${spec.name}: ${spec.candidates} candidati inventati`);
+  }
+
+  // Recensioni delle aziende (una per azienda)
+  for (let i = 0; i < companies.length; i++) {
+    const [rating, comment] = COMPANY_REVIEWS[i];
+    await prisma.review.create({ data: { authorType: "company", companyId: companies[i].id, rating, comment } });
+  }
+  // Recensioni dei candidati: ogni account demo ha email verificata e password casuale
+  for (let i = 0; i < CANDIDATE_REVIEWS.length; i++) {
+    const [rating, comment] = CANDIDATE_REVIEWS[i];
+    const account = await prisma.candidateAccount.create({
+      data: {
+        name: `Candidato Demo ${i + 1}`,
+        email: `candidato${i + 1}${DEMO_DOMAIN}`,
+        passwordHash: await randomHash(),
+        emailVerifiedAt: new Date(now - rint(1, 20) * DAY),
+      },
+    });
+    await prisma.review.create({
+      data: {
+        authorType: "candidate",
+        candidateAccountId: account.id,
+        rating,
+        comment,
+        createdAt: new Date(now - rint(0, 15) * DAY),
+      },
+    });
+  }
 }
 
 async function main() {
@@ -259,6 +396,8 @@ async function main() {
     const solvedCount = states.filter((s) => s.solvedAt).length;
     console.log(`${prof.name}: ${prof.status}, ${solvedCount}/5, ${events.length} eventi`);
   }
+
+  await seedMoreDemo(rng);
 }
 
 main().finally(() => prisma.$disconnect());

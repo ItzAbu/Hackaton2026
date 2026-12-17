@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { getRoom } from "../rooms/catalog.js";
 import { toPublicRoom } from "../rooms/public.js";
 import { checkAnswer } from "./check.js";
-import { puzzlePoints, scoreSession } from "./score.js";
+import { puzzlePoints, scoreBySkill, scoreGame, scoreRoomDrawn, scoreSession } from "./score.js";
+import { pickPuzzleIds } from "../rooms/catalog.js";
 
 const room = getRoom("dev-1")!;
 const puz = (id: string) => room.puzzles.find((p) => p.id === id)!;
@@ -87,5 +88,39 @@ describe("punteggio", () => {
       { skill: "debug", score: 90, max: 200 },
       { skill: "logica", score: 0, max: 100 },
     ]);
+  });
+});
+
+describe("punteggio sugli enigmi estratti", () => {
+  const ids = pickPuzzleIds("mid-dev", () => 0.42);
+  const states = (n: number) =>
+    ids.slice(0, n).map((puzzleId) => ({ puzzleId, wrongAttempts: 0, hintsUsed: 0, solvedAt: new Date() }));
+
+  it("massimo = 100 x enigmi estratti, anche se non risolti", () => {
+    const s = scoreRoomDrawn(ids, states(2));
+    expect(s.max).toBe(100 * ids.length);
+    expect(s.total).toBe(200);
+    expect(s.percent).toBe(Math.round(20000 / s.max));
+    expect(Object.keys(s.byPuzzle)).toEqual(ids);
+  });
+
+  it("tentativi e aiuti riducono il punteggio (stessa formula)", () => {
+    const s = scoreRoomDrawn(ids.slice(0, 1), [{ puzzleId: ids[0], wrongAttempts: 2, hintsUsed: 1, solvedAt: new Date() }]);
+    expect(s.total).toBe(60);
+  });
+
+  it("per competenza e per partita", () => {
+    const room2 = pickPuzzleIds("stagista", () => 0.1);
+    const g = scoreGame([
+      { roomId: "mid-dev", puzzleIds: ids, states: states(ids.length) },
+      { roomId: "stagista", puzzleIds: room2, states: [] },
+    ]);
+    expect(g.max).toBe(100 * (ids.length + room2.length));
+    expect(g.total).toBe(100 * ids.length);
+    expect(g.byRoom["mid-dev"].percent).toBe(100);
+    expect(g.byRoom["stagista"].total).toBe(0);
+    expect(g.bySkill.reduce((n, k) => n + k.max, 0)).toBe(g.max);
+    expect(scoreBySkill([{ roomId: "mid-dev", puzzleIds: ids, states: states(ids.length) }]).every((k) => k.score === k.max)).toBe(true);
+    expect(scoreGame([]).percent).toBe(0);
   });
 });

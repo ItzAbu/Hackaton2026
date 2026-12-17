@@ -36,3 +36,28 @@ Sono misure di **come si svolge il compito**. Non descrivono personalità, emozi
 - **Chi vede cosa:** l'azienda vede punteggi e metriche, non gli eventi grezzi.
 - **Decide una persona:** il punteggio non esclude nessuno in automatico. Il candidato può chiedere spiegazioni e revisione.
 - **Equità:** le metriche di tempo non devono penalizzare chi ha connessione lenta o dispositivi diversi; fps e dispositivo servono a controllarlo.
+
+## Aggiunte del gioco versione 2 (accordo dei due team, 17/12/2026)
+
+| Dato | Scopo | Conservazione |
+| --- | --- | --- |
+| Linguaggio scelto per gli esercizi | mostrare il codice nel linguaggio del candidato; l'azienda confronta candidati a parità di linguaggio | come la sessione (180 giorni) |
+| Pause: numero e durata totale (calcolati dal server) | tempo effettivo di gioco e correttezza della prova | come la sessione |
+| Enigmi estratti per ogni stanza e stato della stanza | ricostruire la partita e calcolare il punteggio | come la sessione |
+
+Il codice inviato negli esercizi a modifica libera **non** viene salvato: si registra solo se la risposta era giusta. I tasti scelti dal candidato restano nel suo browser.
+
+## Dati del sito (non raccolti dal gioco)
+
+Proposta del team backend del 17/12/2026: **da confermare con il frontend** (regola dei dati condivisi). Dettagli delle API in docs/api-sito.md.
+
+| Dato | Chi lo fornisce | Scopo | Conservazione |
+| --- | --- | --- | --- |
+| Account candidato: nome, email, hash della password, data di verifica email | il candidato, se crea l'account (facoltativo) | mostrargli gli inviti ricevuti in un unico posto | finché il candidato non lo cancella dal portale; cancellazione immediata |
+| Collegamento invito ↔ account | il candidato (riscatto col link) o abbinamento per email verificata | elenco "I miei inviti" | come l'invito (180 giorni) |
+| Recensione del servizio: voto 1-5 e commento facoltativo | azienda o candidato, volontariamente | qualità del servizio, vista solo dall'amministratore | finché l'autore non la cancella o cancella l'account |
+| Account amministratore: email, hash della password | creato da script | gestione del servizio | finché serve |
+
+- Il candidato nel portale vede lo stato dei suoi inviti, **non** punteggi né metriche.
+- L'amministratore vede numeri aggregati e l'anagrafica delle aziende clienti, **non** nomi, email o risultati dei candidati. Le recensioni dei candidati gli arrivano senza nome.
+- Il testo delle recensioni non si usa per valutare nessuno.

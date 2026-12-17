@@ -1,0 +1,138 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { buildApp } from "../app.js";
+import { signToken } from "../auth/plugin.js";
+import { prisma } from "../db/client.js";
+import { adminRoutes } from "./routes.js";
+
+const suffix = `${Date.now()}adm`;
+const SECRET_NAME = "Zeffirino Segretissimo";
+const SECRET_EMAIL = `zeffirino-${suffix}@example.com`;
+let app: Awaited<ReturnType<typeof buildApp>>;
+let adminAuth: Record<string, string> = {};
+let companyAuth: Record<string, string> = {};
+let companyId = "";
+let before: any;
+
+const get = (url: string, headers: Record<string, string>) => app.inject({ method: "GET", url, headers });
+
+beforeAll(async () => {
+  app = await buildApp({ logger: false });
+  await app.ready();
+
+  before = (await get("/api/admin/overview?days=30", await makeAdminAuth())).json();
+
+  const company = await prisma.company.create({
+    data: { name: `Azienda ${suffix}`, email: `adm-${suffix}@example.com`, passwordHash: "x" },
+  });
+  companyId = company.id;
+  companyAuth = { authorization: `Bearer ${signToken(app, company.id, "company")}` };
+
+  const now = Date.now();
+  // 3 inviti: uno concluso (tutti gli enigmi risolti), uno scaduto, uno solo invitato
+  const mk = async (n: number) =>
+    prisma.candidate.create({
+      data: {
+        companyId,
+        name: n === 1 ? SECRET_NAME : `Nome ${n}`,
+        email: n === 1 ? SECRET_EMAIL : `c${n}-${suffix}@example.com`,
+        inviteToken: `tok-${suffix}-${n}`,
+        inviteExpiresAt: new Date(now + 86400000),
+      },
+    });
+  const [c1, c2] = [await mk(1), await mk(2)];
+  await mk(3);
+  const startedAt = new Date(now - 3600_000);
+  const s1 = await prisma.session.create({
+    data: {
+      candidateId: c1.id, roomId: "dev-1", consentVersion: "v", consentedAt: startedAt, startedAt,
+      finishedAt: new Date(startedAt.getTime() + 600_000), endReason: "finished",
+    },
+  });
+  await prisma.puzzleState.createMany({
+    data: ["p1", "p2", "p3", "p4", "p5"].map((puzzleId) => ({ sessionId: s1.id, puzzleId, solvedAt: startedAt })),
+  });
+  await prisma.event.create({
+    data: { sessionId: s1.id, eventId: "e1", t: 1, type: "session_meta", data: JSON.stringify({ device: "tablet" }) },
+  });
+  await prisma.session.create({
+    data: {
+      candidateId: c2.id, roomId: "dev-1", consentVersion: "v", consentedAt: startedAt, startedAt,
+      finishedAt: new Date(startedAt.getTime() + 1200_000), endReason: "timeout",
+    },
+  });
+  const account = await prisma.candidateAccount.create({
+    data: { name: "Ernestina Riservata", email: `ern-${suffix}@example.com`, passwordHash: "x" },
+  });
+  await prisma.review.create({ data: { authorType: "company", companyId, rating: 4, comment: "Utile" } });
+  await prisma.review.create({ data: { authorType: "candidate", candidateAccountId: account.id, rating: 5, comment: "Chiaro" } });
+});
+
+async function makeAdminAuth() {
+  const admin = await prisma.admin.create({ data: { email: `admin-${suffix}@example.com`, passwordHash: "x" } });
+  adminAuth = { authorization: `Bearer ${signToken(app, admin.id, "admin")}` };
+  return adminAuth;
+}
+
+afterAll(async () => {
+  await prisma.company.deleteMany({ where: { email: { startsWith: `adm-${suffix}` } } });
+  await prisma.candidateAccount.deleteMany({ where: { email: { startsWith: `ern-${suffix}` } } });
+  await prisma.admin.deleteMany({ where: { email: { startsWith: `admin-${suffix}` } } });
+  await app.close();
+  await prisma.$disconnect();
+});
+
+describe("amministrazione", () => {
+  it("overview: totali e serie", async () => {
+    const res = await get("/api/admin/overview?days=30", adminAuth);
+    expect(res.statusCode).toBe(200);
+    const o = res.json();
+    expect(o.totals.companies - before.totals.companies).toBe(1);
+    expect(o.totals.invites - before.totals.invites).toBe(3);
+    expect(o.totals.started - before.totals.started).toBe(2);
+    expect(o.totals.completed - before.totals.completed).toBe(1);
+    expect(o.totals.reviews - before.totals.reviews).toBe(2);
+    expect(o.series).toHaveLength(30);
+    const today = new Date().toISOString().slice(0, 10);
+    expect(o.series[29].date).toBe(today);
+    expect(o.series[29].invites - before.series[29].invites).toBe(3);
+    expect(o.avgScorePct).not.toBeNull();
+    expect(o.devices.tablet - before.devices.tablet).toBe(1);
+    expect((await get("/api/admin/overview?days=7", adminAuth)).json().series).toHaveLength(7);
+    expect((await get("/api/admin/overview?days=3", adminAuth)).statusCode).toBe(400);
+  });
+
+  it("aziende: conteggi e dettaglio", async () => {
+    const list = (await get(`/api/admin/companies?q=${suffix}`, adminAuth)).json().companies;
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ id: companyId, invites: 3, started: 2, completed: 1, rating: 4 });
+    const detail = (await get(`/api/admin/companies/${companyId}`, adminAuth)).json();
+    expect(detail.series).toHaveLength(30);
+    expect(detail.rooms[0]).toMatchObject({ roomId: "dev-1", started: 2, completed: 1, avgScorePct: 1 });
+    expect((await get("/api/admin/companies/inesistente", adminAuth)).statusCode).toBe(404);
+  });
+
+  it("recensioni: etichetta Candidato e riepilogo", async () => {
+    const res = await get("/api/admin/reviews?author=candidate", adminAuth);
+    const body = res.json();
+    expect(body.reviews.length).toBeGreaterThan(0);
+    for (const r of body.reviews) expect(r.authorLabel).toBe("Candidato");
+    const all = (await get("/api/admin/reviews?rating=4", adminAuth)).json();
+    expect(all.reviews.some((r: any) => r.authorLabel === `Azienda ${suffix}`)).toBe(true);
+    expect(all.summary.distribution["4"]).toBe(all.summary.count);
+  });
+
+  it("nessun dato personale dei candidati nelle risposte", async () => {
+    for (const url of ["/api/admin/overview", "/api/admin/companies", `/api/admin/companies/${companyId}`, "/api/admin/reviews"]) {
+      const text = (await get(url, adminAuth)).body;
+      expect(text).not.toContain(SECRET_NAME);
+      expect(text).not.toContain(SECRET_EMAIL);
+      expect(text).not.toContain("Ernestina");
+      expect(text).not.toContain(`ern-${suffix}`);
+    }
+  });
+
+  it("token azienda o assente: 401", async () => {
+    expect((await get("/api/admin/overview", companyAuth)).statusCode).toBe(401);
+    expect((await get("/api/admin/reviews", {})).statusCode).toBe(401);
+  });
+});

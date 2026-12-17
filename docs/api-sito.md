@@ -1,0 +1,127 @@
+# API del sito (portale candidato, amministrazione, recensioni)
+
+Queste API le usa **solo** il sito del team backend (`web/src/company/**`): il gioco del frontend non le chiama.
+Per questo non stanno in `docs/api-contract.md`, che resta il contratto tra i due team e non cambia.
+Convenzioni uguali al contratto: JSON, errori `{ "error": "<codice>", "message": "..." }`, date ISO 8601,
+token JWT in `Authorization: Bearer <token>`.
+
+## Le quattro parti del sito
+
+| Parte | Percorsi web | Chi | Token |
+| --- | --- | --- | --- |
+| 1. Sito pubblico | `/`, `/privacy`, `/help` | chiunque | nessuno |
+| 2. Area aziende | `/company/**` | aziende clienti | `companyToken` (role `company`) |
+| 3. Portale candidato | `/candidate/**` | candidati con account | `candidateToken` (role `candidate`) |
+| 4. Amministrazione | `/admin/**` | proprietario del servizio | `adminToken` (role `admin`) |
+
+Il gioco resta su `/play/<token>` (frontend). Un token di un ruolo dà 401 sulle API degli altri ruoli.
+Chiavi di localStorage separate: `companyToken`, `candidateToken`, `adminToken`.
+
+## Email
+
+- Il server manda email solo se `SMTP_URL` è impostata (`.env`). Mittente: `MAIL_FROM`.
+- Senza SMTP, fuori produzione, il contenuto dell'email (con il link) viene scritto nel log del server: serve per provare in locale.
+  In produzione senza SMTP l'email non parte e la risposta lo dice (`emailSent: false`).
+
+## 3. Portale candidato — `/api/candidate`
+
+L'account è facoltativo: si può sempre giocare col solo link. Un invito compare nel portale se:
+- è stato **riscattato** dal candidato col link o il QR (`POST /invites/claim`), oppure
+- la sua email coincide con quella dell'account **e l'email è verificata** (senza verifica chiunque potrebbe registrarsi con l'email altrui e vedere i suoi inviti).
+
+### POST /api/candidate/register
+Body `{ "name": "Mario Bianchi", "email": "mario@example.com", "password": "almeno-10-caratteri" }`
+(name 1-100, password 10-200). Manda l'email di verifica.
+201 `{ "token": "...", "account": Account, "emailSent": true }` · 400 validation_error · 409 conflict (email già registrata) · 429.
+
+`Account` = `{ "id", "name", "email", "emailVerified": false, "createdAt" }`
+
+### POST /api/candidate/login
+Body `{ email, password }` → 200 `{ token, account }` · 401 unauthorized · 429.
+
+### GET /api/candidate/me → 200 `{ account }` · 401
+
+### POST /api/candidate/verify
+Body `{ "code": "<codice dal link dell'email>" }` (nessun token richiesto: il link arriva per email).
+200 `{ "verified": true }` · 400 validation_error (codice errato o scaduto, validità 48 ore).
+Link nell'email: `<WEB_URL>/candidate/verify?code=<codice>`.
+
+### POST /api/candidate/verify/resend (token) → 200 `{ emailSent }` · 409 conflict se già verificata · 429 (max 3 all'ora).
+
+### GET /api/candidate/invites (token)
+200 `{ "invites": [Invite] }`, dal più recente.
+```json
+{
+  "id": "ck...",
+  "companyName": "Demo Srl",
+  "roomTitle": "Stanza dello sviluppatore",
+  "status": "invited | consented | in_progress | completed | expired",
+  "invitedAt": "2026-12-17T10:00:00.000Z",
+  "expiresAt": "2026-12-24T10:00:00.000Z",
+  "finishedAt": null,
+  "playUrl": "/play/<token>"
+}
+```
+`playUrl` c'è solo se lo stato è `invited`, `consented` o `in_progress`; per `completed`/`expired` è `null`.
+Il candidato **non** vede punteggio né metriche: le vede solo l'azienda (docs/dati.md).
+
+### POST /api/candidate/invites/claim (token)
+Body `{ "link": "https://.../play/<token>" }` oppure `{ "link": "<token>" }`.
+200 `{ "invite": Invite }` · 404 not_found (token sconosciuto) · 410 invite_expired (cancellato) ·
+409 conflict (già collegato a un altro account).
+
+### DELETE /api/candidate/me (token)
+Cancella account e recensione; gli inviti restano all'azienda ma vengono scollegati. 204.
+
+### GET /api/candidate/review · PUT /api/candidate/review (token)
+Body PUT `{ "rating": 1-5, "comment": "facoltativo, max 1000" }` → 200 `{ "review": Review }`.
+PUT solo se l'account ha almeno un invito `completed` o `expired` (chi ha usato il servizio), altrimenti 403 forbidden.
+GET → 200 `{ "review": Review | null }`.
+`Review` = `{ "rating", "comment", "createdAt", "updatedAt" }`
+
+## 2. Aggiunte all'area aziende
+
+### GET /api/candidates/:id/qr (token azienda)
+200 `image/svg+xml`: QR code del link d'invito (`<WEB_URL>/play/<token>`). 404 se non è dell'azienda. 410 se il candidato è già concluso o scaduto non serve: si risponde comunque col QR.
+
+### POST /api/candidates/:id/send (token azienda)
+Manda per email l'invito (link e istruzioni) all'indirizzo del candidato. 200 `{ "emailSent": true|false }` · 404 · 429 (max 5 all'ora per candidato).
+
+### GET /api/company/review · PUT /api/company/review (token azienda)
+Come per il candidato; PUT consentito sempre (l'azienda è cliente). Nessun vincolo di completamento.
+
+## 4. Amministrazione — `/api/admin`
+
+Gli amministratori si creano solo con lo script `npm run admin:create` (legge `ADMIN_EMAIL` e `ADMIN_PASSWORD` dal `.env`),
+mai dalla pagina. L'amministratore vede **dati aggregati e anagrafica delle aziende clienti**, non nomi, email o risultati dei candidati.
+
+### POST /api/admin/login → 200 `{ token, admin: { id, email } }` · 401 · 429 (5 al minuto per email). Token valido 4 ore.
+### GET /api/admin/me → 200 `{ admin }`
+
+### GET /api/admin/overview?days=30 (days 7-365, default 30)
+```json
+{
+  "totals": { "companies": 12, "candidateAccounts": 40, "invites": 310, "started": 250, "completed": 201, "reviews": 18 },
+  "rates": { "startRate": 0.81, "completionRate": 0.8 },
+  "avgDurationSec": 845,
+  "avgScorePct": 0.62,
+  "series": [ { "date": "2026-12-17", "companies": 1, "invites": 9, "started": 7, "completed": 6 } ],
+  "devices": { "desktop": 180, "mobile": 15, "tablet": 6, "unknown": 49 },
+  "rooms": [ { "roomId": "dev-1", "title": "...", "started": 250, "completed": 201, "avgScorePct": 0.62 } ],
+  "ratings": { "company": { "count": 8, "avg": 4.4 }, "candidate": { "count": 10, "avg": 4.1 } }
+}
+```
+`series` ha un elemento per ogni giorno del periodo (anche a zero). `avgScorePct` è la media di punti/massimo sulle sessioni concluse (`null` se nessuna).
+
+### GET /api/admin/companies?q=&sort=createdAt|invites|lastActivity
+200 `{ "companies": [ { "id", "name", "email", "createdAt", "invites", "started", "completed", "lastActivityAt", "rating": 4 | null } ] }` (max 500).
+
+### GET /api/admin/companies/:id
+200 `{ "company": {...come sopra}, "series": [...ultimi 30 giorni come overview], "rooms": [...] }` · 404. Nessun dato dei singoli candidati.
+
+### GET /api/admin/reviews?author=company|candidate|all&rating=1-5
+200 `{ "reviews": [ { "id", "authorType", "authorLabel", "rating", "comment", "createdAt", "updatedAt" } ], "summary": { "count", "avg", "distribution": { "1": 0, "2": 1, "3": 2, "4": 5, "5": 10 } } }`.
+`authorLabel`: nome dell'azienda per le aziende, `"Candidato"` per i candidati (pseudonimo: niente nome né email).
+
+### Guadagni
+Non c'è ancora un sistema di piani o pagamenti: la pagina `/admin/revenue` è "Presto" e non ha API.

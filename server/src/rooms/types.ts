@@ -1,11 +1,32 @@
+// Tipi del catalogo lato server (contengono le soluzioni: non escono mai da qui).
 export type PuzzleType = "choice" | "code-fix" | "sequence" | "numeric" | "match";
+
+export type LanguageId =
+  | "python" | "javascript" | "typescript" | "java" | "csharp" | "cpp" | "c" | "go"
+  | "rust" | "php" | "kotlin" | "swift" | "ruby" | "dart" | "scala";
+
+export interface Language {
+  id: LanguageId;
+  name: string;
+}
 
 export type Solution =
   | { optionId: string }
   | { line: number; text?: string }
+  | { code: string[] }
   | { order: string[] }
   | { value: number; tolerance: number }
   | { pairs: [string, string][] };
+
+/** Variante di un enigma per un linguaggio (codice diverso, stessa domanda). */
+export interface Variant {
+  data: Record<string, unknown>;
+  solution: Solution;
+  /** solo code-fix a modifica libera: versioni accettate, la prima è quella corretta */
+  accepted?: string[][];
+  /** vecchio formato { line, text }: riga da correggere e regex sul testo normalizzato */
+  lineCheck?: { line: number; accept: RegExp };
+}
 
 export interface Puzzle {
   id: string;
@@ -14,19 +35,27 @@ export interface Puzzle {
   skill: string;
   title: string;
   prompt: string;
+  /** dati pubblici; con `variants` è solo il valore di riserva (variante python) */
   data: Record<string, unknown>;
   hints: string[];
+  /** soluzione di riserva; con `variants` vale la soluzione della variante */
   solution: Solution;
   expectedSec: number;
   points: number;
+  /** una variante per ognuno dei 15 linguaggi (enigmi con codice) */
+  variants?: Record<LanguageId, Variant>;
 }
 
 export interface SceneProp {
   id: string;
   type: string;
   position: [number, number, number];
+  rotationY?: number;
+  label?: string;
   puzzleId?: string;
   locked?: boolean;
+  /** prop che riceve a turno un enigma estratto (assegnato da toPublicRoom) */
+  slot?: boolean;
 }
 
 export interface Room {
@@ -36,5 +65,12 @@ export interface Room {
   timeLimitSec: number;
   skills: string[];
   scene: { layout: string; props: SceneProp[] };
+  /** per le stanze del ruolo è l'intero pool; per dev-1 sono gli enigmi fissi */
   puzzles: Puzzle[];
+  /** livello 1-5 (assente in dev-1) */
+  level?: number;
+  /** quanti enigmi si estraggono dal pool (assente in dev-1: tutti) */
+  pick?: number;
+  /** stanza vecchia: solo per mostrare le sessioni già fatte, mai per nuove partite */
+  legacy?: boolean;
 }

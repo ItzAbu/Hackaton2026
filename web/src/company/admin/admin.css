@@ -1,0 +1,39 @@
+/* Amministrazione: solo ciò che manca al design system del sito (prefisso ad-). */
+.ad-badge { font-size: .68rem; font-weight: 500; letter-spacing: .04em; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--accent); color: var(--accent); white-space: nowrap; }
+.ad-nav-bottom { margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--co-border); display: flex; flex-direction: column; gap: 2px; }
+.ad-nav-btn { background: none; border: 0; font: inherit; cursor: pointer; text-align: left; width: 100%; color: var(--muted); }
+.ad-period { display: flex; gap: 8px; flex-wrap: wrap; }
+.ad-flush { padding: 0; }
+.ad-brand { min-width: 0; flex: 1 1 auto; }
+.ad-brand-text { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; line-height: 1.1; }
+.ad-brand-name { white-space: nowrap; }
+.ad-brand .ad-badge { font-size: .62rem; padding: 1px 7px; }
+.ad-chart { max-width: none; width: 100%; }
+.ad-chart figcaption { margin-top: 8px; }
+
+.ad-hbars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ad-hbars li { display: grid; grid-template-columns: 96px 1fr auto; align-items: center; gap: 10px; font-size: .9rem; }
+.ad-hbar-label { color: var(--muted); }
+.ad-hbar-track { height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
+.ad-hbar-fill { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+.ad-hbar-value small { color: var(--muted); }
+
+.ad-dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 0; }
+.ad-dl dt { color: var(--muted); font-size: .82rem; }
+.ad-dl dd { margin: 0; word-break: break-word; }
+
+.ad-summary { display: grid; grid-template-columns: minmax(140px, 200px) 1fr; gap: 24px; align-items: center; }
+.ad-reviews { display: flex; flex-direction: column; gap: 12px; }
+.ad-review-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 6px; }
+.ad-review-head time { margin-left: auto; }
+.ad-comment { white-space: pre-wrap; word-break: break-word; }
+.ad-stars { letter-spacing: 2px; }
+.ad-star-on { color: var(--co-warn); }
+.ad-star-off { color: rgba(255, 255, 255, 0.2); }
+.ad-ghost { height: 90px; margin-top: 12px; border-radius: 10px; background: repeating-linear-gradient(135deg, rgba(255,255,255,.04) 0 8px, transparent 8px 16px); }
+
+@media (max-width: 720px) {
+  .ad-summary { grid-template-columns: 1fr; }
+  .ad-hbars li { grid-template-columns: 80px 1fr auto; }
+  .ad-review-head time { margin-left: 0; }
+}

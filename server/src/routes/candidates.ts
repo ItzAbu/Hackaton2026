@@ -1,10 +1,12 @@
 // Rotte dell'azienda sui candidati (/api/candidates)
 import type { FastifyInstance } from "fastify";
 import { createHash } from "node:crypto";
+import QRCode from "qrcode";
 import { z } from "zod";
 import { newInviteToken, inviteExpiry } from "../auth/invite.js";
 import { config } from "../config.js";
 import { prisma } from "../db/client.js";
+import { sendMail } from "../mail/mailer.js";
 import { AppError, parse } from "../middleware/errors.js";
 import { companyCreateLimit, companyLimit } from "../middleware/rate-limit.js";
 import { DEFAULT_ROOM_ID, getRoom } from "../rooms/catalog.js";
@@ -147,6 +149,41 @@ export async function candidateRoutes(app: FastifyInstance) {
       metrics: buildMetrics(room, states, answers, events, sl, hints),
       timeline: buildTimeline(events, { startedAt: session.startedAt, answers, hints }),
     };
+  });
+
+  // Candidato dell'azienda, altrimenti 404 (non si rivela l'esistenza di candidati altrui)
+  async function ownCandidate(id: string, companyId: string) {
+    const c = await prisma.candidate.findUnique({ where: { id }, include: { company: true } });
+    if (!c || c.companyId !== companyId) throw new AppError(404, "not_found", "Candidato non trovato");
+    return c;
+  }
+
+  app.get("/:id/qr", auth, async (request, reply) => {
+    const c = await ownCandidate((request.params as { id: string }).id, request.companyId);
+    const svg = await QRCode.toString(`${config.webUrl}/play/${c.inviteToken}`, { type: "svg", margin: 1, errorCorrectionLevel: "M" });
+    return reply.header("Content-Type", "image/svg+xml").header("Cache-Control", "no-store").send(svg);
+  });
+
+  // Max 5 invii all'ora per candidato (chiave sull'id, letto in preHandler)
+  const sendLimit = {
+    hook: "preHandler" as const,
+    max: 5,
+    timeWindow: "1 hour",
+    keyGenerator: (req: any) => `send:${String(req.params?.id ?? "").slice(0, 64)}`,
+  };
+  app.post("/:id/send", { preHandler: app.authenticate, config: { rateLimit: sendLimit } }, async (request) => {
+    const c = await ownCandidate((request.params as { id: string }).id, request.companyId);
+    const link = `${config.webUrl}/play/${c.inviteToken}`;
+    const expires = new Intl.DateTimeFormat("it-IT", { dateStyle: "long", timeZone: "Europe/Rome" }).format(c.inviteExpiresAt);
+    const emailSent = await sendMail({
+      to: c.email,
+      subject: `${c.company.name} ti invita a una prova di selezione`,
+      text:
+        `Ciao ${c.name},\n\n${c.company.name} ti invita a svolgere una prova di selezione sotto forma di escape room.\n\n` +
+        `Apri questo link per iniziare:\n${link}\n\nIl link è valido fino al ${expires}.\n\n` +
+        `Se vuoi, puoi anche creare un account su ${config.webUrl}/candidate per vedere i tuoi inviti in un unico posto.\n`,
+    });
+    return { emailSent };
   });
 
   app.delete("/:id", auth, async (request, reply) => {

@@ -1,0 +1,134 @@
+import { useState } from "react";
+import { Skeleton, ErrorBox } from "../ui";
+import { adminApi, type Overview, type RoomStat } from "./api";
+import { HBars, SeriesChart } from "./AdminCharts";
+import { fDuration, fInt, fPct, fRating } from "./fmt";
+import { useFetch } from "./useFetch";
+
+const PERIODS = [7, 30, 90];
+
+const DEVICE_LABEL: Record<string, string> = {
+  desktop: "Computer",
+  mobile: "Telefono",
+  tablet: "Tablet",
+  unknown: "Non rilevato",
+};
+
+export function Kpi({ label, value, hint }: { label: string; value: string; hint?: string }) {
+  return (
+    <div className="co-kpi">
+      <div className="co-kpi-value">{value}</div>
+      <div className="co-kpi-label">{label}</div>
+      {hint && <div className="co-caption">{hint}</div>}
+    </div>
+  );
+}
+
+export function RoomsTable({ rooms }: { rooms: RoomStat[] }) {
+  if (rooms.length === 0) return <p className="co-caption">Nessuna stanza usata nel periodo.</p>;
+  return (
+    <div className="co-scroll">
+      <table className="co-table">
+        <caption className="co-sr">Utilizzo delle stanze</caption>
+        <thead>
+          <tr>
+            <th scope="col">Stanza</th>
+            <th scope="col">Iniziate</th>
+            <th scope="col">Concluse</th>
+            <th scope="col">Punteggio medio</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rooms.map((r) => (
+            <tr key={r.roomId}>
+              <td>{r.title}</td>
+              <td>{fInt(r.started)}</td>
+              <td>{fInt(r.completed)}</td>
+              <td>{fPct(r.avgScorePct)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Loading() {
+  return (
+    <div className="co-stack" aria-busy="true" aria-label="Caricamento">
+      <div className="co-kpis">
+        {Array.from({ length: 8 }, (_, i) => (
+          <Skeleton key={i} h={86} />
+        ))}
+      </div>
+      <Skeleton h={280} />
+    </div>
+  );
+}
+
+function Content({ o, days }: { o: Overview; days: number }) {
+  const deviceRows = Object.entries(o.devices).map(([k, v]) => ({ label: DEVICE_LABEL[k] ?? k, value: v }));
+  const deviceTotal = deviceRows.reduce((a, r) => a + r.value, 0);
+  return (
+    <div className="co-stack">
+      <section aria-label="Numeri principali">
+        <div className="co-kpis">
+          <Kpi label="Aziende registrate" value={fInt(o.totals.companies)} />
+          <Kpi label="Account candidati" value={fInt(o.totals.candidateAccounts)} />
+          <Kpi label="Inviti" value={fInt(o.totals.invites)} hint={`ultimi ${days} giorni`} />
+          <Kpi label="Partite iniziate" value={fInt(o.totals.started)} hint={`tasso di avvio ${fPct(o.rates.startRate)}`} />
+          <Kpi label="Partite concluse" value={fInt(o.totals.completed)} hint={`tasso di completamento ${fPct(o.rates.completionRate)}`} />
+          <Kpi label="Durata media" value={fDuration(o.avgDurationSec)} />
+          <Kpi label="Punteggio medio" value={fPct(o.avgScorePct)} />
+          <Kpi label="Recensioni" value={fInt(o.totals.reviews)} />
+          <Kpi label="Voto medio delle aziende" value={fRating(o.ratings.company.avg)} hint={`${fInt(o.ratings.company.count)} recensioni`} />
+          <Kpi label="Voto medio dei candidati" value={fRating(o.ratings.candidate.avg)} hint={`${fInt(o.ratings.candidate.count)} recensioni`} />
+        </div>
+      </section>
+
+      <section className="co-card" aria-labelledby="ad-h-series">
+        <h2 className="co-h2" id="ad-h-series">Andamento giornaliero</h2>
+        <SeriesChart series={o.series} title={`Inviti, partite iniziate e concluse, ultimi ${days} giorni`} />
+      </section>
+
+      <div className="co-grid-cards">
+        <section className="co-card" aria-labelledby="ad-h-dev">
+          <h2 className="co-h2" id="ad-h-dev">Dispositivi</h2>
+          {deviceTotal === 0 ? (
+            <p className="co-caption">Nessuna partita nel periodo.</p>
+          ) : (
+            <HBars label="Partite per dispositivo" rows={deviceRows.map((r) => ({ ...r, hint: `(${fPct(r.value / deviceTotal)})` }))} />
+          )}
+        </section>
+        <section className="co-card" aria-labelledby="ad-h-rooms">
+          <h2 className="co-h2" id="ad-h-rooms">Stanze</h2>
+          <RoomsTable rooms={o.rooms} />
+        </section>
+      </div>
+    </div>
+  );
+}
+
+export function OverviewPage() {
+  const [days, setDays] = useState(30);
+  const { data, error, loading, reload } = useFetch(`overview-${days}`, () => adminApi.overview(days));
+
+  return (
+    <div className="co-stack">
+      <div className="ad-period" role="group" aria-label="Periodo">
+        {PERIODS.map((p) => (
+          <button
+            key={p}
+            type="button"
+            className={`co-btn ${days === p ? "co-btn-primary" : "co-btn-secondary"}`}
+            aria-pressed={days === p}
+            onClick={() => setDays(p)}
+          >
+            {p} giorni
+          </button>
+        ))}
+      </div>
+      {loading ? <Loading /> : error || !data ? <ErrorBox message={error ?? "Dati non disponibili."} onRetry={reload} /> : <Content o={data} days={days} />}
+    </div>
+  );
+}

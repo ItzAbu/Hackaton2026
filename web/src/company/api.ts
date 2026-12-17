@@ -61,7 +61,39 @@ async function request<T>(method: string, path: string, body?: unknown, auth = t
   return data as T;
 }
 
+export interface CompanyReview {
+  rating: number;
+  comment: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// Il QR richiede l'header Authorization, quindi non si può usare come src diretto: si scarica il file SVG.
+async function fetchQr(id: string): Promise<Blob> {
+  const token = getToken();
+  let res: Response;
+  try {
+    res = await fetch(`/api/candidates/${encodeURIComponent(id)}/qr`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+  } catch {
+    throw new ApiError(0, "network", "Server non raggiungibile. Riprova tra poco.");
+  }
+  if (res.status === 401) {
+    clearToken();
+    onUnauthorized();
+  }
+  if (!res.ok) throw new ApiError(res.status, "error", `Errore ${res.status}`);
+  return res.blob();
+}
+
 export const api = {
+  candidateQr: fetchQr,
+  sendInvite: (id: string) =>
+    request<{ emailSent: boolean }>("POST", `/candidates/${encodeURIComponent(id)}/send`),
+  getReview: () => request<{ review: CompanyReview | null }>("GET", "/company/review"),
+  saveReview: (rating: number, comment: string) =>
+    request<{ review: CompanyReview }>("PUT", "/company/review", { rating, comment }),
   register: (company: string, email: string, password: string) =>
     request<AuthResponse>("POST", "/auth/register", { company, email, password }, false),
   login: (email: string, password: string) =>
