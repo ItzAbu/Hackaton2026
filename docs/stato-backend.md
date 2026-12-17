@@ -1,6 +1,11 @@
 # Stato team backend
 
 ## Fatto
+- Identità SkillEscape (17/12): logo ufficiale in tutte le aree e come favicon, palette blu/azzurra, homepage dal documento aziendale (prezzi, team, vantaggi, dati di mercato, FAQ, footer con ragione sociale), piani Starter/Pro/Enterprise in Impostazioni e Guadagni (pagamenti non attivi), puntatore del mouse normale nel sito. Eccezione al logo raster registrata in docs/log/decisioni.md.
+- Account unico (17/12): la registrazione diretta delle aziende è chiusa (403). Si crea un account utente, si chiede l'accesso aziendale da /candidate/company e l'amministratore approva o rifiuta in /admin/requests. Il sito principale "/" resta visibile anche da loggati.
+- Amministrazione candidati (17/12): /admin/candidates mostra i candidati di tutte le aziende con filtri; ogni azienda continua a vedere solo i propri.
+- Gioco versione 2 sul server vero: 5 stanze per ruolo, enigmi estratti dal pool, 15 linguaggi, pausa (5 minuti a partita), sblocco progressivo, risultati per stanza nelle pagine aziende.
+- Eventi: inserimento sicuro con invii concorrenti (niente più errore 500 su eventi duplicati).
 - Sito in 4 parti (docs/api-sito.md): pubblica "/", aziende "/company", portale candidato "/candidate" (account facoltativo, inbox degli inviti, verifica email, recensione), amministrazione del servizio "/admin" (panoramica, aziende, recensioni, guadagni "Presto"). QR code e invio email degli inviti.
 - Sicurezza: revisione completa, correzioni applicate (log senza token, helmet, limiti per email e per azienda, conservazione, tetto eventi, niente condizioni di corsa, container non root).
 - Gioco versione 2: contratto aggiornato con le vostre proposte (5 stanze, enigmi a caso, 15 linguaggi, pausa, codice libero, rotationY/label). Catalogo e soluzioni portati sul server (server/src/rooms/role-dev/), partendo dal vostro server finto.
@@ -19,7 +24,11 @@
 - Dati demo: `npm run db:seed` crea "Demo Srl" (demo@example.com) e un candidato con link d'invito stampato a console.
 
 ## In corso
-- Flusso di gioco v2 nel server (play.ts: stanze, sblocco, pausa, linguaggio) e pagine aziende con i risultati per stanza.
+- Nessun lavoro aperto nel codice. Da decidere o completare:
+  - Hosting pubblico (Render + Neon oppure tunnel Cloudflare): manca la scelta.
+  - Pagine Cookie Policy e Termini di servizio: "Presto", in attesa di Iubenda.
+  - Contatti e social reali: non presenti nel documento aziendale, quindi non inseriti.
+  - Il test di concorrenza degli eventi (server/src/telemetry/telemetry.test.ts) è scritto ma non ancora eseguito.
 
 ## Richieste all'altro team
 - **Gioco v2 sul server vero:** appena pubblicato su main, provate il gioco SENZA `?mock` (server su :3000). Il contratto è docs/api-contract.md versione 2, uguale a web/src/types/api.ts; potete togliere i commenti "da allineare quando il backend conferma".

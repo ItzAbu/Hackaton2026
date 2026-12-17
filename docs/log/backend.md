@@ -195,3 +195,7 @@ File: web/src/company
 ## 2026-12-17 21:05 - be-dashboard
 K1: homepage SkillEscape dal documento aziendale (hero, come funziona per aziende e candidati, vantaggi, prezzi, perché adesso, chi siamo, contatti, footer con ragione sociale); capo: nome nel server, decisione registrata, sottotitolo centrato
 File: web/src/company/landing, server/src/mail/mailer.ts, server/.env.example, docs/log/decisioni.md, docs/stato-backend.md
+
+## 2026-12-18 00:11 - capo
+stato-backend aggiornato: branding, account unico, admin candidati, gioco v2; aperti hosting, Iubenda, contatti, test concorrenza
+File: docs/stato-backend.md
