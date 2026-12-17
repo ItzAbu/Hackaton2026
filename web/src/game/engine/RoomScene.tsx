@@ -6,6 +6,7 @@ import { Decor } from "./Decor";
 import { HandOverlay } from "./Hand";
 import { footprint, itemSize, NO_COLLIDE, PROP_SIZE, resolveLayout, type Box } from "./layouts";
 import { Player } from "./Player";
+import { PORTAL_ID } from "./Portal";
 import { PropView } from "./PropView";
 import { Shell } from "./Shell";
 
@@ -32,7 +33,7 @@ function FpsMeter({ onFps }: { onFps?: (n: number) => void }) {
   return null;
 }
 
-export function RoomScene({ room, onPropClick, doorOpen, paused, onPosition, onFps, onLockChange }: RoomSceneProps) {
+export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused, onPosition, onFps, onLockChange }: RoomSceneProps) {
   const { id: layoutId, def } = resolveLayout(room.scene.layout);
   const props = room.scene.props;
   const solved = new Set(room.puzzles.filter((p) => p.solved).map((p) => p.id));
@@ -59,7 +60,31 @@ export function RoomScene({ room, onPropClick, doorOpen, paused, onPosition, onF
   }, [def, props]);
 
   const hovered = hoverId ? props.find((p) => p.id === hoverId) : undefined;
-  const label = hovered ? (hovered.label ?? (hovered.type === "door" ? "porta" : hovered.type)) : null;
+  const label =
+    hoverId === PORTAL_ID
+      ? "Portale: stanza successiva"
+      : hovered
+        ? (hovered.label ?? (hovered.type === "door" ? "porta" : hovered.type))
+        : null;
+
+  // portale: trigger unico per stanza, con dissolvenza a bianco di 400 ms prima di chiamare onPortalEnter
+  const door = props.find((p) => p.type === "door");
+  const portal = useMemo(
+    () => (door && doorState === "open" ? { x: door.position[0], z: door.position[2], rotY: door.rotationY ?? 0 } : null),
+    [door, doorState],
+  );
+  const entered = useRef<string | null>(null);
+  const [fadeRoom, setFadeRoom] = useState<string | null>(null);
+  const enterCb = useRef(onPortalEnter);
+  useEffect(() => {
+    enterCb.current = onPortalEnter;
+  });
+  const enterPortal = () => {
+    if (entered.current === room.id) return;
+    entered.current = room.id;
+    setFadeRoom(room.id);
+    window.setTimeout(() => enterCb.current?.(), 400);
+  };
 
   const handleLock = (l: boolean) => {
     if (!l) {
@@ -85,7 +110,7 @@ export function RoomScene({ room, onPropClick, doorOpen, paused, onPosition, onF
         <group ref={occluders}>
           <Decor items={def.items} pal={def.pal} />
           {props.map((p) => (
-            <PropView key={p.id} prop={p} doorOpen={doorOpen} pending={!!p.puzzleId && !solved.has(p.puzzleId)} />
+            <PropView key={p.id} prop={p} doorState={doorState} pending={!!p.puzzleId && !solved.has(p.puzzleId)} />
           ))}
         </group>
         <Player
@@ -96,6 +121,8 @@ export function RoomScene({ room, onPropClick, doorOpen, paused, onPosition, onF
           occluders={occluders}
           resetKey={`${room.id}:${layoutId}`}
           onPropClick={onPropClick}
+          portal={portal}
+          onPortal={enterPortal}
           onPosition={onPosition}
           onLockChange={handleLock}
           onHover={setHoverId}
@@ -104,6 +131,21 @@ export function RoomScene({ room, onPropClick, doorOpen, paused, onPosition, onF
         <FpsMeter onFps={onFps} />
       </Canvas>
       <HandOverlay label={label} moving={moving && !paused} />
+      {fadeRoom === room.id && (
+        <div
+          aria-hidden
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: "#fff",
+            pointerEvents: "none",
+            opacity: 0,
+            animation: "portal-fade 400ms ease-in forwards",
+          }}
+        >
+          <style>{"@keyframes portal-fade{from{opacity:0}to{opacity:1}}"}</style>
+        </div>
+      )}
     </div>
   );
 }

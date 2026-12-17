@@ -183,14 +183,27 @@ export function Plant() {
   );
 }
 
-/** Porta bianca 0.9x2.1 con stipite, maniglia e targhetta (solo un rettangolo scuro). Scorre di lato aprendosi. */
-export function Door({ open }: { open: boolean }) {
+const DOOR_ANGLE = (100 * Math.PI) / 180;
+const DOOR_TIME = 0.8;
+const RED = "#ff4a3a";
+
+/** Porta bianca 0.9x2.1 con stipite, maniglia e targhetta. Resta chiusa in "locked" (led rosso) e "unlocked" (led verde);
+ *  in "open" ruota sui cardini (a sinistra) verso l'esterno della stanza e scopre il portale. */
+export function Door({ state }: { state: "locked" | "unlocked" | "open" }) {
   const ref = useRef<Group>(null);
+  const t = useRef(0);
+  const open = state === "open";
+  const ok = state !== "locked";
+  const led = ok ? C.green : RED;
   useFrame((_, dt) => {
     const g = ref.current;
     if (!g) return;
-    const target = open ? 1.0 : 0;
-    g.position.x += (target - g.position.x) * (1 - Math.exp(-Math.min(dt, 0.1) * 3));
+    if (open) {
+      const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      t.current = reduce ? 1 : Math.min(1, t.current + Math.min(dt, 0.1) / DOOR_TIME);
+    } else t.current = 0;
+    const k = 1 - (1 - t.current) ** 3;
+    g.rotation.y = DOOR_ANGLE * k;
   });
   return (
     <group>
@@ -198,14 +211,18 @@ export function Door({ open }: { open: boolean }) {
       <B p={[-0.5, 1.07, 0]} s={[0.1, 2.14, 0.2]} c="#e8e2d2" />
       <B p={[0.5, 1.07, 0]} s={[0.1, 2.14, 0.2]} c="#e8e2d2" />
       <B p={[0, 2.17, 0]} s={[1.1, 0.1, 0.2]} c="#e8e2d2" />
-      <B p={[0.62, 2.0, 0.08]} s={[0.06, 0.06, 0.02]} c={open ? C.green : C.amber} e={open ? C.green : C.amber} ei={0.9} />
-      <group ref={ref}>
-        <B p={[0, 1.05, 0]} s={[0.9, 2.1, 0.06]} c={C.white} />
-        <B p={[0, 1.5, 0.035]} s={[0.66, 0.7, 0.01]} c="#e4e0d4" />
-        <B p={[0, 0.6, 0.035]} s={[0.66, 0.7, 0.01]} c="#e4e0d4" />
-        <B p={[0, 1.85, 0.04]} s={[0.2, 0.1, 0.01]} c={C.dark} />
-        <B p={[0.34, 1.0, 0.06]} s={[0.05, 0.05, 0.06]} c={C.alu} />
-        <B p={[0.3, 1.0, 0.1]} s={[0.14, 0.03, 0.03]} c={C.alu} />
+      <B p={[0.62, 2.0, 0.08]} s={[0.06, 0.06, 0.02]} c={led} e={led} ei={0.9} />
+      {/* anta: cardine sul lato sinistro (x = -0.45) */}
+      <group ref={ref} position={[-0.45, 0, 0]}>
+        <group position={[0.45, 0, 0]}>
+          <B p={[0, 1.05, 0]} s={[0.9, 2.1, 0.06]} c={C.white} />
+          <B p={[0, 1.5, 0.035]} s={[0.66, 0.7, 0.01]} c="#e4e0d4" />
+          <B p={[0, 0.6, 0.035]} s={[0.66, 0.7, 0.01]} c="#e4e0d4" />
+          <B p={[0, 1.85, 0.04]} s={[0.2, 0.1, 0.01]} c={led} e={led} ei={0.8} />
+          <B p={[0.34, 1.0, 0.06]} s={[0.05, 0.05, 0.06]} c={C.alu} />
+          <B p={[0.3, 1.0, 0.1]} s={[0.14, 0.03, 0.03]} c={C.alu} />
+          {state === "unlocked" && <pointLight position={[0.3, 1.0, 0.25]} color="#5be08a" intensity={0.5} distance={1.2} />}
+        </group>
       </group>
     </group>
   );

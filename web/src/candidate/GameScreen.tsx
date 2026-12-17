@@ -123,6 +123,7 @@ function GameView({
   const [room, setRoom] = useState<Room>(initialRoom);
   const [focusedPropId, setFocusedPropId] = useState<string | null>(null);
   const [roomSolved, setRoomSolved] = useState(false);
+  const [doorOpened, setDoorOpened] = useState(false);
   const [bubble, setBubble] = useState<string | null>(null);
   const [locked, setLocked] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
@@ -244,7 +245,9 @@ function GameView({
     }
   }, [api, token, roomId, endRoom, runFinish]);
 
+  // Porta: sbloccata quando tutti gli enigmi sono risolti, si apre solo al clic e rivela il portale.
   const doorOpen = roomSolved || room.puzzles.every((p) => p.solved);
+  const doorState: "locked" | "unlocked" | "open" = !doorOpen ? "locked" : doorOpened ? "open" : "unlocked";
   const solvedCount = room.puzzles.filter((p) => p.solved).length;
 
   function showBubble(text: string) {
@@ -258,8 +261,9 @@ function GameView({
     const prop = room.scene.props.find((p) => p.id === propId);
     if (!prop) return;
     if (prop.type === "door") {
-      if (doorOpen) void endRoom("solved");
-      else showBubble("Risolvi tutti gli enigmi per aprirla");
+      if (!doorOpen) showBubble("Risolvi tutti gli enigmi per aprirla");
+      else if (!doorOpened) setDoorOpened(true);
+      else showBubble("Attraversa il portale per entrare nella stanza successiva");
       return;
     }
     if (prop.puzzleId && room.puzzles.some((p) => p.id === prop.puzzleId)) {
@@ -326,7 +330,8 @@ function GameView({
     <div style={{ position: "fixed", inset: 0, background: "#0f172a", fontFamily: SANS }}>
       <RoomScene
         room={room}
-        doorOpen={doorOpen}
+        doorState={doorState}
+        onPortalEnter={() => { if (!endedRef.current) void endRoom("solved"); }}
         paused={paused}
         onPropClick={onPropClick}
         onPosition={setPosition}
@@ -364,7 +369,7 @@ function GameView({
 
         {doorOpen && (
           <div style={{ ...hud, position: "absolute", left: "50%", top: 110, transform: "translateX(-50%)", background: "#0f3d27" }} role="status">
-            Porta aperta! Raggiungila e cliccala per uscire
+            {doorOpened ? "Attraversa il portale per entrare nella stanza successiva" : "Porta sbloccata! Raggiungila e cliccala per aprirla"}
           </div>
         )}
         {bubble && (

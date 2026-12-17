@@ -8,8 +8,12 @@ export interface RoomSceneProps {
   room: Room;
   /** clic (con il dito puntato) su un oggetto interattivo entro la distanza di interazione. */
   onPropClick: (propId: string) => void;
-  /** true quando tutti gli enigmi della stanza sono risolti: la porta si apre. */
-  doorOpen: boolean;
+  /** Porta: "locked" finché gli enigmi non sono tutti risolti; "unlocked" = risolti ma porta ancora chiusa
+   *  (il clic sulla porta arriva a onPropClick e chi usa la scena passa a "open"); "open" = porta aperta
+   *  con il portale visibile dietro. */
+  doorState: "locked" | "unlocked" | "open";
+  /** il giocatore attraversa (o clicca) il portale dietro la porta aperta: si passa alla stanza successiva. */
+  onPortalEnter?: () => void;
   /** true mentre è aperto un pannello (enigma, pausa): niente movimento, pointer lock rilasciato. */
   paused: boolean;
   /** posizione del giocatore (x, z), chiamata almeno ogni 500 ms mentre si muove. */

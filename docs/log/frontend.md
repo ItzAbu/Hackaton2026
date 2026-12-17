@@ -107,3 +107,11 @@ File: web/src/types/api.ts, web/src/services
 ## 2026-12-17 18:32 - fe-ui
 Scelta del linguaggio prima di Inizia, menu di pausa (Esc/Tab/P) con Riprendi, Comandi e Termina prova, legenda comandi sempre visibile, HUD e schermate su pannelli opachi ad alto contrasto, riaggancio del mouse alla chiusura dell'enigma. TODOLIST punti 2-5.
 File: web/src/candidate, web/src/pages
+
+## 2026-12-17 18:35 - fe-3d
+Porta chiusa finché non la si clicca (led rosso bloccata / verde sbloccata), apertura animata che rivela un portale con shader e particelle; attraversarlo o cliccarlo porta alla stanza successiva con dissolvenza.
+File: web/src/game/engine
+
+## 2026-12-17 18:35 - capo-frontend
+GameScreen: stati della porta (bloccata, sbloccata, aperta) e passaggio di stanza dal portale. Interfaccia RoomSceneProps: doorState e onPortalEnter.
+File: web/src/candidate/GameScreen.tsx, web/src/game/contracts.ts
