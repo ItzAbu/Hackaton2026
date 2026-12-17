@@ -294,3 +294,102 @@ button.pz-line:hover:not(:disabled) { background: #3a3a48; }
 .pz-theme-console .pz-hint-err { color: #ffb4a8; }
 .pz-theme-console .pz-banner { border-color: var(--pz-ink); }
 .pz-theme-console .pz-root *:focus-visible, .pz-theme-console *:focus-visible { outline-color: #ffb000; box-shadow: none; }
+
+/* ================= Cornici dell'elettricista ================= */
+/* --- Quadro elettrico: lamiera grigia, superficie interna opaca chiara --- */
+.pz-theme-panel { --pz-paper: #eceef1; --pz-paper-2: #ffffff; --pz-ink: #14181f; --pz-muted: #3d444f; }
+.pzf-qe { position: relative; max-height: 92vh; display: flex; flex-direction: column; padding: 24px 26px 14px;
+  background: linear-gradient(180deg, #8d949e, #6b727c); border: 3px solid #2a2e35; border-radius: 4px; box-shadow: 0 10px 30px #000; image-rendering: pixelated; }
+.pzf-qe-rail { position: absolute; top: 4px; left: 36px; right: 36px; height: 16px; display: flex; align-items: center; justify-content: center;
+  background: repeating-linear-gradient(90deg, #ffd23f 0 14px, #14181f 14px 28px); border: 2px solid #14181f; }
+.pzf-qe-rail span { padding: 0 10px; background: #ffd23f; color: #14181f; font: 700 11px/14px ui-monospace, Consolas, monospace; letter-spacing: .1em; }
+.pzf-qe-surface { flex: 1; min-height: 0; display: flex; flex-direction: column; margin-top: 6px; padding: 16px 20px; color: var(--pz-ink);
+  background: var(--pz-paper); border: 4px solid #3b4049; box-shadow: inset 0 0 0 3px #c4c9d0; }
+.pzf-qe-surface .pzf-scroll { flex: 1; }
+.pzf-qe-foot { padding-top: 10px; }
+.pz-theme-panel .pz-title { font-family: ui-monospace, Consolas, "Courier New", monospace; }
+.pz-theme-panel .pz-level { color: #8a4b00; }
+
+/* --- Banco da lavoro: legno, foglio chiaro opaco --- */
+.pz-theme-workbench { --pz-paper: #fbf3df; --pz-paper-2: #ffffff; --pz-ink: #231a10; --pz-muted: #4d4030; }
+.pzf-wbn { max-height: 92vh; display: flex; flex-direction: column; padding: 16px 20px 12px; border: 3px solid #3d2410; border-radius: 6px;
+  background: repeating-linear-gradient(0deg, #9a6a38 0 18px, #8c5f30 18px 20px, #a37340 20px 38px, #8c5f30 38px 40px); box-shadow: 0 10px 30px #000; }
+.pzf-wbn-tools { display: flex; gap: 14px; padding: 0 6px 8px; }
+.pzf-tool { display: block; height: 14px; border: 2px solid #2a1a0c; }
+.pzf-t-screw { width: 70px; background: linear-gradient(90deg, #d6342a 0 40%, #b9bec6 40%); }
+.pzf-t-pliers { width: 54px; background: linear-gradient(90deg, #ffd23f 0 45%, #6c727c 45%); }
+.pzf-t-tape { width: 26px; background: #14181f; border-radius: 50%; }
+.pzf-wbn-sheet { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 18px 22px; color: var(--pz-ink);
+  background: var(--pz-paper); border: 3px solid #2a1a0c; box-shadow: 4px 6px 0 rgba(0, 0, 0, .5); }
+.pzf-wbn-sheet .pzf-scroll { flex: 1; }
+.pzf-wbn-foot { padding-top: 10px; }
+.pz-theme-workbench .pz-title { font-family: "Trebuchet MS", Verdana, sans-serif; }
+
+/* --- Progetto: lucido azzurro a quadretti, inchiostro blu scuro --- */
+.pz-theme-blueprint { --pz-paper: #e6effb; --pz-paper-2: #ffffff; --pz-ink: #0c2250; --pz-muted: #2b3f6b; --pz-yellow: #ffe27a; }
+.pzf-bp { max-height: 92vh; display: flex; flex-direction: column; padding: 12px 18px 12px; background: #17407a; border: 3px solid #0a1d40;
+  border-radius: 4px; box-shadow: 0 10px 30px #000; }
+.pzf-bp-ruler { height: 14px; margin-bottom: 8px; border: 2px solid #0a1d40;
+  background: repeating-linear-gradient(90deg, #ffd23f 0 2px, #f1c232 2px 14px); }
+.pzf-bp-sheet { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 18px 22px; color: var(--pz-ink); border: 3px solid #0a1d40;
+  background: linear-gradient(90deg, rgba(23, 64, 122, .14) 1px, transparent 1px) 0 0 / 24px 24px,
+              linear-gradient(0deg, rgba(23, 64, 122, .14) 1px, transparent 1px) 0 0 / 24px 24px, var(--pz-paper); }
+.pzf-bp-sheet .pzf-scroll { flex: 1; }
+.pzf-bp-foot { padding-top: 10px; }
+.pz-theme-blueprint .pz-title, .pz-theme-blueprint .pz-level { font-family: ui-monospace, Consolas, "Courier New", monospace; }
+.pz-theme-blueprint .pz-prompt, .pz-theme-blueprint .pz-hints { background: #fff; }
+.pz-theme-blueprint .pz-prompt { padding: 8px 12px; border: 3px solid var(--pz-ink); }
+.pz-theme-panel .pz-prompt, .pz-theme-workbench .pz-prompt { background: #fff; padding: 8px 12px; border: 3px solid var(--pz-ink); }
+
+/* ================= Prove pratiche (data.view) ================= */
+.pz-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* wiring: fili a sinistra, morsettiera a destra */
+.pz-wiring { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; padding: 12px; background: #d9dce1; border: 3px solid var(--pz-ink); }
+.pz-wires, .pz-terminals { display: grid; gap: 10px; align-content: start; }
+.pz-root button.pz-wire { display: flex; flex-direction: column; gap: 4px; align-items: stretch; text-align: left; font: inherit; font-weight: 700; font-size: 15px;
+  padding: 6px 8px; background: #fff; color: var(--pz-ink); border: 3px solid var(--pz-ink); border-radius: 0; cursor: grab; }
+.pz-wire-cable { display: block; height: 14px; border: 2px solid #000; border-radius: 7px; }
+.pz-root button.pz-wire.pz-sel { background: var(--pz-yellow); box-shadow: 3px 3px 0 var(--pz-ink); }
+.pz-root button.pz-wire.pz-wired { opacity: .75; }
+.pz-root button.pz-term { position: relative; display: flex; align-items: center; gap: 8px; text-align: left; font: inherit; font-size: 15px; font-weight: 700;
+  min-height: 52px; padding: 6px 10px 6px 8px; background: #f4f4f1; color: var(--pz-ink); border: 3px solid var(--pz-ink); border-left-width: 10px; border-radius: 0; cursor: pointer; }
+.pz-root button.pz-term.pz-ready:hover:not(:disabled) { background: var(--pz-yellow); }
+.pz-term-screw { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #1c1e22; background: radial-gradient(circle at 35% 35%, #e6e8ec, #7b808a); }
+.pz-term-txt { flex: 1; }
+.pz-term-wire { flex: none; width: 44px; height: 14px; border: 2px solid #000; border-radius: 7px; }
+@media (max-width: 560px) { .pz-wiring { grid-template-columns: 1fr; } }
+
+/* panel: guida DIN con interruttori */
+.pz-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; padding: 12px; background: #4a4f58; border: 3px solid var(--pz-ink); }
+.pz-root button.pz-breaker { display: grid; justify-items: center; gap: 6px; padding: 8px 6px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+  background: #f4f4f1; color: var(--pz-ink); border: 3px solid #14181f; border-radius: 0; }
+.pz-lever-slot { position: relative; width: 36px; height: 70px; background: #14181f; border-radius: 4px; }
+.pz-lever { position: absolute; left: 4px; right: 4px; bottom: 4px; height: 30px; background: #d6342a; border: 2px solid #000; border-radius: 3px; }
+.pz-breaker.pz-up .pz-lever { bottom: auto; top: 4px; background: #1f8f3a; }
+.pz-root button.pz-breaker.pz-up { background: var(--pz-yellow); box-shadow: 3px 3px 0 var(--pz-ink); }
+.pz-state { font: 700 13px ui-monospace, Consolas, monospace; }
+.pz-label { text-align: center; line-height: 1.25; }
+
+/* multimeter */
+.pz-meter { display: grid; justify-items: center; gap: 10px; width: min(100%, 300px); margin: 0 auto; padding: 14px; background: #f0b323; border: 4px solid #14181f; border-radius: 18px; box-shadow: 4px 4px 0 #000; }
+.pz-lcd { display: flex; align-items: baseline; gap: 6px; width: 100%; padding: 8px 12px; background: #b9c9a0; border: 4px solid #14181f; border-radius: 6px; color: #101a08; }
+.pz-root .pz-lcd input[type="text"] { flex: 1; width: 100%; min-width: 0; padding: 0; background: transparent; color: #101a08; border: 0; text-align: right;
+  font: 700 34px/1.2 ui-monospace, "Courier New", monospace; letter-spacing: .05em; }
+.pz-root .pz-lcd input::placeholder { color: #55684a; }
+.pz-lcd-unit { flex: none; min-width: 1.5ch; font: 700 20px ui-monospace, monospace; }
+.pz-dial { display: flex; gap: 14px; font: 700 14px ui-monospace, monospace; color: #14181f; }
+.pz-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; }
+.pz-root button.pz-key { min-height: 42px; font: 700 20px ui-monospace, monospace; cursor: pointer; color: #fff; background: #14181f; border: 3px solid #000; border-radius: 6px; box-shadow: 2px 2px 0 #000; }
+.pz-root button.pz-key:hover:not(:disabled) { background: #3a4150; }
+.pz-root button.pz-key:active:not(:disabled) { transform: translate(1px, 1px); box-shadow: none; }
+.pz-root button.pz-key:disabled { background: #7a7f87; cursor: not-allowed; }
+.pz-root button.pz-key.pz-key-wide { grid-column: span 1; background: #8f1d12; }
+
+/* procedure: cartellini da cantiere giallo/nero */
+.pz-seq.pz-tags li { background: #ffd23f; color: #14181f; font-weight: 700; border-width: 3px; border-left-width: 14px; border-radius: 0 12px 12px 0;
+  border-image: repeating-linear-gradient(45deg, #14181f 0 8px, #ffd23f 8px 16px) 1 1 1 14 / 3px 3px 3px 14px; }
+.pz-seq.pz-tags li.pz-over { background: #fff3b0; }
+.pz-seq.pz-tags li.pz-drag { background: #c9a62b; }
+.pz-seq.pz-tags .pz-pos { background: #14181f; color: #ffd23f; border-radius: 50%; }
+.pz-seq.pz-tags .pz-grip { color: #14181f; }

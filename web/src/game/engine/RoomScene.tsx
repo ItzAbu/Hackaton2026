@@ -203,7 +203,7 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
           onHover={setHoverId}
           onMoving={setMoving}
         />
-        <Hands moving={moving && !paused} aiming={pointing && !paused} boards={boards} paused={paused} />
+        <Hands moving={moving && !paused} aiming={pointing && !paused} boards={boards} paused={paused} role={room.role} />
         <FpsMeter onFps={onFps} />
       </Canvas>
       <HandOverlay aiming={pointing && !paused} />

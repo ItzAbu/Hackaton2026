@@ -4,6 +4,7 @@ import { CanvasTexture, Euler, Group, MeshLambertMaterial, PerspectiveCamera, Sc
 import { ClipboardModel, newClipState, SheetFlight, slotTarget } from "./Clipboard";
 import { markerHeld, newCueVal, readCue, reducedMotion } from "./anim";
 import { pixelate, setMaxAnisotropy } from "./textures";
+import { ScissorsModel, TapeHand } from "./cantiere/ToolsInHand";
 
 const SLEEVE = "#7fb2e0";
 const CUFF = "#dfeaf5";
@@ -279,7 +280,10 @@ export interface BoardSpot {
   z: number;
 }
 
-export function Hands({ moving, aiming, boards, paused }: { moving: boolean; aiming: boolean; boards: BoardSpot[]; paused: boolean }) {
+export function Hands({ moving, aiming, boards, paused, role }: { moving: boolean; aiming: boolean; boards: BoardSpot[]; paused: boolean; role?: string }) {
+  // elettricista: forbici a destra e nastro isolante a sinistra, al posto di portablocco e pennarello
+  const tools = role === "elettricista";
+  const snap = useRef(0);
   const gl = useThree((s) => s.gl);
   const mainScene = useThree((s) => s.scene);
   const mainCam = useThree((s) => s.camera);
@@ -494,7 +498,8 @@ export function Hands({ moving, aiming, boards, paused }: { moving: boolean; aim
     } else {
       copyPose(rest, out);
     }
-    const marker = G.g > 0.55;
+    const marker = G.g > 0.55 && !tools;
+    snap.current = tapP;
     cs.carry = carry;
     if (right.current) {
       right.current.position.set(out.p[0], out.p[1], out.p[2]);
@@ -517,11 +522,16 @@ export function Hands({ moving, aiming, boards, paused }: { moving: boolean; aim
       <ambientLight intensity={1.1} />
       <directionalLight position={[0.5, 1, 1]} intensity={1.2} />
       <group ref={left}>
-        <ClipboardModel state={clipState} groupRef={clip} skin={mats.skin} sleeve={mats.sleeve} cuff={mats.cuff} />
+        {tools ? (
+          <TapeHand skin={mats.skin} sleeve={mats.sleeve} cuff={mats.cuff} />
+        ) : (
+          <ClipboardModel state={clipState} groupRef={clip} skin={mats.skin} sleeve={mats.sleeve} cuff={mats.cuff} />
+        )}
       </group>
-      <SheetFlight state={clipState} clip={clip} />
+      {!tools && <SheetFlight state={clipState} clip={clip} />}
       <group ref={right}>
         <RightHand mats={mats} apiRef={api} />
+        {tools && <ScissorsModel snap={snap} />}
       </group>
     </>,
     handScene,

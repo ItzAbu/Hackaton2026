@@ -231,3 +231,11 @@ File: web/src, docs/stato-frontend.md, CLAUDE.md, web/scripts/prova-browser.mjs
 ## 2026-12-17 23:51 - capo-frontend
 Stato del frontend aggiornato: tolte le righe superate, aggiunto il lavoro col server vero (contratto v2 confermato dal backend), richieste aperte su elettricista e schermo intero.
 File: docs/stato-frontend.md
+
+## 2026-12-18 00:07 - fe-3d
+Mani dell'elettricista: forbici nella destra (scatto delle lame al clic) e nastro isolante nella sinistra al posto del portablocco, scelte da room.role; sviluppatore invariato. Richiesta TODOLIST.txt
+File: web/src/game/engine/cantiere/ToolsInHand.tsx, web/src/game/engine/Hand.tsx, web/src/game/engine/RoomScene.tsx
+
+## 2026-12-18 00:08 - fe-rooms
+Prove pratiche dell'elettricista: viste wiring (fili ai morsetti), panel (interruttori), multimeter (display e tastierino), procedure (cartellini) scelte da data.view, e cornici panel/workbench/blueprint. Answer e telemetria invariati
+File: web/src/game/puzzles/practical.tsx, web/src/game/puzzles/PuzzlePanel.tsx, web/src/game/puzzles/types-components.tsx, web/src/game/puzzles/frames/index.ts, web/src/game/puzzles/frames/PanelFrame.tsx, web/src/game/puzzles/frames/WorkbenchFrame.tsx, web/src/game/puzzles/frames/BlueprintFrame.tsx, web/src/game/puzzles/puzzles.css
