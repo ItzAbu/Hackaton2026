@@ -1,14 +1,20 @@
 // Testo dell'invito al candidato. Modificabile prima dell'invio.
+const ROLE_TEXT: Record<string, { title: string; what: string }> = {
+  sviluppatore: { title: "Sviluppatore software", what: "enigmi sulla lettura del codice, sul debug e sulla logica. Scegli tu il linguaggio di programmazione tra 15 e puoi fare una pausa breve." },
+  elettricista: { title: "Elettricista", what: "prove pratiche e teoriche su sicurezza, circuiti, normativa e diagnosi. Puoi fare una pausa breve." },
+};
+
 export const INVITE_SUBJECT = "Invito alla prova di selezione";
 
-export function buildInviteMessage(p: { name: string; company: string; url: string; expiresAt: string }): string {
+export function buildInviteMessage(p: { name: string; company: string; url: string; expiresAt: string; role?: string }): string {
+  const role = ROLE_TEXT[p.role ?? ""] ?? ROLE_TEXT.sviluppatore!;
   const exp = new Date(p.expiresAt).toLocaleString("it-IT", { dateStyle: "long", timeStyle: "short" });
   return [
     `Ciao ${p.name},`,
     "",
-    `${p.company} ti invita a svolgere una breve prova online per il ruolo di Sviluppatore software.`,
+    `${p.company} ti invita a svolgere una breve prova online per il ruolo di ${role.title}.`,
     "",
-    "La prova è un'escape room 3D: ha 5 stanze di difficoltà crescente (fino a 50 minuti in tutto) con enigmi sulla lettura del codice, sul debug e sulla logica. Scegli tu il linguaggio di programmazione tra 15 e puoi fare una pausa breve.",
+    `La prova è un'escape room 3D: ha 5 stanze di difficoltà crescente (fino a 50 minuti in tutto) con ${role.what}`,
     "",
     `Link personale: ${p.url}`,
     `Il link è valido fino al ${exp}.`,

@@ -1,5 +1,5 @@
 import { GAMES, MEASURED, SKILL_LABEL } from "./catalog";
-import { DEV_ROOMS, DEV_TOTAL_MIN, DEV_TOTAL_PUZZLES, LANGUAGES } from "./rooms";
+import { DEV_ROOMS, LANGUAGES } from "./rooms";
 import { Link } from "./router";
 
 export function GameDetailPage({ id }: { id: string }) {
@@ -13,6 +13,10 @@ export function GameDetailPage({ id }: { id: string }) {
       </div>
     );
   }
+  const rooms = game.rooms ?? DEV_ROOMS;
+  const totMin = rooms.reduce((a, r) => a + r.timeMin, 0);
+  const totPuz = rooms.reduce((a, r) => a + r.puzzles, 0);
+  const isDev = !game.rooms;
   return (
     <div className="co-stack">
       <section className="co-card">
@@ -25,8 +29,8 @@ export function GameDetailPage({ id }: { id: string }) {
         </div>
         <p>{game.description}</p>
         <ul className="co-meta">
-          <li>{DEV_ROOMS.length} stanze</li>
-          <li>fino a {DEV_TOTAL_PUZZLES} enigmi per partita</li>
+          <li>{rooms.length} stanze</li>
+          <li>fino a {totPuz} enigmi per partita</li>
           <li>fino a {game.timeLimitMin} minuti</li>
           <li>Competenze: {game.skills.map((s) => SKILL_LABEL[s] ?? s).join(", ")}</li>
         </ul>
@@ -37,14 +41,14 @@ export function GameDetailPage({ id }: { id: string }) {
       </section>
 
       <section className="co-card">
-        <h2 className="co-h2">Le 5 stanze</h2>
+        <h2 className="co-h2">Le {rooms.length} stanze</h2>
         <div className="co-scroll">
           <table className="co-table">
             <thead>
               <tr><th>Livello</th><th>Stanza</th><th>Ambiente</th><th>Tempo</th><th>Enigmi per partita</th></tr>
             </thead>
             <tbody>
-              {DEV_ROOMS.map((r) => (
+              {rooms.map((r) => (
                 <tr key={r.id}>
                   <td>{r.level}</td>
                   <td>{r.title}</td>
@@ -55,7 +59,7 @@ export function GameDetailPage({ id }: { id: string }) {
               ))}
             </tbody>
             <tfoot>
-              <tr><th scope="row" colSpan={3}>Totale (durata massima)</th><td>{DEV_TOTAL_MIN} min</td><td>{DEV_TOTAL_PUZZLES}</td></tr>
+              <tr><th scope="row" colSpan={3}>Totale (durata massima)</th><td>{totMin} min</td><td>{totPuz}</td></tr>
             </tfoot>
           </table>
         </div>
@@ -63,17 +67,17 @@ export function GameDetailPage({ id }: { id: string }) {
           Competenze valutate: {game.skills.map((s) => SKILL_LABEL[s] ?? s).join(", ")}.
         </p>
         <p className="co-notice co-top" role="note">
-          Gli enigmi sono estratti a caso per ogni candidato da un insieme più ampio; il candidato sceglie il linguaggio tra 15.
+          Gli enigmi sono estratti a caso per ogni candidato da un insieme più ampio; {isDev ? "il candidato sceglie il linguaggio tra 15." : `prove pratiche e teoriche; riferimenti: ${game.references}.`}
           Il testo degli enigmi e le soluzioni sono riservati e restano sul server.
         </p>
       </section>
 
-      <section className="co-card">
+      {isDev && <section className="co-card">
         <h2 className="co-h2">Linguaggi disponibili</h2>
         <ul className="co-meta">
           {LANGUAGES.map((l) => <li key={l.id}>{l.name}</li>)}
         </ul>
-      </section>
+      </section>}
 
       <section className="co-card">
         <h2 className="co-h2">Cosa viene misurato</h2>

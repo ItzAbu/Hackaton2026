@@ -11,7 +11,7 @@ import bcrypt from "bcryptjs";
 import { PrismaClient } from "@prisma/client";
 import { ROLE_ROOM_IDS, getRoom, pickPuzzleIds } from "../src/rooms/catalog.js";
 import { CONSENT_VERSION } from "../src/services/consent.js";
-import { GAME_MAX_SEC, ROLE_SESSION_ID } from "../src/services/game.js";
+import { GAME_MAX_SEC } from "../src/services/game.js";
 
 const prisma = new PrismaClient();
 const DEMO_DOMAIN = "@demo.escape-hiring.test";
@@ -249,7 +249,7 @@ async function saveGame(candidateId: string, startedAt: Date, built: Built, prof
   const session = await prisma.session.create({
     data: {
       candidateId,
-      roomId: ROLE_SESSION_ID,
+      roomId: "sviluppatore",
       consentVersion: CONSENT_VERSION,
       consentedAt: new Date(startedAt.getTime() - consentedAgoSec * 1000),
       startedAt,

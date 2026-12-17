@@ -62,7 +62,15 @@ export const SKILL_LABEL: Record<string, string> = {
   "lettura-codice": "Lettura del codice",
   debug: "Debug",
   logica: "Logica",
+  sicurezza: "Sicurezza",
+  circuiti: "Circuiti",
+  normativa: "Normativa",
+  diagnosi: "Diagnosi",
+  calcolo: "Calcolo",
 };
+export type Role = "sviluppatore" | "elettricista";
+export const ROLE_LABEL: Record<Role, string> = { sviluppatore: "Sviluppatore", elettricista: "Elettricista" };
+export const roleName = (r?: string | null): string => ROLE_LABEL[(r ?? "sviluppatore") as Role] ?? String(r);
 export const skillName = (s: string): string => SKILL_LABEL[s] ?? s;
 
 // Data breve completa, es. "17 dic".

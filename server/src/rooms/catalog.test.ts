@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  LANGUAGES, ROLE_ROOM_IDS, checkAnswer, getHints, getRoom, isLanguage, pickPuzzleIds, puzzleMeta, roomSummaryBase, toPublicRoom,
+  LANGUAGES, ROLES, ROLE_ROOM_IDS, checkAnswer, getHints, getRoom, isLanguage, isRoleId, pickPuzzleIds, puzzleMeta, roleOfRoom, roleRoomIds,
+  roomSummaryBase, toPublicRoom,
 } from "./catalog.js";
 import { ALL_ROOMS, PUZZLES_BY_ID } from "./registry.js";
 import type { LanguageId, Puzzle, Solution } from "./types.js";
@@ -220,5 +221,53 @@ describe("hint e meta", () => {
     expect(getHints("nope")).toEqual([]);
     expect(puzzleMeta("md-07")).toMatchObject({ roomId: "mid-dev", level: 3, skill: "git", type: "match", title: "I comandi git" });
     expect(puzzleMeta("nope")).toBeUndefined();
+  });
+});
+
+describe("ruolo elettricista", () => {
+  const EL = roleRoomIds("elettricista");
+
+  it("ruoli, 5 stanze in ordine di livello, roleOfRoom", () => {
+    expect(ROLES.elettricista).toEqual({ id: "elettricista", title: "Elettricista", usesLanguages: false });
+    expect(ROLES.sviluppatore.usesLanguages).toBe(true);
+    expect(isRoleId("elettricista")).toBe(true);
+    expect(isRoleId("cuoco")).toBe(false);
+    expect(EL).toEqual(["el-apprendista", "el-aiuto", "el-qualificato", "el-specializzato", "el-responsabile"]);
+    expect(roleRoomIds("sviluppatore")).toEqual(ROLE_ROOM_IDS);
+    expect(roleRoomIds("cuoco")).toEqual([]);
+    expect(roleOfRoom("el-aiuto")).toBe("elettricista");
+    expect(roleOfRoom("dev-1")).toBe("sviluppatore");
+    expect(roleOfRoom("nope")).toBeUndefined();
+    for (const id of EL) expect(getRoom(id)!.scene.layout).toMatch(/^cantiere-/);
+  });
+
+  it("estrazione: almeno 1 pratica e 1 teorica, pick rispettato", () => {
+    for (const roomId of EL) {
+      const room = getRoom(roomId)!;
+      for (let seed = 1; seed <= 200; seed++) {
+        const ids = pickPuzzleIds(roomId, seeded(seed));
+        expect(ids).toHaveLength(room.pick!);
+        expect(new Set(ids).size).toBe(ids.length);
+        const ps = ids.map((i) => PUZZLES_BY_ID.get(i)!);
+        expect(ps.some((p) => p.data.view !== undefined)).toBe(true);
+        expect(ps.some((p) => p.data.view === undefined)).toBe(true);
+      }
+    }
+  });
+
+  it("stanza pubblica: view presente, nessuna soluzione o aiuto", () => {
+    for (const roomId of EL) {
+      const room = getRoom(roomId)!;
+      const pub = toPublicRoom(room, {
+        puzzleIds: pickPuzzleIds(roomId, seeded(5)), language: null, remainingSec: 100, paused: false, pauseLeftSec: 0, states: [],
+      });
+      const json = JSON.stringify(pub);
+      for (const key of ["solution", "accepted", "hints", "variants", "expectedSec", "points", "slot", "tolerance"]) {
+        expect(json, `${roomId} contiene ${key}`).not.toContain(`"${key}"`);
+      }
+      expect(pub.puzzles.some((p) => (p.data as any).view)).toBe(true);
+      expect(pub.role).toBe("elettricista");
+      for (const p of room.puzzles) expect(getHints(p.id)).toHaveLength(2);
+    }
   });
 });

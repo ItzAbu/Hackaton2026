@@ -3,6 +3,7 @@ import { Skeleton, ErrorBox } from "../ui";
 import { Link } from "../router";
 import { adminApi, type AdminCandidate } from "./api";
 import { fDate, fInt, fPct } from "./fmt";
+import { roleName } from "../format";
 import { useFetch } from "./useFetch";
 
 const STATUS_LABEL: Record<AdminCandidate["status"], string> = {
@@ -121,6 +122,7 @@ export function CandidatesPage() {
                     <th scope="col">Nome</th>
                     <th scope="col">Email</th>
                     <th scope="col">Azienda</th>
+                    <th scope="col">Gioco</th>
                     <th scope="col">Stato</th>
                     <th scope="col">Livello</th>
                     <th scope="col">Linguaggio</th>
@@ -135,6 +137,7 @@ export function CandidatesPage() {
                       <td>{c.name}</td>
                       <td>{c.email}</td>
                       <td><Link to={`/admin/companies/${c.companyId}`}>{c.companyName}</Link></td>
+                      <td>{roleName(c.role)}</td>
                       <td><span className={`co-badge-pill co-badge-${c.status}`}>{STATUS_LABEL[c.status]}</span></td>
                       <td>{c.levelReached == null ? "n.d." : `${c.levelReached}/5`}</td>
                       <td>{c.language ?? "n.d."}</td>

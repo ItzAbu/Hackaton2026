@@ -2,41 +2,44 @@
 // Il tempo si calcola al momento delle richieste: nessun timer sul server.
 import type { Prisma, RoomState, Session } from "@prisma/client";
 import type { Db } from "../db/client.js";
-import { DEFAULT_ROOM_ID, ROLE_ROOM_IDS, getRoom } from "../rooms/catalog.js";
+import { DEFAULT_ROOM_ID, ROLES, getRoom, isRoleId, roleOfRoom, roleRoomIds } from "../rooms/catalog.js";
 import type { Room } from "../rooms/types.js";
 
-/** Valore di Session.roomId per le partite v2 (le 5 stanze del ruolo); "dev-1" = partita vecchia. */
-export const ROLE_SESSION_ID = "sviluppatore";
+/** Session.roomId per le partite v2 = id del ruolo (5 stanze); "dev-1" = partita vecchia. */
 /** Secondi di pausa disponibili in tutta la partita. */
 export const PAUSE_BUDGET_SEC = 300;
 
 export type RoomStatus = "locked" | "available" | "playing" | "solved" | "timeout";
 type Tx = Prisma.TransactionClient | Db;
 
-export const isLegacySession = (s: { roomId: string }) => s.roomId !== ROLE_SESSION_ID;
+export const isLegacySession = (s: { roomId: string }) => !isRoleId(s.roomId);
 
-export function roleRooms(): Room[] {
-  return ROLE_ROOM_IDS.map((id) => getRoom(id)!);
+export function roleRooms(roleId = "sviluppatore"): Room[] {
+  return roleRoomIds(roleId).map((id) => getRoom(id)!);
 }
 
 /** Somma dei tempi delle stanze del ruolo (secondi), senza pause. */
-export const ROLE_ROOMS_TIME_SEC = ROLE_ROOM_IDS.reduce((s, id) => s + (getRoom(id)?.timeLimitSec ?? 0), 0);
+export const roleTimeSec = (roleId: string) => roleRoomIds(roleId).reduce((s, id) => s + (getRoom(id)?.timeLimitSec ?? 0), 0);
 /** Durata massima di una partita v2: tempi delle stanze più il budget di pausa. */
-export const GAME_MAX_SEC = ROLE_ROOMS_TIME_SEC + PAUSE_BUDGET_SEC;
+export const roleMaxSec = (roleId: string) => roleTimeSec(roleId) + PAUSE_BUDGET_SEC;
+export const ROLE_ROOMS_TIME_SEC = roleTimeSec("sviluppatore");
+export const GAME_MAX_SEC = roleMaxSec("sviluppatore");
 
 /** Tempo massimo (s) di una sessione: per le vecchie quello della stanza singola. */
 export function sessionMaxSec(roomId: string): number | undefined {
-  if (roomId === ROLE_SESSION_ID) return GAME_MAX_SEC;
+  if (isRoleId(roomId)) return roleMaxSec(roomId);
   return getRoom(roomId)?.timeLimitSec;
 }
 
 /** Tempo limite da mostrare all'azienda: somma dei tempi delle stanze (v2) o tempo della stanza (vecchie). */
 export function sessionTimeLimitSec(roomId: string): number {
-  if (roomId === ROLE_SESSION_ID) return ROLE_ROOMS_TIME_SEC;
+  if (isRoleId(roomId)) return roleTimeSec(roomId);
   return getRoom(roomId ?? DEFAULT_ROOM_ID)?.timeLimitSec ?? 0;
 }
 
-const roomOrder = (id: string) => ROLE_ROOM_IDS.indexOf(id);
+// gli id delle stanze sono unici tra i ruoli: un ordine globale basta per ordinare
+const ALL_ROLE_ROOM_IDS = Object.keys(ROLES).flatMap(roleRoomIds);
+const roomOrder = (id: string) => ALL_ROLE_ROOM_IDS.indexOf(id);
 export const sortRooms = <T extends { roomId: string }>(rooms: T[]): T[] =>
   [...rooms].sort((a, b) => roomOrder(a.roomId) - roomOrder(b.roomId));
 
@@ -86,19 +89,21 @@ function roomExpiry(rs: RoomState, s: PauseState, now: Date): Date {
 
 /** Id della stanza successiva nel ruolo (null all'ultima). */
 export function nextRoomIdOf(roomId: string): string | null {
-  const i = roomOrder(roomId);
-  return i >= 0 && i + 1 < ROLE_ROOM_IDS.length ? ROLE_ROOM_IDS[i + 1]! : null;
+  const ids = roleRoomIds(roleOfRoom(roomId) ?? "");
+  const i = ids.indexOf(roomId);
+  return i >= 0 && i + 1 < ids.length ? ids[i + 1]! : null;
 }
 
 /** Stanza da cui riprendere: la prima disponibile o in corso, altrimenti l'ultima. */
 export function currentRoomId(rooms: RoomState[]): string {
   const open = sortRooms(rooms).find((r) => r.status === "available" || r.status === "playing");
-  return open?.roomId ?? ROLE_ROOM_IDS[ROLE_ROOM_IDS.length - 1]!;
+  const ids = roleRoomIds(roleOfRoom(rooms[0]?.roomId ?? "") ?? "sviluppatore");
+  return open?.roomId ?? ids[ids.length - 1]!;
 }
 
 /** Righe iniziali delle stanze: la prima disponibile, le altre bloccate. */
-export function initialRoomRows(sessionId: string) {
-  return ROLE_ROOM_IDS.map((roomId, i) => ({ sessionId, roomId, status: i === 0 ? "available" : "locked" }));
+export function initialRoomRows(sessionId: string, roleId = "sviluppatore") {
+  return roleRoomIds(roleId).map((roomId, i) => ({ sessionId, roomId, status: i === 0 ? "available" : "locked" }));
 }
 
 /** Chiude la pausa in corso sommando il tempo usato (con tetto al budget). */
@@ -183,7 +188,7 @@ export async function refreshGame(db: Db, session: Session, now = new Date()): P
   s = await finishIfAllClosed(db, s, rooms);
 
   // Tempo massimo della partita superato (es. stanze sbloccate e mai aperte)
-  const deadline = s.startedAt!.getTime() + GAME_MAX_SEC * 1000;
+  const deadline = s.startedAt!.getTime() + roleMaxSec(s.roomId) * 1000;
   if (!s.finishedAt && now.getTime() > deadline) {
     const at = new Date(deadline);
     await db.roomState.updateMany({ where: { sessionId: s.id, status: "playing" }, data: { status: "timeout", finishedAt: at } });

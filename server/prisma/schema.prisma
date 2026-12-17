@@ -29,6 +29,8 @@ model Candidate {
   email           String
   inviteToken     String   @unique
   inviteExpiresAt DateTime
+  // Ruolo della prova: id in ROLES (rooms/catalog.ts)
+  role            String   @default("sviluppatore")
   createdAt       DateTime @default(now())
   session         Session?
   // Account del candidato a cui è collegato l'invito (riscattato col link o abbinato per email verificata)

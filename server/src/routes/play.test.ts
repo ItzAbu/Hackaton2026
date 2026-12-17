@@ -185,3 +185,32 @@ describe("flusso candidato v2", () => {
     expect((await get(app, "/api/play/token-mai-esistito")).statusCode).toBe(404);
   });
 });
+
+describe("ruolo elettricista", () => {
+  it("ruolo non valido 400; flusso completo senza linguaggio", async () => {
+    const bad = await post(app, "/api/candidates", { name: "Luca Neri", email: "luca@example.com", role: "cuoco" }, auth);
+    expect(bad.statusCode).toBe(400);
+    const created = await post(app, "/api/candidates", { name: "Luca Neri", email: "luca@example.com", role: "elettricista" }, auth);
+    expect(created.statusCode).toBe(201);
+    expect(created.json().role).toBe("elettricista");
+    const url = "/api/play/" + created.json().inviteUrl.split("/play/")[1];
+
+    const b = (await get(app, url)).json();
+    expect(b.role).toEqual({ id: "elettricista", title: "Elettricista", usesLanguages: false });
+    expect(b.languages).toEqual([]);
+    expect(b.rooms[0]).toMatchObject({ id: "el-apprendista", status: "available" });
+
+    expect((await post(app, `${url}/consent`, { accepted: true, version: b.consent.version })).statusCode).toBe(204);
+    const start = await post(app, `${url}/start`, {});
+    expect(start.statusCode).toBe(200);
+    expect(start.json().currentRoomId).toBe("el-apprendista");
+    expect((await get(app, url)).json().session.language).toBeUndefined();
+
+    const { room, last } = await solveRoom(app, url, "el-apprendista");
+    expect(room.puzzles.length).toBeGreaterThan(0);
+    expect(last).toMatchObject({ roomSolved: true, nextRoomId: "el-aiuto" });
+
+    const list = (await get(app, "/api/candidates", auth)).json().candidates;
+    expect(list.find((c: any) => c.id === created.json().id).role).toBe("elettricista");
+  });
+});

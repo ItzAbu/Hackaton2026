@@ -6,8 +6,8 @@ import { z } from "zod";
 import { prisma } from "../db/client.js";
 import { AppError, parse } from "../middleware/errors.js";
 import { isValidInviteToken } from "../middleware/rate-limit.js";
-import { getRoom, ROLE_ROOM_IDS } from "../rooms/catalog.js";
-import { ROLE_SESSION_ID } from "../services/game.js";
+import { ROLES, getRoom, isRoleId, roleRoomIds } from "../rooms/catalog.js";
+import { isLegacySession } from "../services/game.js";
 import { candidateStatus, closeExpiredSessions } from "../services/session.js";
 import { reviewBody, reviewView } from "./review-shared.js";
 
@@ -29,8 +29,11 @@ function portalStatus(c: Row, session: Session | null): PortalStatus {
 
 // Titolo dell'invito: le partite v2 (e gli inviti non ancora iniziati) sono le 5 stanze del ruolo,
 // quelle vecchie il titolo della loro stanza (dev-1)
-function roomTitle(session: Session | null): string {
-  if (!session?.startedAt || session.roomId === ROLE_SESSION_ID) return `Sviluppatore · ${ROLE_ROOM_IDS.length} stanze`;
+function roomTitle(role: string, session: Session | null): string {
+  if (!session?.startedAt || !isLegacySession(session)) {
+    const id = isRoleId(role) ? role : "sviluppatore";
+    return `${ROLES[id].title} · ${roleRoomIds(id).length} stanze`;
+  }
   return getRoom(session.roomId)?.title ?? "";
 }
 
@@ -40,7 +43,7 @@ function inviteView(c: Row, session: Session | null) {
   return {
     id: c.id,
     companyName: c.company.name,
-    roomTitle: roomTitle(session),
+    roomTitle: roomTitle(c.role, session),
     status,
     invitedAt: c.createdAt.toISOString(),
     expiresAt: c.inviteExpiresAt.toISOString(),

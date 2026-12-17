@@ -3,8 +3,8 @@
 // Le query sono poche e mirate: nessuna query per singolo candidato.
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../db/client.js";
-import { ROLE_ROOM_IDS, getRoom } from "../rooms/catalog.js";
-import { ROLE_SESSION_ID, isLegacySession } from "../services/game.js";
+import { ROLES, getRoom, roleRoomIds } from "../rooms/catalog.js";
+import { isLegacySession } from "../services/game.js";
 import { gameResult } from "../services/results.js";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -135,7 +135,7 @@ async function completedAverages(scope: Scope) {
 async function roomsFor(scope: Scope, roomScore: (id: string) => number | null): Promise<RoomStat[]> {
   // Partite vecchie: una stanza per sessione. Partite v2: una riga per stanza del ruolo
   // (avviata = aperta almeno una volta, completata = risolta).
-  const legacy = { roomId: { not: ROLE_SESSION_ID } };
+  const legacy = { roomId: { notIn: Object.keys(ROLES) } };
   const [legacyStarted, legacyCompleted, roleStarted, roleCompleted] = await Promise.all([
     prisma.session.groupBy({ by: ["roomId"], where: { ...scope, ...legacy, startedAt: { not: null } }, _count: { _all: true } }),
     prisma.session.groupBy({ by: ["roomId"], where: { ...completedWhere(scope), ...legacy }, _count: { _all: true } }),
@@ -145,7 +145,8 @@ async function roomsFor(scope: Scope, roomScore: (id: string) => number | null):
   const started = [...legacyStarted, ...roleStarted];
   const completed = [...legacyCompleted, ...roleCompleted];
   const ids = new Set([...started.map((s) => s.roomId), ...completed.map((s) => s.roomId)]);
-  const order = (id: string) => (ROLE_ROOM_IDS.includes(id) ? ROLE_ROOM_IDS.indexOf(id) : ROLE_ROOM_IDS.length);
+  const allIds = Object.keys(ROLES).flatMap(roleRoomIds);
+  const order = (id: string) => (allIds.includes(id) ? allIds.indexOf(id) : allIds.length);
   return [...ids].sort((a, b) => order(a) - order(b) || a.localeCompare(b)).map((roomId) => ({
     roomId,
     title: getRoom(roomId)?.title ?? roomId,

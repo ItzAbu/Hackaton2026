@@ -1,7 +1,7 @@
 // Risultati per le aziende: punteggi e stanze di una partita, sia v2 (5 stanze, enigmi estratti)
 // sia vecchia (stanza singola dev-1, trattata come una sola stanza di livello 1).
 import type { PuzzleState, RoomState, Session } from "@prisma/client";
-import { ROLE_ROOM_IDS, getRoom, roomSummaryBase } from "../rooms/catalog.js";
+import { getRoom, roleRoomIds, roomSummaryBase } from "../rooms/catalog.js";
 import type { Puzzle, Room } from "../rooms/types.js";
 import { scoreGame, scoreSession, type SkillScore } from "../scoring/score.js";
 import type { RoomLike } from "../telemetry/stats.js";
@@ -42,7 +42,9 @@ const secs = (a: Date | null | undefined, b: Date | null | undefined) =>
   a && b ? Math.max(0, Math.round((b.getTime() - a.getTime()) / 1000)) : null;
 
 /** Totale degli enigmi di una partita v2 (somma dei `pick` delle stanze). */
-export const ROLE_TOTAL_PUZZLES = ROLE_ROOM_IDS.reduce((n, id) => n + roomSummaryBase(getRoom(id)!).puzzleCount, 0);
+export const roleTotalPuzzles = (roleId: string) =>
+  roleRoomIds(roleId).reduce((n, id) => n + roomSummaryBase(getRoom(id)!).puzzleCount, 0);
+export const ROLE_TOTAL_PUZZLES = roleTotalPuzzles("sviluppatore");
 
 export function gameResult(
   session: Pick<Session, "roomId" | "startedAt" | "finishedAt"> & { endReason?: string | null },
@@ -60,7 +62,7 @@ export function gameResult(
   const puzzles: Puzzle[] = [];
   const areas: NonNullable<RoomLike["areas"]> = [];
   let levelReached = 0;
-  const rooms = ROLE_ROOM_IDS.map((id) => {
+  const rooms = roleRoomIds(session.roomId).map((id) => {
     const room = getRoom(id)!;
     const base = roomSummaryBase(room);
     const rs = rows.find((r) => r.roomId === id);
@@ -98,7 +100,7 @@ export function gameResult(
     byPuzzle,
     rooms,
     levelReached,
-    totalPuzzles: ROLE_TOTAL_PUZZLES,
+    totalPuzzles: roleTotalPuzzles(session.roomId),
     solvedCount: [...roomOfPuzzle.keys()].filter((pid) => solvedIds.has(pid)).length,
     view: { puzzles, scene: { props: areas.flatMap((a) => a.props) }, areas },
     roomOfPuzzle,

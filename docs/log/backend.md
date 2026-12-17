@@ -199,3 +199,15 @@ File: web/src/company/landing, server/src/mail/mailer.ts, server/.env.example, d
 ## 2026-12-18 00:11 - capo
 stato-backend aggiornato: branding, account unico, admin candidati, gioco v2; aperti hosting, Iubenda, contatti, test concorrenza
 File: docs/stato-backend.md
+
+## 2026-12-18 00:19 - be-dashboard
+Scelta e visualizzazione del ruolo (sviluppatore/elettricista) nella dashboard
+File: web/src/company/DetailPage.tsx, web/src/company/GameDetailPage.tsx, web/src/company/ListPage.tsx, web/src/company/admin/CandidatesPage.tsx, web/src/company/admin/api.ts, web/src/company/api.ts, web/src/company/catalog.ts, web/src/company/format.ts, web/src/company/types.ts
+
+## 2026-12-18 00:19 - be-scoring
+Catalogo elettricista sul server (5 stanze, ruoli, estrazione pratica/teorica)
+File: server/src/rooms/role-elettricista/rooms.ts, server/src/rooms/types.ts, server/src/rooms/registry.ts, server/src/rooms/catalog.ts, server/src/rooms/catalog.test.ts, server/src/rooms/layout.test.ts
+
+## 2026-12-18 00:24 - be-core
+Gioco per ruolo: role sul candidato, play/start/stanze per sviluppatore ed elettricista
+File: server/prisma/schema.prisma, server/prisma/seed-demo.ts, server/src/services/game.ts, server/src/services/results.ts, server/src/routes/play.ts, server/src/routes/play.test.ts, server/src/routes/candidates.ts, server/src/routes/portal.ts, server/src/admin/candidates.ts, server/src/admin/stats.ts, web/src/company/invite.ts, web/src/company/InvitePanel.tsx, web/src/company/types.ts

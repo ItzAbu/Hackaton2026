@@ -27,7 +27,7 @@ export function InvitePanel({ created, onToast }: { created: CreatedCandidate; o
   useEffect(() => {
     if (edited) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setText(buildInviteMessage({ name: created.name, company, url: created.inviteUrl, expiresAt: created.expiresAt }));
+    setText(buildInviteMessage({ name: created.name, company, url: created.inviteUrl, expiresAt: created.expiresAt, role: created.role }));
   }, [created, company, edited]);
 
   // QR code: scaricato con l'header Authorization e mostrato come blob.

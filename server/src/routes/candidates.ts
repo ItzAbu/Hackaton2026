@@ -8,8 +8,9 @@ import { config } from "../config.js";
 import { prisma } from "../db/client.js";
 import { sendMail } from "../mail/mailer.js";
 import { AppError, parse } from "../middleware/errors.js";
+import { isRoleId } from "../rooms/catalog.js";
 import { companyCreateLimit, companyLimit } from "../middleware/rate-limit.js";
-import { ROLE_TOTAL_PUZZLES, gameResult } from "../services/results.js";
+import { roleTotalPuzzles, gameResult } from "../services/results.js";
 import { pauseUsedMs, sessionTimeLimitSec } from "../services/game.js";
 import { buildMetrics, buildPuzzleStats, buildTimeline, deviceFromEvents } from "../telemetry/stats.js";
 import { candidateStatus, closeExpiredSessions, closeIfTimedOut, durationSec } from "../services/session.js";
@@ -19,6 +20,7 @@ const MAX_CANDIDATES = 1000;
 const createBody = z.object({
   name: z.string().trim().min(1).max(80),
   email: z.string().trim().toLowerCase().email().max(254),
+  role: z.string().max(40).optional(),
 });
 
 export async function candidateRoutes(app: FastifyInstance) {
@@ -27,6 +29,8 @@ export async function candidateRoutes(app: FastifyInstance) {
 
   app.post("/", authCreate, async (request, reply) => {
     const body = parse(createBody, request.body);
+    const role = body.role ?? "sviluppatore";
+    if (!isRoleId(role)) throw new AppError(400, "validation_error", "Campo non valido: role (ruolo non disponibile)");
     const total = await prisma.candidate.count({ where: { companyId: request.companyId } });
     if (total >= MAX_CANDIDATES) throw new AppError(409, "conflict", "Limite di candidati raggiunto");
     const candidate = await prisma.candidate.create({
@@ -34,6 +38,7 @@ export async function candidateRoutes(app: FastifyInstance) {
         companyId: request.companyId,
         name: body.name,
         email: body.email,
+        role,
         inviteToken: newInviteToken(),
         inviteExpiresAt: inviteExpiry(),
       },
@@ -42,6 +47,7 @@ export async function candidateRoutes(app: FastifyInstance) {
       id: candidate.id,
       name: candidate.name,
       email: candidate.email,
+      role: candidate.role,
       status: "invited",
       inviteUrl: `${config.webUrl}/play/${candidate.inviteToken}`,
       expiresAt: candidate.inviteExpiresAt.toISOString(),
@@ -72,13 +78,14 @@ export async function candidateRoutes(app: FastifyInstance) {
         id: c.id,
         name: c.name,
         email: c.email,
+        role: c.role,
         status: candidateStatus(c, session),
         createdAt: c.createdAt.toISOString(),
         startedAt: session?.startedAt?.toISOString() ?? null,
         finishedAt: session?.finishedAt?.toISOString() ?? null,
         durationSec: session && closed ? durationSec(session) : null,
         solvedCount: closed && res ? res.solvedCount : null,
-        totalPuzzles: res ? res.totalPuzzles : ROLE_TOTAL_PUZZLES,
+        totalPuzzles: res ? res.totalPuzzles : roleTotalPuzzles(c.role),
         score: closed && res ? { total: res.total, max: res.max } : null,
         levelReached: res?.levelReached ?? 0,
       });
@@ -96,6 +103,7 @@ export async function candidateRoutes(app: FastifyInstance) {
       id: c.id,
       name: c.name,
       email: c.email,
+      role: c.role,
       status: candidateStatus(c, session),
       createdAt: c.createdAt.toISOString(),
       inviteExpiresAt: c.inviteExpiresAt.toISOString(),

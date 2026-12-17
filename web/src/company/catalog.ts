@@ -1,7 +1,16 @@
 // DATI PROVVISORI: catalogo statico dei giochi, da docs/prodotto.md e docs/room-schema.md.
 // Verrà sostituito quando il server avrà un endpoint del catalogo. Nessuna soluzione né testo degli enigmi.
 
-import { DEV_TOTAL_MIN, DEV_TOTAL_PUZZLES } from "./rooms";
+import { DEV_TOTAL_MIN, DEV_TOTAL_PUZZLES, type RoomInfo } from "./rooms";
+
+// DATI PROVVISORI: tempi e numero di enigmi per stanza sono stime, da allineare al server.
+export const ELEC_ROOMS: RoomInfo[] = [
+  { id: "apprendista", level: 1, title: "Apprendista", environment: "Cantiere: ingresso", timeMin: 6, puzzles: 3 },
+  { id: "aiuto-elettricista", level: 2, title: "Aiuto elettricista", environment: "Ufficio in costruzione: open space", timeMin: 8, puzzles: 3 },
+  { id: "elettricista-qualificato", level: 3, title: "Elettricista qualificato", environment: "Ufficio in costruzione: sala riunioni", timeMin: 10, puzzles: 4 },
+  { id: "elettricista-specializzato", level: 4, title: "Elettricista specializzato", environment: "Ufficio in costruzione: quadri e sala tecnica", timeMin: 12, puzzles: 4 },
+  { id: "responsabile-tecnico", level: 5, title: "Responsabile tecnico", environment: "Ufficio in costruzione: direzione lavori", timeMin: 14, puzzles: 4 },
+];
 
 export interface CatalogGame {
   id: string;
@@ -16,6 +25,10 @@ export interface CatalogGame {
   /** Durata massima totale in minuti. */
   timeLimitMin: number;
   skills: string[];
+  /** Stanze del gioco (se assente, quelle dello sviluppatore). */
+  rooms?: RoomInfo[];
+  /** Riferimenti normativi, se il gioco ne ha. */
+  references?: string;
 }
 
 export const PUZZLE_TYPE_LABEL: Record<string, string> = {
@@ -41,6 +54,20 @@ export const GAMES: CatalogGame[] = [
     puzzleCount: DEV_TOTAL_PUZZLES,
     timeLimitMin: DEV_TOTAL_MIN,
     skills: ["lettura-codice", "debug", "logica"],
+  },
+  {
+    id: "elec",
+    title: "Elettricista",
+    role: "Elettricista",
+    status: "active",
+    description:
+      "Cinque stanze di difficoltà crescente, da Apprendista a Responsabile tecnico, in uffici in costruzione: prove pratiche e teoriche su sicurezza, circuiti, normativa (CEI 64-8, DM 37/08), diagnosi e calcolo.",
+    roomCount: 5,
+    puzzleCount: 18,
+    timeLimitMin: 50,
+    rooms: ELEC_ROOMS,
+    references: "CEI 64-8 e DM 37/08",
+    skills: ["sicurezza", "circuiti", "normativa", "diagnosi", "calcolo", "logica"],
   },
   {
     id: "acc-1",

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { api } from "./api";
-import { STATUS_LABEL, mmss, shortDate } from "./format";
+import { ROLE_LABEL, STATUS_LABEL, roleName, mmss, shortDate } from "./format";
 import { isConcluded, rankMap } from "./benchmark";
 import { InvitePanel } from "./InvitePanel";
 import { levelLabel } from "./rooms";
@@ -18,6 +18,8 @@ export function ListPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [role, setRole] = useState<"sviluppatore" | "elettricista">("sviluppatore");
+  const [roleFilter, setRoleFilter] = useState("all");
   const [formError, setFormError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [created, setCreated] = useState<CreatedCandidate | null>(null);
@@ -57,7 +59,7 @@ export function ListPage() {
     setCreated(null);
     setSending(true);
     try {
-      const c = await api.createCandidate(name, email);
+      const c = await api.createCandidate(name, email, role);
       setCreated(c);
       setName("");
       setEmail("");
@@ -75,6 +77,7 @@ export function ListPage() {
     let list = (rows ?? []).filter(
       (c) =>
         (statusFilter === "all" || c.status === statusFilter) &&
+        (roleFilter === "all" || (c.role ?? "sviluppatore") === roleFilter) &&
         (!q || c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q)),
     );
     const frac = (c: CandidateListItem) => (c.score && c.score.max > 0 ? c.score.total / c.score.max : -1);
@@ -86,7 +89,7 @@ export function ListPage() {
     else if (sort === "duration") list.sort((a, b) => (a.durationSec ?? Infinity) - (b.durationSec ?? Infinity));
     else list.sort((a, b) => a.name.localeCompare(b.name, "it"));
     return list;
-  }, [rows, query, statusFilter, sort, ranks]);
+  }, [rows, query, statusFilter, roleFilter, sort, ranks]);
 
   const open = (id: string) => navigate(`/company/candidates/${id}`);
 
@@ -120,6 +123,12 @@ export function ListPage() {
               <label className="co-field">
                 <span>Email</span>
                 <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="off" />
+              </label>
+              <label className="co-field">
+                <span>Gioco</span>
+                <select value={role} onChange={(e) => setRole(e.target.value as typeof role)}>
+                  {Object.entries(ROLE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </select>
               </label>
             </div>
             <div>
@@ -182,6 +191,13 @@ export function ListPage() {
                 </select>
               </label>
               <label className="co-field">
+                <span>Gioco</span>
+                <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}>
+                  <option value="all">Tutti</option>
+                  {Object.entries(ROLE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </select>
+              </label>
+              <label className="co-field">
                 <span>Ordina per</span>
                 <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
                   <option value="recent">Più recenti</option>
@@ -217,7 +233,7 @@ export function ListPage() {
                 <button
                   type="button"
                   className="co-btn co-btn-secondary"
-                  onClick={() => { setQuery(""); setStatusFilter("all"); }}
+                  onClick={() => { setQuery(""); setStatusFilter("all"); setRoleFilter("all"); }}
                 >
                   Azzera i filtri
                 </button>
@@ -275,7 +291,7 @@ export function ListPage() {
                               <CandAvatar name={c.name} />
                               <span>
                                 <strong>{c.name}</strong>
-                                <span className="co-caption co-block">{c.email}</span>
+                                <span className="co-caption co-block">{c.email} · {roleName(c.role)}</span>
                               </span>
                             </span>
                           </td>

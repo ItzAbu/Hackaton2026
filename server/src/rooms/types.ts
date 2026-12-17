@@ -5,6 +5,9 @@ export type LanguageId =
   | "python" | "javascript" | "typescript" | "java" | "csharp" | "cpp" | "c" | "go"
   | "rust" | "php" | "kotlin" | "swift" | "ruby" | "dart" | "scala";
 
+/** Vista pratica 3D di una prova (data.view); senza view la prova è teorica. */
+export type PuzzleView = "wiring" | "panel" | "multimeter" | "procedure";
+
 export interface Language {
   id: LanguageId;
   name: string;

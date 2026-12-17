@@ -10,19 +10,20 @@ import { eventsLimit, playLimit } from "../middleware/rate-limit.js";
 import { ingestEvents } from "../telemetry/ingest.js";
 import {
   LANGUAGES,
-  ROLE_ROOM_IDS,
+  ROLES,
   evaluateAnswer,
   getHints,
   getRoom,
   isLanguage,
+  isRoleId,
   pickPuzzleIds,
+  roleRoomIds,
   roomSummaryBase,
   toPublicRoom,
 } from "../rooms/catalog.js";
 import type { Room } from "../rooms/types.js";
 import { CONSENT_TEXT, CONSENT_VERSION } from "../services/consent.js";
 import {
-  ROLE_SESSION_ID,
   closeRoom,
   currentRoomId,
   endPause,
@@ -41,7 +42,10 @@ import {
 import { candidateStatus, closeIfTimedOut, durationSec, loadInvite, type LoadedInvite } from "../services/session.js";
 
 const consentBody = z.object({ accepted: z.literal(true), version: z.string() });
-const startBody = z.object({ language: z.string().max(40) });
+const startBody = z.object({ language: z.string().max(40).optional() });
+
+/** Ruolo del candidato (default sviluppatore per righe senza ruolo valido). */
+const roleOf = (c: { role: string }) => (isRoleId(c.role) ? c.role : "sviluppatore");
 const answerBody = z.object({ puzzleId: z.string().min(1).max(50), answer: z.unknown() });
 const eventsBody = z.object({ sessionId: z.string().min(1).max(100), events: z.array(z.unknown()).min(1) });
 const hintBody = z.object({ puzzleId: z.string().min(1).max(50) });
@@ -106,8 +110,8 @@ function requirePlaying(rs: RoomState) {
   if (rs.status !== "playing") throw new AppError(409, "conflict", "Stanza non ancora aperta");
 }
 
-function roomSummaries(rooms: RoomState[]) {
-  return ROLE_ROOM_IDS.map((id, i) => {
+function roomSummaries(rooms: RoomState[], roleId: string) {
+  return roleRoomIds(roleId).map((id, i) => {
     const rs = rooms.find((r) => r.roomId === id);
     return { ...roomSummaryBase(getRoom(id)!), status: rs?.status ?? (i === 0 ? "available" : "locked") };
   });
@@ -129,11 +133,12 @@ export async function playRoutes(app: FastifyInstance) {
       candidateName: candidate.name,
       companyName: candidate.company.name,
       status,
-      rooms: roomSummaries(ctx.rooms),
-      languages: LANGUAGES,
+      role: ROLES[roleOf(candidate)],
+      rooms: roomSummaries(ctx.rooms, roleOf(candidate)),
+      languages: ROLES[roleOf(candidate)].usesLanguages ? LANGUAGES : [],
       consent: { version: CONSENT_VERSION, text: CONSENT_TEXT },
-      ...(status === "playing" && session && !isLegacySession(session) && session.language
-        ? { session: { sessionId: session.id, currentRoomId: currentRoomId(ctx.rooms), language: session.language } }
+      ...(status === "playing" && session && !isLegacySession(session)
+        ? { session: { sessionId: session.id, currentRoomId: currentRoomId(ctx.rooms), ...(session.language ? { language: session.language } : {}) } }
         : {}),
     };
   });
@@ -151,7 +156,7 @@ export async function playRoutes(app: FastifyInstance) {
         await prisma.session.create({
           data: {
             candidateId: candidate.id,
-            roomId: ROLE_SESSION_ID,
+            roomId: roleOf(candidate),
             consentVersion: CONSENT_VERSION,
             consentedAt: new Date(),
           },
@@ -171,18 +176,20 @@ export async function playRoutes(app: FastifyInstance) {
     let session = requireSession(ctx);
     if (session.finishedAt) throw new AppError(410, "session_closed", "La partita è già finita");
     if (!session.startedAt) {
-      const { language } = parse(startBody, request.body ?? {});
-      if (!isLanguage(language)) throw new AppError(400, "validation_error", "Campo non valido: language (linguaggio non disponibile)");
+      const body = parse(startBody, request.body ?? {});
+      const roleId = roleOf(ctx.candidate);
+      const language = ROLES[roleId].usesLanguages ? body.language : null;
+      if (ROLES[roleId].usesLanguages && !isLanguage(language)) throw new AppError(400, "validation_error", "Campo non valido: language (linguaggio non disponibile)");
       const sessionId = session.id;
       await prisma.$transaction(async (tx) => {
-        // Le sessioni con consenso dato prima della v2 (roomId dev-1) passano alle stanze del ruolo
+        // Le sessioni con consenso dato prima della v2 (roomId dev-1) passano alle stanze del ruolo del candidato
         const r = await tx.session.updateMany({
           where: { id: sessionId, startedAt: null },
-          data: { startedAt: new Date(), language, roomId: ROLE_SESSION_ID },
+          data: { startedAt: new Date(), language, roomId: roleId },
         });
         if (r.count === 1) {
           await tx.puzzleState.deleteMany({ where: { sessionId } });
-          await tx.roomState.createMany({ data: initialRoomRows(sessionId) });
+          await tx.roomState.createMany({ data: initialRoomRows(sessionId, roleId) });
         }
       });
       session = (await prisma.session.findUnique({ where: { id: sessionId } })) ?? session;
@@ -358,7 +365,7 @@ export async function playRoutes(app: FastifyInstance) {
       throw new AppError(410, "session_closed", "La partita è chiusa da troppo tempo");
     }
     // roomId degli eventi: una delle stanze del ruolo (o dev-1 per le partite vecchie)
-    const rooms = isLegacySession(session) ? [getRoom(session.roomId)].filter((r): r is Room => !!r) : roleRooms();
+    const rooms = isLegacySession(session) ? [getRoom(session.roomId)].filter((r): r is Room => !!r) : roleRooms(session.roomId);
     return ingestEvents(prisma, session.id, body.events, rooms);
   });
 
@@ -386,9 +393,9 @@ export async function playRoutes(app: FastifyInstance) {
       roomsSolved = total > 0 && solvedCount === total ? 1 : 0;
     } else {
       const rooms = await prisma.roomState.findMany({ where: { sessionId: session.id } });
-      roomsTotal = ROLE_ROOM_IDS.length;
+      roomsTotal = roleRoomIds(session.roomId).length;
       roomsSolved = rooms.filter((r) => r.status === "solved").length;
-      total = ROLE_ROOM_IDS.reduce((n, id) => n + roomSummaryBase(getRoom(id)!).puzzleCount, 0);
+      total = roleRoomIds(session.roomId).reduce((n, id) => n + roomSummaryBase(getRoom(id)!).puzzleCount, 0);
     }
     const firstName = ctx.candidate.name.trim().split(/\s+/)[0];
     return {

@@ -15,10 +15,25 @@ export type { LanguageId, Room };
  */
 export const DEFAULT_ROOM_ID = "dev-1";
 
-/** Le stanze del ruolo in ordine di livello (1 = stagista ... 5 = tech lead). dev-1 non c'è. */
-export const ROLE_ROOM_IDS: string[] = ALL_ROOMS.filter((r) => !r.legacy)
-  .sort((a, b) => (a.level ?? 0) - (b.level ?? 0))
-  .map((r) => r.id);
+export const ROLES = {
+  sviluppatore: { id: "sviluppatore", title: "Sviluppatore", usesLanguages: true },
+  elettricista: { id: "elettricista", title: "Elettricista", usesLanguages: false },
+} as const;
+export type RoleId = keyof typeof ROLES;
+export const isRoleId = (x: unknown): x is RoleId => typeof x === "string" && Object.hasOwn(ROLES, x);
+
+/** Le stanze (non legacy) del ruolo in ordine di livello (1 = la più facile). [] se il ruolo non esiste. */
+export function roleRoomIds(roleId: string): string[] {
+  return ALL_ROOMS.filter((r) => !r.legacy && r.role === roleId)
+    .sort((a, b) => (a.level ?? 0) - (b.level ?? 0))
+    .map((r) => r.id);
+}
+
+/** Ruolo di una stanza (anche dev-1 = sviluppatore); undefined se la stanza non esiste. */
+export const roleOfRoom = (roomId: string): string | undefined => ROOMS_BY_ID.get(roomId)?.role;
+
+/** Le stanze del ruolo sviluppatore (invariato per il resto del server). dev-1 non c'è. */
+export const ROLE_ROOM_IDS: string[] = roleRoomIds("sviluppatore");
 
 /** Stanza per id, anche la legacy dev-1. Contiene le soluzioni: mai da inviare al client. */
 export function getRoom(id: string): Room | undefined {
@@ -38,12 +53,13 @@ export function roomSummaryBase(room: Room) {
 }
 
 const hasCode = (p: Puzzle) => Array.isArray(p.data.code);
+const isPractical = (p: Puzzle) => p.data.view !== undefined;
 const isLogic = (p: Puzzle) => p.skill === "logica";
 
 /**
  * Estrae `pick` id di enigma dal pool della stanza, con `rng` (0 <= x < 1; passare Math.random in produzione,
  * un generatore con seme nei test). Regole: almeno metà enigmi con codice (arrotondato per eccesso)
- * e almeno uno di logica. Si rimescola finché le regole sono rispettate. Per dev-1 restituisce tutti gli enigmi.
+ * e almeno uno di logica. Elettricista: almeno una prova pratica (data.view) e una teorica. Si rimescola finché le regole sono rispettate. Per dev-1 restituisce tutti gli enigmi.
  * Lancia se la stanza non esiste. L'ordine restituito è quello in cui compaiono nella stanza (e sulle prop).
  */
 export function pickPuzzleIds(roomId: string, rng: () => number): string[] {
@@ -58,7 +74,10 @@ export function pickPuzzleIds(roomId: string, rng: () => number): string[] {
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
     picked = pool.slice(0, room.pick);
-    if (picked.filter(hasCode).length >= Math.ceil(room.pick / 2) && picked.some(isLogic)) break;
+    const ok = room.role === "elettricista"
+      ? picked.some(isPractical) && picked.some((p) => !isPractical(p))
+      : picked.filter(hasCode).length >= Math.ceil(room.pick / 2) && picked.some(isLogic);
+    if (ok) break;
   }
   return picked.map((p) => p.id);
 }

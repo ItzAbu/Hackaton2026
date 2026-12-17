@@ -79,6 +79,7 @@ export async function listAdminCandidates(f: CandidatesFilter) {
       id: c.id,
       name: c.name,
       email: c.email,
+      role: c.role,
       companyId: c.companyId,
       companyName: c.company.name,
       status: candidateStatus(c, session),

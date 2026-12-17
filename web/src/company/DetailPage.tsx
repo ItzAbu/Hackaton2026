@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "re
 import { api } from "./api";
 import { MIN_BENCHMARK, percentileOf, type Benchmark } from "./benchmark";
 import { AttemptsChart, TimeChart } from "./charts";
-import { STATUS_LABEL, dateTime, describeEvent, mmss, mmssMs, num, pct, skillName } from "./format";
+import { STATUS_LABEL, roleName, dateTime, describeEvent, mmss, mmssMs, num, pct, skillName } from "./format";
 import { setPageTitle } from "./pagetitle";
 import { Icon, type IconName } from "./icons";
 import { Link, navigate } from "./router";
@@ -251,7 +251,7 @@ export function DetailPage({ id }: { id: string }) {
           <CandAvatar name={candidate.name} large />
           <div>
             <h2 className="co-title co-title-sm">{candidate.name}</h2>
-            <p className="co-muted">{candidate.email}</p>
+            <p className="co-muted">{candidate.email} · {roleName(candidate.role)}</p>
           </div>
           <StatusBadge status={candidate.status} />
         </div>

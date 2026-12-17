@@ -77,6 +77,7 @@ export interface AdminCandidate {
   status: "invited" | "consented" | "playing" | "finished" | "expired";
   levelReached: number | null;
   language: string | null;
+  role?: string;
   scorePct: number | null;
   createdAt: string;
   startedAt: string | null;

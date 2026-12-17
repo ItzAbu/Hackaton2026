@@ -3,7 +3,7 @@
 // Il file del frontend è solo letto (import dinamico): se manca, i test si saltano.
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ROLE_ROOM_IDS, getRoom } from "./catalog.js";
+import { ROLE_ROOM_IDS, getRoom, roleRoomIds } from "./catalog.js";
 
 const url = new URL("../../../web/src/game/engine/layouts.ts", import.meta.url);
 const L_ENGINE: any = existsSync(url) ? await import(/* @vite-ignore */ url.href) : null;
@@ -14,8 +14,10 @@ type Box = { minX: number; maxX: number; minZ: number; maxZ: number };
 const overlap = (a: Box, b: Box) => a.minX < b.maxX && a.maxX > b.minX && a.minZ < b.maxZ && a.maxZ > b.minZ;
 
 describe.skipIf(!L_ENGINE)("prop nei layout", () => {
-  for (const roomId of ROLE_ROOM_IDS) {
+  for (const roomId of [...ROLE_ROOM_IDS, ...roleRoomIds("elettricista")]) {
     const room = getRoom(roomId)!;
+    // cantiere-* esiste solo nel motore del branch frontend: finché non è unito, quei layout si saltano
+    if (room.role === "elettricista" && !L_ENGINE.LAYOUT_DEFS[room.scene.layout]) continue;
     describe(`${room.id} (${room.scene.layout})`, () => {
       const { LAYOUT_DEFS, NO_COLLIDE, PROP_SIZE, footprint, itemSize } = L_ENGINE;
       const L = LAYOUT_DEFS[room.scene.layout];

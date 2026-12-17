@@ -99,8 +99,8 @@ export const api = {
   login: (email: string, password: string) =>
     request<AuthResponse>("POST", "/auth/login", { email, password }, false),
   me: () => request<{ company: Company }>("GET", "/auth/me"),
-  createCandidate: (name: string, email: string) =>
-    request<CreatedCandidate>("POST", "/candidates", { name, email }),
+  createCandidate: (name: string, email: string, role: string = "sviluppatore") =>
+    request<CreatedCandidate>("POST", "/candidates", { name, email, role }),
   listCandidates: () => request<{ candidates: CandidateListItem[] }>("GET", "/candidates"),
   getCandidate: (id: string) =>
     request<CandidateDetail>("GET", `/candidates/${encodeURIComponent(id)}`),
