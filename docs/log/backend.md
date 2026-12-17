@@ -71,3 +71,7 @@ File: web/src/company, docs/todo.md
 ## 2026-12-17 17:49 - capo-backend
 Deploy su Railway: il server serve anche web/dist con fallback per le pagine del sito, Dockerfile unico, avvio con prisma db push e dati demo facoltativi, guida in docs/deploy.md
 File: server/src/app.ts, server/src/config.ts, server/src/middleware/errors.ts, server/start.sh, server/package.json, Dockerfile, railway.json, .dockerignore, docs/deploy.md
+
+## 2026-12-17 18:02 - be-dashboard
+B15: confronto con i candidati della stessa azienda (percentile e posizione), imbuto del processo ed enigmi piu difficili in panoramica, pagina Confronta per 2-4 candidati
+File: web/src/company

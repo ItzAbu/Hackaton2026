@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from "react";
 import "./company.css";
 import { AuthPage } from "./AuthPage";
+import { ComparePage } from "./ComparePage";
 import { DetailPage } from "./DetailPage";
 import { GameDetailPage } from "./GameDetailPage";
 import { GamesPage } from "./GamesPage";
@@ -19,6 +20,7 @@ function pageFor(path: string): ReactNode {
   if (path === "/company/candidates") return <ListPage />;
   if ((m = /^\/company\/candidates\/([^/]+)$/.exec(path)))
     return <DetailPage key={m[1]} id={decodeURIComponent(m[1])} />;
+  if (path === "/company/compare") return <ComparePage />;
   if (path === "/company/games") return <GamesPage />;
   if (path === "/company/games/new") return <CreateGamePage />;
   if ((m = /^\/company\/games\/([^/]+)\/edit$/.exec(path)))

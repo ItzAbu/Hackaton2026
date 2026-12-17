@@ -259,3 +259,22 @@ button.co-danger { background: var(--err); color: #fff; }
   .co-progress-fill { background: #000 !important; }
   .co-app a { color: #000; text-decoration: none; }
 }
+
+/* Benchmark, imbuto, confronto */
+.co-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.co-bench { margin-top: 6px; }
+.co-funnel { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.co-funnel li { display: grid; grid-template-columns: 130px 1fr 150px; gap: 10px; align-items: center; }
+.co-funnel-track { background: var(--panel-2); border-radius: 6px; height: 22px; overflow: hidden; }
+.co-funnel-fill { display: block; height: 100%; background: var(--accent-2); border-radius: 6px; min-width: 2px; }
+@media (max-width: 700px) { .co-funnel li { grid-template-columns: 1fr; gap: 2px; } }
+.co-hard li { display: grid; grid-template-columns: 1fr 140px 110px; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--co-border); }
+@media (max-width: 700px) { .co-hard li { grid-template-columns: 1fr; } }
+.co-cmp th, .co-cmp td { white-space: normal; min-width: 130px; vertical-align: top; }
+.co-cmp tbody th { color: var(--muted); font-weight: 600; min-width: 170px; }
+.co-cmp-mark { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; color: #111; font-weight: 800; font-size: .8rem; }
+.co-best { font-weight: 700; background: rgba(79, 191, 138, .12); box-shadow: inset 3px 0 0 var(--ok); }
+.co-actionbar { display: flex; align-items: center; gap: var(--space); flex-wrap: wrap; margin: var(--space) 0; }
+.co-th-btn { background: none; border: 0; color: inherit; font: inherit; font-weight: 600; cursor: pointer; padding: 0; }
+.co-th-btn:hover { text-decoration: underline; }
+.co-check { width: 18px; height: 18px; }

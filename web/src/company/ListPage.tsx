@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { api } from "./api";
 import { STATUS_LABEL, mmss } from "./format";
+import { isConcluded, rankMap } from "./benchmark";
 import { navigate } from "./router";
 import type { CandidateListItem, CandidateStatus, CreatedCandidate } from "./types";
 import { CandAvatar, ErrorBox, Progress, Skeleton, StatusBadge, latestDate, relDate, useToast } from "./ui";
 
-type SortKey = "recent" | "score" | "duration" | "name";
+type SortKey = "recent" | "score" | "duration" | "name" | "rank";
 
 export function ListPage() {
   const [rows, setRows] = useState<CandidateListItem[] | null>(null);
@@ -24,7 +25,13 @@ export function ListPage() {
   const [statusFilter, setStatusFilter] = useState<CandidateStatus | "all">("all");
   const [sort, setSort] = useState<SortKey>("recent");
 
+  const [selected, setSelected] = useState<string[]>([]);
   const toast = useToast();
+  const ranks = useMemo(() => rankMap(rows ?? []), [rows]);
+
+  function toggle(id: string) {
+    setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : s.length >= 4 ? s : [...s, id]));
+  }
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -85,10 +92,11 @@ export function ListPage() {
     list = [...list];
     if (sort === "recent") list.sort((a, b) => latestDate(b).localeCompare(latestDate(a)));
     else if (sort === "score") list.sort((a, b) => frac(b) - frac(a));
+    else if (sort === "rank") list.sort((a, b) => (ranks.get(a.id) ?? Infinity) - (ranks.get(b.id) ?? Infinity));
     else if (sort === "duration") list.sort((a, b) => (a.durationSec ?? Infinity) - (b.durationSec ?? Infinity));
     else list.sort((a, b) => a.name.localeCompare(b.name, "it"));
     return list;
-  }, [rows, query, statusFilter, sort]);
+  }, [rows, query, statusFilter, sort, ranks]);
 
   const open = (id: string) => navigate(`/company/candidates/${id}`);
 
@@ -198,6 +206,7 @@ export function ListPage() {
                 <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
                   <option value="recent">Più recenti</option>
                   <option value="score">Punteggio</option>
+                  <option value="rank">Posizione</option>
                   <option value="duration">Durata</option>
                   <option value="name">Nome</option>
                 </select>
@@ -206,6 +215,20 @@ export function ListPage() {
             <p className="co-caption co-count" role="status" aria-live="polite">
               {visible.length} {visible.length === 1 ? "risultato" : "risultati"} su {rows.length}
             </p>
+
+            <div className="co-actionbar">
+              <button
+                type="button"
+                className="co-btn co-btn-primary"
+                disabled={selected.length < 2 || selected.length > 4}
+                onClick={() => navigate(`/company/compare?ids=${selected.join(",")}`)}
+              >
+                Confronta ({selected.length})
+              </button>
+              <span className="co-caption">
+                Spunta da 2 a 4 candidati conclusi. La posizione è un confronto con i candidati conclusi della tua azienda, non una norma generale.
+              </span>
+            </div>
 
             {visible.length === 0 ? (
               <div className="co-empty">
@@ -223,11 +246,15 @@ export function ListPage() {
                 <table className="co-table co-clickable">
                   <thead>
                     <tr>
+                      <th><span className="co-sr">Seleziona per confrontare</span></th>
                       <th>Candidato</th>
                       <th>Stato</th>
                       <th>Enigmi</th>
                       <th>Durata</th>
                       <th>Punteggio</th>
+                      <th aria-sort={sort === "rank" ? "ascending" : "none"}>
+                        <button type="button" className="co-th-btn" onClick={() => setSort("rank")} title="Ordina per posizione">Posizione</button>
+                      </th>
                       <th>Data</th>
                     </tr>
                   </thead>
@@ -247,6 +274,18 @@ export function ListPage() {
                             }
                           }}
                         >
+                          <td onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                            {isConcluded(c) && (
+                              <input
+                                type="checkbox"
+                                className="co-check"
+                                checked={selected.includes(c.id)}
+                                disabled={!selected.includes(c.id) && selected.length >= 4}
+                                onChange={() => toggle(c.id)}
+                                aria-label={`Seleziona ${c.name} per il confronto`}
+                              />
+                            )}
+                          </td>
                           <td>
                             <span className="co-person">
                               <CandAvatar name={c.name} />
@@ -272,6 +311,7 @@ export function ListPage() {
                               </span>
                             ) : "-"}
                           </td>
+                          <td>{ranks.has(c.id) ? `${ranks.get(c.id)}°` : "-"}</td>
                           <td>{relDate(latestDate(c))}</td>
                         </tr>
                       );

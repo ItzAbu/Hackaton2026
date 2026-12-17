@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { api } from "./api";
+import { MIN_BENCHMARK, percentileOf, type Benchmark } from "./benchmark";
 import { AttemptsChart, TimeChart } from "./charts";
 import { STATUS_LABEL, dateTime, describeEvent, mmss, mmssMs, num, pct } from "./format";
 import { Icon, type IconName } from "./icons";
@@ -43,6 +44,7 @@ export function DetailPage({ id }: { id: string }) {
   const [tab, setTab] = useState<TabId>("summary");
   const [deleting, setDeleting] = useState(false);
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [bench, setBench] = useState<Benchmark | null>(null);
   const toast = useToast();
 
   const load = useCallback(async () => {
@@ -59,6 +61,15 @@ export function DetailPage({ id }: { id: string }) {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);
+
+  useEffect(() => {
+    let live = true;
+    api.listCandidates().then(
+      (r) => { if (live) setBench(percentileOf(id, r.candidates)); },
+      () => { /* il confronto è facoltativo */ },
+    );
+    return () => { live = false; };
+  }, [id]);
 
   async function remove() {
     if (!window.confirm("Cancellare definitivamente tutti i dati del candidato? L'operazione non si può annullare.")) return;
@@ -207,6 +218,14 @@ export function DetailPage({ id }: { id: string }) {
                 <p className="co-caption">Punteggio</p>
                 <p className="co-score-big">{score.total}<span> / {score.max}</span></p>
                 <p className="co-lead">{Math.round(frac * 100)}% del massimo</p>
+                {bench && (
+                  <p className="co-caption co-bench">
+                    {bench.percentile != null
+                      ? `Meglio del ${bench.percentile}% dei tuoi candidati (su ${bench.n} conclusi).`
+                      : `Confronto disponibile da ${MIN_BENCHMARK} candidati conclusi.`}{" "}
+                    Confronto con i candidati della stessa azienda, non una norma generale.
+                  </p>
+                )}
               </div>
               <div className="co-skillbars">
                 {score.bySkill.map((s) => (

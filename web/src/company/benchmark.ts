@@ -1,0 +1,102 @@
+// Confronto interno: solo con i candidati conclusi della stessa azienda (non è una norma generale).
+import type { CandidateListItem, CandidateDetail } from "./types";
+
+export const MIN_BENCHMARK = 3;
+
+type Scored = CandidateListItem & { score: { total: number; max: number } };
+
+export function isConcluded(c: CandidateListItem): c is Scored {
+  return (c.status === "finished" || c.status === "expired") && c.score != null && c.score.max > 0;
+}
+
+export const fraction = (c: Scored): number => c.score.total / c.score.max;
+
+export interface Benchmark {
+  /** Numero di candidati conclusi. */
+  n: number;
+  /** Percentuale (0-100) di ALTRI conclusi con punteggio più basso, null se meno di MIN_BENCHMARK conclusi. */
+  percentile: number | null;
+}
+
+export function percentileOf(id: string, all: CandidateListItem[]): Benchmark | null {
+  const done = all.filter(isConcluded);
+  const me = done.find((c) => c.id === id);
+  if (!me) return null;
+  const n = done.length;
+  if (n < MIN_BENCHMARK) return { n, percentile: null };
+  const lower = done.filter((c) => c.id !== id && fraction(c) < fraction(me)).length;
+  return { n, percentile: Math.round((lower / (n - 1)) * 100) };
+}
+
+/** Posizione (1 = migliore) tra i conclusi; a pari punteggio stessa posizione. */
+export function rankMap(all: CandidateListItem[]): Map<string, number> {
+  const done = all.filter(isConcluded).sort((a, b) => fraction(b) - fraction(a));
+  const map = new Map<string, number>();
+  done.forEach((c, i) => {
+    const prev = done[i - 1];
+    map.set(c.id, prev && fraction(prev) === fraction(c) ? (map.get(prev.id) as number) : i + 1);
+  });
+  return map;
+}
+
+export interface FunnelStep {
+  label: string;
+  count: number;
+  /** Passaggio rispetto al passo precedente (0-1), null per il primo. */
+  fromPrev: number | null;
+}
+
+export function funnel(all: CandidateListItem[]): { steps: FunnelStep[]; stops: string[] } {
+  const c = { invited: 0, consented: 0, playing: 0, finished: 0, expired: 0 };
+  all.forEach((x) => { c[x.status] += 1; });
+  const counts = [
+    all.length,
+    all.length - c.invited,
+    c.playing + c.finished + c.expired,
+    c.finished + c.expired,
+  ];
+  const labels = ["Invitati", "Consenso dato", "Partita iniziata", "Conclusa"];
+  const steps = counts.map((count, i) => ({
+    label: labels[i],
+    count,
+    fromPrev: i === 0 ? null : counts[i - 1] > 0 ? count / counts[i - 1] : null,
+  }));
+  const stops: string[] = [];
+  const pl = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  if (c.invited) stops.push(`${pl(c.invited, "candidato non ha", "candidati non hanno")} ancora dato il consenso`);
+  if (c.consented) stops.push(`${pl(c.consented, "candidato ha dato", "candidati hanno dato")} il consenso ma non ${c.consented === 1 ? "ha" : "hanno"} iniziato`);
+  if (c.playing) stops.push(`${pl(c.playing, "candidato è", "candidati sono")} in gioco`);
+  if (c.expired) stops.push(`${c.expired} ${c.expired === 1 ? "tempo scaduto" : "tempi scaduti"}`);
+  return { steps, stops };
+}
+
+export interface PuzzleStat {
+  puzzleId: string;
+  title: string;
+  /** Candidati che hanno aperto l'enigma. */
+  n: number;
+  solvedShare: number;
+  avgAttempts: number | null;
+}
+
+export function puzzleStats(details: CandidateDetail[]): PuzzleStat[] {
+  const acc = new Map<string, { title: string; n: number; solved: number; att: number; attN: number }>();
+  for (const d of details) {
+    for (const p of d.puzzles ?? []) {
+      const a = acc.get(p.puzzleId) ?? { title: p.title, n: 0, solved: 0, att: 0, attN: 0 };
+      a.n += 1;
+      if (p.solved) a.solved += 1;
+      if (p.attempts > 0) { a.att += p.attempts; a.attN += 1; }
+      acc.set(p.puzzleId, a);
+    }
+  }
+  return [...acc.entries()]
+    .map(([puzzleId, a]) => ({
+      puzzleId,
+      title: a.title,
+      n: a.n,
+      solvedShare: a.n ? a.solved / a.n : 0,
+      avgAttempts: a.attN ? a.att / a.attN : null,
+    }))
+    .sort((x, y) => x.solvedShare - y.solvedShare || (y.avgAttempts ?? 0) - (x.avgAttempts ?? 0));
+}
