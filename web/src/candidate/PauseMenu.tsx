@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ACTIONS, keyLabel, resetBinds, setBind, type Action } from "../game/engine";
 import { SOFT, fmtTime, pxBox, pxButton, pxButtonSecondary } from "./pixelStyle";
 import { useBinds } from "./useBinds";
+import { SettingsSection } from "./MusicControls";
 
 export type PauseMode = "none" | "pending" | "paused" | "nopause" | "exhausted";
 
@@ -125,12 +126,19 @@ export function PauseMenu(p: PauseMenuProps) {
           <button style={pxButtonSecondary} onClick={() => setPage("commands")}>Comandi</button>
           <button style={pxButtonSecondary} onClick={p.onAskExit} disabled={p.ending}>Termina prova</button>
         </div>
+        <SettingsSection />
       </>
     );
   }
 
   return (
-    <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "auto" }}>
+    // unico menu di pausa: scurimento leggero e uniforme dietro, la scena resta visibile
+    <div
+      style={{
+        position: "absolute", inset: 0, zIndex: 20, display: "flex", alignItems: "center", justifyContent: "center",
+        pointerEvents: "auto", background: "rgba(0,0,0,0.35)",
+      }}
+    >
       <div style={box} role="dialog" aria-label="Pausa">{body}</div>
     </div>
   );

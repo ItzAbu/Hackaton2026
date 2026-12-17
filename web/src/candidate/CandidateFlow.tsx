@@ -8,6 +8,8 @@ import { GameScreen } from "./GameScreen";
 import { RoomResultScreen, type RoomOutcome } from "./RoomResultScreen";
 import { EndScreen } from "./EndScreen";
 import { Steps } from "./Steps";
+import { MusicToggle } from "./MusicControls";
+import { OfficeBackdrop } from "./OfficeShell";
 
 type State =
   | { name: "loading" }
@@ -133,10 +135,19 @@ export function CandidateFlow({ token }: { token: string }) {
       break;
   }
 
+  const plain = state.name === "roomResult" || state.name === "end";
   return (
     <div style={{ height: "100%", paddingTop: 44, overflow: "auto" }}>
       <Steps current={stepOf[state.name]} />
-      {screen}
+      <MusicToggle />
+      {plain ? (
+        <>
+          <OfficeBackdrop />
+          <div style={{ position: "relative", zIndex: 1, minHeight: "100%" }}>{screen}</div>
+        </>
+      ) : (
+        screen
+      )}
     </div>
   );
 }

@@ -159,3 +159,7 @@ File: web/src/game/audio
 ## 2026-12-17 21:08 - fe-3d
 Portablocco sull'avambraccio tenuto da sopra; animazioni con le mani (pennarello in mano, foglio posato sul portablocco portato al centro, tasto premuto, maniglia, cassetto); sfarfallio dei fogli corretto (z-fighting e texture del testo); settings.ts con sensibilità del mouse; OfficeCorridorBackdrop 3D. TODOLIST punti 1, 3, 4, 7, 8.
 File: web/src/game/engine
+
+## 2026-12-17 21:11 - Claude Sonnet
+Pausa: un solo menu senza velo blu, impostazioni (sensibilità, volume, muto, brano); musica collegata; sfondo 3D corridoio nelle schermate pre-gioco; HUD a targhetta
+File: web/src/candidate/GameScreen.tsx, web/src/candidate/PauseMenu.tsx, web/src/candidate/MusicControls.tsx, web/src/candidate/OfficeShell.tsx, web/src/candidate/CandidateFlow.tsx, web/src/candidate/ConsentScreen.tsx, web/src/candidate/IntroScreen.tsx

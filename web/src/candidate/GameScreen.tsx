@@ -9,7 +9,28 @@ import type { RoomOutcome } from "./RoomResultScreen";
 import { createPauseController, type PauseController } from "./pauseController";
 import { PauseMenu, type PauseMode } from "./PauseMenu";
 import { useBinds } from "./useBinds";
-import { INK, MONO, PAPER, SANS, fmtTime, pxBox, pxButton } from "./pixelStyle";
+import { duckMusic } from "../game/audio";
+import { INK, MONO, PAPER, SANS, SOFT, fmtTime, pxBox, pxButton } from "./pixelStyle";
+
+const ACCENT = "#f29a4a";
+
+function ClockIcon({ color }: { color: string }) {
+  return (
+    <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden style={{ flex: "none" }}>
+      <circle cx="13" cy="13" r="10.5" fill="none" stroke={color} strokeWidth="3" />
+      <path d="M13 6.5 V13 L18 16" fill="none" stroke={color} strokeWidth="3" strokeLinecap="square" />
+    </svg>
+  );
+}
+
+function CheckBox({ done }: { done: boolean }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden style={{ flex: "none" }}>
+      <rect x="1.5" y="1.5" width="13" height="13" fill={done ? ACCENT : "none"} stroke={PAPER} strokeWidth="2" />
+      {done && <path d="M4 8.5 L7 11.5 L12 4.5" fill="none" stroke={INK} strokeWidth="2.5" />}
+    </svg>
+  );
+}
 
 export interface GameScreenProps {
   api: GameApi;
@@ -388,6 +409,8 @@ function GameView({
 
   const timerColor = left < 60 ? "#ff8a7a" : left < 120 ? "#ffb255" : PAPER;
   const hud: React.CSSProperties = { ...pxBox, padding: "8px 12px" };
+  const plate: React.CSSProperties = { ...pxBox, padding: 0, overflow: "hidden" };
+  const hudLabel: React.CSSProperties = { fontFamily: MONO, fontSize: 11, fontWeight: 800, letterSpacing: 1.5, textTransform: "uppercase", color: SOFT, marginBottom: 3 };
   const menuOpen = pauseOpen && !openPuzzle && !ending;
   useEffect(() => {
     if (!(pauseOpen && serverPaused)) return;
@@ -413,11 +436,18 @@ function GameView({
         : budgetOut
           ? "nopause"
           : "pending";
-  // velo opaco solo con menu aperto e server davvero in pausa; chiudere il menu lo toglie sempre
+  // nessun velo: la scena resta visibile. "In pausa" compare solo accanto al timer fermo.
   const veil = menuOpen && serverPaused;
   const paused = !!openPuzzle || confirmExit || menuOpen;
   const showInvite = !locked && !menuOpen && !openPuzzle && !ending;
-  const progress = rooms.map((r) => (r.level < room.level || (r.level === room.level && doorOpen) ? "\u25A3" : "\u25A1")).join("");
+  const doneRooms = rooms.filter((r) => r.level < room.level || (r.level === room.level && doorOpen)).length;
+
+  // musica: abbassata mentre c'è un pannello enigma aperto
+  const puzzleOpen = !!openPuzzle;
+  useEffect(() => {
+    duckMusic(puzzleOpen);
+    return () => duckMusic(false);
+  }, [puzzleOpen]);
 
   return (
     <div style={{ position: "fixed", inset: 0, background: "#0f172a", fontFamily: SANS }}>
@@ -432,34 +462,64 @@ function GameView({
         onLockChange={onLockChange}
       />
 
-      {veil && <div style={{ position: "absolute", inset: 0, background: "#0f172a" }} aria-hidden />}
-
       <div style={{ position: "absolute", inset: 0, pointerEvents: "none", padding: 12 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
-          <div style={{ ...hud, minWidth: 240 }}>
-            <div style={{ fontFamily: MONO, fontSize: 14, fontWeight: 700 }}>Livello {room.level} · {room.title}</div>
-            <div style={{ fontSize: 15, margin: "4px 0" }} aria-label="Avanzamento delle stanze">
-              Stanze {progress}
+          <div style={{ ...plate, width: 250 }} role="group" aria-label="Stato della stanza">
+            <div style={{ background: PAPER, color: INK, padding: "6px 12px", borderBottom: `3px solid ${ACCENT}` }}>
+              <div style={{ fontFamily: MONO, fontSize: 12, fontWeight: 800, letterSpacing: 2 }}>LIVELLO {room.level}</div>
+              <div style={{ fontSize: 17, fontWeight: 800, lineHeight: 1.2 }}>{room.title}</div>
             </div>
-            {languageName && <div style={{ fontSize: 15 }}>Linguaggio: {languageName}</div>}
-            <div style={{ fontSize: 15 }}>Enigmi {solvedCount}/{room.puzzles.length}</div>
-            <ul style={{ listStyle: "none", margin: "4px 0 0", padding: 0, fontSize: 15 }}>
-              {room.puzzles.map((p) => (
-                <li key={p.id}>
-                  <span aria-hidden>{p.solved ? "\u25A0" : "\u25A1"}</span> {p.title}
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div style={{ ...hud, textAlign: "right" }}>
-            <div
-              aria-label="Tempo rimasto nella stanza"
-              style={{ fontFamily: MONO, fontSize: 30, fontWeight: 700, fontVariantNumeric: "tabular-nums", color: timerColor }}
-            >
-              {fmtTime(left)}
+            <div style={{ padding: "8px 12px", display: "grid", gap: 8 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <ClockIcon color={timerColor} />
+                <span
+                  aria-label="Tempo rimasto nella stanza"
+                  style={{ fontFamily: MONO, fontSize: 30, fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums", color: timerColor }}
+                >
+                  {fmtTime(left)}
+                </span>
+                {veil && (
+                  <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 12, fontWeight: 800, background: ACCENT, color: INK, padding: "2px 6px" }}>
+                    IN PAUSA
+                  </span>
+                )}
+              </div>
+              <div>
+                <div style={hudLabel}>Enigmi {solvedCount}/{room.puzzles.length}</div>
+                <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 3, fontSize: 14 }}>
+                  {room.puzzles.map((p) => (
+                    <li key={p.id} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <CheckBox done={p.solved} />
+                      <span style={{ textDecoration: p.solved ? "line-through" : "none", color: p.solved ? SOFT : PAPER }}>{p.title}</span>
+                      <span className="sr-only" style={{ position: "absolute", left: -9999 }}>{p.solved ? "(risolto)" : "(da risolvere)"}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                <div role="img" aria-label={`Stanze superate: ${doneRooms} su ${rooms.length}`}>
+                  <div style={hudLabel}>Stanze</div>
+                  <div style={{ display: "flex", gap: 3 }}>
+                    {rooms.map((r, i) => (
+                      <span
+                        key={r.id}
+                        aria-hidden
+                        style={{
+                          width: 20, height: 9, border: `2px solid ${PAPER}`, boxSizing: "border-box",
+                          background: i < doneRooms ? ACCENT : "transparent",
+                          outline: r.level === room.level ? `2px solid ${ACCENT}` : "none", outlineOffset: 1,
+                        }}
+                      />
+                    ))}
+                  </div>
+                </div>
+                {languageName && (
+                  <span style={{ fontFamily: MONO, fontSize: 12, fontWeight: 800, border: `2px solid ${PAPER}`, padding: "2px 8px" }}>
+                    {languageName}
+                  </span>
+                )}
+              </div>
             </div>
-            {veil && <div style={{ fontSize: 15, fontWeight: 700 }}>In pausa</div>}
           </div>
         </div>
 
@@ -475,11 +535,11 @@ function GameView({
         )}
 
         <div style={{ position: "absolute", left: 12, bottom: 12, display: "grid", gap: 6, justifyItems: "start" }}>
-          <div style={{ ...hud, padding: "8px 14px", fontSize: 17, fontWeight: 700 }}>
-            Premi <kbd style={{ fontFamily: MONO, background: PAPER, color: INK, padding: "1px 8px", border: "2px solid #000" }}>{legend(binds.pause)}</kbd> per mettere in pausa
-          </div>
-          <div style={{ ...hud, padding: "4px 10px", fontSize: 13, borderWidth: 2, boxShadow: "2px 2px 0 #000" }}>
-            {legend(binds.forward)} {legend(binds.left)} {legend(binds.back)} {legend(binds.right)}: muoviti · Mouse: guarda · Clic: interagisci
+          <div style={{ ...plate, padding: "7px 12px", fontSize: 14, fontWeight: 700, borderLeft: `8px solid ${ACCENT}` }}>
+            Premi <kbd style={{ fontFamily: MONO, background: PAPER, color: INK, padding: "1px 8px", border: "2px solid #000" }}>{legend(binds.pause)}</kbd> per la pausa
+            <div style={{ fontSize: 13, fontWeight: 500, color: SOFT, marginTop: 3 }}>
+              {legend(binds.forward)} {legend(binds.left)} {legend(binds.back)} {legend(binds.right)}: muoviti · Mouse: guarda · Clic: interagisci
+            </div>
           </div>
         </div>
 

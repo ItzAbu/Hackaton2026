@@ -3,6 +3,7 @@ import { ApiError, type LanguageId, type PlayInfo, type StartResult } from "../t
 import type { GameApi } from "../services";
 import { OFFICE, OfficeShell, docButton, sectionTitle } from "./OfficeShell";
 import { RoomList } from "./RoomList";
+import { startMusic } from "../game/audio";
 import { MONO } from "./pixelStyle";
 
 function Key({ x, y, label, w = 34 }: { x: number; y: number; label: string; w?: number }) {
@@ -70,6 +71,7 @@ export function IntroScreen({ api, token, info, onStarted }: {
 
   async function start() {
     if (!language) return;
+    startMusic(); // gesto utente (anche in ripresa, quando il consenso era già dato)
     setBusy(true);
     setError(null);
     try {
