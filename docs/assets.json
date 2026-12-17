@@ -1,0 +1,20 @@
+{
+  "style": "stylized low-poly 3D game art, soft lighting, clean readable shapes, consistent muted blue and warm orange palette",
+  "negative": "text, letters, watermark, logo, people, faces, blurry, noisy",
+  "assets": [
+    {
+      "id": "muro-sala-server",
+      "prompt": "server room wall panel, seamless tileable texture",
+      "out": "web/public/textures/muro-sala-server.png",
+      "w": 1024,
+      "h": 1024
+    },
+    {
+      "id": "pavimento-sala-server",
+      "prompt": "dark tiled floor with subtle cable channels, seamless tileable texture",
+      "out": "web/public/textures/pavimento-sala-server.png",
+      "w": 1024,
+      "h": 1024
+    }
+  ]
+}

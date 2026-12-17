@@ -1,0 +1,21 @@
+# Progetto hackathon
+
+Piattaforma web con cui le aziende valutano i candidati tramite giochi: per ogni ruolo c'è un'escape room 3D, con stanze di difficoltà crescente. Dettagli in docs/prodotto.md.
+
+Due team, due computer, una repository, due app separate.
+
+| Team | Branch | Cartelle |
+| --- | --- | --- |
+| frontend | frontend | web/** (tranne web/src/company/**) |
+| backend | backend | server/** e web/src/company/** |
+
+Stack: web = Vite, React, TypeScript, three.js con @react-three/fiber; server = Node, Fastify, Prisma, SQLite.
+
+- Il contratto tra i team è docs/api-contract.md, lo schema delle stanze è docs/room-schema.md. Si cambiano solo su main, se le due persone sono d'accordo.
+- Le soluzioni delle stanze esistono solo sul server. Il client non le riceve mai e non calcola il punteggio.
+- I dati raccolti dal gioco sono solo quelli di docs/dati.md. Per aggiungerne uno serve l'accordo di entrambi, con scopo e conservazione scritti lì.
+- Chi si blocca non inventa: risponde BLOCCATO. Il capo team fa salire il task di livello: GPT o Haiku, poi Sonnet, poi `esperto` (Opus), poi voi due.
+- Ogni team scrive solo il proprio docs/stato-<team>.md.
+- File comuni (configurazioni alla radice): li modifica una persona alla volta, avvisando l'altra.
+- Le grafiche raster si generano sul Mac con tools/genera_asset.mjs e docs/assets.json, mai con segnaposto o immagini prese dal web. Icone e loghi restano SVG.
+- Ogni modifica va registrata nello storico con tools/log.mjs. Le decisioni comuni vanno in docs/log/decisioni.md.
