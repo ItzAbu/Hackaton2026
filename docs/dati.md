@@ -56,6 +56,7 @@ Proposta del team backend del 17/12/2026: **da confermare con il frontend** (reg
 | Account candidato: nome, email, hash della password, data di verifica email | il candidato, se crea l'account (facoltativo) | mostrargli gli inviti ricevuti in un unico posto | finché il candidato non lo cancella dal portale; cancellazione immediata |
 | Collegamento invito ↔ account | il candidato (riscatto col link) o abbinamento per email verificata | elenco "I miei inviti" | come l'invito (180 giorni) |
 | Recensione del servizio: voto 1-5 e commento facoltativo | azienda o candidato, volontariamente | qualità del servizio, vista solo dall'amministratore | finché l'autore non la cancella o cancella l'account |
+| Richiesta azienda: nome azienda, partita IVA, sito, ruolo di chi chiede, messaggio, esito e nota dell'amministratore | l'utente che vuole usare il servizio come azienda | valutare e attivare il cliente | finché esiste l'account utente; le richieste rifiutate 180 giorni |
 | Account amministratore: email, hash della password | creato da script | gestione del servizio | finché serve |
 
 - Il candidato nel portale vede lo stato dei suoi inviti, **non** punteggi né metriche.

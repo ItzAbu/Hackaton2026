@@ -4,7 +4,7 @@ import { candidateApi, clearToken, type Account } from "./api";
 import { usePageTitle } from "./title";
 
 export function AccountPage({ account }: { account: Account }) {
-  usePageTitle("Account · Portale candidato");
+  usePageTitle("Account · Area utente");
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

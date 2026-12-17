@@ -125,3 +125,27 @@ mai dalla pagina. L'amministratore vede **dati aggregati e anagrafica delle azie
 
 ### Guadagni
 Non c'è ancora un sistema di piani o pagamenti: la pagina `/admin/revenue` è "Presto" e non ha API.
+
+## Account unico e richiesta azienda (17/12/2026)
+
+Tutti si registrano come **utente** (l'account del portale, `/api/candidate/*`, token `candidateToken`, role `candidate`).
+Un'azienda non si registra più direttamente: l'utente invia una **richiesta azienda**, l'amministratore la approva,
+e da quel momento l'utente apre l'area aziende con lo stesso account.
+
+- `POST /api/auth/register` (registrazione diretta azienda) → **403 forbidden** "La registrazione delle aziende avviene dall'area utente". `POST /api/auth/login` resta per le aziende già esistenti (es. demo).
+- Nel web: `/` è sempre visibile, anche con accesso fatto. Il pulsante in alto porta all'area giusta (azienda → `/company`, utente → `/candidate`).
+
+### Utente — `/api/candidate`
+- `GET /company` (token utente) → `{ "request": CompanyRequest | null, "company": { "id", "name" } | null }` (l'ultima richiesta, e l'azienda se approvata).
+- `POST /company/request` (token utente). Body `{ "companyName": 2-120, "vatNumber"?: max 20, "website"?: URL max 200, "contactRole"?: max 80, "message"?: max 1000 }`
+  → 201 `{ "request": CompanyRequest }` · 409 conflict se c'è già una richiesta `pending` o l'utente ha già un'azienda · 429 (3 al giorno per utente).
+- `POST /company/session` (token utente) → 200 `{ "token": "<token azienda>", "company": { "id", "name" } }` se l'utente possiede un'azienda approvata; 404 not_found altrimenti.
+  Il web salva il token in `companyToken` e va su `/company`.
+
+`CompanyRequest` = `{ "id", "companyName", "vatNumber", "website", "contactRole", "message", "status": "pending|approved|rejected", "adminNote", "createdAt", "reviewedAt" }`
+
+### Amministrazione — `/api/admin`
+- `GET /company-requests?status=pending|approved|rejected|all` (default pending) → `{ "requests": [ CompanyRequest + { "applicantName", "applicantEmail", "emailVerified" } ], "pendingCount" }`. Nome ed email dell'utente che chiede: servono per valutare la richiesta (è un futuro cliente, non un candidato).
+- `POST /company-requests/:id/approve` → crea l'azienda (nome dalla richiesta, email = email dell'utente, stessa password dell'utente) e la collega all'utente; email di conferma all'utente. 200 `{ "request", "company": { "id", "name" } }` · 409 se non è pending o se esiste già un'azienda con quell'email.
+- `POST /company-requests/:id/reject` body `{ "note"?: max 500 }` → 200 `{ "request" }`; email all'utente con la nota · 409 se non è pending.
+- `GET /overview` aggiunge `totals.pendingCompanyRequests`.

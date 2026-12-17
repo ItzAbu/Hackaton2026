@@ -17,7 +17,10 @@ function errorText(err: unknown, mode: "login" | "register"): string {
 }
 
 export function AuthPage({ mode }: { mode: "login" | "register" }) {
-  usePageTitle(mode === "login" ? "Accedi · Portale candidato" : "Crea account · Portale candidato");
+  usePageTitle(mode === "login" ? "Accedi · Area utente" : "Crea account · Area utente");
+  const toCompany = new URLSearchParams(location.search).get("next") === "company";
+  const after = toCompany ? "/candidate/company" : "/candidate";
+  const suffix = toCompany ? "?next=company" : "";
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -25,8 +28,8 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (getToken()) navigate("/candidate", true);
-  }, []);
+    if (getToken()) navigate(after, true);
+  }, [after]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -38,7 +41,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
           ? await candidateApi.login(email, password)
           : await candidateApi.register(name, email, password);
       setToken(res.token);
-      navigate("/candidate", true);
+      navigate(after, true);
     } catch (err) {
       setError(errorText(err, mode));
     } finally {
@@ -50,7 +53,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
     <div className="co-auth cp-auth">
       <main className="co-auth-wrap">
         <div className="co-auth-top">
-          <Link to="/candidate" className="co-brand">
+          <Link to="/" className="co-brand">
             <Logo size={30} />
             <span>{PRODUCT_NAME}</span>
           </Link>
@@ -61,17 +64,17 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
             <span>Torna al sito</span>
           </Link>
         </div>
-        <h1 className="co-auth-h1">{mode === "login" ? "Portale candidato" : "Crea il tuo account"}</h1>
+        <h1 className="co-auth-h1">{mode === "login" ? "Area utente" : "Crea il tuo account"}</h1>
         <p className="co-auth-sub">
-          L'account è facoltativo: puoi sempre giocare dal link ricevuto. Con un account trovi in un solo posto
-          tutti gli inviti delle aziende.
+          Con un solo account ricevi gli inviti delle aziende come candidato e puoi chiedere l'accesso per la
+          tua azienda. L'account resta facoltativo per giocare: il link ricevuto funziona sempre.
         </p>
         <div className="co-auth-box">
           <div className="co-tabs">
-            <Link to="/candidate/login" className="co-tab cp-tablink" aria-current={mode === "login" ? "page" : undefined}>
+            <Link to={`/candidate/login${suffix}`} className="co-tab cp-tablink" aria-current={mode === "login" ? "page" : undefined}>
               Accedi
             </Link>
-            <Link to="/candidate/register" className="co-tab cp-tablink" aria-current={mode === "register" ? "page" : undefined}>
+            <Link to={`/candidate/register${suffix}`} className="co-tab cp-tablink" aria-current={mode === "register" ? "page" : undefined}>
               Crea account
             </Link>
           </div>

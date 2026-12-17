@@ -1,4 +1,4 @@
-// Portale candidato (parte 3 del sito): account facoltativo, inbox degli inviti ricevuti.
+// Area utente (parte 3 del sito): account unico per candidati e per chi registra un'azienda.
 import { useEffect, useState, type ReactNode } from "react";
 import "./candidate.css";
 import { PRODUCT_NAME } from "../brand";
@@ -10,11 +10,13 @@ import { InboxPage } from "./InboxPage";
 import { VerifyPage } from "./VerifyPage";
 import { ReviewPage } from "./ReviewPage";
 import { AccountPage } from "./AccountPage";
+import { CompanyPage } from "./CompanyPage";
 import { usePageTitle } from "./title";
 
 
 const NAV: { to: string; label: string }[] = [
   { to: "/candidate", label: "Inviti" },
+  { to: "/candidate/company", label: "La tua azienda" },
   { to: "/candidate/review", label: "Recensione" },
   { to: "/candidate/account", label: "Account" },
 ];
@@ -24,12 +26,12 @@ function TopBar({ path, account }: { path: string; account: Account }) {
   return (
     <header className="cp-top">
       <div className="cp-top-in">
-        <Link to="/candidate" className="cp-brand">
+        <Link to="/" className="cp-brand">
           <Logo size={26} />
           <span>{PRODUCT_NAME}</span>
-          <span className="cp-brand-sub">Portale candidato</span>
+          <span className="cp-brand-sub">Area utente</span>
         </Link>
-        <nav className="cp-nav" aria-label="Portale candidato">
+        <nav className="cp-nav" aria-label="Area utente">
           {NAV.map((n) => (
             <Link key={n.to} to={n.to} className={`cp-nav-item${path === n.to ? " cp-nav-active" : ""}`}>
               {n.label}
@@ -50,6 +52,7 @@ function TopBar({ path, account }: { path: string; account: Account }) {
           {open && (
             <div className="cp-menu">
               <p className="cp-caption">{account.email}</p>
+              <Link to="/" className="co-btn co-btn-secondary">Torna al sito</Link>
               <button type="button" className="co-btn co-btn-secondary" onClick={logout}>
                 Esci
               </button>
@@ -67,7 +70,7 @@ function Protected({ path, children }: { path: string; children: (account: Accou
 
   useEffect(() => {
     if (!token) {
-      navigate("/candidate/login", true);
+      navigate(path === "/candidate/company" ? "/candidate/login?next=company" : "/candidate/login", true);
       return;
     }
     let alive = true;
@@ -80,7 +83,7 @@ function Protected({ path, children }: { path: string; children: (account: Accou
     return () => {
       alive = false;
     };
-  }, [token]);
+  }, [token, path]);
 
   if (!token) return null;
   if (!account) {
@@ -106,6 +109,7 @@ export function CandidateApp({ path }: { path: string }) {
   if (path === "/candidate/register") return <AuthPage mode="register" />;
   if (path === "/candidate/verify") return <VerifyPage />;
   if (path === "/candidate") return <Protected path={path}>{(a) => <InboxPage account={a} />}</Protected>;
+  if (path === "/candidate/company") return <Protected path={path}>{() => <CompanyPage />}</Protected>;
   if (path === "/candidate/review") return <Protected path={path}>{() => <ReviewPage />}</Protected>;
   if (path === "/candidate/account") return <Protected path={path}>{(a) => <AccountPage account={a} />}</Protected>;
   return <NotFoundPage />;

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Icon } from "../icons";
 import { ApiError, candidateApi, type Account, type Invite, type InviteStatus } from "./api";
+import { OpenCompanyButton } from "./OpenCompanyButton";
 import { usePageTitle } from "./title";
 
 const STATUS: Record<InviteStatus, { label: string; cls: string }> = {
@@ -62,7 +63,7 @@ function claimError(err: unknown): string {
 }
 
 export function InboxPage({ account }: { account: Account }) {
-  usePageTitle("I tuoi inviti · Portale candidato");
+  usePageTitle("I tuoi inviti · Area utente");
   const [invites, setInvites] = useState<Invite[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [verified, setVerified] = useState(account.emailVerified);
@@ -71,6 +72,7 @@ export function InboxPage({ account }: { account: Account }) {
   const [link, setLink] = useState("");
   const [claimMsg, setClaimMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [claiming, setClaiming] = useState(false);
+  const [companyName, setCompanyName] = useState<string | null>(null);
 
   const load = useCallback(() => {
     candidateApi
@@ -85,6 +87,14 @@ export function InboxPage({ account }: { account: Account }) {
   useEffect(() => {
     load();
   }, [load]);
+
+  // Se l'utente ha un'azienda, mostra l'accesso rapido all'area aziende.
+  useEffect(() => {
+    candidateApi
+      .company()
+      .then((r) => setCompanyName(r.company?.name ?? null))
+      .catch(() => {});
+  }, []);
 
   // L'email può essere stata verificata da un'altra scheda: ricontrolla al ritorno sulla pagina.
   useEffect(() => {
@@ -151,6 +161,13 @@ export function InboxPage({ account }: { account: Account }) {
         <h1 className="cp-h1">I tuoi inviti</h1>
         <p className="cp-lead">Le prove che le aziende ti hanno mandato, tutte in un posto.</p>
       </div>
+
+      {companyName && (
+        <section className="cp-card cp-stack" aria-label="Area aziende">
+          <h2 className="cp-h2">Area aziende di {companyName}</h2>
+          <OpenCompanyButton />
+        </section>
+      )}
 
       {!verified && (
         <div className="cp-banner" role="region" aria-label="Email da verificare">

@@ -37,3 +37,14 @@
   .ad-hbars li { grid-template-columns: 80px 1fr auto; }
   .ad-review-head time { margin-left: 0; }
 }
+
+/* Richieste aziende */
+.ad-request { display: grid; gap: 10px; }
+.ad-request-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 20px; margin: 0; }
+.ad-request-grid dt { font-size: .8rem; opacity: .7; }
+.ad-request-grid dd { margin: 0; overflow-wrap: anywhere; }
+.ad-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.ad-dialog { max-width: min(520px, 92vw); width: 100%; padding: 20px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .14); background: var(--bg, #111); color: var(--text, #fff); }
+.ad-dialog::backdrop { background: rgba(0, 0, 0, .6); }
+.ad-nav-count { margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent, #8b8cf6); color: #fff; font-size: .75rem; text-align: center; }
+a.ad-kpi-link { text-decoration: none; color: inherit; display: block; }

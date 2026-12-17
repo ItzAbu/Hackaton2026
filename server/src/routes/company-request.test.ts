@@ -1,0 +1,118 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { buildApp } from "../app.js";
+import { signToken } from "../auth/plugin.js";
+import { prisma } from "../db/client.js";
+import { outbox } from "../mail/mailer.js";
+
+const suffix = `${Date.now()}cr`;
+let app: Awaited<ReturnType<typeof buildApp>>;
+let adminAuth: Record<string, string> = {};
+const users: Record<string, { id: string; email: string; headers: Record<string, string> }> = {};
+
+const call = (method: "GET" | "POST", url: string, headers: Record<string, string>, payload?: unknown) =>
+  app.inject({ method, url, headers, payload: payload as any });
+
+async function makeUser(name: string) {
+  const email = `test-cr-${suffix}-${name}@example.com`;
+  const a = await prisma.candidateAccount.create({ data: { name: `Utente ${name}`, email, passwordHash: "x" } });
+  users[name] = { id: a.id, email, headers: { authorization: `Bearer ${signToken(app, a.id, "candidate")}` } };
+}
+
+beforeAll(async () => {
+  app = await buildApp({ logger: false });
+  await app.ready();
+  const admin = await prisma.admin.create({ data: { email: `admin-cr-${suffix}@example.com`, passwordHash: "x" } });
+  adminAuth = { authorization: `Bearer ${signToken(app, admin.id, "admin")}` };
+  await makeUser("a");
+  await makeUser("b");
+});
+
+afterAll(async () => {
+  await prisma.company.deleteMany({ where: { email: { startsWith: `test-cr-${suffix}` } } });
+  await prisma.candidateAccount.deleteMany({ where: { email: { startsWith: `test-cr-${suffix}` } } });
+  await prisma.admin.deleteMany({ where: { email: `admin-cr-${suffix}@example.com` } });
+  await app.close();
+  await prisma.$disconnect();
+});
+
+describe("richiesta azienda", () => {
+  it("register aziende 403", async () => {
+    const res = await app.inject({ method: "POST", url: "/api/auth/register", payload: { company: "X Srl", email: `test-cr-${suffix}-x@example.com`, password: "una-password-lunga" } });
+    expect(res.statusCode).toBe(403);
+    expect(res.json().error).toBe("forbidden");
+  });
+
+  it("senza richiesta: request null, session 404", async () => {
+    const res = await call("GET", "/api/candidate/company", users.a.headers);
+    expect(res.json()).toEqual({ request: null, company: null });
+    expect((await call("POST", "/api/candidate/company/session", users.a.headers)).statusCode).toBe(404);
+  });
+
+  let requestId = "";
+  it("richiesta 201, poi la doppia richiesta 409", async () => {
+    const bad = await call("POST", "/api/candidate/company/request", users.a.headers, { companyName: "A" });
+    expect(bad.statusCode).toBe(400);
+    const res = await call("POST", "/api/candidate/company/request", users.a.headers, { companyName: "Acme Srl", website: "https://acme.example.com" });
+    expect(res.statusCode).toBe(201);
+    expect(res.json().request.status).toBe("pending");
+    requestId = res.json().request.id;
+    const dup = await call("POST", "/api/candidate/company/request", users.a.headers, { companyName: "Acme Srl" });
+    expect(dup.statusCode).toBe(409);
+  });
+
+  it("token utente rifiutato sulle rotte admin", async () => {
+    expect((await call("GET", "/api/admin/company-requests", users.a.headers)).statusCode).toBe(401);
+    expect((await call("POST", `/api/admin/company-requests/${requestId}/approve`, users.a.headers)).statusCode).toBe(401);
+  });
+
+  it("l'admin vede la richiesta e la approva; il token azienda funziona", async () => {
+    const list = await call("GET", "/api/admin/company-requests?status=pending", adminAuth);
+    expect(list.statusCode).toBe(200);
+    const row = list.json().requests.find((r: any) => r.id === requestId);
+    expect(row.applicantEmail).toBe(users.a.email);
+    expect(list.json().pendingCount).toBeGreaterThan(0);
+
+    const ov = await call("GET", "/api/admin/overview?days=7", adminAuth);
+    expect(ov.json().totals.pendingCompanyRequests).toBeGreaterThan(0);
+
+    const res = await call("POST", `/api/admin/company-requests/${requestId}/approve`, adminAuth);
+    expect(res.statusCode).toBe(200);
+    expect(res.json().request.status).toBe("approved");
+    expect(res.json().company.name).toBe("Acme Srl");
+    expect(outbox.some((m) => m.to === users.a.email && m.text.includes("/candidate/company"))).toBe(true);
+    expect((await call("POST", `/api/admin/company-requests/${requestId}/approve`, adminAuth)).statusCode).toBe(409);
+
+    const info = await call("GET", "/api/candidate/company", users.a.headers);
+    expect(info.json().company.name).toBe("Acme Srl");
+    expect((await call("POST", "/api/candidate/company/request", users.a.headers, { companyName: "Altra Srl" })).statusCode).toBe(409);
+
+    const session = await call("POST", "/api/candidate/company/session", users.a.headers);
+    expect(session.statusCode).toBe(200);
+    const token = session.json().token;
+    const list2 = await call("GET", "/api/candidates", { authorization: `Bearer ${token}` });
+    expect(list2.statusCode).toBe(200);
+  });
+
+  it("rifiuto con nota ed email; poi si può riprovare", async () => {
+    const created = await call("POST", "/api/candidate/company/request", users.b.headers, { companyName: "Beta Srl" });
+    const id = created.json().request.id;
+    const res = await call("POST", `/api/admin/company-requests/${id}/reject`, adminAuth, { note: "Dati incompleti" });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().request.status).toBe("rejected");
+    expect(res.json().request.adminNote).toBe("Dati incompleti");
+    expect(outbox.some((m) => m.to === users.b.email && m.text.includes("Dati incompleti"))).toBe(true);
+    expect((await call("POST", `/api/admin/company-requests/${id}/reject`, adminAuth, {})).statusCode).toBe(409);
+    expect((await call("GET", "/api/candidate/company", users.b.headers)).json().request.status).toBe("rejected");
+    expect((await call("POST", "/api/candidate/company/request", users.b.headers, { companyName: "Beta Srl 2" })).statusCode).toBe(201);
+  });
+
+  it("cancellando l'utente le richieste vanno via, l'azienda resta", async () => {
+    const co = await prisma.company.findUnique({ where: { ownerAccountId: users.a.id } });
+    const res = await app.inject({ method: "DELETE", url: "/api/candidate/me", headers: users.a.headers });
+    expect(res.statusCode).toBe(204);
+    expect(await prisma.companyRequest.count({ where: { accountId: users.a.id } })).toBe(0);
+    const after = await prisma.company.findUnique({ where: { id: co!.id } });
+    expect(after).not.toBeNull();
+    expect(after!.ownerAccountId).toBeNull();
+  });
+});

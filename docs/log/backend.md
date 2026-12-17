@@ -159,3 +159,19 @@ File: server
 ## 2026-12-17 20:00 - capo-backend
 Test del server in sequenza (database condiviso); eventi salvati senza errore se lo stesso gruppo arriva due volte insieme; gioco provato dal vivo sul server vero
 File: server/vitest.config.ts, server/src/telemetry/ingest.ts
+
+## 2026-12-17 20:45 - be-dashboard
+W1: il portale candidato diventa l'area utente per tutti, con la pagina 'La tua azienda' (richiesta, stato, apertura dell'area aziende)
+File: web/src/company/candidate
+
+## 2026-12-17 20:45 - be-dashboard
+W3: pagina amministrazione 'Richieste aziende' con approva/rifiuta, contatore nel menu e KPI in panoramica
+File: web/src/company/admin
+
+## 2026-12-17 20:45 - be-dashboard
+W2: homepage sempre visibile anche dopo l'accesso, pulsanti verso area utente e area aziende, accesso aziende senza registrazione (le aziende si registrano dall'area utente), collegamenti al sito e all'area utente dall'area aziende
+File: web/src/company
+
+## 2026-12-17 20:47 - be-core
+S1: account unico con richiesta azienda approvata dall'amministratore (registrazione diretta delle aziende chiusa), apertura dell'area aziende con l'account utente, email di esito; test adeguati; flusso provato via API
+File: server, docs/api-sito.md, docs/dati.md

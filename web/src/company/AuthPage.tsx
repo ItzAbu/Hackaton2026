@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { PRODUCT_NAME } from "./brand";
 import { ApiError, api, setToken } from "./api";
 import { Icon, Logo, type IconName } from "./icons";
@@ -16,23 +16,22 @@ function errorText(err: unknown): string {
 }
 
 export function AuthPage() {
-  // ?tab=register apre direttamente la scheda "Crea account".
-  const [tab, setTab] = useState<"login" | "register">(() =>
-    new URLSearchParams(location.search).get("tab") === "register" ? "register" : "login",
-  );
-  const [company, setCompany] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // Le aziende non si registrano più qui: ?tab=register porta alla registrazione utente.
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get("tab") === "register") navigate("/candidate/register?next=company", true);
+  }, []);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
     setBusy(true);
     try {
-      const res =
-        tab === "login" ? await api.login(email, password) : await api.register(company, email, password);
+      const res = await api.login(email, password);
       setToken(res.token);
       navigate("/company", true);
     } catch (err) {
@@ -40,11 +39,6 @@ export function AuthPage() {
     } finally {
       setBusy(false);
     }
-  }
-
-  function pick(t: "login" | "register") {
-    setTab(t);
-    setError(null);
   }
 
   return (
@@ -62,42 +56,29 @@ export function AuthPage() {
             <span>Torna al sito</span>
           </Link>
         </div>
-        <h1 className="co-auth-h1">{tab === "login" ? "Bentornato" : "Crea il tuo account"}</h1>
-        <p className="co-auth-sub">
-          {tab === "login"
-            ? "Accedi all'area aziende per leggere i report dei candidati."
-            : "Crea l'account della tua azienda e invia il primo invito."}
-        </p>
+        <h1 className="co-auth-h1">Area aziende</h1>
+        <p className="co-auth-sub">Accedi per leggere i report dei candidati.</p>
         <div className="co-auth-box">
-          <div className="co-tabs" role="tablist" aria-label="Accesso">
-            <button type="button" role="tab" id="co-tab-login" aria-selected={tab === "login"} className="co-tab" onClick={() => pick("login")}>
-              Accedi
-            </button>
-            <button type="button" role="tab" id="co-tab-register" aria-selected={tab === "register"} className="co-tab" onClick={() => pick("register")}>
-              Crea account
-            </button>
-          </div>
-          <form onSubmit={submit} className="co-form" role="tabpanel" aria-labelledby={`co-tab-${tab}`}>
-            {tab === "register" && (
-              <label className="co-field">
-                <span>Nome azienda</span>
-                <input value={company} onChange={(e) => setCompany(e.target.value)} required minLength={2} maxLength={80} autoComplete="organization" />
-              </label>
-            )}
+          <form onSubmit={submit} className="co-form">
             <label className="co-field">
               <span>Email</span>
               <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
             </label>
             <label className="co-field">
               <span>Password</span>
-              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={tab === "register" ? 8 : 1} maxLength={128} autoComplete={tab === "login" ? "current-password" : "new-password"} />
+              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required maxLength={128} autoComplete="current-password" />
             </label>
-            {tab === "register" && <small className="co-caption">La password deve avere almeno 8 caratteri.</small>}
             {error && <p className="co-alert co-alert-err" role="alert">{error}</p>}
             <button type="submit" className="co-btn co-btn-primary co-btn-block" disabled={busy}>
-              {busy ? "Attendi..." : tab === "login" ? "Accedi" : "Crea account"}
+              {busy ? "Attendi..." : "Accedi"}
             </button>
           </form>
+          <p className="co-caption" style={{ marginTop: 16 }}>
+            <strong>Nuova azienda?</strong> <Link to="/candidate/register?next=company">Crea un account utente e chiedi l&apos;accesso per la tua azienda</Link>.
+          </p>
+          <p className="co-caption">
+            Hai già un account utente? <Link to="/candidate/login?next=company">Accedi</Link>
+          </p>
         </div>
         <ul className="co-auth-note">
           {NOTES.map((n) => (

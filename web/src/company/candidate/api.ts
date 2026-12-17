@@ -1,4 +1,4 @@
-// Client del portale candidato (/api/candidate). Separato da ../api.ts (area aziende).
+// Client dell'area utente (ex portale candidato) (/api/candidate). Separato da ../api.ts (area aziende).
 import { navigate } from "../router";
 
 const TOKEN_KEY = "candidateToken";
@@ -31,7 +31,33 @@ export interface Review {
   updatedAt: string;
 }
 
-export const getToken = (): string | null => localStorage.getItem(TOKEN_KEY);
+export interface CompanyRequest {
+  id: string;
+  companyName: string;
+  vatNumber: string | null;
+  website: string | null;
+  contactRole: string | null;
+  message: string | null;
+  status: "pending" | "approved" | "rejected";
+  adminNote: string | null;
+  createdAt: string;
+  reviewedAt: string | null;
+}
+
+export interface CompanyInfo {
+  request: CompanyRequest | null;
+  company: { id: string; name: string } | null;
+}
+
+export interface CompanyRequestInput {
+  companyName: string;
+  vatNumber?: string;
+  website?: string;
+  contactRole?: string;
+  message?: string;
+}
+
+export const getToken =(): string | null => localStorage.getItem(TOKEN_KEY);
 export const setToken = (t: string): void => localStorage.setItem(TOKEN_KEY, t);
 export const clearToken = (): void => localStorage.removeItem(TOKEN_KEY);
 
@@ -95,4 +121,9 @@ export const candidateApi = {
   getReview: () => request<{ review: Review | null }>("GET", "/review"),
   putReview: (rating: number, comment: string) =>
     request<{ review: Review }>("PUT", "/review", { rating, comment }),
+  company: () => request<CompanyInfo>("GET", "/company"),
+  requestCompany: (input: CompanyRequestInput) =>
+    request<{ request: CompanyRequest }>("POST", "/company/request", input),
+  companySession: () =>
+    request<{ token: string; company: { id: string; name: string } }>("POST", "/company/session"),
 };

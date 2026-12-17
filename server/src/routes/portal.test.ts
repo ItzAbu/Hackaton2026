@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../app.js";
 import { signToken } from "../auth/plugin.js";
 import { prisma } from "../db/client.js";
+import { registerCompany as createCompany } from "./test-helpers.js";
 import { outbox } from "../mail/mailer.js";
 import { companyReviewRoutes } from "./company-review.js";
 import { portalRoutes } from "./portal.js";
@@ -20,9 +21,7 @@ const post = (url: string, payload?: unknown, headers: Record<string, string> = 
   app.inject({ method: "POST", url, payload: payload as any, headers });
 
 async function registerCompany(name: string) {
-  const res = await post("/api/auth/register", { company: `Test ${name} Srl`, email: `test-portal-${suffix}-${name}@example.com`, password: "una-password-lunga" });
-  expect(res.statusCode).toBe(201);
-  return { authorization: `Bearer ${res.json().token}` };
+  return createCompany(app, `test-portal-${suffix}-${name}@example.com`, `Test ${name} Srl`);
 }
 
 async function makeAccount(email: string, verifiedAt: Date | null) {

@@ -30,6 +30,8 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
     document.title = `${info.title} · ${PRODUCT_NAME}`;
   }, [info.title]);
 
+  const hasUser = !!localStorage.getItem("candidateToken");
+
   function logout() {
     clearToken();
     navigate("/company/login");
@@ -98,6 +100,8 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
             {userOpen && (
               <div className="co-menu" role="menu">
                 {company && <p className="co-caption">{company.email}</p>}
+                <Link to="/" className="co-btn co-btn-secondary">Vai al sito</Link>
+                {hasUser && <Link to="/candidate" className="co-btn co-btn-secondary">Area utente</Link>}
                 <button type="button" role="menuitem" className="co-btn co-btn-secondary" onClick={logout}>
                   Esci
                 </button>

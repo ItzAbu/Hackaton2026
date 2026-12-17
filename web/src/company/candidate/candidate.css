@@ -1,4 +1,4 @@
-/* Portale candidato: prefisso cp-. Usa variabili e classi di company.css (co-btn, co-field, co-auth...). */
+/* Area utente: prefisso cp-. Usa variabili e classi di company.css (co-btn, co-field, co-auth...). */
 .cp-app { min-height: 100%; position: relative; isolation: isolate;
   background: linear-gradient(180deg, #1c2230 0%, #161a22 30%, #121212 60%); background-attachment: fixed; }
 .cp-app::before { content: ""; position: fixed; inset: 0; z-index: -1; opacity: .22; mix-blend-mode: overlay; pointer-events: none;

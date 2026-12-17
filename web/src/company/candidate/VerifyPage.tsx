@@ -8,7 +8,7 @@ import { usePageTitle } from "./title";
 type State = { kind: "loading" } | { kind: "ok" } | { kind: "error"; message: string };
 
 export function VerifyPage() {
-  usePageTitle("Verifica email · Portale candidato");
+  usePageTitle("Verifica email · Area utente");
   const [code] = useState(() => new URLSearchParams(location.search).get("code"));
   const [state, setState] = useState<State>(
     code ? { kind: "loading" } : { kind: "error", message: "Nel link manca il codice di verifica." },

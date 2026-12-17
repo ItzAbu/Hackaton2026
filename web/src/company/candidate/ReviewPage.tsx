@@ -5,7 +5,7 @@ import { usePageTitle } from "./title";
 const LABELS = ["Pessimo", "Scarso", "Discreto", "Buono", "Ottimo"];
 
 export function ReviewPage() {
-  usePageTitle("Recensione · Portale candidato");
+  usePageTitle("Recensione · Area utente");
   const [loaded, setLoaded] = useState(false);
   const [saved, setSaved] = useState<Review | null>(null);
   const [rating, setRating] = useState(0);

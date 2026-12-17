@@ -1,6 +1,7 @@
 import Fastify from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "../db/client.js";
+import { hashPassword } from "./password.js";
 import { registerErrorHandler } from "../middleware/errors.js";
 import { registerRateLimit } from "../middleware/rate-limit.js";
 import { registerAuth } from "./plugin.js";
@@ -35,32 +36,20 @@ afterAll(async () => {
 });
 
 describe("auth", () => {
-  it("register 201", async () => {
+  it("register 403: le aziende si iscrivono dall'area utente", async () => {
     const res = await post("/api/auth/register", { company: "Test Srl", email, password });
-    expect(res.statusCode).toBe(201);
-    const body = res.json();
-    expect(body.token).toBeTruthy();
-    expect(body.company.email).toBe(email);
-    expect(JSON.stringify(body)).not.toContain("passwordHash");
-    token = body.token;
-  });
-
-  it("register stessa email 409", async () => {
-    const res = await post("/api/auth/register", { company: "Test Srl", email: email.toUpperCase(), password });
-    expect(res.statusCode).toBe(409);
-    expect(res.json().error).toBe("conflict");
-  });
-
-  it("register corpo errato 400", async () => {
-    const res = await post("/api/auth/register", { company: "A", email: "non-email", password: "corta" });
-    expect(res.statusCode).toBe(400);
-    expect(res.json().error).toBe("validation_error");
+    expect(res.statusCode).toBe(403);
+    expect(res.json().error).toBe("forbidden");
+    expect(await prisma.company.findUnique({ where: { email } })).toBeNull();
+    // L'azienda esiste solo se creata direttamente (come la demo)
+    await prisma.company.create({ data: { name: "Test Srl", email, passwordHash: await hashPassword(password) } });
   });
 
   it("login ok 200", async () => {
     const res = await post("/api/auth/login", { email, password });
     expect(res.statusCode).toBe(200);
     expect(res.json().token).toBeTruthy();
+    token = res.json().token;
   });
 
   it("login password errata 401", async () => {
@@ -100,17 +89,5 @@ describe("auth", () => {
     const res = await app.inject({ method: "POST", url: "/api/auth/login", headers: { "content-type": "application/xml" }, payload: "<a/>" });
     expect(res.statusCode).toBe(415);
     expect(res.json().error).toBe("validation_error");
-  });
-
-  it("register: sesta richiesta con la stessa email 429, altra email no", async () => {
-    const same = `test-auth-${suffix}-rl@example.com`;
-    const codes: number[] = [];
-    for (let i = 0; i < 6; i++) {
-      codes.push((await post("/api/auth/register", { company: "Rl Srl", email: same, password })).statusCode);
-    }
-    expect(codes[5]).toBe(429);
-    expect(codes[4]).not.toBe(429);
-    const other = await post("/api/auth/register", { company: "Altra Srl", email: `test-auth-${suffix}-other@example.com`, password });
-    expect(other.statusCode).not.toBe(429);
   });
 });

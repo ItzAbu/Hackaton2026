@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Skeleton, ErrorBox } from "../ui";
+import { Link } from "../router";
 import { adminApi, type Overview, type RoomStat } from "./api";
 import { HBars, SeriesChart } from "./AdminCharts";
 import { fDuration, fInt, fPct, fRating } from "./fmt";
@@ -73,6 +74,9 @@ function Content({ o, days }: { o: Overview; days: number }) {
     <div className="co-stack">
       <section aria-label="Numeri principali">
         <div className="co-kpis">
+          <Link to="/admin/requests" className="ad-kpi-link" aria-label="Richieste in attesa: vai all'elenco">
+            <Kpi label="Richieste in attesa" value={fInt(o.totals.pendingCompanyRequests ?? 0)} hint="Apri l'elenco" />
+          </Link>
           <Kpi label="Aziende registrate" value={fInt(o.totals.companies)} />
           <Kpi label="Account candidati" value={fInt(o.totals.candidateAccounts)} />
           <Kpi label="Inviti" value={fInt(o.totals.invites)} hint={`ultimi ${days} giorni`} />

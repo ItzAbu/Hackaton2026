@@ -15,6 +15,9 @@ model Company {
   createdAt    DateTime    @default(now())
   candidates   Candidate[]
   review       Review?
+  // Account utente proprietario dell'azienda (approvazione della richiesta azienda)
+  ownerAccountId String?           @unique
+  ownerAccount   CandidateAccount? @relation("CompanyOwner", fields: [ownerAccountId], references: [id], onDelete: SetNull)
 }
 
 // Nome ed email del candidato stanno SOLO qui (dati personali separati dalla sessione).
@@ -151,6 +154,27 @@ model CandidateAccount {
   createdAt         DateTime    @default(now())
   invites           Candidate[]
   review            Review?
+  ownedCompany      Company?    @relation("CompanyOwner")
+  companyRequests   CompanyRequest[]
+}
+
+// Richiesta di un utente di diventare azienda; la valuta l'amministratore.
+model CompanyRequest {
+  id          String           @id @default(cuid())
+  accountId   String
+  account     CandidateAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  companyName String
+  vatNumber   String?
+  website     String?
+  contactRole String?
+  message     String?
+  status      String           @default("pending") // "pending" | "approved" | "rejected"
+  adminNote   String?
+  createdAt   DateTime         @default(now())
+  reviewedAt  DateTime?
+  companyId   String?
+
+  @@index([status])
 }
 
 // Amministratore del servizio (proprietario della piattaforma). Creato solo da script, mai da registrazione.

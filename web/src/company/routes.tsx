@@ -24,7 +24,7 @@ import { AdminApp } from "./admin/AdminApp";
 
 function pageFor(path: string): ReactNode {
   let m: RegExpExecArray | null;
-  if (path === "/" || path === "/company") return <OverviewPage />;
+  if (path === "/company") return <OverviewPage />;
   if (path === "/company/candidates") return <ListPage />;
   if ((m = /^\/company\/candidates\/([^/]+)$/.exec(path)))
     return <DetailPage key={m[1]} id={decodeURIComponent(m[1])} />;
@@ -68,7 +68,6 @@ function CompanyArea({ path }: { path: string }) {
 
   useEffect(() => {
     if (path === "/company/login" && token) navigate("/company", true);
-    else if (path === "/" && token) navigate("/company", true);
   }, [path, token]);
 
   useEffect(() => {
@@ -79,7 +78,7 @@ function CompanyArea({ path }: { path: string }) {
 
   let content: ReactNode;
   if (path === "/company/login") content = token ? null : <AuthPage />;
-  else if (!token && path === "/") content = <LandingPage />;
+  else if (path === "/") content = <LandingPage />;
   else if (path === "/privacy") content = <PublicPage title="Privacy e dati"><PrivacyPage /></PublicPage>;
   else if (path === "/help") content = <PublicPage title="Aiuto"><HelpPage /></PublicPage>;
   else if (!token && path === "/company/privacy") content = <PublicPage title="Privacy e dati"><PrivacyPage /></PublicPage>;

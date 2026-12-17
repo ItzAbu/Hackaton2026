@@ -5,6 +5,7 @@ import { AdminShell } from "./AdminShell";
 import { CompaniesPage, CompanyDetailPage } from "./CompaniesPage";
 import { LoginPage } from "./LoginPage";
 import { OverviewPage } from "./OverviewPage";
+import { RequestsPage } from "./RequestsPage";
 import { RevenuePage } from "./RevenuePage";
 import { ReviewsPage } from "./ReviewsPage";
 import { getAdminToken } from "./api";
@@ -29,6 +30,9 @@ function Routed({ path }: { path: string }) {
         <CompanyDetailPage key={id} id={id} onTitle={setDetailTitle} />
       </AdminShell>
     );
+  }
+  if (path === "/admin/requests") {
+    return <AdminShell path={path} title="Richieste aziende"><RequestsPage /></AdminShell>;
   }
   if (path === "/admin/reviews") return <AdminShell path={path} title="Recensioni"><ReviewsPage /></AdminShell>;
   if (path === "/admin/revenue") return <AdminShell path={path} title="Guadagni"><RevenuePage /></AdminShell>;

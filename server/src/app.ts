@@ -15,6 +15,8 @@ import { candidateAuthRoutes } from "./auth/candidate-routes.js";
 import { adminAuthRoutes } from "./auth/admin-routes.js";
 import { portalRoutes } from "./routes/portal.js";
 import { companyReviewRoutes } from "./routes/company-review.js";
+import { companyRequestRoutes } from "./routes/company-request.js";
+import { adminCompanyRequestRoutes } from "./admin/company-requests.js";
 import { adminRoutes } from "./admin/routes.js";
 import { candidateRoutes } from "./routes/candidates.js";
 
@@ -64,9 +66,11 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
   // Parti 3 e 4 del sito e recensioni (docs/api-sito.md)
   await app.register(candidateAuthRoutes, { prefix: "/api/candidate" });
   await app.register(portalRoutes, { prefix: "/api/candidate" });
+  await app.register(companyRequestRoutes, { prefix: "/api/candidate" });
   await app.register(companyReviewRoutes, { prefix: "/api/company" });
   await app.register(adminAuthRoutes, { prefix: "/api/admin" });
   await app.register(adminRoutes, { prefix: "/api/admin" });
+  await app.register(adminCompanyRequestRoutes, { prefix: "/api/admin" });
 
   // Sito compilato servito dallo stesso server (un solo indirizzo pubblico)
   if (serveWeb && webDist) await app.register(fastifyStatic, { root: webDist, wildcard: false });

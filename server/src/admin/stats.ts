@@ -184,13 +184,14 @@ async function deviceCounts(days: number) {
 }
 
 export async function getOverview(days: number) {
-  const [companies, accounts, invites, started, completed, reviewGroups] = await Promise.all([
+  const [companies, accounts, invites, started, completed, reviewGroups, pendingCompanyRequests] = await Promise.all([
     prisma.company.count(),
     prisma.candidateAccount.count(),
     prisma.candidate.count(),
     prisma.session.count({ where: { startedAt: { not: null } } }),
     prisma.session.count({ where: completedWhere({}) }),
     prisma.review.groupBy({ by: ["authorType"], _count: { _all: true }, _avg: { rating: true } }),
+    prisma.companyRequest.count({ where: { status: "pending" } }),
   ]);
   const [series, averages, devices] = await Promise.all([seriesFor(days, {}, true), completedAverages({}), deviceCounts(days)]);
   const rooms = await roomsFor({}, averages.roomScore);
@@ -199,7 +200,7 @@ export async function getOverview(days: number) {
     return { count: g?._count._all ?? 0, avg: g?._avg.rating != null ? r2(g._avg.rating) : null };
   };
   return {
-    totals: { companies, candidateAccounts: accounts, invites, started, completed, reviews: reviewGroups.reduce((s, g) => s + g._count._all, 0) },
+    totals: { companies, candidateAccounts: accounts, invites, started, completed, reviews: reviewGroups.reduce((s, g) => s + g._count._all, 0), pendingCompanyRequests },
     rates: { startRate: ratio(started, invites), completionRate: ratio(completed, started) },
     avgDurationSec: averages.avgDurationSec,
     avgScorePct: averages.avgScorePct,

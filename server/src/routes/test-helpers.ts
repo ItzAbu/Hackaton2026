@@ -1,4 +1,6 @@
 // Aiuti per i test delle rotte (solo test): risposte giuste e sbagliate prese dal catalogo del server.
+import { prisma } from "../db/client.js";
+import { hashPassword } from "../auth/password.js";
 import { findPuzzle } from "../rooms/registry.js";
 import type { LanguageId } from "../rooms/types.js";
 
@@ -38,9 +40,13 @@ export const post = (app: App, url: string, payload?: unknown, headers: Record<s
 export const get = (app: App, url: string, headers: Record<string, string> = {}) => app.inject({ method: "GET", url, headers });
 
 /** Azienda nuova (email con prefisso, per la pulizia) e intestazione di autorizzazione. */
+// La registrazione diretta delle aziende è chiusa (si passa dalla richiesta azienda):
+// nei test l'azienda si crea nel DB e si entra con il login.
 export async function registerCompany(app: App, email: string, name = "Test Srl") {
-  const res = await post(app, "/api/auth/register", { company: name, email, password: "una-password-lunga" });
-  if (res.statusCode !== 201) throw new Error(`register ${res.statusCode} ${res.body}`);
+  const password = "una-password-lunga";
+  await prisma.company.create({ data: { name, email: email.toLowerCase(), passwordHash: await hashPassword(password) } });
+  const res = await post(app, "/api/auth/login", { email, password });
+  if (res.statusCode !== 200) throw new Error(`login ${res.statusCode} ${res.body}`);
   return { authorization: `Bearer ${res.json().token}` };
 }
 

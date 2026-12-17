@@ -2,6 +2,7 @@ import Fastify from "fastify";
 import { randomBytes } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "../db/client.js";
+import { signToken } from "./plugin.js";
 import { outbox } from "../mail/mailer.js";
 import { registerErrorHandler } from "../middleware/errors.js";
 import { registerRateLimit } from "../middleware/rate-limit.js";
@@ -110,9 +111,9 @@ describe("account candidato", () => {
   it("token candidato rifiutato sulle API azienda e viceversa", async () => {
     const r1 = await app.inject({ method: "GET", url: "/api/candidates", headers: auth() });
     expect(r1.statusCode).toBe(401);
-    const reg = await post("/api/auth/register", { company: "Test Srl", email: `test-cand-${suffix}-co@example.com`, password });
-    expect(reg.statusCode).toBe(201);
-    companyToken = reg.json().token;
+    // Registrazione diretta delle aziende chiusa: azienda creata nel DB e token firmato
+    const co = await prisma.company.create({ data: { name: "Test Srl", email: `test-cand-${suffix}-co@example.com`, passwordHash: "x" } });
+    companyToken = signToken(app, co.id, "company");
     const r2 = await app.inject({ method: "GET", url: "/api/candidate/me", headers: { authorization: `Bearer ${companyToken}` } });
     expect(r2.statusCode).toBe(401);
   });

@@ -32,7 +32,7 @@ export interface RoomStat {
   avgScorePct: number | null;
 }
 export interface Overview {
-  totals: { companies: number; candidateAccounts: number; invites: number; started: number; completed: number; reviews: number };
+  totals: { pendingCompanyRequests?: number; companies: number; candidateAccounts: number; invites: number; started: number; completed: number; reviews: number };
   rates: { startRate: number | null; completionRate: number | null };
   avgDurationSec: number | null;
   avgScorePct: number | null;
@@ -40,6 +40,22 @@ export interface Overview {
   devices: Record<string, number>;
   rooms: RoomStat[];
   ratings: { company: { count: number; avg: number | null }; candidate: { count: number; avg: number | null } };
+}
+export type RequestStatus = "pending" | "approved" | "rejected";
+export interface AdminCompanyRequest {
+  id: string;
+  companyName: string;
+  vatNumber: string | null;
+  website: string | null;
+  contactRole: string | null;
+  message: string | null;
+  status: RequestStatus;
+  adminNote: string | null;
+  createdAt: string;
+  reviewedAt: string | null;
+  applicantName: string;
+  applicantEmail: string;
+  emailVerified: boolean;
 }
 export interface AdminCompany {
   id: string;
@@ -111,6 +127,23 @@ export const adminApi = {
   companies: (q: string, sort: string) =>
     request<{ companies: AdminCompany[] }>("GET", `/companies?q=${encodeURIComponent(q)}&sort=${sort}`),
   company: (id: string) => request<CompanyDetail>("GET", `/companies/${encodeURIComponent(id)}`),
+  companyRequests: (status: string) =>
+    request<{ requests: AdminCompanyRequest[]; pendingCount: number }>(
+      "GET",
+      `/company-requests?status=${encodeURIComponent(status)}`,
+    ),
+  approveRequest: (id: string) =>
+    request<{ request: AdminCompanyRequest; company: { id: string; name: string } }>(
+      "POST",
+      `/company-requests/${encodeURIComponent(id)}/approve`,
+      {},
+    ),
+  rejectRequest: (id: string, note?: string) =>
+    request<{ request: AdminCompanyRequest }>(
+      "POST",
+      `/company-requests/${encodeURIComponent(id)}/reject`,
+      note ? { note } : {},
+    ),
   reviews: (author: string, rating: string) =>
     request<ReviewsResponse>("GET", `/reviews?author=${author}${rating ? `&rating=${rating}` : ""}`),
 };

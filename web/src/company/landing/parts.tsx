@@ -2,7 +2,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { PRODUCT_NAME } from "../brand";
 import { Logo } from "../icons";
+import { getToken } from "../api";
 import { Link } from "../router";
+
+const hasCandidateToken = () => !!localStorage.getItem("candidateToken");
 
 /** Freccia piccola dei pulsanti e dei titoli. */
 export function Chevron() {
@@ -42,6 +45,8 @@ export function Reveal({ children, className = "", delay = 0 }: { children: Reac
 }
 
 export function LandingNav({ home = "" }: { home?: string }) {
+  const company = !!getToken();
+  const user = hasCandidateToken();
   return (
     <header className="lp-navwrap">
       <nav className="lp-nav" aria-label="Principale">
@@ -56,11 +61,14 @@ export function LandingNav({ home = "" }: { home?: string }) {
           <li><a href={`${home}#faq`}>FAQ</a></li>
         </ul>
         <div className="lp-nav-cta">
-          <Link to="/candidate/login" className="lp-nav-login lp-nav-cand">Sono un candidato</Link>
-          <Link to="/company/login" className="lp-nav-login">Area aziende</Link>
-          <Link to="/company/login?tab=register" className="co-btn co-btn-primary lp-btn-sm">
-            Prova gratis <Chevron />
-          </Link>
+          {user && <Link to="/candidate" className="lp-nav-login lp-nav-cand">Area utente</Link>}
+          {!user && !company && <Link to="/candidate/login" className="lp-nav-login lp-nav-cand">Accedi</Link>}
+          <Link to={company ? "/company" : "/company/login"} className="lp-nav-login">Area aziende</Link>
+          {!company && (
+            <Link to="/candidate/register?next=company" className="co-btn co-btn-primary lp-btn-sm">
+              Prova gratis <Chevron />
+            </Link>
+          )}
         </div>
       </nav>
     </header>
@@ -86,7 +94,7 @@ export function LandingFooter() {
             <li><a href="/#trasparenza">Trasparenza e dati</a></li>
             <li><a href="/#faq">Domande frequenti</a></li>
             <li><Link to="/company/login">Area aziende</Link></li>
-            <li><Link to="/candidate/login">Portale candidato</Link></li>
+            <li><Link to="/candidate/login">Area utente</Link></li>
           </ul>
         </div>
         <div>
