@@ -173,17 +173,17 @@ export function Whiteboard({ anim, id }: Anim & { id: string }) {
 function consoleTexture() {
   const c = document.createElement("canvas");
   c.width = 256;
-  c.height = 148;
+  c.height = 72;
   const g = c.getContext("2d");
   if (g) {
     g.fillStyle = "#04140a";
-    g.fillRect(0, 0, 256, 148);
+    g.fillRect(0, 0, 256, 72);
     g.fillStyle = "#4dff88";
     g.font = "bold 15px 'Courier New', Courier, monospace";
     g.textBaseline = "top";
-    ["SRV-01  console", "> avvio servizi... OK", "> rete .......... OK", "> disco ......... OK", "> accesso: in attesa", "> _"].forEach((l, i) => g.fillText(l, 10, 10 + i * 22));
+    ["SRV-01  menu", "1 stato   2 log   3 rete", "> scegli: _"].forEach((l, i) => g.fillText(l, 8, 6 + i * 22));
     g.fillStyle = "rgba(0,0,0,0.25)";
-    for (let y = 0; y < 148; y += 4) g.fillRect(0, y, 256, 1);
+    for (let y = 0; y < 72; y += 4) g.fillRect(0, y, 256, 1);
   }
   return crisp(new CanvasTexture(c));
 }
@@ -193,34 +193,24 @@ const smoothstep = (x: number) => {
   return c * c * (3 - 2 * c);
 };
 
-/** Pannelli frontali del rack (y del centro, altezza): sotto e sopra il cassetto della console. */
-const RACK_PANELS: [number, number][] = [[0.2, 0.28], [0.5, 0.28], [0.8, 0.28], [1.4, 0.28], [1.7, 0.28]];
-/** listelli lisci sopra e sotto la fronte del cassetto */
-const RACK_PLATES: [number, number][] = [[0.97, 0.06], [1.23, 0.06]];
-const DRAWER_Y = 1.1;
-const DRAWER_TRAVEL = 0.4;
+/** Pannelli frontali del rack (y del centro, altezza); tra 1.26 e 1.54 c'è lo schermo incassato. */
+const RACK_PANELS: [number, number][] = [[0.2, 0.28], [0.5, 0.28], [0.8, 0.28], [1.1, 0.28], [1.7, 0.28]];
+const SCREEN_Y = 1.4;
 
-/** Armadio server con console estraibile a metà altezza: il cassetto scorre in avanti, lo schermo piatto si alza e si accende
- *  e le lucine lampeggiano. A riposo sta tutto dentro l'ingombro di 1 x 0.8 m. */
+/** Armadio server con un piccolo schermo piatto incassato sulla fronte (a circa 1.4 m): spento a riposo, al clic
+ *  si accende con il menu in testo verde e le lucine lampeggiano; alla chiusura si spegne. */
 export function ServerRack({ active, anim }: { active: boolean } & Anim) {
-  const drawer = useRef<Group>(null);
-  const hinge = useRef<Group>(null);
   const leds = useRef<(Mesh | null)[]>([]);
   const face = useRef<MeshBasicMaterial>(null);
   const tex = useMemo(() => consoleTexture(), []);
   useEffect(() => () => tex.dispose(), [tex]);
   useFrame(() => {
     const a = anim.current;
-    const o = phase(a, 0.28, 0.58);
-    if (drawer.current) drawer.current.position.z = 0.41 + o * DRAWER_TRAVEL;
-    // lo schermo si ripiega prima del cassetto, nella chiusura
-    const sc = smoothstep((a.t - 0.4) / 0.3) * smoothstep((a.live - 0.5) * 2);
-    if (hinge.current) hinge.current.rotation.x = 1.55 - sc * 1.7;
     if (face.current) {
-      const on = smoothstep((a.t - 0.6) / 0.15) * (sc > 0.9 ? 1 : 0);
-      face.current.color.setScalar(on * (0.85 + 0.15 * Math.sin(a.t * 30)));
+      const on = smoothstep((a.t - 0.42) / 0.12) * smoothstep(a.live * 2);
+      face.current.color.setScalar(on * (0.9 + 0.1 * Math.sin(a.t * 30)));
     }
-    const blink = a.live > 0 && a.t > 0.2;
+    const blink = a.live > 0 && a.t > 0.3;
     leds.current.forEach((m, i) => {
       if (m) m.visible = blink && Math.sin(a.t * 26 + i * 2.3) > -0.2;
     });
@@ -257,29 +247,16 @@ export function ServerRack({ active, anim }: { active: boolean } & Anim) {
           ))}
         </group>
       ))}
-      {RACK_PLATES.map(([y, h]) => (
-        <B key={y} p={[0, y, 0.41]} s={[0.88, h, 0.03]} c={C.greyLight} />
-      ))}
-      {/* vano del cassetto (visibile quando è aperto) */}
-      <B p={[0, DRAWER_Y, 0.402]} s={[0.88, 0.2, 0.004]} c="#15181b" />
-      {/* cassetto-console: origine = centro della fronte */}
-      <group ref={drawer} position={[0, DRAWER_Y, 0.41]}>
-        <B p={[0, 0, 0]} s={[0.88, 0.2, 0.03]} c={C.greyLight} />
-        <B p={[0, -0.04, 0.03]} s={[0.3, 0.035, 0.03]} c={C.dark} />
-        <B p={[0, 0.05, -0.3]} s={[0.84, 0.03, 0.56]} c={C.greyDark} />
-        {/* tastiera */}
-        <B p={[0, 0.077, -0.14]} s={[0.56, 0.024, 0.16]} c={C.dark} />
-        <B p={[0, 0.0925, -0.14]} s={[0.5, 0.007, 0.12]} c={C.alu} />
-        {/* schermo piatto: cerniera sul lato posteriore, ripiegato è sdraiato sopra la tastiera con la faccia in giù */}
-        <B p={[0, 0.08, -0.27]} s={[0.4, 0.07, 0.03]} c={C.greyDark} />
-        <group ref={hinge} position={[0, 0.115, -0.27]} rotation={[1.55, 0, 0]}>
-          <B p={[0, 0.14, 0]} s={[0.46, 0.28, 0.02]} c={C.dark} />
-          <mesh position={[0, 0.14, 0.0108]}>
-            <planeGeometry args={[0.4, 0.23]} />
-            <meshBasicMaterial ref={face} map={tex} color="#000000" />
-          </mesh>
-        </group>
-      </group>
+      {/* schermo incassato: fondo scuro, cornice in rilievo, vetro leggermente arretrato */}
+      <B p={[0, SCREEN_Y, 0.405]} s={[0.88, 0.28, 0.02]} c="#15181b" />
+      <B p={[0, SCREEN_Y + 0.13, 0.425]} s={[0.88, 0.04, 0.03]} c={C.greyDark} />
+      <B p={[0, SCREEN_Y - 0.13, 0.425]} s={[0.88, 0.04, 0.03]} c={C.greyDark} />
+      <B p={[-0.42, SCREEN_Y, 0.425]} s={[0.04, 0.22, 0.03]} c={C.greyDark} />
+      <B p={[0.42, SCREEN_Y, 0.425]} s={[0.04, 0.22, 0.03]} c={C.greyDark} />
+      <mesh position={[0, SCREEN_Y, 0.416]}>
+        <planeGeometry args={[0.8, 0.22]} />
+        <meshBasicMaterial ref={face} map={tex} color="#000000" />
+      </mesh>
       <B p={[0, 2.02, 0]} s={[1.04, 0.05, 0.84]} c={C.greyDark} />
     </group>
   );

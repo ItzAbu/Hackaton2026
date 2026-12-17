@@ -84,9 +84,6 @@ const WB_REACH: V3 = [0.08, -0.05, -0.52];
 const WB_HOLD = PINCH([0.16, -0.18, -0.46], [0.3, 0.2, -0.1]);
 const CAB_REACH: V3 = [0.05, -0.12, -0.52];
 const TERM_REACH: V3 = [0.05, -0.08, -0.5];
-const RACK_REACH: V3 = [0.06, -0.14, -0.5];
-const RACK_PULL: V3 = [0.0, -0.16, -0.38];
-const RACK_KEY: V3 = [0.05, -0.2, -0.46];
 const DESK_REACH: V3 = [0.05, -0.15, -0.48];
 const DESK_PULL: V3 = [0.0, -0.2, -0.38];
 
@@ -107,18 +104,6 @@ const CUES: Record<string, Key[]> = {
     { t: 0.5, k: POINT(TERM_REACH) },
     { t: 0.8, k: null },
   ],
-  // afferra la maniglia (0.28 s), tira il cassetto della console (fino a 0.58 s), poi preme un tasto (0.78 s)
-  "server-rack": [
-    { t: 0, k: null },
-    { t: 0.2, k: OPEN(RACK_REACH) },
-    { t: 0.28, k: GRIP(RACK_REACH) },
-    { t: 0.58, k: GRIP(RACK_PULL, [0.1, -0.2, 0]) },
-    { t: 0.62, k: POINT(RACK_PULL, [0.1, -0.2, 0]) },
-    { t: 0.72, k: POINT(RACK_KEY) },
-    { t: 0.78, k: POINT([0.05, -0.225, -0.46]) },
-    { t: 0.86, k: POINT(RACK_KEY) },
-    { t: 0.95, k: null },
-  ],
   // tira il cassetto
   desk: [
     { t: 0, k: null },
@@ -136,6 +121,7 @@ const CUES: Record<string, Key[]> = {
   ],
 };
 CUES["log-monitor"] = CUES.terminal;
+CUES["server-rack"] = CUES.terminal; // tocco breve sullo schermo della fronte
 
 /** Presa del pennarello in base all'avanzamento (0..1): la mano va alla lavagna, lo prende, lo porta in posizione. */
 const GRAB_KEYS: Key[] = [

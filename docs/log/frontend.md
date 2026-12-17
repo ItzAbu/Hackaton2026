@@ -207,3 +207,7 @@ File: web/vite.config.ts, web/src/candidate/GameScreen.tsx
 ## 2026-12-17 22:47 - fe-3d
 Mani a blocchetti (un cubetto per falange), rack con console estraibile (cassetto, schermo che si alza con testo da terminale, tasto premuto), portablocco dritto in basso a sinistra tenuto da sopra come in armposexample.jpeg. Verificato con screenshot; aggancio di prova del motore solo in sviluppo. TODOLIST punti 1-3.
 File: web/src/game/engine
+
+## 2026-12-17 23:00 - fe-3d
+Rack semplificato su richiesta del team: solo uno schermo incassato sulla facciata che si accende al tocco con il menu verde e si spegne alla chiusura; tolti cassetto, tastiera e gesto della maniglia.
+File: web/src/game/engine/props.tsx, web/src/game/engine/Hand.tsx
