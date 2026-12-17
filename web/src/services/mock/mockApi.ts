@@ -1,5 +1,5 @@
 // Server finto in memoria, flusso a 5 stanze con enigmi a caso (proposta in docs/log/decisioni.md). Solo sviluppo.
-import { ApiError, type LanguageId, type Puzzle, type Room, type RoomStatus, type RoomSummary } from "../../types/api";
+import { ApiError, type Answer, type AnswerResult, type LanguageId, type Puzzle, type Room, type RoomStatus, type RoomSummary } from "../../types/api";
 import type { GameApi } from "../gameApi";
 import { validateCode } from "./mockCheck";
 import { LANGUAGES, mockCatalog, mockSecrets, type CatalogPuzzle, type CatalogRoom } from "./mockCatalog";
@@ -131,6 +131,29 @@ const currentRoomId = () => {
 };
 const solvedTotal = () => [...state.rooms.values()].reduce((n, s) => n + (s.puzzles?.filter((p) => p.solved).length ?? 0), 0);
 
+// answer = null: scorciatoia di sviluppo (devSolve), si usa la soluzione del catalogo.
+function submit(roomId: string, puzzleId: string, answer: Answer | null): AnswerResult {
+  guard();
+  const { c, s } = playable(roomId);
+  if (state.pausedAt) throw new ApiError(409, "conflict", "Partita in pausa");
+  if (!s.puzzles) throw new ApiError(409, "conflict", "Stanza non ancora aperta.");
+  if (answer && "code" in answer) validateCode(answer.code);
+  const p = puzzleOf(s, puzzleId);
+  if (p.solved) throw new ApiError(409, "conflict", "Enigma già risolto.");
+  p.attempts += 1;
+  const secret = mockSecrets[puzzleId];
+  const correct = secret.check(answer ?? secret.solutionFor(state.language ?? undefined), state.language ?? undefined);
+  if (correct) p.solved = true;
+  const solved = s.puzzles.filter((x) => x.solved).length;
+  const roomSolved = solved === s.puzzles.length;
+  let nextRoomId: string | null = null;
+  if (roomSolved) {
+    s.status = "solved";
+    nextRoomId = unlockNext(c.id);
+  }
+  return { correct, attempts: p.attempts, puzzleSolved: p.solved, solvedCount: solved, totalPuzzles: s.puzzles.length, roomSolved, nextRoomId };
+}
+
 export const mockApi: GameApi = {
   async getPlay() {
     await wait();
@@ -194,24 +217,11 @@ export const mockApi: GameApi = {
   },
   async answer(_t, roomId, puzzleId, answer) {
     await wait(300);
-    guard();
-    const { c, s } = playable(roomId);
-    if (state.pausedAt) throw new ApiError(409, "conflict", "Partita in pausa");
-    if (!s.puzzles) throw new ApiError(409, "conflict", "Stanza non ancora aperta.");
-    if ("code" in answer) validateCode(answer.code);
-    const p = puzzleOf(s, puzzleId);
-    if (p.solved) throw new ApiError(409, "conflict", "Enigma già risolto.");
-    p.attempts += 1;
-    const correct = mockSecrets[puzzleId].check(answer, state.language ?? undefined);
-    if (correct) p.solved = true;
-    const solved = s.puzzles.filter((x) => x.solved).length;
-    const roomSolved = solved === s.puzzles.length;
-    let nextRoomId: string | null = null;
-    if (roomSolved) {
-      s.status = "solved";
-      nextRoomId = unlockNext(c.id);
-    }
-    return { correct, attempts: p.attempts, puzzleSolved: p.solved, solvedCount: solved, totalPuzzles: s.puzzles.length, roomSolved, nextRoomId };
+    return submit(roomId, puzzleId, answer);
+  },
+  async devSolve(_t, roomId, puzzleId) {
+    await wait(50);
+    return submit(roomId, puzzleId, null);
   },
   async hint(_t, roomId, puzzleId) {
     await wait();

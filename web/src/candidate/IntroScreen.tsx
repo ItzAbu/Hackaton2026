@@ -5,6 +5,7 @@ import { OFFICE, OfficeShell, docButton, sectionTitle } from "./OfficeShell";
 import { RoomList } from "./RoomList";
 import { startMusic } from "../game/audio";
 import { MONO } from "./pixelStyle";
+import { requestFullscreenNow } from "./fullscreen";
 
 function Key({ x, y, label, w = 34 }: { x: number; y: number; label: string; w?: number }) {
   return (
@@ -63,7 +64,7 @@ function Controls() {
 }
 
 export function IntroScreen({ api, token, info, onStarted }: {
-  api: GameApi; token: string; info: PlayInfo; onStarted: (s: StartResult, language: LanguageId) => void;
+  api: GameApi; token: string; info: PlayInfo; onStarted: (s: StartResult, language: LanguageId, fullscreen: boolean) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -72,10 +73,13 @@ export function IntroScreen({ api, token, info, onStarted }: {
   async function start() {
     if (!language) return;
     startMusic(); // gesto utente (anche in ripresa, quando il consenso era già dato)
+    const fs = requestFullscreenNow(); // SINCRONO nel gesto, prima di qualsiasi await
     setBusy(true);
     setError(null);
     try {
-      onStarted(await api.start(token, language), language);
+      const started = await api.start(token, language);
+      // se il browser non lo supporta o lo rifiuta la prova parte senza la regola
+      onStarted(started, language, await fs);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Impossibile avviare la partita. Riprova.");
       setBusy(false);
@@ -96,11 +100,18 @@ export function IntroScreen({ api, token, info, onStarted }: {
       <ul style={{ paddingLeft: 22, margin: "14px 0 0" }}>
         <li>Clicca sulla scena per guardarti intorno, WASD o frecce per camminare.</li>
         <li>Punta un oggetto con il dito e clicca per usarlo.</li>
-        <li>Tab (o P) apre la pausa: da lì puoi riprendere, rivedere i comandi o terminare la prova.</li>
+        <li>Tab (o P) apre la pausa: da lì puoi riprendere, rivedere i comandi o terminare la prova. Esc esce dallo schermo intero.</li>
         <li>Ogni stanza ha il suo tempo, che parte quando entri. Lo scadere non chiude la prova: passi alla stanza successiva.</li>
         <li>I tentativi sono illimitati, ma errori e aiuti richiesti contano nella valutazione.</li>
         <li>Se ricarichi la pagina, la partita riprende dalla stanza in cui eri.</li>
       </ul>
+
+      <p
+        role="note"
+        style={{ margin: "16px 0 0", padding: "10px 14px", fontWeight: 700, background: OFFICE.cream, border: `3px solid ${OFFICE.ink}` }}
+      >
+        La prova si svolge a schermo intero. Se esci dallo schermo intero hai 30 secondi per rientrare, poi la prova termina.
+      </p>
 
       <h2 style={sectionTitle}>Linguaggio</h2>
       <p id="lang-help" style={{ margin: "0 0 10px" }}>Scegli il linguaggio in cui vuoi gli esercizi con codice.</p>

@@ -9,10 +9,15 @@ function mmss(sec: number) {
 }
 
 // Mai il punteggio: il candidato vede solo enigmi, stanze e durata.
-export function EndScreen({ result, languageName }: { result: FinishResult; languageName?: string }) {
+export function EndScreen({ result, languageName, fullscreenClosed }: { result: FinishResult; languageName?: string; fullscreenClosed?: boolean }) {
   return (
     <Centered>
       <h1 style={pxTitle}>Grazie per aver partecipato</h1>
+      {fullscreenClosed && (
+        <p role="status" style={{ fontWeight: 700, border: "3px solid currentColor", padding: "8px 12px" }}>
+          La prova si è chiusa perché sei rimasto fuori dallo schermo intero.
+        </p>
+      )}
       <p style={{ marginTop: 0 }}>{result.message}</p>
       <ul style={{ paddingLeft: 20 }}>
         <li>Stanze superate: <strong>{result.roomsSolved} su {result.roomsTotal}</strong></li>

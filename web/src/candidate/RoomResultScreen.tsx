@@ -3,6 +3,7 @@ import type { GameApi } from "../services";
 import { ApiError, type FinishResult, type RoomSummary } from "../types/api";
 import { Centered } from "../pages/Centered";
 import { pxButton, pxTitle } from "./pixelStyle";
+import { FullscreenOverlay, requestFullscreenNow, useFullscreenGuard } from "./fullscreen";
 
 export interface RoomOutcome {
   roomId: string;
@@ -14,13 +15,20 @@ export interface RoomOutcome {
   nextRoomId: string | null;
 }
 
-export function RoomResultScreen({ api, token, outcome, onEnter, onFinished }: {
+export function RoomResultScreen({ api, token, outcome, fullscreenRule, onEnter, onFinished }: {
   api: GameApi;
   token: string;
   outcome: RoomOutcome;
+  fullscreenRule: boolean;
   onEnter: (roomId: string, rooms: RoomSummary[]) => void;
-  onFinished: (result: FinishResult) => void;
+  onFinished: (result: FinishResult, fullscreenClosed?: boolean) => void;
 }) {
+  const [expiring, setExpiring] = useState(false);
+  const expire = () => {
+    setExpiring(true);
+    api.finish(token).then((r) => onFinished(r, true)).catch(() => setExpiring(false));
+  };
+  const fs = useFullscreenGuard(fullscreenRule, expire);
   const [rooms, setRooms] = useState<RoomSummary[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -61,6 +69,7 @@ export function RoomResultScreen({ api, token, outcome, onEnter, onFinished }: {
   const ok = outcome.reason === "solved";
   return (
     <Centered>
+      {fs.outside && !expiring && <FullscreenOverlay secondsLeft={fs.secondsLeft} onReturn={() => void requestFullscreenNow()} />}
       <h1 style={{ ...pxTitle, color: ok ? "var(--ok)" : "var(--accent)" }}>{ok ? "Stanza completata" : "Tempo scaduto"}</h1>
       <p style={{ marginTop: 0 }}>
         Livello {outcome.level} · {outcome.title}

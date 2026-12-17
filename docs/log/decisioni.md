@@ -89,3 +89,13 @@ Richiesta del team (TODOLIST.txt): negli esercizi col codice il candidato modifi
 - `data.expects` diventa `"code"` per gli enigmi a modifica libera.
 - Valutazione sul server: si normalizza (spazi a inizio/fine riga, righe vuote, `;` finale, virgolette) e si confronta con una o più soluzioni accettate (`solution.accepted: string[][]`). Niente esecuzione di codice sul server (sicurezza). In seguito si potrà passare a test eseguiti in una sandbox.
 - Nessun dato nuovo: il codice inviato è già una risposta (oggi il server salva le risposte senza contenuto; per la revisione umana potrebbe servire salvarlo: da decidere insieme e scrivere in docs/dati.md).
+
+## 2026-12-17 - frontend: scorciatoia Ctrl+Q per provare le stanze (solo sviluppo)
+- Richiesta del team (TODOLIST.txt): Ctrl+Q risolve subito l'esercizio aperto, per provare le stanze in fretta.
+- Esiste SOLO con il server finto in sviluppo (`?mock`): il server finto conosce le soluzioni e risolve l'enigma. Non è nella build di produzione e il server vero non lo offre: le soluzioni restano solo sul server e nessun candidato può usarlo.
+
+## 2026-12-17 - proposta frontend: schermo intero obbligatorio (DA CONFERMARE dal backend)
+- Richiesta del team (TODOLIST.txt): la prova si gioca a schermo intero; se il candidato esce dallo schermo intero parte un conto alla rovescia di 30 secondi e, se non rientra, la prova termina (contro le copiature).
+- Nuovi eventi proposti per docs/dati.md: `fullscreen_exit` e `fullscreen_enter` con `{ msAway }`. Scopo: correttezza della prova, come `focus_lost`. Fino all'accordo il client usa i soli `focus_lost`/`focus_gained` già previsti e non invia tipi nuovi.
+- La chiusura per uscita dallo schermo intero usa `room_exit` con `reason: "exit"`; proposta di un motivo dedicato `"fullscreen"` così l'azienda lo distingue da un abbandono volontario.
+- Equità: avviso chiaro prima di iniziare, 30 secondi per rientrare con un bottone ben visibile, e l'azienda vede il motivo della chiusura: decide una persona, non l'automatismo (docs/dati.md).

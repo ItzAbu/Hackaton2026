@@ -4,15 +4,17 @@ import { CanvasTexture, DoubleSide, Group, Mesh, MeshLambertMaterial, Quaternion
 import { nowSeconds, reducedMotion, sheetQueue } from "./anim";
 import { crisp, pixelate } from "./textures";
 
-const W = 0.17;
-const H = 0.23;
-const SHEET_W = 0.145;
-const SHEET_H = 0.2;
+const W = 0.11;
+const H = 0.15;
+const SHEET_W = 0.095;
+const SHEET_H = 0.13;
 const MAX_STACK = 5;
-/** appoggio sul dorso dell'avambraccio (z del braccio), inclinazione all'indietro (rad) */
-const ARM_TOP = 0.034;
-const ARM_Z = 0.16;
-const TILT = 0.35;
+/** polso (sistema del braccio: z verso il gomito) e inclinazione del polso verso l'alto/camera (rad) */
+const WRIST: [number, number, number] = [0, 0.015, 0.045];
+const TILT = 0.8;
+/** faccia posteriore della tavoletta davanti al palmo (z del polso) e quota del suo bordo inferiore */
+const BZ = 0.021;
+const Y0 = 0;
 // distanze reali tra i piani (>= 2 mm): niente z-fighting tra tavoletta, foglio di base e fogli impilati
 const PAPER_Z = 0.0085;
 const SLOT_Z0 = 0.0115;
@@ -179,64 +181,77 @@ export function ClipboardModel({
   });
 
   return (
-    // sistema "braccio": z lungo l'avambraccio. Il portablocco poggia in piedi sul dorso dell'avambraccio,
-    // con la faccia verso chi guarda (+x del braccio) e la parte alta inclinata all'indietro; la mano sta dietro.
-    <group position={[0, ARM_TOP, ARM_Z]} rotation={[0, Math.PI / 2, 0]}>
-      <group rotation={[-TILT, 0, 0]}>
+    // sistema "polso": origine al polso, y lungo la mano (verso le dita), z = normale della tavoletta (verso chi guarda).
+    // Il polso è piegato verso l'alto di TILT: la tavoletta poggia sopra l'avambraccio, inclinata verso la camera.
+    <group position={WRIST} rotation={[-Math.PI / 2 + TILT, 0, 0]}>
       {skin && <ClipHand skin={skin} />}
-      <group ref={groupRef} position={[0, H / 2, 0.006]}>
-      <mesh material={res.board}>
-        <boxGeometry args={[W, H, 0.012]} />
-      </mesh>
-      <mesh position={[0, 0, PAPER_Z]} material={res.paper} renderOrder={1}>
-        <planeGeometry args={[SHEET_W, SHEET_H]} />
-      </mesh>
-      {Array.from({ length: MAX_STACK }, (_, i) => (
-        <mesh
-          key={i}
-          ref={(m) => {
-            slots.current[i] = m;
-          }}
-          position={[(i - 2) * 0.002, -0.002, slotZ(i)]}
-          rotation={[0, 0, (i - 2) * 0.012]}
-          material={res.slotMats[i]}
-          renderOrder={i + 2}
-          visible={false}
-        >
-          <planeGeometry args={[SHEET_W - 0.006, SHEET_H - 0.012]} />
+      <group ref={groupRef} position={[0, H / 2 - Y0, BZ + 0.006]}>
+        <mesh material={res.board}>
+          <boxGeometry args={[W, H, 0.012]} />
         </mesh>
-      ))}
-      {/* molla */}
-      <mesh position={[0, H / 2 - 0.012, 0.016]} material={res.metal}>
-        <boxGeometry args={[0.09, 0.03, 0.024]} />
-      </mesh>
-      </group>
+        <mesh position={[0, 0, PAPER_Z]} material={res.paper} renderOrder={1}>
+          <planeGeometry args={[SHEET_W, SHEET_H]} />
+        </mesh>
+        {Array.from({ length: MAX_STACK }, (_, i) => (
+          <mesh
+            key={i}
+            ref={(m) => {
+              slots.current[i] = m;
+            }}
+            position={[(i - 2) * 0.002, -0.002, slotZ(i)]}
+            rotation={[0, 0, (i - 2) * 0.012]}
+            material={res.slotMats[i]}
+            renderOrder={i + 2}
+            visible={false}
+          >
+            <planeGeometry args={[SHEET_W - 0.006, SHEET_H - 0.012]} />
+          </mesh>
+        ))}
+        {/* molla */}
+        <mesh position={[0, H / 2 - 0.014, 0.014]} material={res.metal}>
+          <boxGeometry args={[0.065, 0.022, 0.016]} />
+        </mesh>
       </group>
     </group>
   );
 }
 
-/** Mano sinistra dietro la tavoletta (sistema del portablocco, z = normale verso chi guarda): il palmo sta dietro,
- *  le dita salgono oltre il bordo superiore (con 4 mm di gioco) e scendono davanti, sopra la molla. Nessun contatto con la tavoletta. */
+/** Mano sinistra: polso e palmo dietro la tavoletta; le dita sono in catena col palmo, salgono oltre il bordo superiore
+ *  (con gioco) e si piegano davanti. Ogni falange parte dalla fine della precedente. */
 function ClipHand({ skin }: { skin: MeshLambertMaterial }) {
-  const fx = [-0.03, -0.01, 0.01, 0.03];
+  const top = H - Y0;
+  const palmEnd = top - 0.03;
+  const joint = top + 0.012 - palmEnd;
+  // x, falange 2, falange 3, spessore
+  const fingers: [number, number, number, number][] = [
+    [-0.027, 0.05, 0.03, 0.0175],
+    [-0.009, 0.056, 0.032, 0.0175],
+    [0.009, 0.052, 0.03, 0.017],
+    [0.027, 0.045, 0.026, 0.015],
+  ];
   return (
     <>
-      {/* polso e palmo, dietro la faccia posteriore (z < 0) */}
-      <mesh position={[0, 0.0925, -0.02]} material={skin}>
-        <boxGeometry args={[0.075, 0.195, 0.03]} />
+      <mesh position={[0, 0.0225, 0]} material={skin}>
+        <boxGeometry args={[0.06, 0.045, 0.028]} />
       </mesh>
-      {fx.map((x) => (
-        <group key={x}>
-          <mesh position={[x, H - 0.011, -0.02]} material={skin}>
-            <boxGeometry args={[0.016, 0.062, 0.016]} />
+      <mesh position={[0, (0.045 + palmEnd) / 2, 0]} material={skin}>
+        <boxGeometry args={[0.08, palmEnd - 0.045, 0.03]} />
+      </mesh>
+      {fingers.map(([x, l2, l3, w]) => (
+        <group key={x} position={[x, palmEnd, 0]}>
+          <mesh position={[0, joint / 2, 0]} material={skin}>
+            <boxGeometry args={[w, joint, w]} />
           </mesh>
-          <mesh position={[x, H + 0.012, 0.012]} material={skin}>
-            <boxGeometry args={[0.016, 0.016, 0.08]} />
-          </mesh>
-          <mesh position={[x, H - 0.005, 0.044]} material={skin}>
-            <boxGeometry args={[0.016, 0.05, 0.016]} />
-          </mesh>
+          <group position={[0, joint, 0]} rotation={[1.5, 0, 0]}>
+            <mesh position={[0, l2 / 2 - w / 2, 0]} material={skin}>
+              <boxGeometry args={[w, l2 + w, w]} />
+            </mesh>
+            <group position={[0, l2, 0]} rotation={[0.95, 0, 0]}>
+              <mesh position={[0, l3 / 2, 0]} material={skin}>
+                <boxGeometry args={[w * 0.9, l3, w * 0.9]} />
+              </mesh>
+            </group>
+          </group>
         </group>
       ))}
     </>

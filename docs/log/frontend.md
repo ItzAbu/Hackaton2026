@@ -179,3 +179,23 @@ File: web/src/game/engine
 ## 2026-12-17 21:43 - capo-frontend
 Il gioco non si apriva: il dev server serviva una versione vecchia di Clipboard.tsx (ARM_TOP non definito) rimasta in cache durante le modifiche; riavviato con cache pulita e verificato in Edge headless. Aggiunto SceneErrorBoundary: se la scena 3D si rompe compare un messaggio con Ricarica invece della pagina vuota.
 File: web/src/candidate/SceneErrorBoundary.tsx, web/src/candidate/GameScreen.tsx
+
+## 2026-12-17 21:57 - capo-frontend
+Proposta al backend: ruolo Elettricista con 5 stanze in uffici in costruzione e campo role nel contratto; codice admin solo sul server finto in sviluppo.
+File: docs/log/decisioni.md
+
+## 2026-12-17 21:59 - capo-frontend
+Correzione: la proposta sul ruolo Elettricista è stata ritirata (lista del team sbagliata). Al suo posto: Ctrl+Q per risolvere l'esercizio nelle prove (solo server finto) e proposta di schermo intero obbligatorio con 30 s per rientrare.
+File: docs/log/decisioni.md
+
+## 2026-12-17 22:01 - fe-api
+devSolve facoltativo in GameApi, implementato solo dal server finto (per Ctrl+Q nelle prove); 104 test verdi; non presente nella build.
+File: web/src/services
+
+## 2026-12-17 22:06 - fe-3d
+Mani rifatte con verifica a screenshot: portablocco piccolo sopra l'avambraccio con le dita collegate alla mano, mano destra con falangi e pollice; tolta l'illuminazione della punta del dito. TODOLIST punti 1-2.
+File: web/src/game/engine/Hand.tsx, web/src/game/engine/Clipboard.tsx
+
+## 2026-12-17 22:08 - fe-ui
+Schermo intero all'avvio (dal clic su Inizia), overlay con 30 s per rientrare e chiusura della prova alla scadenza, messaggio nella schermata finale; Ctrl+Q risolve l'esercizio solo con il server finto. Verificato in Edge headless (2 prove, Ctrl+Q ok). TODOLIST punti 3-4.
+File: web/src/candidate

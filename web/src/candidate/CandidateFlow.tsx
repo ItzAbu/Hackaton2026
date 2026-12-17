@@ -10,6 +10,7 @@ import { EndScreen } from "./EndScreen";
 import { Steps } from "./Steps";
 import { MusicToggle } from "./MusicControls";
 import { OfficeBackdrop } from "./OfficeShell";
+import { fullscreenSupported } from "./fullscreen";
 
 type State =
   | { name: "loading" }
@@ -18,7 +19,7 @@ type State =
   | { name: "intro" }
   | { name: "room"; roomId: string }
   | { name: "roomResult"; outcome: RoomOutcome }
-  | { name: "end"; result: FinishResult };
+  | { name: "end"; result: FinishResult; fullscreenClosed?: boolean };
 
 function errorState(e: unknown): State {
   if (e instanceof ApiError) {
@@ -46,6 +47,8 @@ export function CandidateFlow({ token }: { token: string }) {
   const [rooms, setRooms] = useState<RoomSummary[]>([]);
   const [session, setSession] = useState<Session | null>(null);
   const [state, setState] = useState<State>({ name: "loading" });
+  // regola dello schermo intero: attiva solo se all'avvio è stato concesso (o in ripresa, se il browser lo supporta)
+  const [fsRule, setFsRule] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -61,6 +64,7 @@ export function CandidateFlow({ token }: { token: string }) {
           setState({ name: "error", title: "Partita già conclusa", text: "La partita per questo invito è già terminata. Grazie per aver partecipato." });
         } else if (i.status === "playing" && i.session) {
           setSession({ sessionId: i.session.sessionId, startMs: Date.now(), language: i.session.language });
+          setFsRule(fullscreenSupported());
           setState({ name: "room", roomId: i.session.currentRoomId });
         } else if (i.status === "consented" || i.status === "playing") {
           setState({ name: "intro" });
@@ -92,7 +96,8 @@ export function CandidateFlow({ token }: { token: string }) {
           api={api}
           token={token}
           info={info}
-          onStarted={(s, language) => {
+          onStarted={(s, language, fullscreen) => {
+            setFsRule(fullscreen);
             const t = Date.parse(s.startedAt);
             setSession({ sessionId: s.sessionId, startMs: Number.isNaN(t) ? Date.now() : t, language });
             setState({ name: "room", roomId: s.currentRoomId });
@@ -112,8 +117,9 @@ export function CandidateFlow({ token }: { token: string }) {
           roomId={state.roomId}
           languageName={langName}
           rooms={rooms}
+          fullscreenRule={fsRule}
           onRoomDone={(outcome) => setState({ name: "roomResult", outcome })}
-          onFinished={(result) => setState({ name: "end", result })}
+          onFinished={(result, fullscreenClosed) => setState({ name: "end", result, fullscreenClosed })}
         />
       );
     case "roomResult":
@@ -122,16 +128,17 @@ export function CandidateFlow({ token }: { token: string }) {
           api={api}
           token={token}
           outcome={state.outcome}
+          fullscreenRule={fsRule}
           onEnter={(roomId, r) => {
             setRooms(r);
             setState({ name: "room", roomId });
           }}
-          onFinished={(result) => setState({ name: "end", result })}
+          onFinished={(result, fullscreenClosed) => setState({ name: "end", result, fullscreenClosed })}
         />
       );
       break;
     case "end":
-      screen = <EndScreen result={state.result} languageName={langName} />;
+      screen = <EndScreen result={state.result} languageName={langName} fullscreenClosed={state.fullscreenClosed} />;
       break;
   }
 

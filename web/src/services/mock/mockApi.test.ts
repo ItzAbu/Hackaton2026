@@ -234,6 +234,36 @@ describe("mockApi", () => {
   });
 });
 
+describe("devSolve (solo sviluppo)", () => {
+  it("risolve l'enigma contando un tentativo", async () => {
+    await started();
+    const room = await api.getRoom(T, "stagista");
+    const id = room.puzzles[0].id;
+    const r = await api.devSolve!(T, "stagista", id);
+    expect(r).toMatchObject({ correct: true, attempts: 1, puzzleSolved: true, solvedCount: 1, roomSolved: false, nextRoomId: null });
+    await expectApiError(api.devSolve!(T, "stagista", id), 409, "conflict");
+  });
+
+  it("con tutti risolti la stanza è risolta e la successiva sbloccata", async () => {
+    await started();
+    const room = await api.getRoom(T, "stagista");
+    let last;
+    for (const p of room.puzzles) last = await api.devSolve!(T, "stagista", p.id);
+    expect(last).toMatchObject({ roomSolved: true, nextRoomId: "junior-dev" });
+    expect((await api.getPlay(T)).rooms.map((x) => x.status).slice(0, 2)).toEqual(["solved", "available"]);
+  });
+
+  it("stanza bloccata → 409 room_locked", async () => {
+    await started();
+    await expectApiError(api.devSolve!(T, "junior-dev", "jd-01"), 409, "room_locked");
+  });
+
+  it("httpApi non espone devSolve", async () => {
+    const { httpApi } = await import("../httpApi");
+    expect(httpApi.devSolve).toBeUndefined();
+  });
+});
+
 describe("pausa", () => {
   const withDate = async (f: () => Promise<void>) => {
     vi.useFakeTimers({ toFake: ["Date"] });

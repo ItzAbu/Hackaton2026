@@ -1,0 +1,123 @@
+import { useEffect, useRef, useState } from "react";
+import { INK, PAPER, SANS, MONO, pxButton } from "./pixelStyle";
+
+export const FULLSCREEN_GRACE_SEC = 30;
+
+export function fullscreenSupported(): boolean {
+  return typeof document !== "undefined" && !!document.fullscreenEnabled && !!document.documentElement.requestFullscreen;
+}
+
+export function isFullscreen(): boolean {
+  return !!document.fullscreenElement;
+}
+
+/**
+ * Chiede lo schermo intero. Va chiamata in modo SINCRONO nel gestore del clic.
+ * Si risolve a true se il browser lo ha concesso, a false se non supportato o rifiutato.
+ */
+export function requestFullscreenNow(): Promise<boolean> {
+  try {
+    if (!fullscreenSupported()) return Promise.resolve(false);
+    // se il browser non risponde entro 3 s la prova parte senza la regola
+    const timeout = new Promise<boolean>((r) => window.setTimeout(() => r(isFullscreen()), 3000));
+    return Promise.race([
+      Promise.resolve(document.documentElement.requestFullscreen()).then(() => true, () => false),
+      timeout,
+    ]);
+  } catch {
+    return Promise.resolve(false);
+  }
+}
+
+/**
+ * Guardia dello schermo intero. Se `enabled` e il candidato esce dallo schermo intero parte il conto
+ * alla rovescia (scadenza assoluta con Date.now(): continua anche senza focus). Alla scadenza chiama onExpire una volta.
+ */
+export function useFullscreenGuard(enabled: boolean, onExpire: () => void) {
+  const [outside, setOutside] = useState(() => enabled && !isFullscreen());
+  const [secondsLeft, setSecondsLeft] = useState(FULLSCREEN_GRACE_SEC);
+  const deadline = useRef<number | null>(null);
+  const expired = useRef(false);
+  const cb = useRef(onExpire);
+  useEffect(() => {
+    cb.current = onExpire;
+  });
+
+  useEffect(() => {
+    if (!enabled) {
+      deadline.current = null;
+      return;
+    }
+    const sync = () => {
+      if (isFullscreen()) {
+        deadline.current = null;
+        setOutside(false);
+        setSecondsLeft(FULLSCREEN_GRACE_SEC);
+      } else {
+        if (deadline.current === null) deadline.current = Date.now() + FULLSCREEN_GRACE_SEC * 1000;
+        setOutside(true);
+      }
+    };
+    const tick = () => {
+      if (deadline.current === null) return;
+      const ms = deadline.current - Date.now();
+      setSecondsLeft(Math.max(0, Math.ceil(ms / 1000)));
+      if (ms <= 0 && !expired.current) {
+        expired.current = true;
+        cb.current();
+      }
+    };
+    sync();
+    tick();
+    const id = window.setInterval(tick, 250);
+    document.addEventListener("fullscreenchange", sync);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener("fullscreenchange", sync);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [enabled]);
+
+  return { outside: enabled && outside, secondsLeft };
+}
+
+/** Pannello opaco, grande e ad alto contrasto. Il clic su "Torna a schermo intero" chiede lo schermo intero in modo sincrono. */
+export function FullscreenOverlay({ secondsLeft, onReturn }: { secondsLeft: number; onReturn: () => void }) {
+  return (
+    <div
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="fs-title"
+      style={{
+        position: "fixed", inset: 0, zIndex: 1000, background: "#000", display: "flex", alignItems: "center",
+        justifyContent: "center", fontFamily: SANS, pointerEvents: "auto",
+      }}
+    >
+      <div
+        style={{
+          background: INK, color: PAPER, border: `6px solid ${PAPER}`, boxShadow: "8px 8px 0 #f29a4a",
+          padding: "32px 40px", maxWidth: 640, width: "90%", textAlign: "center",
+        }}
+      >
+        <h1 id="fs-title" style={{ margin: "0 0 12px", fontSize: 34, fontWeight: 800 }}>Sei uscito dallo schermo intero</h1>
+        <p style={{ margin: "0 0 16px", fontSize: 20 }}>
+          Rientra entro il tempo indicato, altrimenti la prova termina.
+        </p>
+        <div
+          role="timer"
+          aria-label={`Secondi rimasti: ${secondsLeft}`}
+          style={{
+            fontFamily: MONO, fontSize: 96, fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums",
+            color: secondsLeft <= 10 ? "#ff8a7a" : "#ffb255", margin: "8px 0 24px",
+          }}
+        >
+          {secondsLeft}
+        </div>
+        <button style={{ ...pxButton, fontSize: 24, padding: "16px 36px" }} onClick={onReturn} autoFocus>
+          Torna a schermo intero
+        </button>
+      </div>
+    </div>
+  );
+}

@@ -15,4 +15,6 @@ export interface GameApi {
   resume(token: string, roomId: string): Promise<PauseResult>;
   sendEvents(token: string, sessionId: string, events: GameEvent[]): Promise<EventsResult>;
   finish(token: string): Promise<FinishResult>;
+  /** SOLO sviluppo (server finto): risolve l'enigma come una risposta corretta. Il server vero non lo offre. */
+  devSolve?(token: string, roomId: string, puzzleId: string): Promise<AnswerResult>;
 }

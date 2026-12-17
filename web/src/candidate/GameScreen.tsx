@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { GameApi } from "../services";
-import { ApiError, type Answer, type FinishResult, type Room, type RoomSummary } from "../types/api";
+import { FullscreenOverlay, requestFullscreenNow, useFullscreenGuard } from "./fullscreen";
+import { ApiError, type Answer, type AnswerResult, type FinishResult, type Room, type RoomSummary } from "../types/api";
 import { Centered } from "../pages/Centered";
 import { RoomScene, actionForCode, keyLabel, lockPointer } from "../game/engine";
 import { PuzzlePanel } from "../game/puzzles";
@@ -45,8 +46,11 @@ export interface GameScreenProps {
   rooms: RoomSummary[];
   /** nome del linguaggio scelto, mostrato nell'HUD. */
   languageName?: string;
+  /** regola dello schermo intero attiva (concesso all'avvio). */
+  fullscreenRule: boolean;
   onRoomDone: (outcome: RoomOutcome) => void;
-  onFinished: (result: FinishResult) => void;
+  /** fullscreenClosed: la prova è stata chiusa per l'uscita dallo schermo intero. */
+  onFinished: (result: FinishResult, fullscreenClosed?: boolean) => void;
 }
 
 type Reason = "solved" | "timeout" | "exit";
@@ -149,8 +153,9 @@ export function GameScreen(props: GameScreenProps) {
 }
 
 function GameView({
-  api, token, sessionId, sessionStartMs, roomId, rooms, languageName, onRoomDone, onFinished, initialRoom,
+  api, token, sessionId, sessionStartMs, roomId, rooms, languageName, fullscreenRule, onRoomDone, onFinished, initialRoom,
 }: GameScreenProps & { initialRoom: Room }) {
+  const fsExpiredRef = useRef(false);
   const [room, setRoom] = useState<Room>(initialRoom);
   const [focusedPropId, setFocusedPropId] = useState<string | null>(null);
   const [roomSolved, setRoomSolved] = useState(false);
@@ -231,8 +236,19 @@ function GameView({
     const was = lockedRef.current;
     lockedRef.current = l;
     setLocked(l);
-    // mouse perso mentre si gioca e non per colpa nostra (Esc del browser): si apre la pausa
-    if (!l && was && !suppressLockPauseRef.current && !pauseOpenRef.current) openPause();
+    // mouse perso mentre si gioca e non per colpa nostra (Esc del browser): si apre la pausa,
+    // tranne se Esc ha fatto uscire anche dallo schermo intero: allora c'è l'overlay e il gioco non si ferma.
+    if (!l && was && !suppressLockPauseRef.current && !pauseOpenRef.current) {
+      if (fullscreenRule) {
+        // fullscreenchange e pointerlockchange arrivano in ordine non garantito
+        window.setTimeout(() => {
+          if (!document.fullscreenElement || document.pointerLockElement) return;
+          if (!suppressLockPauseRef.current && !pauseOpenRef.current && !lockedRef.current) openPause();
+        }, 120);
+      } else {
+        openPause();
+      }
+    }
   }
 
   // object_interact: un oggetto con enigma resta "in uso" finché il pannello è aperto.
@@ -251,7 +267,7 @@ function GameView({
     setEnding(true);
     setEndError(null);
     try {
-      onFinished(await api.finish(token));
+      onFinished(await api.finish(token), fsExpiredRef.current || undefined);
     } catch (e) {
       setEndError(errText(e, "Impossibile terminare la partita. Riprova."));
     }
@@ -382,8 +398,24 @@ function GameView({
     void endRoom("exit");
   }
 
-  async function submit(puzzleId: string, answer: Answer) {
-    const res = await api.answer(token, roomId, puzzleId, answer);
+  // Schermo intero: scaduti i 30 secondi la prova termina come "Termina prova".
+  const fs = useFullscreenGuard(fullscreenRule && !ending, () => {
+    if (endedRef.current) return;
+    fsExpiredRef.current = true;
+    pauseOpenRef.current = false;
+    setConfirmExit(false);
+    void (async () => {
+      await ctrlRef.current?.resume();
+      await endRoom("exit");
+    })();
+  });
+
+  function returnToFullscreen() {
+    void requestFullscreenNow(); // sincrono nel clic
+    if (!openPuzzle && !pauseOpenRef.current) lockPointer();
+  }
+
+  function applyResult(puzzleId: string, res: AnswerResult) {
     setRoom((r) => ({
       ...r,
       puzzles: r.puzzles.map((p) =>
@@ -399,6 +431,39 @@ function GameView({
     }
     return res;
   }
+
+  async function submit(puzzleId: string, answer: Answer) {
+    return applyResult(puzzleId, await api.answer(token, roomId, puzzleId, answer));
+  }
+
+  // Ctrl+Q: solo per provare le stanze. Esiste solo se il server finto offre devSolve.
+  const devSolveRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    devSolveRef.current = () => {
+      if (!api.devSolve || endedRef.current || ending) return;
+      const target = openPuzzle ?? room.puzzles.find((p) => !p.solved);
+      if (!target || target.solved) return;
+      api
+        .devSolve(token, roomId, target.id)
+        .then((res) => {
+          applyResult(target.id, res);
+          if (openPuzzle) closePanel();
+          showBubble("Risolto con Ctrl+Q (modalità prova)");
+        })
+        .catch((e) => showBubble(errText(e, "Ctrl+Q non è riuscito.")));
+    };
+  });
+  useEffect(() => {
+    if (!api.devSolve) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.code === "KeyQ") {
+        e.preventDefault();
+        devSolveRef.current();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [api]);
 
   async function hint(puzzleId: string) {
     const res = await api.hint(token, roomId, puzzleId);
@@ -441,7 +506,7 @@ function GameView({
   // nessun velo: la scena resta visibile. "In pausa" compare solo accanto al timer fermo.
   const veil = menuOpen && serverPaused;
   const paused = !!openPuzzle || confirmExit || menuOpen;
-  const showInvite = !locked && !menuOpen && !openPuzzle && !ending;
+  const showInvite = !locked && !menuOpen && !openPuzzle && !ending && !fs.outside;
   const doneRooms = rooms.filter((r) => r.level < room.level || (r.level === room.level && doorOpen)).length;
 
   // musica: abbassata mentre c'è un pannello enigma aperto
@@ -542,7 +607,7 @@ function GameView({
           <div style={{ ...plate, padding: "7px 12px", fontSize: 14, fontWeight: 700, borderLeft: `8px solid ${ACCENT}` }}>
             Premi <kbd style={{ fontFamily: MONO, background: PAPER, color: INK, padding: "1px 8px", border: "2px solid #000" }}>{legend(binds.pause)}</kbd> per la pausa
             <div style={{ fontSize: 13, fontWeight: 500, color: SOFT, marginTop: 3 }}>
-              {legend(binds.forward)} {legend(binds.left)} {legend(binds.back)} {legend(binds.right)}: muoviti · Mouse: guarda · Clic: interagisci
+              {legend(binds.forward)} {legend(binds.left)} {legend(binds.back)} {legend(binds.right)}: muoviti · Mouse: guarda · Clic: interagisci · Esc: esce dallo schermo intero
             </div>
           </div>
         </div>
@@ -583,6 +648,8 @@ function GameView({
           </div>
         )}
       </div>
+
+      {fs.outside && !ending && <FullscreenOverlay secondsLeft={fs.secondsLeft} onReturn={returnToFullscreen} />}
 
       {ending && (
         <div style={{ position: "absolute", inset: 0, background: "#0f172a", display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column", gap: 12 }}>
