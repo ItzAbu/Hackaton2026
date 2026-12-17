@@ -28,3 +28,8 @@ Si aggiunge in fondo, non si riscrive.
 - Il candidato a fine partita vede solo gli enigmi risolti, non il punteggio.
 - L'admin vede punteggi, metriche e una timeline aggregata per enigma, mai eventi grezzi né `position_sample`.
 - Formato delle risposte per tipo di enigma e campi `data` degli eventi fissati in docs/room-schema.md e docs/api-contract.md.
+
+## 2026-12-17 - proposta frontend: campi facoltativi delle prop (da confermare dal backend)
+- Aggiungere a `scene.props[]` in docs/room-schema.md due campi facoltativi: `rotationY` (numero, radianti, rotazione attorno all'asse verticale) e `label` (testo breve mostrato al passaggio del mouse).
+- Motivo: orientare gli oggetti verso il centro della stanza e far capire al candidato cosa può cliccare. Il client funziona anche se mancano.
+- Stato: in attesa dell'ok del team backend; nessuna modifica a docs/room-schema.md finché non c'è accordo.

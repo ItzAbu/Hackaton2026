@@ -1,0 +1,16 @@
+import type {
+  Answer, AnswerResult, EventsResult, FinishResult, GameEvent, HintResult, PlayInfo, Room, StartResult,
+} from "../types/api";
+
+// Interfaccia unica verso il server, una funzione per endpoint candidato del contratto.
+// Implementazioni: httpApi (server vero) e, solo in sviluppo, mockApi.
+export interface GameApi {
+  getPlay(token: string): Promise<PlayInfo>;
+  consent(token: string, version: string): Promise<void>;
+  start(token: string): Promise<StartResult>;
+  getRoom(token: string, roomId: string): Promise<Room>;
+  answer(token: string, roomId: string, puzzleId: string, answer: Answer): Promise<AnswerResult>;
+  hint(token: string, roomId: string, puzzleId: string): Promise<HintResult>;
+  sendEvents(token: string, sessionId: string, events: GameEvent[]): Promise<EventsResult>;
+  finish(token: string): Promise<FinishResult>;
+}

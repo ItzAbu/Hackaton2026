@@ -1,0 +1,169 @@
+// Tipi dal contratto docs/api-contract.md e docs/room-schema.md (lato candidato).
+// Qui non esistono `solution`, `hints` né punteggi: il client non li riceve mai.
+
+export type ApiErrorCode =
+  | "validation_error"
+  | "unauthorized"
+  | "forbidden"
+  | "consent_required"
+  | "not_found"
+  | "conflict"
+  | "invite_expired"
+  | "session_closed"
+  | "too_many_events"
+  | "rate_limited"
+  | "network_error";
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    public code: ApiErrorCode,
+    message: string,
+    public retryAfterSec?: number,
+  ) {
+    super(message);
+  }
+}
+
+export type CandidateStatus = "invited" | "consented" | "playing" | "finished" | "expired";
+
+export interface PlayInfo {
+  candidateName: string;
+  companyName: string;
+  status: CandidateStatus;
+  room: { id: string; title: string; timeLimitSec: number; puzzleCount: number };
+  consent: { version: string; text: string };
+  session?: { sessionId: string; remainingSec: number };
+}
+
+export interface StartResult {
+  sessionId: string;
+  startedAt: string;
+  timeLimitSec: number;
+  remainingSec: number;
+}
+
+export type Vec3 = [number, number, number];
+
+export type PropType = "terminal" | "door" | (string & {});
+
+export interface RoomProp {
+  id: string;
+  type: PropType;
+  position: Vec3;
+  rotationY?: number;
+  puzzleId?: string;
+  locked?: boolean;
+  label?: string;
+}
+
+export interface Option {
+  id: string;
+  text: string;
+}
+
+export type PuzzleType = "choice" | "code-fix" | "sequence" | "numeric" | "match" | "priority";
+
+export interface ChoiceData { code?: string[]; options: Option[] }
+export interface CodeFixData { code: string[]; expects: "line" | "line+text" }
+export interface SequenceData { items: Option[] }
+export interface NumericData { code?: string[]; unit?: string }
+export interface MatchData { left: Option[]; right: Option[] }
+
+interface PuzzleBase {
+  id: string;
+  level: number;
+  skill: string;
+  title: string;
+  prompt: string;
+  hintsAvailable: number;
+  hintsUsed: number;
+  solved: boolean;
+  attempts: number;
+}
+
+export type Puzzle =
+  | (PuzzleBase & { type: "choice"; data: ChoiceData })
+  | (PuzzleBase & { type: "code-fix"; data: CodeFixData })
+  | (PuzzleBase & { type: "sequence"; data: SequenceData })
+  | (PuzzleBase & { type: "numeric"; data: NumericData })
+  | (PuzzleBase & { type: "match"; data: MatchData })
+  | (PuzzleBase & { type: "priority"; data: Record<string, unknown> });
+
+export type Answer =
+  | { optionId: string }
+  | { line: number; text?: string }
+  | { order: string[] }
+  | { value: number }
+  | { pairs: [string, string][] };
+
+export interface Room {
+  id: string;
+  title: string;
+  timeLimitSec: number;
+  remainingSec: number;
+  role?: string;
+  skills?: string[];
+  scene: { layout: string; props: RoomProp[] };
+  puzzles: Puzzle[];
+}
+
+export interface AnswerResult {
+  correct: boolean;
+  attempts: number;
+  puzzleSolved: boolean;
+  solvedCount: number;
+  totalPuzzles: number;
+  roomSolved: boolean;
+}
+
+export interface HintResult {
+  hint: string;
+  hintNumber: number;
+  hintsLeft: number;
+}
+
+// ---- Eventi di gioco (docs/dati.md, sezione "Eventi" del contratto) ----
+export interface EventDataMap {
+  room_enter: Record<string, never>;
+  room_exit: { reason: "solved" | "timeout" | "exit" };
+  object_interact: { objectId: string; durationMs: number };
+  puzzle_open: Record<string, never>;
+  puzzle_close: Record<string, never>;
+  answer_submit: { attempt: number; msSinceOpen: number; correct: boolean };
+  answer_change: { changes: number };
+  hint_request: { hintNumber: number };
+  position_sample: { x: number; z: number };
+  focus_lost: Record<string, never>;
+  focus_gained: { msAway: number };
+  paste: { field: string; chars: number };
+  session_meta: {
+    device: "desktop" | "mobile";
+    screenBand: "<768" | "768-1279" | "1280-1919" | ">=1920";
+    avgFps: number;
+  };
+}
+
+export type GameEventType = keyof EventDataMap;
+
+export interface GameEvent<T extends GameEventType = GameEventType> {
+  id: string;
+  t: number;
+  type: T;
+  roomId?: string;
+  puzzleId?: string;
+  data?: EventDataMap[T];
+}
+
+export interface EventsResult {
+  accepted: number;
+  duplicates: number;
+  discarded: number;
+}
+
+export interface FinishResult {
+  solvedCount: number;
+  totalPuzzles: number;
+  durationSec: number;
+  message: string;
+}

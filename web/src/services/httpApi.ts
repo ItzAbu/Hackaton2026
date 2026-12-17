@@ -1,0 +1,40 @@
+import { ApiError, type ApiErrorCode } from "../types/api";
+import type { GameApi } from "./gameApi";
+
+const BASE = "/api";
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(BASE + path, {
+      method,
+      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      keepalive: method === "POST" && path.endsWith("/events"),
+    });
+  } catch {
+    throw new ApiError(0, "network_error", "Connessione al server non riuscita.");
+  }
+  if (res.status === 204) return undefined as T;
+  const json = await res.json().catch(() => null);
+  if (!res.ok) {
+    const retry = Number(res.headers.get("Retry-After")) || undefined;
+    const code = (json?.error ?? "validation_error") as ApiErrorCode;
+    throw new ApiError(res.status, code, json?.message ?? `Errore ${res.status}`, retry);
+  }
+  return json as T;
+}
+
+const p = (token: string) => `/play/${encodeURIComponent(token)}`;
+const r = (token: string, roomId: string) => `${p(token)}/rooms/${encodeURIComponent(roomId)}`;
+
+export const httpApi: GameApi = {
+  getPlay: (token) => request("GET", p(token)),
+  consent: (token, version) => request("POST", `${p(token)}/consent`, { accepted: true, version }),
+  start: (token) => request("POST", `${p(token)}/start`),
+  getRoom: (token, roomId) => request("GET", r(token, roomId)),
+  answer: (token, roomId, puzzleId, answer) => request("POST", `${r(token, roomId)}/answers`, { puzzleId, answer }),
+  hint: (token, roomId, puzzleId) => request("POST", `${r(token, roomId)}/hint`, { puzzleId }),
+  sendEvents: (token, sessionId, events) => request("POST", `${p(token)}/events`, { sessionId, events }),
+  finish: (token) => request("POST", `${p(token)}/finish`),
+};
