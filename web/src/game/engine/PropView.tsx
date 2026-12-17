@@ -2,12 +2,21 @@ import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { Group } from "three";
 import type { RoomProp } from "../../types/api";
-import { Cabinet, Desk, Door, Generic, LogMonitor, Plant, ServerRack, Terminal, Whiteboard } from "./props";
+import { PROP_SIZE } from "./layouts";
+import { PortalView } from "./Portal";
 
-function Body({ prop, doorOpen }: { prop: RoomProp; doorOpen: boolean }) {
+type DoorState = "locked" | "unlocked" | "open";
+import { Cabinet, Desk, Door, FakeShadow, Generic, LogMonitor, Plant, ServerRack, Terminal, Whiteboard } from "./props";
+
+function Body({ prop, doorState }: { prop: RoomProp; doorState: DoorState }) {
   switch (prop.type) {
     case "terminal": return <Terminal />;
-    case "door": return <Door open={doorOpen} />;
+    case "door": return (
+      <>
+        <Door state={doorState} />
+        {doorState === "open" && <PortalView />}
+      </>
+    );
     case "whiteboard": return <Whiteboard />;
     case "server-rack": return <ServerRack active={!!prop.puzzleId} />;
     case "log-monitor": return <LogMonitor />;
@@ -46,11 +55,11 @@ const INDICATOR_Y: Record<string, number> = { "log-monitor": 2.6, "server-rack":
 
 export function PropView({
   prop,
-  doorOpen,
+  doorState,
   pending,
 }: {
   prop: RoomProp;
-  doorOpen: boolean;
+  doorState: DoorState;
   /** enigma collegato non ancora risolto */
   pending: boolean;
 }) {
@@ -58,7 +67,8 @@ export function PropView({
   return (
     <group position={prop.position} rotation={[0, prop.rotationY ?? 0, 0]}>
       <group userData={{ propId: prop.id }}>
-        <Body prop={prop} doorOpen={doorOpen} />
+        {prop.type !== "door" && PROP_SIZE[prop.type] && <FakeShadow w={PROP_SIZE[prop.type][0] - 0.1} d={PROP_SIZE[prop.type][1] - 0.1} />}
+        <Body prop={prop} doorState={doorState} />
         {prop.puzzleId && pending && <Indicator y={INDICATOR_Y[prop.type] ?? 2.2} />}
       </group>
     </group>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { loadApi, type GameApi } from "../services";
-import { ApiError, type FinishResult, type PlayInfo, type RoomSummary } from "../types/api";
+import { ApiError, type FinishResult, type LanguageId, type PlayInfo, type RoomSummary } from "../types/api";
 import { MessagePage } from "../pages/MessagePage";
 import { ConsentScreen } from "./ConsentScreen";
 import { IntroScreen } from "./IntroScreen";
@@ -33,6 +33,7 @@ interface Session {
   sessionId: string;
   /** ora di avvio della partita (ms); in ripresa è il primo valore noto, cioè il caricamento. */
   startMs: number;
+  language: LanguageId;
 }
 
 const stepOf: Record<string, 1 | 2 | 3 | 4> = { consent: 1, intro: 2, room: 3, roomResult: 3, end: 4 };
@@ -57,7 +58,7 @@ export function CandidateFlow({ token }: { token: string }) {
         if (i.status === "finished" || i.status === "expired") {
           setState({ name: "error", title: "Partita già conclusa", text: "La partita per questo invito è già terminata. Grazie per aver partecipato." });
         } else if (i.status === "playing" && i.session) {
-          setSession({ sessionId: i.session.sessionId, startMs: Date.now() });
+          setSession({ sessionId: i.session.sessionId, startMs: Date.now(), language: i.session.language });
           setState({ name: "room", roomId: i.session.currentRoomId });
         } else if (i.status === "consented" || i.status === "playing") {
           setState({ name: "intro" });
@@ -76,6 +77,8 @@ export function CandidateFlow({ token }: { token: string }) {
   if (state.name === "error") return <MessagePage title={state.title}>{state.text}</MessagePage>;
   if (state.name === "loading" || !api || !info) return <MessagePage title="Caricamento..." />;
 
+  const langName = session ? info.languages.find((l) => l.id === session.language)?.name ?? session.language : undefined;
+
   let screen;
   switch (state.name) {
     case "consent":
@@ -87,9 +90,9 @@ export function CandidateFlow({ token }: { token: string }) {
           api={api}
           token={token}
           info={info}
-          onStarted={(s) => {
+          onStarted={(s, language) => {
             const t = Date.parse(s.startedAt);
-            setSession({ sessionId: s.sessionId, startMs: Number.isNaN(t) ? Date.now() : t });
+            setSession({ sessionId: s.sessionId, startMs: Number.isNaN(t) ? Date.now() : t, language });
             setState({ name: "room", roomId: s.currentRoomId });
           }}
         />
@@ -105,6 +108,7 @@ export function CandidateFlow({ token }: { token: string }) {
           sessionId={session.sessionId}
           sessionStartMs={session.startMs}
           roomId={state.roomId}
+          languageName={langName}
           rooms={rooms}
           onRoomDone={(outcome) => setState({ name: "roomResult", outcome })}
           onFinished={(result) => setState({ name: "end", result })}
@@ -125,7 +129,7 @@ export function CandidateFlow({ token }: { token: string }) {
       );
       break;
     case "end":
-      screen = <EndScreen result={state.result} />;
+      screen = <EndScreen result={state.result} languageName={langName} />;
       break;
   }
 

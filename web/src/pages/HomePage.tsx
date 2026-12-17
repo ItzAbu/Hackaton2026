@@ -2,7 +2,7 @@ import { Centered } from "./Centered";
 
 const btn = {
   display: "inline-block", padding: "8px 14px", fontWeight: 700, textTransform: "uppercase" as const,
-  border: "3px solid #e8eef8", textDecoration: "none", color: "#e8eef8", background: "#22304d", boxShadow: "3px 3px 0 #000",
+  border: "3px solid #f6f1e4", textDecoration: "none", color: "#f6f1e4", background: "#1d1a14", boxShadow: "3px 3px 0 #000",
 };
 
 export function HomePage() {

@@ -72,8 +72,8 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track }: Puz
     if (counted) changes.current += 1;
     if (status?.kind === "err") setStatus(null);
   };
-  const onPaste = (chars: number) =>
-    track("paste", { field: `${puzzle.type}-text`, chars }, { puzzleId: pid });
+  const onPaste = (chars: number, field?: string) =>
+    track("paste", { field: field ?? `${puzzle.type}-text`, chars }, { puzzleId: pid });
 
   const doSubmit = async () => {
     const a = answerRef.current;
@@ -123,6 +123,12 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track }: Puz
 
   // Invio invia la risposta, tranne quando il focus è su un pulsante, un menu o un riepilogo
   const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) {
+      e.preventDefault();
+      e.stopPropagation();
+      void doSubmit();
+      return;
+    }
     if (e.key !== "Enter" || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
     const tag = (e.target as HTMLElement).tagName;
     if (tag === "BUTTON" || tag === "SELECT" || tag === "SUMMARY" || tag === "TEXTAREA") return;
@@ -149,7 +155,7 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track }: Puz
       <div ref={rootRef} tabIndex={-1} className="pz-root" role="dialog" aria-modal="true" aria-label={puzzle.title}
         onKeyDown={onKeyDown}>
         <header>
-          <p className="pz-level">Livello {puzzle.level}</p>
+          <p className="pz-level">LIVELLO {puzzle.level}</p>
           <h2 className="pz-title">{puzzle.title}</h2>
           {puzzle.solved && <span className="pz-tag">✓ Già risolto</span>}
         </header>
@@ -161,7 +167,7 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track }: Puz
           <div className="pz-hints-body">
             {hints.length === 0 && <div>Nessun aiuto richiesto. Usa "Chiedi aiuto" se sei bloccato.</div>}
             {hints.map((h, i) => <div className="pz-hint-item" key={i}><strong>Aiuto {i + 1}:</strong> {h}</div>)}
-            {hintError && <div role="alert" style={{ color: "var(--pz-err)", fontWeight: 700 }}>{hintError}</div>}
+            {hintError && <div role="alert" className="pz-hint-err">{hintError}</div>}
           </div>
         </details>
 

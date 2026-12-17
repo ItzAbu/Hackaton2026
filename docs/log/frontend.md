@@ -83,3 +83,55 @@ File: web/src/candidate, web/src/pages
 ## 2026-12-17 18:01 - capo-frontend
 Corretti gli ultimi errori (ref della telemetria in useEffect, costante inutilizzata). tsc, lint, 38 test e build verdi; testi degli enigmi finti non nel bundle.
 File: web/src/game/telemetry/index.ts, web/src/services/mock/mockCatalog.ts
+
+## 2026-12-17 18:18 - capo-frontend
+Proposta al backend: scelta del linguaggio degli esercizi (15 linguaggi), varianti di codice per linguaggio nel catalogo, language in start. In attesa di conferma.
+File: docs/log/decisioni.md
+
+## 2026-12-17 18:21 - fe-3d
+Grafica a risoluzione piena con pixel solo nelle texture (32x32 Nearest), aspetto più realistico (proporzioni, materiali, fog, ombre finte, aloni dei neon), mano più piccola; lockPointer() per riprendere il controllo alla chiusura dell'enigma. TODOLIST punti 1 e 5.
+File: web/src/game/engine
+
+## 2026-12-17 18:23 - fe-rooms
+Pannello enigmi leggibile: foglio opaco con velo scuro, contrasto AA, codice su fondo scuro con sintassi per 15 linguaggi, etichetta del linguaggio, titolo 'Istruzioni', chiusura sincrona per riagganciare il mouse. TODOLIST punti 4 e 6.
+File: web/src/game/puzzles
+
+## 2026-12-17 18:24 - fe-3d
+Palette calde e poco sature anche per reception, sala-riunioni (vetrata più realistica), sala-server, ufficio-direzione. Solo colori, ingombri invariati.
+File: web/src/game/engine/layouts.ts, web/src/game/engine/Shell.tsx
+
+## 2026-12-17 18:28 - fe-api
+Scelta del linguaggio sul server finto: 15 linguaggi, 17 enigmi con varianti scritte a mano (255), start(token, language), almeno metà degli enigmi estratti con codice. 45 test verdi. Codice non compilato nei 15 linguaggi: riletto a mano.
+File: web/src/types/api.ts, web/src/services
+
+## 2026-12-17 18:32 - fe-ui
+Scelta del linguaggio prima di Inizia, menu di pausa (Esc/Tab/P) con Riprendi, Comandi e Termina prova, legenda comandi sempre visibile, HUD e schermate su pannelli opachi ad alto contrasto, riaggancio del mouse alla chiusura dell'enigma. TODOLIST punti 2-5.
+File: web/src/candidate, web/src/pages
+
+## 2026-12-17 18:35 - fe-3d
+Porta chiusa finché non la si clicca (led rosso bloccata / verde sbloccata), apertura animata che rivela un portale con shader e particelle; attraversarlo o cliccarlo porta alla stanza successiva con dissolvenza.
+File: web/src/game/engine
+
+## 2026-12-17 18:35 - capo-frontend
+GameScreen: stati della porta (bloccata, sbloccata, aperta) e passaggio di stanza dal portale. Interfaccia RoomSceneProps: doorState e onPortalEnter.
+File: web/src/candidate/GameScreen.tsx, web/src/game/contracts.ts
+
+## 2026-12-17 18:45 - capo-frontend
+Proposte al backend: pausa con tempo fermo (endpoint pause/resume, limite 5 minuti) e modifica libera del codice (answer { code } per code-fix). In attesa di conferma.
+File: docs/log/decisioni.md
+
+## 2026-12-17 18:49 - fe-3d
+Due mani 3D low-poly sopra la scena (destra con indice che interagisce, sinistra semiaperta), con bob, respiro, tocco e dito illuminato; keybinds.ts con tasti personalizzabili salvati solo in localStorage. TODOLIST punti 2-3.
+File: web/src/game/engine
+
+## 2026-12-17 18:51 - fe-api
+Server finto: pausa con cronometro fermo (budget 300 s, 409 su risposte in pausa), codice libero per i code-fix con soluzioni accettate e normalizzazione, limiti 200 righe/10 KB. 57 test verdi.
+File: web/src/types/api.ts, web/src/services
+
+## 2026-12-17 18:51 - fe-rooms
+Editor di codice libero per i code-fix (expects code): evidenziazione, numeri di riga, Tab/Shift+Tab, indentazione, marcatori delle righe modificate, ripristino, Ctrl+Invio, limiti; telemetria a sessioni di modifica, mai tasti o contenuto. TODOLIST punto 4.
+File: web/src/game/puzzles
+
+## 2026-12-17 18:55 - fe-ui
+Menu di pausa col tempo fermo (api.pause/resume, budget mostrato, velo sulla scena), sottopagina Tasti per cambiare i comandi, legenda aggiornata, Termina prova. TODOLIST punto 3.
+File: web/src/candidate

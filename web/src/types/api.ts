@@ -41,14 +41,24 @@ export interface RoomSummary {
   status: RoomStatus;
 }
 
-// Proposta multi-stanza (docs/log/decisioni.md), da allineare al contratto quando il backend conferma.
+export type LanguageId =
+  | "python" | "javascript" | "typescript" | "java" | "csharp" | "cpp" | "c" | "go"
+  | "rust" | "php" | "kotlin" | "swift" | "ruby" | "dart" | "scala";
+
+export interface Language {
+  id: LanguageId;
+  name: string;
+}
+
+// Proposta multi-stanza e scelta del linguaggio (docs/log/decisioni.md), da allineare al contratto quando il backend conferma.
 export interface PlayInfo {
   candidateName: string;
   companyName: string;
   status: CandidateStatus;
   rooms: RoomSummary[];
+  languages: Language[];
   consent: { version: string; text: string };
-  session?: { sessionId: string; currentRoomId: string };
+  session?: { sessionId: string; currentRoomId: string; language: LanguageId };
 }
 
 export interface StartResult {
@@ -78,10 +88,11 @@ export interface Option {
 
 export type PuzzleType = "choice" | "code-fix" | "sequence" | "numeric" | "match" | "priority";
 
-export interface ChoiceData { code?: string[]; options: Option[] }
-export interface CodeFixData { code: string[]; expects: "line" | "line+text" }
+/** language: linguaggio del codice mostrato (assente se il codice vale per tutti, es. SQL o log) */
+export interface ChoiceData { code?: string[]; language?: LanguageId; options: Option[] }
+export interface CodeFixData { code: string[]; language?: LanguageId; expects: "line" | "line+text" | "code" }
 export interface SequenceData { items: Option[] }
-export interface NumericData { code?: string[]; unit?: string }
+export interface NumericData { code?: string[]; language?: LanguageId; unit?: string }
 export interface MatchData { left: Option[]; right: Option[] }
 
 interface PuzzleBase {
@@ -107,6 +118,8 @@ export type Puzzle =
 export type Answer =
   | { optionId: string }
   | { line: number; text?: string }
+  /** modifica libera (code-fix con expects "code"): tutto il codice, max 200 righe / 10 KB */
+  | { code: string[] }
   | { order: string[] }
   | { value: number }
   | { pairs: [string, string][] };
@@ -120,6 +133,10 @@ export interface Room {
   level: number;
   timeLimitSec: number;
   remainingSec: number;
+  /** proposta pausa (docs/log/decisioni.md): cronometro fermo mentre è true */
+  paused: boolean;
+  /** secondi di pausa ancora disponibili in tutta la partita */
+  pauseLeftSec: number;
   role?: string;
   skills?: string[];
   scene: { layout: string; props: RoomProp[] };
@@ -135,6 +152,11 @@ export interface AnswerResult {
   roomSolved: boolean;
   /** stanza successiva (proposta multi-stanza), null all'ultima */
   nextRoomId: string | null;
+}
+
+export interface PauseResult {
+  remainingSec: number;
+  pauseLeftSec: number;
 }
 
 export interface HintResult {

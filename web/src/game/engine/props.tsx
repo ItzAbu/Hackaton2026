@@ -26,7 +26,7 @@ export function B({ p, s, c, e, ei = 1, r }: Box) {
   return (
     <mesh position={p} rotation={r}>
       <boxGeometry args={s} />
-      <meshStandardMaterial color={c} flatShading emissive={e ?? "#000000"} emissiveIntensity={e ? ei : 0} />
+      <meshStandardMaterial color={c} roughness={0.85} metalness={0} emissive={e ?? "#000000"} emissiveIntensity={e ? ei : 0} />
     </mesh>
   );
 }
@@ -165,46 +165,64 @@ export function Plant() {
     <group>
       <mesh position={[0, 0.25, 0]}>
         <cylinderGeometry args={[0.3, 0.22, 0.5, 6]} />
-        <meshStandardMaterial color={C.pot} flatShading />
+        <meshStandardMaterial color={C.pot} roughness={0.9} />
       </mesh>
       <mesh position={[0, 0.5, 0]}>
         <cylinderGeometry args={[0.27, 0.27, 0.03, 6]} />
-        <meshStandardMaterial color="#4a3526" flatShading />
+        <meshStandardMaterial color="#4a3526" roughness={1} />
       </mesh>
       <mesh position={[0, 0.9, 0]}>
-        <icosahedronGeometry args={[0.45, 0]} />
-        <meshStandardMaterial color={C.leaf} flatShading />
+        <icosahedronGeometry args={[0.45, 1]} />
+        <meshStandardMaterial color={C.leaf} roughness={0.9} />
       </mesh>
       <mesh position={[0.2, 1.3, 0.05]}>
-        <icosahedronGeometry args={[0.28, 0]} />
-        <meshStandardMaterial color="#62a066" flatShading />
+        <icosahedronGeometry args={[0.28, 1]} />
+        <meshStandardMaterial color="#62a066" roughness={0.9} />
       </mesh>
     </group>
   );
 }
 
-/** Porta bianca con maniglia e targhetta (solo un rettangolo scuro). */
-export function Door({ open }: { open: boolean }) {
+const DOOR_ANGLE = (100 * Math.PI) / 180;
+const DOOR_TIME = 0.8;
+const RED = "#ff4a3a";
+
+/** Porta bianca 0.9x2.1 con stipite, maniglia e targhetta. Resta chiusa in "locked" (led rosso) e "unlocked" (led verde);
+ *  in "open" ruota sui cardini (a sinistra) verso l'esterno della stanza e scopre il portale. */
+export function Door({ state }: { state: "locked" | "unlocked" | "open" }) {
   const ref = useRef<Group>(null);
+  const t = useRef(0);
+  const open = state === "open";
+  const ok = state !== "locked";
+  const led = ok ? C.green : RED;
   useFrame((_, dt) => {
     const g = ref.current;
     if (!g) return;
-    const target = open ? 1.7 : 0;
-    g.position.x += (target - g.position.x) * (1 - Math.exp(-Math.min(dt, 0.1) * 3));
+    if (open) {
+      const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      t.current = reduce ? 1 : Math.min(1, t.current + Math.min(dt, 0.1) / DOOR_TIME);
+    } else t.current = 0;
+    const k = 1 - (1 - t.current) ** 3;
+    g.rotation.y = DOOR_ANGLE * k;
   });
   return (
     <group>
-      <B p={[-1.05, 1.3, 0]} s={[0.2, 2.6, 0.3]} c={C.greyLight} />
-      <B p={[1.05, 1.3, 0]} s={[0.2, 2.6, 0.3]} c={C.greyLight} />
-      <B p={[0, 2.65, 0]} s={[2.3, 0.2, 0.3]} c={C.greyLight} />
-      <B p={[1.05, 2.3, 0.16]} s={[0.06, 0.06, 0.02]} c={open ? C.green : C.amber} e={open ? C.green : C.amber} ei={0.9} />
-      <group ref={ref}>
-        <B p={[0, 1.25, 0]} s={[1.9, 2.5, 0.12]} c={C.white} />
-        <B p={[0, 1.65, 0.065]} s={[1.5, 0.9, 0.01]} c="#e4e0d4" />
-        <B p={[0, 0.7, 0.065]} s={[1.5, 0.8, 0.01]} c="#e4e0d4" />
-        <B p={[0, 2.05, 0.07]} s={[0.4, 0.14, 0.02]} c={C.dark} />
-        <B p={[0.7, 1.15, 0.1]} s={[0.12, 0.05, 0.08]} c={C.alu} />
-        <B p={[0.66, 1.15, 0.14]} s={[0.2, 0.04, 0.04]} c={C.alu} />
+      {/* stipite */}
+      <B p={[-0.5, 1.07, 0]} s={[0.1, 2.14, 0.2]} c="#e8e2d2" />
+      <B p={[0.5, 1.07, 0]} s={[0.1, 2.14, 0.2]} c="#e8e2d2" />
+      <B p={[0, 2.17, 0]} s={[1.1, 0.1, 0.2]} c="#e8e2d2" />
+      <B p={[0.62, 2.0, 0.08]} s={[0.06, 0.06, 0.02]} c={led} e={led} ei={0.9} />
+      {/* anta: cardine sul lato sinistro (x = -0.45) */}
+      <group ref={ref} position={[-0.45, 0, 0]}>
+        <group position={[0.45, 0, 0]}>
+          <B p={[0, 1.05, 0]} s={[0.9, 2.1, 0.06]} c={C.white} />
+          <B p={[0, 1.5, 0.035]} s={[0.66, 0.7, 0.01]} c="#e4e0d4" />
+          <B p={[0, 0.6, 0.035]} s={[0.66, 0.7, 0.01]} c="#e4e0d4" />
+          <B p={[0, 1.85, 0.04]} s={[0.2, 0.1, 0.01]} c={led} e={led} ei={0.8} />
+          <B p={[0.34, 1.0, 0.06]} s={[0.05, 0.05, 0.06]} c={C.alu} />
+          <B p={[0.3, 1.0, 0.1]} s={[0.14, 0.03, 0.03]} c={C.alu} />
+          {state === "unlocked" && <pointLight position={[0.3, 1.0, 0.25]} color="#5be08a" intensity={0.5} distance={1.2} />}
+        </group>
       </group>
     </group>
   );
@@ -212,4 +230,14 @@ export function Door({ open }: { open: boolean }) {
 
 export function Generic(): ReactNode {
   return <B p={[0, 0.5, 0]} s={[1, 1, 1]} c={C.grey} />;
+}
+
+/** Ombra finta: piano scuro semitrasparente sul pavimento (niente ombre dinamiche). */
+export function FakeShadow({ w, d }: { w: number; d: number }) {
+  return (
+    <mesh position={[0, 0.047, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
+      <planeGeometry args={[w + 0.14, d + 0.14]} />
+      <meshBasicMaterial color="#000000" transparent opacity={0.2} depthWrite={false} />
+    </mesh>
+  );
 }

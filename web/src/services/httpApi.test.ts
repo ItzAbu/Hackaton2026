@@ -27,7 +27,7 @@ describe("httpApi", () => {
   it("200 → JSON", async () => {
     const body = { sessionId: "s1", startedAt: "2026-12-17T15:00:00.000Z", currentRoomId: "stagista" };
     stubFetch(async () => json(200, body));
-    await expect(httpApi.start("TOKEN")).resolves.toEqual(body);
+    await expect(httpApi.start("TOKEN", "python")).resolves.toEqual(body);
   });
 
   it("410 invite_expired → ApiError", async () => {
@@ -59,5 +59,24 @@ describe("httpApi", () => {
     expect(url).toBe("/api/play/TOKEN/consent");
     expect(init?.method).toBe("POST");
     expect(JSON.parse(String(init?.body))).toEqual({ accepted: true, version: "2026-12-17" });
+  });
+
+  it("start invia { language } al percorso giusto", async () => {
+    const fn = stubFetch(async () => json(200, { sessionId: "s1", startedAt: "2026-12-17T15:00:00.000Z", currentRoomId: "stagista" }));
+    await httpApi.start("TOKEN", "kotlin");
+    const [url, init] = fn.mock.calls[0];
+    expect(url).toBe("/api/play/TOKEN/start");
+    expect(init?.method).toBe("POST");
+    expect(JSON.parse(String(init?.body))).toEqual({ language: "kotlin" });
+  });
+
+  it("pause e resume fanno POST ai percorsi giusti", async () => {
+    const fn = stubFetch(async () => json(200, { remainingSec: 100, pauseLeftSec: 250 }));
+    await expect(httpApi.pause("TOKEN", "stagista")).resolves.toEqual({ remainingSec: 100, pauseLeftSec: 250 });
+    await httpApi.resume("TOKEN", "stagista");
+    expect(fn.mock.calls.map(([u, i]) => [u, i?.method])).toEqual([
+      ["/api/play/TOKEN/rooms/stagista/pause", "POST"],
+      ["/api/play/TOKEN/rooms/stagista/resume", "POST"],
+    ]);
   });
 });

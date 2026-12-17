@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { ApiError, type PlayInfo, type StartResult } from "../types/api";
+import { ApiError, type LanguageId, type PlayInfo, type StartResult } from "../types/api";
 import type { GameApi } from "../services";
 import { Centered } from "../pages/Centered";
 import { RoomList } from "./RoomList";
-import { pxButton, pxTitle } from "./pixelStyle";
+import { INK, PAPER, pxButton, pxTitle } from "./pixelStyle";
 
 function Key({ x, y, label, w = 28 }: { x: number; y: number; label: string; w?: number }) {
   return (
@@ -48,16 +48,18 @@ function Controls() {
 }
 
 export function IntroScreen({ api, token, info, onStarted }: {
-  api: GameApi; token: string; info: PlayInfo; onStarted: (s: StartResult) => void;
+  api: GameApi; token: string; info: PlayInfo; onStarted: (s: StartResult, language: LanguageId) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [language, setLanguage] = useState<LanguageId | null>(null);
 
   async function start() {
+    if (!language) return;
     setBusy(true);
     setError(null);
     try {
-      onStarted(await api.start(token));
+      onStarted(await api.start(token, language), language);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Impossibile avviare la partita. Riprova.");
       setBusy(false);
@@ -75,13 +77,38 @@ export function IntroScreen({ api, token, info, onStarted }: {
       <ul style={{ paddingLeft: 20, margin: "0 0 12px" }}>
         <li>Clicca sulla scena per muoverti, WASD o frecce per camminare, mouse per guardarti intorno.</li>
         <li>Punta un oggetto con il dito e clicca per usarlo.</li>
-        <li>Esc per liberare il mouse.</li>
+        <li>Esc (o Tab, o P) apre la pausa: da lì puoi riprendere, rivedere i comandi o terminare la prova. Il tempo continua a scorrere.</li>
         <li>Ogni stanza ha il suo tempo, che parte quando entri. Lo scadere non chiude la prova: passi alla stanza successiva.</li>
         <li>I tentativi sono illimitati, ma errori e aiuti richiesti contano nella valutazione.</li>
         <li>Se ricarichi la pagina, la partita riprende dalla stanza in cui eri.</li>
       </ul>
+
+      <h2 style={{ fontSize: 17, margin: "18px 0 4px" }}>Linguaggio</h2>
+      <p id="lang-help" style={{ margin: "0 0 8px" }}>Scegli il linguaggio in cui vuoi gli esercizi con codice</p>
+      <div role="radiogroup" aria-labelledby="lang-help" style={{ display: "grid", gap: 8, gridTemplateColumns: "repeat(auto-fill, minmax(130px, 1fr))", marginBottom: 16 }}>
+        {info.languages.map((l) => {
+          const on = language === l.id;
+          return (
+            <button
+              key={l.id}
+              role="radio"
+              aria-checked={on}
+              onClick={() => setLanguage(l.id)}
+              disabled={busy}
+              style={{
+                ...pxButton, padding: "12px 8px", fontSize: 16,
+                background: on ? "#f29a4a" : INK, color: on ? "#1b1208" : PAPER,
+                border: `3px solid ${on ? "#000" : PAPER}`, outline: on ? `3px solid ${PAPER}` : "none",
+              }}
+            >
+              {on ? "\u2713 " : ""}{l.name}
+            </button>
+          );
+        })}
+      </div>
       {error && <p role="alert" style={{ color: "var(--err)" }}>{error}</p>}
-      <button style={pxButton} onClick={start} disabled={busy}>{busy ? "Avvio..." : "Inizia"}</button>
+      {!language && <p style={{ margin: "0 0 8px" }}>Scegli il linguaggio per poter iniziare.</p>}
+      <button style={pxButton} onClick={start} disabled={busy || !language}>{busy ? "Avvio..." : "Inizia"}</button>
     </Centered>
   );
 }

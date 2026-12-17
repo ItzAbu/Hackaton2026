@@ -9,7 +9,7 @@ function mmss(sec: number) {
 }
 
 // Mai il punteggio: il candidato vede solo enigmi, stanze e durata.
-export function EndScreen({ result }: { result: FinishResult }) {
+export function EndScreen({ result, languageName }: { result: FinishResult; languageName?: string }) {
   return (
     <Centered>
       <h1 style={pxTitle}>Grazie per aver partecipato</h1>
@@ -18,6 +18,7 @@ export function EndScreen({ result }: { result: FinishResult }) {
         <li>Stanze superate: <strong>{result.roomsSolved} su {result.roomsTotal}</strong></li>
         <li>Enigmi risolti: <strong>{result.solvedCount} su {result.totalPuzzles}</strong></li>
         <li>Durata: <strong>{mmss(result.durationSec)}</strong></li>
+        {languageName && <li>Linguaggio: <strong>{languageName}</strong></li>}
       </ul>
       <h2 style={{ fontSize: 16, margin: "16px 0 6px" }}>Cosa succede adesso</h2>
       <ul style={{ paddingLeft: 20, margin: 0 }}>

@@ -1,16 +1,18 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import type { Group } from "three";
 import type { RoomSceneProps } from "../contracts";
 import { Decor } from "./Decor";
-import { HandOverlay } from "./Hand";
+import { Hands, HandOverlay } from "./Hand";
 import { footprint, itemSize, NO_COLLIDE, PROP_SIZE, resolveLayout, type Box } from "./layouts";
 import { Player } from "./Player";
+import { PORTAL_ID } from "./Portal";
 import { PropView } from "./PropView";
 import { Shell } from "./Shell";
 
-/** altezza target del buffer di rendering in pixel (effetto pixel) */
-const TARGET_PX = 270;
+
+/** pixel reali dello schermo, al massimo 1.5 per tenere leggero il rendering */
+const DPR = Math.min(typeof window === "undefined" ? 1 : window.devicePixelRatio || 1, 1.5);
 
 function FpsMeter({ onFps }: { onFps?: (n: number) => void }) {
   const cb = useRef(onFps);
@@ -31,23 +33,11 @@ function FpsMeter({ onFps }: { onFps?: (n: number) => void }) {
   return null;
 }
 
-export function RoomScene({ room, onPropClick, doorOpen, paused, onPosition, onFps, onLockChange }: RoomSceneProps) {
+export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused, onPosition, onFps, onLockChange }: RoomSceneProps) {
   const { id: layoutId, def } = resolveLayout(room.scene.layout);
   const props = room.scene.props;
   const solved = new Set(room.puzzles.filter((p) => p.solved).map((p) => p.id));
 
-  const boxRef = useRef<HTMLDivElement>(null);
-  const [boxH, setBoxH] = useState(600);
-  useLayoutEffect(() => {
-    const el = boxRef.current;
-    if (!el) return;
-    const measure = () => setBoxH(el.clientHeight || 600);
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  const dpr = Math.min(1, Math.max(0.15, TARGET_PX / boxH));
 
   const occluders = useRef<Group>(null);
   const [hoverId, setHoverId] = useState<string | null>(null);
@@ -70,7 +60,31 @@ export function RoomScene({ room, onPropClick, doorOpen, paused, onPosition, onF
   }, [def, props]);
 
   const hovered = hoverId ? props.find((p) => p.id === hoverId) : undefined;
-  const label = hovered ? (hovered.label ?? (hovered.type === "door" ? "porta" : hovered.type)) : null;
+  const label =
+    hoverId === PORTAL_ID
+      ? "Portale: stanza successiva"
+      : hovered
+        ? (hovered.label ?? (hovered.type === "door" ? "porta" : hovered.type))
+        : null;
+
+  // portale: trigger unico per stanza, con dissolvenza a bianco di 400 ms prima di chiamare onPortalEnter
+  const door = props.find((p) => p.type === "door");
+  const portal = useMemo(
+    () => (door && doorState === "open" ? { x: door.position[0], z: door.position[2], rotY: door.rotationY ?? 0 } : null),
+    [door, doorState],
+  );
+  const entered = useRef<string | null>(null);
+  const [fadeRoom, setFadeRoom] = useState<string | null>(null);
+  const enterCb = useRef(onPortalEnter);
+  useEffect(() => {
+    enterCb.current = onPortalEnter;
+  });
+  const enterPortal = () => {
+    if (entered.current === room.id) return;
+    entered.current = room.id;
+    setFadeRoom(room.id);
+    window.setTimeout(() => enterCb.current?.(), 400);
+  };
 
   const handleLock = (l: boolean) => {
     if (!l) {
@@ -81,25 +95,22 @@ export function RoomScene({ room, onPropClick, doorOpen, paused, onPosition, onF
   };
 
   return (
-    <div ref={boxRef} style={{ width: "100%", height: "100%", position: "relative", imageRendering: "pixelated" }}>
+    <div style={{ width: "100%", height: "100%", position: "relative" }}>
       <Canvas
-        dpr={dpr}
-        style={{ imageRendering: "pixelated" }}
-        gl={{ antialias: false, powerPreference: "low-power" }}
+        dpr={DPR}
+        gl={{ antialias: true, powerPreference: "low-power" }}
         camera={{ position: [0, 1.6, def.depth / 2 - 1.2], fov: 75, near: 0.1, far: 60 }}
-        onCreated={({ gl }) => {
-          gl.domElement.style.imageRendering = "pixelated";
-        }}
       >
         <color attach="background" args={[def.bg]} />
+        <fog attach="fog" args={[def.bg, 10, 42]} />
         <ambientLight intensity={def.amb[1]} color={def.amb[0]} />
         <hemisphereLight args={[def.hemi[0], def.hemi[1], def.hemi[2]]} />
-        <directionalLight position={[0, 8, 1]} intensity={def.dir[1]} color={def.dir[0]} />
+        <directionalLight position={[0, 8, 1]} intensity={def.dir[1] * 0.5} color={def.dir[0]} />
         <Shell def={def} />
         <group ref={occluders}>
           <Decor items={def.items} pal={def.pal} />
           {props.map((p) => (
-            <PropView key={p.id} prop={p} doorOpen={doorOpen} pending={!!p.puzzleId && !solved.has(p.puzzleId)} />
+            <PropView key={p.id} prop={p} doorState={doorState} pending={!!p.puzzleId && !solved.has(p.puzzleId)} />
           ))}
         </group>
         <Player
@@ -110,14 +121,32 @@ export function RoomScene({ room, onPropClick, doorOpen, paused, onPosition, onF
           occluders={occluders}
           resetKey={`${room.id}:${layoutId}`}
           onPropClick={onPropClick}
+          portal={portal}
+          onPortal={enterPortal}
           onPosition={onPosition}
           onLockChange={handleLock}
           onHover={setHoverId}
           onMoving={setMoving}
         />
+        <Hands moving={moving && !paused} aiming={label !== null && !paused} />
         <FpsMeter onFps={onFps} />
       </Canvas>
-      <HandOverlay label={label} moving={moving && !paused} />
+      <HandOverlay label={label} />
+      {fadeRoom === room.id && (
+        <div
+          aria-hidden
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: "#fff",
+            pointerEvents: "none",
+            opacity: 0,
+            animation: "portal-fade 400ms ease-in forwards",
+          }}
+        >
+          <style>{"@keyframes portal-fade{from{opacity:0}to{opacity:1}}"}</style>
+        </div>
+      )}
     </div>
   );
 }

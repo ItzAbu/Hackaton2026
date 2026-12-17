@@ -52,12 +52,12 @@ const H = P / 2;
 
 const reception: LayoutDef = {
   width: 10, depth: 8, height: 3, doorWall: "north",
-  bg: "#2a1c18", wall: "#e8dcb8", skirt: "#4a2a20",
-  low: { h: 0.9, c1: "#7a3a2c", c2: "#6a2f24", kind: "stripes" },
-  floor: { kind: "noise", c1: "#6e2434", c2: "#5a1a2a", tile: 1.5 },
-  ceil: { c1: "#e8dcc4", c2: "#cfc2a6", tile: 1.25 },
-  amb: ["#ffd9b0", 0.85], hemi: ["#ffe9cc", "#7a4a3a", 0.4], dir: ["#ffe0b8", 0.7],
-  fixtures: { pos: [[-2.5, -1.5], [2.5, -1.5], [-2.5, 2], [2.5, 2]], size: [0.7, 0.7], color: "#ffe1a8", housing: "#6b4a30" },
+  bg: "#2a2018", wall: "#e6dbbc", skirt: "#5a3a26",
+  low: { h: 0.9, c1: "#8a5a38", c2: "#774a2c", kind: "stripes" },
+  floor: { kind: "noise", c1: "#6a3238", c2: "#592a30", tile: 1.5 },
+  ceil: { c1: "#e4dac2", c2: "#c8bc9e", tile: 1.25 },
+  amb: ["#f5dcb4", 0.85], hemi: ["#f6e6c8", "#7a5a44", 0.4], dir: ["#f6e0bc", 0.65],
+  fixtures: { pos: [[-2.5, -1.5], [2.5, -1.5], [-2.5, 2], [2.5, 2]], size: [0.7, 0.7], color: "#f6e2b0", housing: "#6b4a30" },
   pal: { wood: "#6a3a28", top: "#c9a46a", fabric: "#2f5a6a", metal: "#4a4440", accent: "#b8863a" },
   items: [
     { k: "counter", x: -3, z: -3.1, w: 3.4 },
@@ -67,7 +67,7 @@ const reception: LayoutDef = {
     { k: "plant", x: -4.4, z: 3.3 },
     { k: "plant", x: 4.4, z: 3.3 },
     { k: "plant", x: 4.4, z: -3.4 },
-    { k: "rug", x: 0, z: 0.8, w: 4, d: 2.4, c: "#8a3a48" },
+    { k: "rug", x: 0, z: 0.8, w: 4, d: 2.4, c: "#7a4a50" },
     { k: "cabinet", x: -4.7, z: 0.6, ry: H },
     { k: "frame", x: 3.2, z: -3.97, y: 1.8, w: 1.2 },
     { k: "frame", x: -4.97, z: -1.4, y: 1.8, ry: H, w: 1.0 },
@@ -76,10 +76,10 @@ const reception: LayoutDef = {
 
 const openSpace: LayoutDef = {
   width: 14, depth: 10, height: 3, doorWall: "north",
-  bg: "#262a2e", wall: "#d9d0b4", skirt: "#6b5d4f",
-  floor: { kind: "checker", c1: "#a8743a", c2: "#9a6a34", tile: 1.5 },
+  bg: "#262a2e", wall: "#e0d6b6", skirt: "#7a6c58",
+  floor: { kind: "checker", c1: "#b58340", c2: "#a6763a", tile: 1.5 },
   ceil: { c1: "#cfcfc6", c2: "#b4b4ab", tile: 1.25 },
-  amb: ["#e6eeff", 0.8], hemi: ["#dbe8ff", "#a58a5a", 0.35], dir: ["#eaf2ff", 0.9],
+  amb: ["#f3efe2", 0.8], hemi: ["#f0ecdc", "#a58a5a", 0.4], dir: ["#eaf2ff", 0.9],
   fixtures: {
     pos: [-4.5, 0, 4.5].flatMap((x) => [-3, 0, 3].map((z) => [x, z] as [number, number])),
     size: [1.7, 0.4], color: "#eaf4ff", housing: "#8d949a",
@@ -103,12 +103,12 @@ const openSpace: LayoutDef = {
 
 const riunioni: LayoutDef = {
   width: 10, depth: 8, height: 3, doorWall: "north",
-  bg: "#bcd8ee", wall: "#c9d3dc", skirt: "#4a5560",
-  floor: { kind: "noise", c1: "#5d6a7a", c2: "#4e5b6b", tile: 1.5 },
-  ceil: { c1: "#e4e8ec", c2: "#c4cad0", tile: 1.25 },
+  bg: "#c4d4d0", wall: "#e8e2cc", skirt: "#5a6068",
+  floor: { kind: "noise", c1: "#667282", c2: "#576373", tile: 1.5 },
+  ceil: { c1: "#e6e6de", c2: "#c6c6bc", tile: 1.25 },
   glass: "east",
-  amb: ["#e4ecf5", 0.8], hemi: ["#f0f6ff", "#556070", 0.4], dir: ["#ffffff", 0.8],
-  fixtures: { pos: [[-1.5, 0], [1.5, 0]], size: [1.0, 3.4], color: "#f4f8ff", housing: "#9aa4ae" },
+  amb: ["#eeeadc", 0.8], hemi: ["#f2f0e2", "#5e6672", 0.4], dir: ["#fff6e6", 0.75],
+  fixtures: { pos: [[-1.5, 0], [1.5, 0]], size: [1.0, 3.4], color: "#f6f4e8", housing: "#9a9e9c" },
   pal: { wood: "#9a8a76", top: "#b89c78", fabric: "#2f4a6a", metal: "#6a7480", accent: "#3a8ab8" },
   items: [
     { k: "table", x: 0, z: 0, w: 4.6, d: 1.5 },
@@ -127,16 +127,16 @@ const riunioni: LayoutDef = {
 
 const server: LayoutDef = {
   width: 12, depth: 10, height: 3.2, doorWall: "north",
-  bg: "#0a1118", wall: "#2c3a46", skirt: "#141c24",
-  low: { h: 0.5, c1: "#1d2831", c2: "#16202a", kind: "tiles" },
-  floor: { kind: "tiles", c1: "#8a9096", c2: "#6c7278", tile: 0.6 },
-  ceil: { c1: "#1c2630", c2: "#10171e", tile: 1.2 },
-  amb: ["#6fa8d8", 0.55], hemi: ["#4a90c8", "#10202c", 0.3], dir: ["#7fc4ff", 0.45],
+  bg: "#0c1218", wall: "#3a4852", skirt: "#1a232b",
+  low: { h: 0.5, c1: "#2a3640", c2: "#1e2830", kind: "tiles" },
+  floor: { kind: "tiles", c1: "#7c868e", c2: "#4e565c", tile: 0.6 },
+  ceil: { c1: "#242e36", c2: "#161d24", tile: 1.2 },
+  amb: ["#a8bccc", 0.55], hemi: ["#a4b8c8", "#18242e", 0.3], dir: ["#dce8f4", 0.5],
   fixtures: {
     pos: [-2.5, 2.5].flatMap((x) => [-3, 0, 3].map((z) => [x, z] as [number, number])),
-    size: [0.25, 3.2], color: "#8fd8ff", housing: "#2a343c",
+    size: [0.25, 3.2], color: "#eaf2fa", housing: "#2a343c",
   },
-  pal: { wood: "#2a343c", top: "#3a4650", fabric: "#2a343c", metal: "#3c464e", accent: "#4af0ff" },
+  pal: { wood: "#2a343c", top: "#3a4650", fabric: "#2a343c", metal: "#3c464e", accent: "#5ad8e8" },
   items: [
     ...[-3.4, -2.3, -1.2, -0.1, 1.0].flatMap((z): Item[] => [
       { k: "rack", x: -5.2, z, ry: H },
@@ -151,11 +151,11 @@ const server: LayoutDef = {
 
 const direzione: LayoutDef = {
   width: 10, depth: 10, height: 3.2, doorWall: "north",
-  bg: "#2a1e14", wall: "#c9ae82", skirt: "#3a2414",
-  low: { h: 2.0, c1: "#6a4528", c2: "#583820", kind: "stripes" },
-  floor: { kind: "stripes", c1: "#7a5434", c2: "#654428", tile: 1.0 },
+  bg: "#2a1e16", wall: "#cdb88e", skirt: "#3a2616",
+  low: { h: 2.0, c1: "#5a3a24", c2: "#4a2e1c", kind: "stripes" },
+  floor: { kind: "stripes", c1: "#7a5a3c", c2: "#66482e", tile: 1.0 },
   ceil: { c1: "#e0d2b4", c2: "#c8b894", tile: 1.25 },
-  amb: ["#ffd2a0", 0.8], hemi: ["#ffe2bc", "#5a3a22", 0.4], dir: ["#ffd9a8", 0.7],
+  amb: ["#f4d4a6", 0.8], hemi: ["#f4e0bc", "#5a4026", 0.4], dir: ["#f4d8aa", 0.65],
   fixtures: { pos: [[2.5, -3.3], [-1, 1.2], [1.5, 1.2]], size: [0.5, 0.5], color: "#ffcf8a", housing: "#4a3018" },
   pal: { wood: "#5a3a20", top: "#7a5030", fabric: "#6a2a2a", metal: "#a88a4a", accent: "#d8b060" },
   items: [
@@ -163,7 +163,7 @@ const direzione: LayoutDef = {
     { k: "armchair", x: 2.5, z: -4.2 },
     { k: "shelf", x: -4.75, z: -2.5, ry: H },
     { k: "shelf", x: -4.75, z: 1.0, ry: H },
-    { k: "rug", x: 0, z: 1.2, w: 4, d: 3, c: "#7a2a2a" },
+    { k: "rug", x: 0, z: 1.2, w: 4, d: 3, c: "#6a3a3a" },
     { k: "armchair", x: 3.4, z: 1.6, ry: -H },
     { k: "armchair", x: 3.4, z: 3.0, ry: -H },
     { k: "window", x: 4.97, z: 0, y: 1.8, ry: -H, w: 3 },

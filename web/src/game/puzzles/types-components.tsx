@@ -1,14 +1,18 @@
 import { useEffect, useState } from "react";
 import type { ChoiceData, CodeFixData, MatchData, NumericData, SequenceData } from "../../types/api";
 import type { TypeProps } from "./types";
-import { CodeBlock, Highlighted } from "./highlight";
+import { CodeEditor } from "./CodeEditor";
+import { CodeBlock, Highlighted, LangLabel, languageOf } from "./highlight";
 
 /** Istruzioni operative numerate, sempre visibili sopra l'input. */
 function Steps({ items }: { items: string[] }) {
   return (
-    <ol className="pz-steps" aria-label="Come si risponde">
-      {items.map((t, i) => <li key={i}>{t}</li>)}
-    </ol>
+    <section className="pz-steps" aria-label="Istruzioni">
+      <h3 className="pz-steps-title"><span aria-hidden="true">ℹ</span> Istruzioni</h3>
+      <ol>
+        {items.map((t, i) => <li key={i}>{t}</li>)}
+      </ol>
+    </section>
   );
 }
 
@@ -17,7 +21,7 @@ export function ChoiceInput({ data, disabled, onAnswer }: TypeProps<ChoiceData>)
   return (
     <div style={{ display: "grid", gap: 12 }}>
       <Steps items={["Leggi la domanda (e il codice, se c'è).", "Scegli una risposta.", "Premi Invia."]} />
-      {data.code && <CodeBlock code={data.code} />}
+      {data.code && <CodeBlock code={data.code} language={languageOf(data)} />}
       <div role="radiogroup" aria-label="Opzioni" className="pz-options">
         {data.options.map((o) => (
           <label key={o.id} className={`pz-option${sel === o.id ? " pz-on" : ""}`}>
@@ -33,11 +37,33 @@ export function ChoiceInput({ data, disabled, onAnswer }: TypeProps<ChoiceData>)
 
 type Sel = { kind: "edit"; n: number } | { kind: "insert"; at: number } | null;
 
-export function CodeFixInput({ data, disabled, onAnswer, onPaste }: TypeProps<CodeFixData>) {
+export function CodeFixInput(props: TypeProps<CodeFixData>) {
+  return (props.data.expects as string) === "code" ? <CodeFixEditor {...props} /> : <CodeFixLineInput {...props} />;
+}
+
+function CodeFixEditor({ data, disabled, onAnswer, onPaste }: TypeProps<CodeFixData>) {
+  const lang = languageOf(data);
+  return (
+    <div style={{ display: "grid", gap: 12 }}>
+      <Steps items={[
+        "Leggi il codice e trova il problema.",
+        "Correggilo direttamente nell'editor (puoi modificare, aggiungere o togliere righe).",
+        "Premi Invia (o Ctrl+Invio).",
+      ]} />
+      <LangLabel language={lang} />
+      <CodeEditor original={data.code} language={lang} disabled={disabled}
+        onChange={(lines, counted) => onAnswer(lines ? { code: lines } : null, counted)}
+        onPaste={(n) => onPaste(n, "code-editor")} />
+    </div>
+  );
+}
+
+function CodeFixLineInput({ data, disabled, onAnswer, onPaste }: TypeProps<CodeFixData>) {
   const [sel, setSel] = useState<Sel>(null);
   const [text, setText] = useState("");
   const withText = data.expects === "line+text";
   const total = data.code.length;
+  const lang = languageOf(data);
   const lineOf = (s: Sel) => (s === null ? null : s.kind === "edit" ? s.n : s.at);
 
   const emit = (s: Sel, t: string) => {
@@ -91,6 +117,7 @@ export function CodeFixInput({ data, disabled, onAnswer, onPaste }: TypeProps<Co
   return (
     <div style={{ display: "grid", gap: 12 }}>
       <Steps items={steps} />
+      <LangLabel language={lang} />
       <div className="pz-code" role="group" aria-label="Codice: scegli la riga">
         {data.code.map((l, i) => {
           const n = i + 1;
@@ -101,7 +128,7 @@ export function CodeFixInput({ data, disabled, onAnswer, onPaste }: TypeProps<Co
               <button type="button" className={`pz-line${on ? " pz-sel" : ""}`} disabled={disabled} aria-pressed={on}
                 onClick={() => chooseEdit(n)}>
                 <span className="pz-no">{n}</span>
-                <span className="pz-src"><Highlighted text={l} /></span>
+                <span className="pz-src"><Highlighted text={l} language={lang} /></span>
                 {on && <span className="pz-badge">riga {n} selezionata</span>}
               </button>
             </div>
@@ -114,7 +141,7 @@ export function CodeFixInput({ data, disabled, onAnswer, onPaste }: TypeProps<Co
         Per inserire una riga DOPO la riga k, clicca lo spazio sotto la k: la nuova riga diventa la k+1.
       </p>
       {sel && (
-        <div className="pz-banner" style={{ background: "var(--pz-yellow, #ffe27a)", fontSize: 16 }} role="status">
+        <div className="pz-banner pz-note" role="status">
           {sel.kind === "edit" ? `Correggi la riga ${sel.n}` : `Inserisci una nuova riga in posizione ${sel.at}`}
         </div>
       )}
@@ -134,7 +161,7 @@ export function CodeFixInput({ data, disabled, onAnswer, onPaste }: TypeProps<Co
             {preview.map((r, i) => (
               <div key={i} className={`pz-line${r.hot ? " pz-new" : ""}`}>
                 <span className="pz-no">{i + 1}</span>
-                <span className="pz-src"><Highlighted text={r.text} /></span>
+                <span className="pz-src"><Highlighted text={r.text} language={lang} /></span>
                 {r.hot && <span className="pz-badge">{sel?.kind === "insert" ? "nuova" : "modificata"}</span>}
               </div>
             ))}
@@ -211,7 +238,7 @@ export function NumericInput({ data, disabled, onAnswer, onPaste }: TypeProps<Nu
         "Scrivilo qui sotto: solo il numero" + (data.unit ? `, senza "${data.unit}"` : "") + ".",
         "Premi Invia (o Invio sulla tastiera).",
       ]} />
-      {data.code && <CodeBlock code={data.code} />}
+      {data.code && <CodeBlock code={data.code} language={languageOf(data)} />}
       <label className="pz-inline">
         Risposta
         <input type="text" inputMode="decimal" value={raw} disabled={disabled} autoComplete="off"

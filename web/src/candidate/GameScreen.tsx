@@ -2,11 +2,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { GameApi } from "../services";
 import { ApiError, type Answer, type FinishResult, type Room, type RoomSummary } from "../types/api";
 import { Centered } from "../pages/Centered";
-import { RoomScene } from "../game/engine";
+import { RoomScene, actionForCode, keyLabel, lockPointer } from "../game/engine";
 import { PuzzlePanel } from "../game/puzzles";
 import { useTelemetry } from "../game/telemetry";
 import type { RoomOutcome } from "./RoomResultScreen";
-import { MONO, fmtTime, pxBox, pxButton, pxButtonSecondary } from "./pixelStyle";
+import { PauseMenu, type PauseMode } from "./PauseMenu";
+import { useBinds } from "./useBinds";
+import { MONO, PAPER, SANS, fmtTime, pxBox, pxButton } from "./pixelStyle";
 
 export interface GameScreenProps {
   api: GameApi;
@@ -17,6 +19,8 @@ export interface GameScreenProps {
   /** stanza corrente: una sola alla volta. */
   roomId: string;
   rooms: RoomSummary[];
+  /** nome del linguaggio scelto, mostrato nell'HUD. */
+  languageName?: string;
   onRoomDone: (outcome: RoomOutcome) => void;
   onFinished: (result: FinishResult) => void;
 }
@@ -24,6 +28,11 @@ export interface GameScreenProps {
 type Reason = "solved" | "timeout" | "exit";
 
 const BUBBLE_MS = 3000;
+
+function legend(codes: string[]): string {
+  const l = codes.filter(Boolean).map(keyLabel);
+  return l.length ? l.join("/") : "-";
+}
 
 function errText(e: unknown, fallback: string): string {
   return e instanceof ApiError ? e.message : fallback;
@@ -116,14 +125,25 @@ export function GameScreen(props: GameScreenProps) {
 }
 
 function GameView({
-  api, token, sessionId, sessionStartMs, roomId, rooms, onRoomDone, onFinished, initialRoom,
+  api, token, sessionId, sessionStartMs, roomId, rooms, languageName, onRoomDone, onFinished, initialRoom,
 }: GameScreenProps & { initialRoom: Room }) {
   const [room, setRoom] = useState<Room>(initialRoom);
   const [focusedPropId, setFocusedPropId] = useState<string | null>(null);
   const [roomSolved, setRoomSolved] = useState(false);
+  const [doorOpened, setDoorOpened] = useState(false);
   const [bubble, setBubble] = useState<string | null>(null);
   const [locked, setLocked] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
+  const [entered, setEntered] = useState(false);
+  const [pauseMode, setPauseMode] = useState<PauseMode>(initialRoom.paused ? "paused" : "none");
+  const [pauseLeft, setPauseLeft] = useState(initialRoom.pauseLeftSec);
+  const [pauseNotice, setPauseNotice] = useState<string | null>(null);
+  const pausedRef = useRef(initialRoom.paused);
+  const cancelRef = useRef(false);
+  const pausePromise = useRef<Promise<void>>(Promise.resolve());
+  const binds = useBinds();
+  const [lockPending, setLockPending] = useState(false);
+  const pendingTimer = useRef<number | undefined>(undefined);
   const [ending, setEnding] = useState(false);
   const [endError, setEndError] = useState<string | null>(null);
   const [left, setLeft] = useState(initialRoom.remainingSec);
@@ -139,7 +159,23 @@ function GameView({
   const bubbleTimer = useRef<number | undefined>(undefined);
   const focusRef = useRef<{ id: string; since: number } | null>(null);
 
-  useEffect(() => () => window.clearTimeout(bubbleTimer.current), []);
+  useEffect(
+    () => () => {
+      window.clearTimeout(bubbleTimer.current);
+      window.clearTimeout(pendingTimer.current);
+    },
+    [],
+  );
+
+  function onLockChange(l: boolean) {
+    setLocked(l);
+    if (l) {
+      setPauseMode((m) => (m === "nopause" || m === "exhausted" ? "none" : m));
+      setEntered(true);
+      window.clearTimeout(pendingTimer.current);
+      setLockPending(false);
+    }
+  }
 
   // object_interact: un oggetto con enigma resta "in uso" finché il pannello è aperto.
   const changeFocus = useCallback(
@@ -162,6 +198,16 @@ function GameView({
       setEndError(errText(e, "Impossibile terminare la partita. Riprova."));
     }
   }, [api, token, onFinished]);
+
+  // Chiusura di un pannello con un clic: il lock va chiesto in modo sincrono nel gesto.
+  // Se il browser lo rifiuta (es. chiusura con Esc) dopo un attimo compare il menu di pausa.
+  function closePanel() {
+    lockPointer();
+    setLockPending(true);
+    window.clearTimeout(pendingTimer.current);
+    pendingTimer.current = window.setTimeout(() => setLockPending(false), 500);
+    changeFocus(null);
+  }
 
   const endRoom = useCallback(
     async (reason: Reason) => {
@@ -190,7 +236,7 @@ function GameView({
   }, [initialRoom]);
   useEffect(() => {
     const id = window.setInterval(() => {
-      if (!deadlineRef.current) return;
+      if (!deadlineRef.current || pausedRef.current) return;
       const s = Math.max(0, Math.ceil((deadlineRef.current - Date.now()) / 1000));
       setLeft(s);
       if (s <= 0 && !roomSolvedRef.current) void endRoom("timeout");
@@ -213,7 +259,9 @@ function GameView({
     }
   }, [api, token, roomId, endRoom, runFinish]);
 
+  // Porta: sbloccata quando tutti gli enigmi sono risolti, si apre solo al clic e rivela il portale.
   const doorOpen = roomSolved || room.puzzles.every((p) => p.solved);
+  const doorState: "locked" | "unlocked" | "open" = !doorOpen ? "locked" : doorOpened ? "open" : "unlocked";
   const solvedCount = room.puzzles.filter((p) => p.solved).length;
 
   function showBubble(text: string) {
@@ -227,8 +275,9 @@ function GameView({
     const prop = room.scene.props.find((p) => p.id === propId);
     if (!prop) return;
     if (prop.type === "door") {
-      if (doorOpen) void endRoom("solved");
-      else showBubble("Risolvi tutti gli enigmi per aprirla");
+      if (!doorOpen) showBubble("Risolvi tutti gli enigmi per aprirla");
+      else if (!doorOpened) setDoorOpened(true);
+      else showBubble("Attraversa il portale per entrare nella stanza successiva");
       return;
     }
     if (prop.puzzleId && room.puzzles.some((p) => p.id === prop.puzzleId)) {
@@ -241,6 +290,73 @@ function GameView({
 
   const focusedProp = room.scene.props.find((p) => p.id === focusedPropId);
   const openPuzzle = focusedProp?.puzzleId ? room.puzzles.find((p) => p.id === focusedProp.puzzleId) : undefined;
+
+  // Il tasto di pausa (azione "pause") rilascia il mouse e apre il menu. Con un enigma aperto Tab serve all'editor.
+  const pauseKeysOff = !!openPuzzle || ending || !locked;
+  useEffect(() => {
+    if (pauseKeysOff) return;
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target;
+      if (t instanceof HTMLElement && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName))) return;
+      if (actionForCode(e.code) === "pause") {
+        e.preventDefault();
+        document.exitPointerLock();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [pauseKeysOff]);
+
+  const doResume = useCallback(async () => {
+    try {
+      const res = await api.resume(token, roomId);
+      deadlineRef.current = Date.now() + res.remainingSec * 1000;
+      setLeft(res.remainingSec);
+      setPauseLeft(res.pauseLeftSec);
+    } catch {
+      await refresh();
+    } finally {
+      pausedRef.current = false;
+    }
+  }, [api, token, roomId, refresh]);
+
+  function startPause() {
+    pausedRef.current = true;
+    cancelRef.current = false;
+    setPauseMode("pending");
+    setPauseNotice(null);
+    pausePromise.current = (async () => {
+      try {
+        const res = await api.pause(token, roomId);
+        setLeft(res.remainingSec);
+        setPauseLeft(res.pauseLeftSec);
+        if (!cancelRef.current) setPauseMode("paused");
+      } catch (e) {
+        pausedRef.current = false;
+        if (cancelRef.current) return;
+        setPauseMode("nopause");
+        if (!(e instanceof ApiError && e.status === 409)) setPauseNotice(errText(e, "Impossibile mettere in pausa."));
+      }
+    })();
+  }
+
+  function continueGame() {
+    lockPointer(); // sincrono nel clic, prima di qualsiasi await
+    if (pauseMode === "paused" || pauseMode === "pending") {
+      cancelRef.current = true;
+      setPauseMode("none");
+      void pausePromise.current.then(() => (pausedRef.current ? doResume() : undefined));
+    }
+  }
+
+  async function confirmExitNow() {
+    setConfirmExit(false);
+    if (pausedRef.current) {
+      await pausePromise.current;
+      await doResume();
+    }
+    void endRoom("exit");
+  }
 
   async function submit(puzzleId: string, answer: Answer) {
     const res = await api.answer(token, roomId, puzzleId, answer);
@@ -269,32 +385,58 @@ function GameView({
     return res;
   }
 
-  const timerColor = left < 60 ? "#ef4444" : left < 120 ? "#f97316" : "#fff";
-  const hud: React.CSSProperties = { ...pxBox, background: "rgba(11,18,32,0.88)", color: "#fff", padding: "8px 12px", borderWidth: 3 };
-  const paused = !!openPuzzle || confirmExit;
+  const timerColor = left < 60 ? "#ff8a7a" : left < 120 ? "#ffb255" : PAPER;
+  const hud: React.CSSProperties = { ...pxBox, padding: "8px 12px" };
+  const menuOpen = !openPuzzle && !ending && !locked && !lockPending;
+  const shouldPause = menuOpen && (entered || initialRoom.paused) && pauseMode === "none";
+  useEffect(() => {
+    if (shouldPause) void Promise.resolve().then(startPause);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shouldPause]);
+  useEffect(() => {
+    if (pauseMode !== "paused") return;
+    let n = pauseLeft;
+    const id = window.setInterval(() => {
+      n -= 1;
+      setPauseLeft(Math.max(0, n));
+      if (n <= 0) {
+        window.clearInterval(id);
+        setPauseMode("exhausted");
+        void doResume();
+      }
+    }, 1000);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pauseMode]);
+  const veil = pauseMode === "paused";
+  const paused = !!openPuzzle || confirmExit || menuOpen;
   const progress = rooms.map((r) => (r.level < room.level || (r.level === room.level && doorOpen) ? "\u25A3" : "\u25A1")).join("");
 
   return (
-    <div style={{ position: "fixed", inset: 0, background: "#0f172a", fontFamily: MONO }}>
+    <div style={{ position: "fixed", inset: 0, background: "#0f172a", fontFamily: SANS }}>
       <RoomScene
         room={room}
-        doorOpen={doorOpen}
+        doorState={doorState}
+        onPortalEnter={() => { if (!endedRef.current) void endRoom("solved"); }}
         paused={paused}
         onPropClick={onPropClick}
         onPosition={setPosition}
         onFps={setFps}
-        onLockChange={setLocked}
+        onLockChange={onLockChange}
       />
+
+      {veil && <div style={{ position: "absolute", inset: 0, background: "#0f172a" }} aria-hidden />}
 
       <div style={{ position: "absolute", inset: 0, pointerEvents: "none", padding: 12 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
           <div style={{ ...hud, minWidth: 240 }}>
-            <div style={{ fontSize: 14, fontWeight: 700, textTransform: "uppercase" }}>Livello {room.level} · {room.title}</div>
-            <div style={{ fontSize: 13, opacity: 0.8, margin: "4px 0" }} aria-label="Avanzamento delle stanze">
+            <div style={{ fontFamily: MONO, fontSize: 14, fontWeight: 700 }}>Livello {room.level} · {room.title}</div>
+            <div style={{ fontSize: 15, margin: "4px 0" }} aria-label="Avanzamento delle stanze">
               Stanze {progress}
             </div>
-            <div style={{ fontSize: 13, opacity: 0.8 }}>Enigmi {solvedCount}/{room.puzzles.length}</div>
-            <ul style={{ listStyle: "none", margin: "4px 0 0", padding: 0, fontSize: 14 }}>
+            {languageName && <div style={{ fontSize: 15 }}>Linguaggio: {languageName}</div>}
+            <div style={{ fontSize: 15 }}>Enigmi {solvedCount}/{room.puzzles.length}</div>
+            <ul style={{ listStyle: "none", margin: "4px 0 0", padding: 0, fontSize: 15 }}>
               {room.puzzles.map((p) => (
                 <li key={p.id}>
                   <span aria-hidden>{p.solved ? "\u25A0" : "\u25A1"}</span> {p.title}
@@ -303,35 +445,45 @@ function GameView({
             </ul>
           </div>
 
-          <div style={{ ...hud, textAlign: "right", pointerEvents: "auto" }}>
+          <div style={{ ...hud, textAlign: "right" }}>
             <div
               aria-label="Tempo rimasto nella stanza"
-              style={{ fontSize: 30, fontWeight: 700, fontVariantNumeric: "tabular-nums", color: timerColor }}
+              style={{ fontFamily: MONO, fontSize: 30, fontWeight: 700, fontVariantNumeric: "tabular-nums", color: timerColor }}
             >
               {fmtTime(left)}
             </div>
-            <button style={{ ...pxButtonSecondary, marginTop: 6, fontSize: 12 }} onClick={() => setConfirmExit(true)} disabled={ending}>
-              Termina prova
-            </button>
+            {pauseMode === "paused" && <div style={{ fontSize: 15, fontWeight: 700 }}>In pausa</div>}
           </div>
         </div>
 
         {doorOpen && (
-          <div style={{ ...hud, position: "absolute", left: "50%", top: 110, transform: "translateX(-50%)", background: "rgba(22,120,70,0.92)" }} role="status">
-            Porta aperta! Raggiungila e cliccala per uscire
+          <div style={{ ...hud, position: "absolute", left: "50%", top: 110, transform: "translateX(-50%)", background: "#0f3d27" }} role="status">
+            {doorOpened ? "Attraversa il portale per entrare nella stanza successiva" : "Porta sbloccata! Raggiungila e cliccala per aprirla"}
           </div>
         )}
         {bubble && (
-          <div style={{ ...hud, position: "absolute", left: "50%", bottom: 40, transform: "translateX(-50%)", maxWidth: "80%" }} role="status">
+          <div style={{ ...hud, position: "absolute", left: "50%", bottom: 70, transform: "translateX(-50%)", maxWidth: "80%" }} role="status">
             {bubble}
           </div>
         )}
 
-        {!locked && !paused && !ending && (
-          <div style={{ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)", textAlign: "center" }}>
-            <div style={{ ...hud, padding: "14px 22px", fontSize: 18, textTransform: "uppercase" }}>Clicca per entrare nella stanza</div>
-            <div style={{ marginTop: 8, fontSize: 13, color: "#e8eef8", textShadow: "2px 2px 0 #000" }}>WASD o frecce per camminare · mouse per guardare · Esc per liberare il mouse</div>
-          </div>
+        <div style={{ ...hud, position: "absolute", left: 12, bottom: 12, padding: "4px 10px", fontSize: 13, borderWidth: 2, boxShadow: "2px 2px 0 #000" }}>
+          {legend(binds.forward)} {legend(binds.left)} {legend(binds.back)} {legend(binds.right)}: muoviti · Mouse: guarda · Clic: interagisci · {legend(binds.pause)}/Esc: pausa
+        </div>
+
+        {menuOpen && (
+          <PauseMenu
+            mode={pauseMode}
+            pauseLeft={pauseLeft}
+            entered={entered}
+            confirmExit={confirmExit}
+            ending={ending}
+            notice={pauseNotice}
+            onContinue={continueGame}
+            onAskExit={() => setConfirmExit(true)}
+            onConfirmExit={() => void confirmExitNow()}
+            onCancelExit={() => setConfirmExit(false)}
+          />
         )}
 
         {openPuzzle && (
@@ -342,34 +494,26 @@ function GameView({
                 puzzle={openPuzzle}
                 submit={(a) => submit(openPuzzle.id, a)}
                 requestHint={() => hint(openPuzzle.id)}
-                onClose={() => changeFocus(null)}
+                onClose={closePanel}
                 track={track}
               />
-            </div>
-          </div>
-        )}
-
-        {confirmExit && !ending && (
-          <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.55)", display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "auto" }}>
-            <div style={{ ...hud, maxWidth: 420, padding: 18 }} role="dialog" aria-label="Conferma">
-              <p style={{ marginTop: 0 }}>Vuoi davvero terminare la prova? Le stanze che non hai superato restano incomplete.</p>
-              <button style={pxButton} onClick={() => { setConfirmExit(false); void endRoom("exit"); }}>Sì, termina</button>{" "}
-              <button style={pxButtonSecondary} onClick={() => setConfirmExit(false)}>Annulla</button>
             </div>
           </div>
         )}
       </div>
 
       {ending && (
-        <div style={{ position: "absolute", inset: 0, background: "rgba(15,23,42,0.85)", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", flexDirection: "column", gap: 12 }}>
-          {endError ? (
-            <>
-              <p role="alert" style={{ color: "#fca5a5" }}>{endError}</p>
-              <button style={pxButton} onClick={runFinish}>Riprova</button>
-            </>
-          ) : (
-            <p>Salvataggio in corso...</p>
-          )}
+        <div style={{ position: "absolute", inset: 0, background: "#0f172a", display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column", gap: 12 }}>
+          <div style={{ ...hud, padding: 20, textAlign: "center" }}>
+            {endError ? (
+              <>
+                <p role="alert" style={{ color: "#ff8a7a", marginTop: 0 }}>{endError}</p>
+                <button style={pxButton} onClick={runFinish}>Riprova</button>
+              </>
+            ) : (
+              <p style={{ margin: 0 }}>Salvataggio in corso...</p>
+            )}
+          </div>
         </div>
       )}
     </div>

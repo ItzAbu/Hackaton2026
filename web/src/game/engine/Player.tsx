@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Raycaster, Vector2, type Group, type Object3D } from "three";
 import type { Box } from "./layouts";
+import { getBinds, onBindsChange } from "./keybinds";
+import { setActiveCanvas } from "./pointerLock";
+import { PORTAL_ID, PORTAL_W } from "./Portal";
 
 const SPEED = 3; // m/s
 const EYE = 1.6;
@@ -11,11 +14,6 @@ const SENS = 0.0022;
 const PITCH_MAX = (80 * Math.PI) / 180;
 const POS_EVERY_MS = 500;
 
-const FWD = ["KeyW", "ArrowUp"];
-const BACK = ["KeyS", "ArrowDown"];
-const LEFT = ["KeyA", "ArrowLeft"];
-const RIGHT = ["KeyD", "ArrowRight"];
-const ALL_KEYS = [...FWD, ...BACK, ...LEFT, ...RIGHT];
 
 export interface PlayerProps {
   width: number;
@@ -27,6 +25,10 @@ export interface PlayerProps {
   /** cambia quando cambia stanza: riporta il giocatore all'inizio */
   resetKey: string;
   onPropClick: (id: string) => void;
+  /** porta aperta: posizione e rotazione della porta (altrimenti null) */
+  portal: { x: number; z: number; rotY: number } | null;
+  /** il giocatore entra nel portale (camminando o con il clic) */
+  onPortal: () => void;
   onPosition?: (x: number, z: number) => void;
   onLockChange?: (locked: boolean) => void;
   onHover: (id: string | null) => void;
@@ -72,6 +74,7 @@ export function Player(props: PlayerProps) {
     yaw: 0, pitch: 0, x: 0, z: 0, locked: false, moving: false,
     hover: null as string | null, tPos: 0, tRay: 0, lastPos: 0,
     keys: new Set<string>(),
+    binds: getBinds(),
   });
 
   // posizione iniziale: vicino alla parete opposta alla porta (sud), sguardo verso la porta (nord, -z)
@@ -95,6 +98,14 @@ export function Player(props: PlayerProps) {
     const isField = (t: EventTarget | null) =>
       t instanceof HTMLElement && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
 
+    const offBinds = onBindsChange(() => {
+      s.binds = getBinds();
+      s.keys.clear();
+    });
+    const isMoveKey = (code: string) => {
+      const b = s.binds;
+      return [b.forward, b.back, b.left, b.right].some((l) => l.includes(code));
+    };
     const onLock = () => {
       const l = document.pointerLockElement === el;
       s.locked = l;
@@ -116,10 +127,11 @@ export function Player(props: PlayerProps) {
         }
         return;
       }
-      if (s.hover) latest.current.onPropClick(s.hover);
+      if (s.hover === PORTAL_ID) latest.current.onPortal();
+      else if (s.hover) latest.current.onPropClick(s.hover);
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (latest.current.paused || isField(e.target) || !ALL_KEYS.includes(e.code)) return;
+      if (latest.current.paused || isField(e.target) || !isMoveKey(e.code)) return;
       e.preventDefault();
       s.keys.add(e.code);
     };
@@ -128,6 +140,7 @@ export function Player(props: PlayerProps) {
     };
     const onBlur = () => s.keys.clear();
 
+    setActiveCanvas(el);
     document.addEventListener("pointerlockchange", onLock);
     document.addEventListener("mousemove", onMove);
     el.addEventListener("mousedown", onDown);
@@ -135,19 +148,26 @@ export function Player(props: PlayerProps) {
     window.addEventListener("keyup", onKeyUp);
     window.addEventListener("blur", onBlur);
     return () => {
+      offBinds();
       document.removeEventListener("pointerlockchange", onLock);
       document.removeEventListener("mousemove", onMove);
       el.removeEventListener("mousedown", onDown);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onBlur);
+      setActiveCanvas(null);
       if (document.pointerLockElement === el) document.exitPointerLock();
     };
   }, [gl, latest]);
 
   // in pausa: niente movimento e pointer lock rilasciato
   useEffect(() => {
-    if (!paused) return;
+    if (!paused) {
+      // il focus non deve restare su un campo del pannello appena chiuso: i tasti vanno alla finestra
+      const a = document.activeElement;
+      if (a instanceof HTMLElement && (a.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(a.tagName))) a.blur();
+      return;
+    }
     const s = st.current;
     s.keys.clear();
     if (document.pointerLockElement === gl.domElement) document.exitPointerLock();
@@ -163,8 +183,9 @@ export function Player(props: PlayerProps) {
     let moved = false;
     if (!p.paused && s.keys.size) {
       const has = (codes: string[]) => codes.some((c) => s.keys.has(c));
-      const f = (has(FWD) ? 1 : 0) - (has(BACK) ? 1 : 0);
-      const r = (has(RIGHT) ? 1 : 0) - (has(LEFT) ? 1 : 0);
+      const b = s.binds;
+      const f = (has(b.forward) ? 1 : 0) - (has(b.back) ? 1 : 0);
+      const r = (has(b.right) ? 1 : 0) - (has(b.left) ? 1 : 0);
       if (f || r) {
         const len = Math.hypot(f, r);
         const sin = Math.sin(s.yaw);
@@ -188,6 +209,17 @@ export function Player(props: PlayerProps) {
       }
     }
 
+    // portale: dentro la larghezza del vano ed entro 0.4 m dal piano della porta
+    if (p.portal && !p.paused) {
+      const dx = s.x - p.portal.x;
+      const dz = s.z - p.portal.z;
+      const c = Math.cos(p.portal.rotY);
+      const sn = Math.sin(p.portal.rotY);
+      const lateral = dx * c - dz * sn;
+      const dist = dx * sn + dz * c;
+      if (Math.abs(lateral) < PORTAL_W / 2 && dist < 0.4) p.onPortal();
+    }
+
     const now = performance.now();
     if (moved !== s.moving) {
       s.moving = moved;
@@ -208,7 +240,7 @@ export function Player(props: PlayerProps) {
         camera.updateMatrixWorld();
         ray.setFromCamera(centre, camera);
         const hit = ray.intersectObjects(root.children, true)[0];
-        if (hit) id = findPropId(hit.object);
+        if (hit) id = (hit.object.userData as { portal?: boolean }).portal ? PORTAL_ID : findPropId(hit.object);
       }
       if (id !== s.hover) {
         s.hover = id;
