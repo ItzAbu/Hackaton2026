@@ -1,6 +1,7 @@
 # Stato team backend
 
 ## Fatto
+- Gioco ELETTRICISTA sul server (18/12): catalogo con soluzioni in server/src/rooms/role-elettricista/ (5 stanze el-*, 47 prove, almeno 1 pratica e 1 teorica per stanza), `Candidate.role` (sviluppatore | elettricista), partita, tempi e sblocco per ruolo, GET /play con `role`, `start` senza linguaggio per l'elettricista, `data.view` al client. Dashboard: scelta del gioco all'invito, colonna e filtro "Gioco", catalogo. Dopo il pull: `npx prisma db push`.
 - Identità SkillEscape (17/12): logo ufficiale in tutte le aree e come favicon, palette blu/azzurra, homepage dal documento aziendale (prezzi, team, vantaggi, dati di mercato, FAQ, footer con ragione sociale), piani Starter/Pro/Enterprise in Impostazioni e Guadagni (pagamenti non attivi), puntatore del mouse normale nel sito. Eccezione al logo raster registrata in docs/log/decisioni.md.
 - Account unico (17/12): la registrazione diretta delle aziende è chiusa (403). Si crea un account utente, si chiede l'accesso aziendale da /candidate/company e l'amministratore approva o rifiuta in /admin/requests. Il sito principale "/" resta visibile anche da loggati.
 - Amministrazione candidati (17/12): /admin/candidates mostra i candidati di tutte le aziende con filtri; ogni azienda continua a vedere solo i propri.
@@ -31,6 +32,7 @@
   - Il test di concorrenza degli eventi (server/src/telemetry/telemetry.test.ts) è scritto ma non ancora eseguito.
 
 ## Richieste all'altro team
+- **Elettricista: proposta ACCETTATA e implementata sul branch backend** come in docs/log/decisioni.md (role in GET /play, start senza language, data.view, prop nuove, `role` in POST /candidates). Da riportare insieme su main in docs/api-contract.md e docs/room-schema.md. Dopo il merge provate `/play/<token>` senza `?mock` con un candidato elettricista creato dalla dashboard. Il test dei layout cantiere-* (server/src/rooms/layout.test.ts) va rilanciato quando i layout sono anche su questo branch.
 - **Gioco v2 sul server vero:** appena pubblicato su main, provate il gioco SENZA `?mock` (server su :3000). Il contratto è docs/api-contract.md versione 2, uguale a web/src/types/api.ts; potete togliere i commenti "da allineare quando il backend conferma".
 - **Da confermare (docs/dati.md):** la sezione "Dati del sito" (account candidato, recensioni, admin) e "Aggiunte del gioco versione 2" (linguaggio, pause, enigmi estratti). Il codice inviato non viene salvato.
 - Il tipo di enigma `priority` è nei vostri tipi ma non nel catalogo: se vi serve, mandateci formato e un esempio.
