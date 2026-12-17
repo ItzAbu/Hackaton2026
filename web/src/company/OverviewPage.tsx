@@ -4,6 +4,7 @@ import { funnel, isConcluded, puzzleStats, type PuzzleStat } from "./benchmark";
 import { mmss } from "./format";
 import { Link } from "./router";
 import type { CandidateDetail, CandidateListItem, CandidateStatus } from "./types";
+import { Onboarding } from "./Onboarding";
 import { CandAvatar, ErrorBox, Skeleton, StatusBadge, latestDate, relDate } from "./ui";
 
 function Funnel({ rows }: { rows: CandidateListItem[] }) {
@@ -215,10 +216,13 @@ export function OverviewPage() {
 
   if (rows.length === 0) {
     return (
+      <div className="co-stack">
+      <Onboarding rows={rows} />
       <div className="co-card co-empty">
         <h2 className="co-h2">Nessun candidato per ora</h2>
         <p className="co-lead">Invita il primo candidato: riceverà un link per giocare la stanza e qui vedrai i risultati.</p>
         <Link to="/company/candidates" className="co-btn co-btn-primary">Invita il primo candidato</Link>
+      </div>
       </div>
     );
   }
@@ -236,6 +240,7 @@ export function OverviewPage() {
 
   return (
     <div className="co-stack">
+      <Onboarding rows={rows} />
       <div className="co-kpis">
         {kpis.map((k) => (
           <div className="co-kpi" key={k.label}>

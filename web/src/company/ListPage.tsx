@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { api } from "./api";
 import { STATUS_LABEL, mmss } from "./format";
 import { isConcluded, rankMap } from "./benchmark";
+import { InvitePanel } from "./InvitePanel";
 import { navigate } from "./router";
 import type { CandidateListItem, CandidateStatus, CreatedCandidate } from "./types";
 import { CandAvatar, ErrorBox, Progress, Skeleton, StatusBadge, latestDate, relDate, useToast } from "./ui";
@@ -19,7 +20,6 @@ export function ListPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [created, setCreated] = useState<CreatedCandidate | null>(null);
-  const [copied, setCopied] = useState(false);
 
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<CandidateStatus | "all">("all");
@@ -54,7 +54,6 @@ export function ListPage() {
     e.preventDefault();
     setFormError(null);
     setCreated(null);
-    setCopied(false);
     setSending(true);
     try {
       const c = await api.createCandidate(name, email);
@@ -67,17 +66,6 @@ export function ListPage() {
       setFormError(err instanceof Error ? err.message : "Errore imprevisto.");
     } finally {
       setSending(false);
-    }
-  }
-
-  async function copy() {
-    if (!created) return;
-    try {
-      await navigator.clipboard.writeText(created.inviteUrl);
-      setCopied(true);
-      toast.show("Link copiato negli appunti.");
-    } catch {
-      setFormError("Copia non riuscita: seleziona il link e copialo a mano.");
     }
   }
 
@@ -140,17 +128,7 @@ export function ListPage() {
           </form>
         )}
         {formError && <p className="co-alert co-alert-err co-form-top" role="alert">{formError}</p>}
-        {created && (
-          <div className="co-invite co-alert-ok co-alert" role="status">
-            <p>Invito creato per {created.name}. Invia questo link al candidato:</p>
-            <div className="co-invite-row">
-              <input readOnly value={created.inviteUrl} onFocus={(e) => e.currentTarget.select()} aria-label="Link d'invito" />
-              <button type="button" className="co-btn co-btn-secondary" onClick={() => void copy()}>
-                {copied ? "Copiato" : "Copia link"}
-              </button>
-            </div>
-          </div>
-        )}
+        {created && <InvitePanel created={created} onToast={toast.show} />}
       </section>
 
       <section className="co-card" aria-labelledby="co-h-list">

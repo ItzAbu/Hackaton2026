@@ -1,0 +1,77 @@
+// Sintesi della prova: frasi descrittive SOLO sul compito svolto.
+// Niente giudizi su carattere, emozioni o idoneità: decide una persona (docs/dati.md).
+import { SKILL_LABEL } from "./catalog";
+import type { CandidateDetail } from "./types";
+
+// Di cosa tratta ogni enigma della stanza dev-1 (docs/room-schema.md).
+export const PUZZLE_TOPIC: Record<string, string> = {
+  p1: "leggere lo snippet",
+  p2: "correggere il ciclo",
+  p3: "ordinare i passi della ricerca binaria",
+  p4: "calcolare il risultato dei cicli annidati",
+  p5: "collegare i log alle cause",
+};
+
+export interface Insights {
+  strengths: string[];
+  toExplore: string[];
+}
+
+const skillName = (s: string) => SKILL_LABEL[s] ?? s;
+const puzzleNo = (id: string, level: number) => (/^p(\d+)$/.exec(id)?.[1] ?? String(level));
+
+function topicOf(id: string): string {
+  return PUZZLE_TOPIC[id] ? ` (${PUZZLE_TOPIC[id]})` : "";
+}
+
+export function buildInsights(d: CandidateDetail): Insights {
+  const strengths: string[] = [];
+  const toExplore: string[] = [];
+  const { score, puzzles, metrics } = d;
+  if (!score) return { strengths, toExplore };
+
+  for (const s of score.bySkill) {
+    if (s.max <= 0) continue;
+    const f = s.score / s.max;
+    const txt = `${s.score} punti su ${s.max} (${Math.round(f * 100)}%)`;
+    if (f >= 0.7) strengths.push(`Competenza ${skillName(s.skill)}: ${txt}.`);
+    else if (f < 0.5) toExplore.push(`Competenza ${skillName(s.skill)}: ${txt}.`);
+  }
+
+  if (puzzles && puzzles.length > 0) {
+    const skills = [...new Set(puzzles.map((p) => p.skill))];
+    for (const sk of skills) {
+      const group = puzzles.filter((p) => p.skill === sk);
+      if (group.length >= 2 && group.every((p) => p.solved && p.attempts <= 2)) {
+        strengths.push(`Ha risolto tutti gli enigmi di ${skillName(sk)} al primo o secondo tentativo.`);
+      }
+    }
+    for (const p of puzzles) {
+      const n = puzzleNo(p.puzzleId, p.level);
+      if (!p.solved) {
+        toExplore.push(`Non ha risolto l'enigma ${n}${topicOf(p.puzzleId)}.`);
+      } else if (p.wrongAttempts >= 3) {
+        toExplore.push(`Sull'enigma ${n}${topicOf(p.puzzleId)} ha inviato ${p.wrongAttempts} risposte errate prima di risolverlo.`);
+      }
+    }
+    if (puzzles.length > 0 && puzzles.every((p) => p.solved)) {
+      strengths.push(`Ha risolto tutti i ${puzzles.length} enigmi.`);
+    }
+  }
+
+  if (metrics) {
+    if (metrics.hintsAvailable > 0) {
+      const line = `Ha usato ${metrics.hintsUsed} aiuti su ${metrics.hintsAvailable}.`;
+      if (metrics.hintsUsed === 0) strengths.push("Non ha usato aiuti.");
+      else if (metrics.hintsUsed / metrics.hintsAvailable >= 0.3) toExplore.push(line);
+    }
+    const a = metrics.anomalies;
+    if (a.focusLostCount > 0) {
+      toExplore.push(`Durante la prova la finestra è stata lasciata ${a.focusLostCount} ${a.focusLostCount === 1 ? "volta" : "volte"}: può avere cause tecniche, da chiarire con il candidato.`);
+    }
+    if (a.pasteCount > 0) {
+      toExplore.push(`Sono stati incollati testi ${a.pasteCount} ${a.pasteCount === 1 ? "volta" : "volte"} (${a.pasteChars} caratteri): da chiarire con il candidato.`);
+    }
+  }
+  return { strengths, toExplore };
+}

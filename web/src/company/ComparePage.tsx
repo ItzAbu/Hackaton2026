@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { setFlag } from "./localstore";
 import { api } from "./api";
 import { STATUS_LABEL, mmss, pct } from "./format";
 import { Link } from "./router";
@@ -82,6 +83,7 @@ function bestOf(nums: (number | null)[], dir: "max" | "min"): number[] {
 }
 
 export function ComparePage() {
+  useEffect(() => { setFlag("compare"); }, []);
   const ids = useMemo(() => readIds(), []);
   const [details, setDetails] = useState<CandidateDetail[] | null>(null);
   const [error, setError] = useState<string | null>(null);

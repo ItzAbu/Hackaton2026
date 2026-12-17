@@ -75,3 +75,7 @@ File: server/src/app.ts, server/src/config.ts, server/src/middleware/errors.ts, 
 ## 2026-12-17 18:02 - be-dashboard
 B15: confronto con i candidati della stessa azienda (percentile e posizione), imbuto del processo ed enigmi piu difficili in panoramica, pagina Confronta per 2-4 candidati
 File: web/src/company
+
+## 2026-12-17 18:05 - be-dashboard
+B16: sintesi della prova (punti forti e da approfondire, solo sul compito), scheda Colloquio con domande suggerite e note solo locali, messaggio d'invito pronto con mailto, primi passi in panoramica, 404 curata
+File: web/src/company

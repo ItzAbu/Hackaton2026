@@ -278,3 +278,18 @@ button.co-danger { background: var(--err); color: #fff; }
 .co-th-btn { background: none; border: 0; color: inherit; font: inherit; font-weight: 600; cursor: pointer; padding: 0; }
 .co-th-btn:hover { text-decoration: underline; }
 .co-check { width: 18px; height: 18px; }
+
+/* B16: sintesi, colloquio, primi passi, 404 */
+.co-bullets { margin: 6px 0 0; padding-left: 1.2em; display: grid; gap: 6px; }
+.co-questions { margin: 0; padding-left: 1.4em; display: grid; gap: var(--space); }
+.co-questions p { margin: 0; }
+.co-field textarea { resize: vertical; min-height: 6em; }
+.co-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.co-steps li { display: flex; gap: 10px; align-items: center; }
+.co-step-mark { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--co-border); display: inline-flex; align-items: center; justify-content: center; font-size: .8rem; flex: none; }
+.co-step-done .co-step-mark { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
+.co-step-done .co-step-text { text-decoration: line-through; color: var(--muted); }
+.co-onboard .co-progress { width: 100%; height: 10px; }
+.co-notfound { text-align: center; }
+.co-notfound svg { max-width: 220px; width: 60%; height: auto; }
+.co-has-tip { cursor: help; }
