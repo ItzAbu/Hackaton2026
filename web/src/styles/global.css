@@ -28,3 +28,17 @@ input, textarea, select {
 }
 code, pre { font-family: ui-monospace, Consolas, monospace; }
 .panel { background: var(--panel); border-radius: var(--radius); padding: calc(var(--space) * 2); }
+
+/* Il giocatore è una mano con l'indice puntato (Hackaton Punti di interesse.txt).
+   Punta del dito = punto attivo (9, 1). Sugli oggetti cliccabili la mano si illumina. */
+:root {
+  --cursor-hand: url("/img/cursor-hand.svg") 9 1, default;
+  --cursor-hand-active: url("/img/cursor-hand-active.svg") 9 1, pointer;
+}
+html, body { cursor: var(--cursor-hand); }
+button, label, select, a, [role="button"], [style*="cursor: pointer"],
+body.hover-interactive, body.hover-interactive canvas {
+  cursor: var(--cursor-hand-active) !important;
+}
+button:disabled { cursor: var(--cursor-hand) !important; }
+input[type="text"], input[type="number"], input:not([type]), textarea { cursor: text; }

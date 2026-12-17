@@ -43,3 +43,15 @@ File: web/src/services/httpApi.test.ts, docs/coda-gpt-frontend.md
 ## 2026-12-17 17:11 - gpt
 Test di TelemetryCore con timer finti e jsdom: gruppi da 100, nuovo invio con stessi id dopo errore, divisione su 413, position_sample solo dopo setPosition.
 File: web/package.json, web/package-lock.json, web/src/game/telemetry/core.test.ts, docs/coda-gpt-frontend.md
+
+## 2026-12-17 17:45 - capo-frontend
+Cursore a mano pixel-art con indice puntato (scelta del team nel txt dei punti di interesse), si illumina sugli oggetti cliccabili; stile di docs/assets.json passato a ufficio anni '90 pixel art, texture rinominate in *-ufficio.
+File: web/public/img/cursor-hand.svg, web/public/img/cursor-hand-active.svg, web/src/styles/global.css, docs/assets.json
+
+## 2026-12-17 17:47 - fe-3d
+Stile pixel (rendering a ~270 px di altezza, ingrandito senza smussare, texture Nearest) e ambientazione ufficio anni '90: pareti crema, moquette ocra, controsoffitto con neon, prop d'ufficio, camera d'insieme dentro la stanza, indicatore '!' giallo, classe hover-interactive per il cursore a mano. Corretti 2 errori di lint.
+File: web/src/game/engine
+
+## 2026-12-17 17:47 - capo-frontend
+Server finto: spostati scrivania, armadio e pianta nell'inquadratura della nuova camera.
+File: web/src/services/mock/mockRoom.ts

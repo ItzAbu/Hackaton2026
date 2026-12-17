@@ -3,8 +3,8 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Vector3 } from "three";
 import type { RoomProp } from "../../types/api";
 
-export const OVERVIEW_POS = new Vector3(0, 6.5, 9);
-export const OVERVIEW_LOOK = new Vector3(0, 0, -1);
+export const OVERVIEW_POS = new Vector3(0, 2.4, 5.9);
+export const OVERVIEW_LOOK = new Vector3(0, 0.9, -2);
 
 const reduced = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
@@ -18,7 +18,9 @@ export function CameraRig({
 }) {
   const camera = useThree((s) => s.camera);
   const cbRef = useRef(onViewChange);
-  cbRef.current = onViewChange;
+  useEffect(() => {
+    cbRef.current = onViewChange;
+  }, [onViewChange]);
   const targetPos = useRef(OVERVIEW_POS.clone());
   const targetLook = useRef(OVERVIEW_LOOK.clone());
   const look = useRef(OVERVIEW_LOOK.clone());
