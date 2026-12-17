@@ -135,3 +135,11 @@ File: web/src/game/puzzles
 ## 2026-12-17 18:55 - fe-ui
 Menu di pausa col tempo fermo (api.pause/resume, budget mostrato, velo sulla scena), sottopagina Tasti per cambiare i comandi, legenda aggiornata, Termina prova. TODOLIST punto 3.
 File: web/src/candidate
+
+## 2026-12-17 19:20 - fe-3d
+Animazioni di interazione per ogni tipo di oggetto prima dell'apertura dell'enigma; portablocco nella mano sinistra (modello nostro) con foglio che vola dallo schedario, titolo dell'enigma sul foglio. TODOLIST punti 6-7.
+File: web/src/game/engine
+
+## 2026-12-17 19:20 - fe-ui
+Bug della pausa corretto: apertura solo con Tab/P o Esc, coda seriale pause/resume (pauseController con test), Continua toglie sempre il velo; niente menu all'inizio, riquadro 'Premi Tab per mettere in pausa'; schermate prima del gioco ridisegnate (OfficeShell, card documento, linguaggi a tasti, stanze a cartellini). TODOLIST punti 1-3.
+File: web/src/candidate

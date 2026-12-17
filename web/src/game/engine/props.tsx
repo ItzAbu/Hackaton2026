@@ -1,6 +1,9 @@
-import { useRef, type ReactNode } from "react";
+import { useRef, type ReactNode, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
-import type { Group } from "three";
+import type { Group, Mesh, MeshBasicMaterial } from "three";
+import type { AnimVal } from "./anim";
+
+type Anim = { anim: RefObject<AnimVal> };
 
 export const C = {
   beige: "#cdbf9c",
@@ -31,8 +34,47 @@ export function B({ p, s, c, e, ei = 1, r }: Box) {
   );
 }
 
+/** Schermo che si accende: lampo, bagliore e scanline che scorre. La camera non si muove. */
+function ScreenFx({ anim, p, w, h }: Anim & { p: V3; w: number; h: number }) {
+  const flash = useRef<Mesh>(null);
+  const line = useRef<Mesh>(null);
+  useFrame(() => {
+    const a = anim.current;
+    const f = flash.current;
+    const l = line.current;
+    if (!f || !l) return;
+    f.visible = l.visible = a.live > 0;
+    if (a.live <= 0) return;
+    (f.material as MeshBasicMaterial).opacity = (Math.max(0, 1 - a.p * 2.2) * 0.7 + 0.1) * a.live;
+    (l.material as MeshBasicMaterial).opacity = 0.4 * a.live;
+    l.position.y = h / 2 - ((a.t * 1.6) % 1) * h;
+  });
+  return (
+    <group position={p}>
+      <mesh ref={flash} visible={false}>
+        <planeGeometry args={[w, h]} />
+        <meshBasicMaterial color="#e6fff0" transparent opacity={0} depthWrite={false} />
+      </mesh>
+      <mesh ref={line} position={[0, 0, 0.002]} visible={false}>
+        <planeGeometry args={[w, h * 0.07]} />
+        <meshBasicMaterial color="#ffffff" transparent opacity={0} depthWrite={false} />
+      </mesh>
+    </group>
+  );
+}
+
+/** Corpo del cassetto che esce dalla fronte (origine = centro del pannello frontale). */
+function DrawerBody({ w, h }: { w: number; h: number }) {
+  return (
+    <>
+      <B p={[0, 0, -0.26]} s={[w - 0.04, h - 0.04, 0.5]} c={C.greyDark} />
+      <B p={[0, h / 2 - 0.03, -0.26]} s={[w - 0.12, 0.02, 0.42]} c={C.white} />
+    </>
+  );
+}
+
 /** Scrivania beige con monitor CRT e tastiera. Fronte verso +z. */
-export function Terminal() {
+export function Terminal({ anim }: Anim) {
   return (
     <group>
       <B p={[0, 0.75, 0]} s={[1.6, 0.06, 0.8]} c={C.beige} />
@@ -48,6 +90,7 @@ export function Terminal() {
       <B p={[-0.2, 1.12, -0.38]} s={[0.5, 0.42, 0.3]} c={C.ivory} />
       <B p={[-0.2, 1.19, 0.26]} s={[0.62, 0.46, 0.02]} c="#2b3a2f" e={C.screen} ei={0.8} />
       <B p={[-0.2, 1.19, 0.275]} s={[0.5, 0.34, 0.01]} c={C.screen} e={C.screen} ei={1} />
+      <ScreenFx anim={anim} p={[-0.2, 1.19, 0.285]} w={0.5} h={0.34} />
       <B p={[0.1, 0.9, 0.26]} s={[0.04, 0.04, 0.02]} c={C.green} e={C.green} />
       {/* tastiera */}
       <B p={[-0.2, 0.8, 0.28]} s={[0.6, 0.03, 0.18]} c={C.greyLight} />
@@ -56,18 +99,30 @@ export function Terminal() {
 }
 
 /** Scrivania con lampada e fogli. */
-export function Desk() {
+export function Desk({ anim }: Anim) {
+  const drawer = useRef<Group>(null);
+  useFrame(() => {
+    if (drawer.current) drawer.current.position.z = 0.41 + anim.current.open * 0.32;
+  });
   return (
     <group>
       <B p={[0, 0.75, 0]} s={[2, 0.07, 0.9]} c={C.wood} />
       <B p={[-0.9, 0.36, 0]} s={[0.07, 0.72, 0.8]} c={C.greyDark} />
       <B p={[0.65, 0.36, 0]} s={[0.55, 0.72, 0.8]} c={C.greyLight} />
-      {[0.2, 0.42, 0.62].map((y) => (
-        <group key={y}>
-          <B p={[0.65, y, 0.41]} s={[0.5, 0.17, 0.02]} c={C.grey} />
-          <B p={[0.65, y, 0.43]} s={[0.14, 0.03, 0.02]} c={C.dark} />
-        </group>
-      ))}
+      {[0.2, 0.42, 0.62].map((y) =>
+        y === 0.42 ? (
+          <group key={y} ref={drawer} position={[0.65, y, 0.41]}>
+            <B p={[0, 0, 0]} s={[0.5, 0.17, 0.02]} c={C.grey} />
+            <B p={[0, 0, 0.02]} s={[0.14, 0.03, 0.02]} c={C.dark} />
+            <DrawerBody w={0.5} h={0.17} />
+          </group>
+        ) : (
+          <group key={y}>
+            <B p={[0.65, y, 0.41]} s={[0.5, 0.17, 0.02]} c={C.grey} />
+            <B p={[0.65, y, 0.43]} s={[0.14, 0.03, 0.02]} c={C.dark} />
+          </group>
+        ),
+      )}
       {/* fogli */}
       <B p={[-0.2, 0.8, 0.1]} s={[0.4, 0.015, 0.3]} c={C.white} r={[0, 0.2, 0]} />
       <B p={[0, 0.815, 0.05]} s={[0.4, 0.015, 0.3]} c="#f6f1d8" r={[0, -0.15, 0]} />
@@ -81,9 +136,19 @@ export function Desk() {
 }
 
 /** Lavagna bianca con cornice in alluminio, su cavalletto. */
-export function Whiteboard() {
+export function Whiteboard({ anim }: Anim) {
+  const sway = useRef<Group>(null);
+  const marker = useRef<Group>(null);
+  useFrame(() => {
+    const a = anim.current;
+    if (sway.current) sway.current.rotation.z = a.live > 0 ? Math.sin(a.t * 16) * 0.022 * Math.exp(-a.t * 3.5) : 0;
+    if (marker.current) {
+      marker.current.position.y = a.open * 0.14;
+      marker.current.rotation.z = a.open * 0.5;
+    }
+  });
   return (
-    <group>
+    <group ref={sway}>
       <B p={[0, 1.65, 0]} s={[2.6, 1.5, 0.06]} c={C.alu} />
       <B p={[0, 1.65, 0.035]} s={[2.44, 1.34, 0.02]} c="#f4f4ee" />
       <B p={[0, 0.92, 0.1]} s={[2.2, 0.05, 0.14]} c={C.alu} />
@@ -95,37 +160,72 @@ export function Whiteboard() {
       <B p={[-0.5, 2.0, 0.05]} s={[1.0, 0.03, 0.005]} c="#2d5fa8" />
       <B p={[-0.3, 1.8, 0.05]} s={[1.4, 0.03, 0.005]} c="#2d5fa8" />
       <B p={[0.5, 1.45, 0.05]} s={[0.8, 0.03, 0.005]} c="#b83a3a" />
-      <B p={[0.9, 0.97, 0.18]} s={[0.12, 0.03, 0.03]} c="#b83a3a" />
+      <group ref={marker} position={[0.9, 0, 0.18]}>
+        <B p={[0, 0.97, 0]} s={[0.12, 0.03, 0.03]} c="#b83a3a" />
+      </group>
     </group>
   );
 }
 
-/** Schedario/armadio metallico grigio con cassetti e lucine. */
-export function ServerRack({ active }: { active: boolean }) {
+/** Armadio server: lo sportello frontale ruota sul lato sinistro e scopre le lucine, che lampeggiano veloci. */
+export function ServerRack({ active, anim }: { active: boolean } & Anim) {
   const rows = [0.35, 0.75, 1.15, 1.55];
+  const door = useRef<Group>(null);
+  const inner = useRef<Group>(null);
+  const leds = useRef<(Mesh | null)[]>([]);
+  useFrame(() => {
+    const a = anim.current;
+    if (door.current) door.current.rotation.y = -a.open * 1.7;
+    if (inner.current) inner.current.visible = a.open > 0.02;
+    if (a.open > 0.02) {
+      leds.current.forEach((m, i) => {
+        if (m) m.visible = Math.sin(a.t * 26 + i * 2.3) > -0.2;
+      });
+    }
+  });
   return (
     <group>
       <B p={[0, 1, 0]} s={[1, 2, 0.8]} c={C.grey} />
-      {rows.map((y, i) => (
-        <group key={y}>
-          <B p={[0, y + 0.1, 0.41]} s={[0.88, 0.34, 0.03]} c={C.greyLight} />
-          <B p={[0, y + 0.18, 0.44]} s={[0.3, 0.04, 0.03]} c={C.dark} />
-          <B
-            p={[0.34, y + 0.02, 0.44]}
-            s={[0.06, 0.06, 0.02]}
-            c={active ? (i % 2 ? C.green : C.amber) : "#3a3f45"}
-            e={active ? (i % 2 ? C.green : C.amber) : undefined}
-            ei={1.2}
-          />
+      <group ref={inner} visible={false}>
+        <B p={[0, 1.05, 0.403]} s={[0.88, 1.8, 0.004]} c="#15181b" />
+        {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+          <mesh
+            key={i}
+            ref={(m) => {
+              leds.current[i] = m;
+            }}
+            position={[-0.3 + (i % 2) * 0.6, 0.35 + Math.floor(i / 2) * 0.4, 0.408]}
+          >
+            <boxGeometry args={[0.08, 0.05, 0.01]} />
+            <meshBasicMaterial color={i % 3 ? C.green : C.amber} />
+          </mesh>
+        ))}
+      </group>
+      {/* sportello: cardine a sinistra (x = -0.44) */}
+      <group ref={door} position={[-0.44, 0, 0]}>
+        <group position={[0.44, 0, 0]}>
+          {rows.map((y, i) => (
+            <group key={y}>
+              <B p={[0, y + 0.1, 0.41]} s={[0.88, 0.34, 0.03]} c={C.greyLight} />
+              <B p={[0, y + 0.18, 0.44]} s={[0.3, 0.04, 0.03]} c={C.dark} />
+              <B
+                p={[0.34, y + 0.02, 0.44]}
+                s={[0.06, 0.06, 0.02]}
+                c={active ? (i % 2 ? C.green : C.amber) : "#3a3f45"}
+                e={active ? (i % 2 ? C.green : C.amber) : undefined}
+                ei={1.2}
+              />
+            </group>
+          ))}
         </group>
-      ))}
+      </group>
       <B p={[0, 2.02, 0]} s={[1.04, 0.05, 0.84]} c={C.greyDark} />
     </group>
   );
 }
 
 /** CRT grande su carrello. */
-export function LogMonitor() {
+export function LogMonitor({ anim }: Anim) {
   return (
     <group>
       <B p={[0, 0.9, 0]} s={[1.3, 0.06, 0.9]} c={C.greyDark} />
@@ -140,27 +240,50 @@ export function LogMonitor() {
         <B key={y} p={[-0.3 + i * 0.04, 1.57 + y, 0.44]} s={[0.9 - i * 0.12, 0.05, 0.01]} c="#d8ffe4" e="#d8ffe4" ei={0.9} />
       ))}
       <B p={[0.8, 1.04, 0.41]} s={[0.05, 0.05, 0.02]} c={C.green} e={C.green} />
+      <ScreenFx anim={anim} p={[0, 1.57, 0.45]} w={1.5} h={0.9} />
     </group>
   );
 }
 
 /** Schedario grigio a 4 cassetti. */
-export function Cabinet() {
+export function Cabinet({ anim }: Anim) {
+  const drawer = useRef<Group>(null);
+  useFrame(() => {
+    if (drawer.current) drawer.current.position.z = 0.31 + anim.current.open * 0.36;
+  });
   return (
     <group>
       <B p={[0, 0.7, 0]} s={[0.9, 1.4, 0.6]} c={C.grey} />
-      {[0.2, 0.55, 0.9, 1.25].map((y) => (
-        <group key={y}>
-          <B p={[0, y - 0.03, 0.31]} s={[0.8, 0.3, 0.02]} c={C.greyLight} />
-          <B p={[0, y + 0.05, 0.33]} s={[0.25, 0.04, 0.03]} c={C.dark} />
-          <B p={[0, y - 0.1, 0.33]} s={[0.2, 0.07, 0.01]} c={C.white} />
-        </group>
-      ))}
+      {[0.2, 0.55, 0.9, 1.25].map((y) =>
+        y === 0.9 ? (
+          <group key={y} ref={drawer} position={[0, y - 0.03, 0.31]}>
+            <B p={[0, 0, 0]} s={[0.8, 0.3, 0.02]} c={C.greyLight} />
+            <B p={[0, 0.08, 0.02]} s={[0.25, 0.04, 0.03]} c={C.dark} />
+            <B p={[0, -0.07, 0.02]} s={[0.2, 0.07, 0.01]} c={C.white} />
+            <DrawerBody w={0.8} h={0.3} />
+          </group>
+        ) : (
+          <group key={y}>
+            <B p={[0, y - 0.03, 0.31]} s={[0.8, 0.3, 0.02]} c={C.greyLight} />
+            <B p={[0, y + 0.05, 0.33]} s={[0.25, 0.04, 0.03]} c={C.dark} />
+            <B p={[0, y - 0.1, 0.33]} s={[0.2, 0.07, 0.01]} c={C.white} />
+          </group>
+        ),
+      )}
     </group>
   );
 }
 
-export function Plant() {
+export function Plant({ anim }: Partial<Anim>) {
+  const leaves = useRef<Group>(null);
+  useFrame(() => {
+    const a = anim?.current;
+    const g = leaves.current;
+    if (!g || !a) return;
+    const k = a.live > 0 ? Math.exp(-a.t * 1.6) * a.live : 0;
+    g.rotation.z = Math.sin(a.t * 13) * 0.1 * k;
+    g.rotation.x = Math.sin(a.t * 11 + 1) * 0.06 * k;
+  });
   return (
     <group>
       <mesh position={[0, 0.25, 0]}>
@@ -171,14 +294,16 @@ export function Plant() {
         <cylinderGeometry args={[0.27, 0.27, 0.03, 6]} />
         <meshStandardMaterial color="#4a3526" roughness={1} />
       </mesh>
-      <mesh position={[0, 0.9, 0]}>
-        <icosahedronGeometry args={[0.45, 1]} />
-        <meshStandardMaterial color={C.leaf} roughness={0.9} />
-      </mesh>
-      <mesh position={[0.2, 1.3, 0.05]}>
-        <icosahedronGeometry args={[0.28, 1]} />
-        <meshStandardMaterial color="#62a066" roughness={0.9} />
-      </mesh>
+      <group ref={leaves} position={[0, 0.5, 0]}>
+        <mesh position={[0, 0.4, 0]}>
+          <icosahedronGeometry args={[0.45, 1]} />
+          <meshStandardMaterial color={C.leaf} roughness={0.9} />
+        </mesh>
+        <mesh position={[0.2, 0.8, 0.05]}>
+          <icosahedronGeometry args={[0.28, 1]} />
+          <meshStandardMaterial color="#62a066" roughness={0.9} />
+        </mesh>
+      </group>
     </group>
   );
 }

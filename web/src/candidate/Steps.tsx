@@ -8,9 +8,9 @@ export function Steps({ current }: { current: 1 | 2 | 3 | 4 }) {
     <nav
       aria-label="Avanzamento"
       style={{
-        position: "fixed", top: 0, left: 0, right: 0, height: 44, zIndex: 5, display: "flex", gap: 6,
-        alignItems: "center", justifyContent: "center", padding: "0 8px", fontFamily: MONO, fontSize: 13,
-        background: "#0b1220", borderBottom: "3px solid #e8eef8", overflow: "hidden",
+        position: "fixed", top: 0, left: 0, right: 0, height: 44, zIndex: 5, display: "flex", gap: 0,
+        alignItems: "stretch", justifyContent: "center", fontFamily: MONO, fontSize: 13,
+        background: "#2b2118", borderBottom: "3px solid #c98a2b", overflow: "hidden",
       }}
     >
       {STEPS.map((label, i) => {
@@ -22,14 +22,23 @@ export function Steps({ current }: { current: 1 | 2 | 3 | 4 }) {
             key={label}
             aria-current={active ? "step" : undefined}
             style={{
-              padding: "3px 8px",
-              border: `2px solid ${active ? "#f29a4a" : done ? "#4cc38a" : "#4a5876"}`,
-              color: active ? "#f29a4a" : done ? "#4cc38a" : "#9aa8c0",
-              background: active ? "#1b1208" : "transparent",
-              whiteSpace: "nowrap",
+              display: "flex", alignItems: "center", gap: 6, padding: "0 14px", whiteSpace: "nowrap",
+              borderRight: i < STEPS.length - 1 ? "2px solid #5b4a38" : "none",
+              background: active ? "#c98a2b" : "transparent",
+              color: active ? "#2b2118" : done ? "#f3e9cf" : "#cdbf9f",
+              fontWeight: active ? 800 : 500,
             }}
           >
-            {done ? "\u2713" : n} {label}
+            <span
+              aria-hidden
+              style={{
+                width: 20, height: 20, display: "inline-flex", alignItems: "center", justifyContent: "center",
+                border: `2px solid ${active ? "#2b2118" : done ? "#f3e9cf" : "#8c7a5e"}`, fontSize: 12,
+              }}
+            >
+              {done ? "\u2713" : n}
+            </span>
+            {label}
           </span>
         );
       })}

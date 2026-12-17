@@ -16,7 +16,6 @@ const ACTION_NAMES: Record<Action, string> = {
 export interface PauseMenuProps {
   mode: PauseMode;
   pauseLeft: number;
-  entered: boolean;
   confirmExit: boolean;
   ending: boolean;
   notice: string | null;
@@ -98,6 +97,7 @@ export function PauseMenu(p: PauseMenuProps) {
           <li>Mouse: guarda intorno</li>
           <li>Clic con il dito puntato: interagisci</li>
           <li>{legend(binds.pause)} o Esc: apre la pausa</li>
+          <li>Se il mouse non si aggancia, clicca sulla scena</li>
         </ul>
         <button style={pxButton} onClick={() => setPage("main")}>Indietro</button>
       </>
@@ -117,10 +117,10 @@ export function PauseMenu(p: PauseMenuProps) {
             Il tempo continua a scorrere: hai esaurito i minuti di pausa
           </p>
         )}
-        {p.mode === "none" && p.entered && <p style={{ margin: "0 0 12px", color: SOFT }}>Il tempo continua a scorrere.</p>}
+        {p.mode === "pending" && <p style={{ margin: "0 0 12px", color: SOFT }}>Metto in pausa...</p>}
         {p.notice && <p role="alert" style={{ color: "#ff8a7a" }}>{p.notice}</p>}
         <div style={{ display: "grid", gap: 10 }}>
-          <button style={pxButton} onClick={p.onContinue}>{p.entered || p.mode === "paused" ? "Continua" : "Entra nella stanza"}</button>
+          <button style={pxButton} onClick={p.onContinue}>Continua</button>
           <button style={pxButtonSecondary} onClick={() => setPage("binds")}>Tasti</button>
           <button style={pxButtonSecondary} onClick={() => setPage("commands")}>Comandi</button>
           <button style={pxButtonSecondary} onClick={p.onAskExit} disabled={p.ending}>Termina prova</button>

@@ -6,9 +6,10 @@ import { RoomScene, actionForCode, keyLabel, lockPointer } from "../game/engine"
 import { PuzzlePanel } from "../game/puzzles";
 import { useTelemetry } from "../game/telemetry";
 import type { RoomOutcome } from "./RoomResultScreen";
+import { createPauseController, type PauseController } from "./pauseController";
 import { PauseMenu, type PauseMode } from "./PauseMenu";
 import { useBinds } from "./useBinds";
-import { MONO, PAPER, SANS, fmtTime, pxBox, pxButton } from "./pixelStyle";
+import { INK, MONO, PAPER, SANS, fmtTime, pxBox, pxButton } from "./pixelStyle";
 
 export interface GameScreenProps {
   api: GameApi;
@@ -134,25 +135,52 @@ function GameView({
   const [bubble, setBubble] = useState<string | null>(null);
   const [locked, setLocked] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
-  const [entered, setEntered] = useState(false);
-  const [pauseMode, setPauseMode] = useState<PauseMode>(initialRoom.paused ? "paused" : "none");
+  // Pausa: stato esplicito. Si apre solo col tasto di pausa o quando il browser toglie il mouse (Esc).
+  const [pauseOpen, setPauseOpen] = useState(initialRoom.paused);
+  const [serverPaused, setServerPaused] = useState(initialRoom.paused);
+  const [budgetOut, setBudgetOut] = useState(false);
+  const [exhausted, setExhausted] = useState(false);
   const [pauseLeft, setPauseLeft] = useState(initialRoom.pauseLeftSec);
   const [pauseNotice, setPauseNotice] = useState<string | null>(null);
-  const pausedRef = useRef(initialRoom.paused);
-  const cancelRef = useRef(false);
-  const pausePromise = useRef<Promise<void>>(Promise.resolve());
+  const pauseOpenRef = useRef(initialRoom.paused);
+  const lockedRef = useRef(false);
+  const suppressLockPauseRef = useRef(false);
   const binds = useBinds();
-  const [lockPending, setLockPending] = useState(false);
-  const pendingTimer = useRef<number | undefined>(undefined);
   const [ending, setEnding] = useState(false);
   const [endError, setEndError] = useState<string | null>(null);
   const [left, setLeft] = useState(initialRoom.remainingSec);
+  const deadlineRef = useRef(0);
+
+  const ctrlRef = useRef<PauseController | null>(null);
+  useEffect(() => {
+    ctrlRef.current = createPauseController(
+      { pause: () => api.pause(token, roomId), resume: () => api.resume(token, roomId) },
+      {
+        onServerPaused: setServerPaused,
+        onPaused: (res) => {
+          deadlineRef.current = Date.now() + res.remainingSec * 1000;
+          setLeft(res.remainingSec);
+          setPauseLeft(res.pauseLeftSec);
+        },
+        onResumed: (res) => {
+          deadlineRef.current = Date.now() + res.remainingSec * 1000;
+          setLeft(res.remainingSec);
+          setPauseLeft(res.pauseLeftSec);
+        },
+        onPauseRefused: (e) => {
+          if (e instanceof ApiError && e.status === 409) setBudgetOut(true);
+          else setPauseNotice(errText(e, "Impossibile mettere in pausa."));
+        },
+      },
+      initialRoom.paused,
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const { track, setPosition, setFps, flush } = useTelemetry({
     api, token, sessionId, roomId, sessionStartMs, enabled: true,
   });
 
-  const deadlineRef = useRef(0);
   const endedRef = useRef(false);
   const roomSolvedRef = useRef(false);
   const nextRoomRef = useRef<string | null>(null);
@@ -162,19 +190,26 @@ function GameView({
   useEffect(
     () => () => {
       window.clearTimeout(bubbleTimer.current);
-      window.clearTimeout(pendingTimer.current);
     },
     [],
   );
 
+  function openPause() {
+    if (pauseOpenRef.current) return;
+    pauseOpenRef.current = true;
+    setPauseOpen(true);
+    setBudgetOut(false);
+    setExhausted(false);
+    setPauseNotice(null);
+    void ctrlRef.current?.pause();
+  }
+
   function onLockChange(l: boolean) {
+    const was = lockedRef.current;
+    lockedRef.current = l;
     setLocked(l);
-    if (l) {
-      setPauseMode((m) => (m === "nopause" || m === "exhausted" ? "none" : m));
-      setEntered(true);
-      window.clearTimeout(pendingTimer.current);
-      setLockPending(false);
-    }
+    // mouse perso mentre si gioca e non per colpa nostra (Esc del browser): si apre la pausa
+    if (!l && was && !suppressLockPauseRef.current && !pauseOpenRef.current) openPause();
   }
 
   // object_interact: un oggetto con enigma resta "in uso" finché il pannello è aperto.
@@ -200,12 +235,9 @@ function GameView({
   }, [api, token, onFinished]);
 
   // Chiusura di un pannello con un clic: il lock va chiesto in modo sincrono nel gesto.
-  // Se il browser lo rifiuta (es. chiusura con Esc) dopo un attimo compare il menu di pausa.
+  // Se il browser lo rifiuta basta cliccare sulla scena: la pausa non si apre da sola.
   function closePanel() {
     lockPointer();
-    setLockPending(true);
-    window.clearTimeout(pendingTimer.current);
-    pendingTimer.current = window.setTimeout(() => setLockPending(false), 500);
     changeFocus(null);
   }
 
@@ -236,7 +268,8 @@ function GameView({
   }, [initialRoom]);
   useEffect(() => {
     const id = window.setInterval(() => {
-      if (!deadlineRef.current || pausedRef.current) return;
+      // fermo solo mentre il menu è aperto E il server è davvero in pausa
+      if (!deadlineRef.current || (pauseOpenRef.current && ctrlRef.current?.serverPaused)) return;
       const s = Math.max(0, Math.ceil((deadlineRef.current - Date.now()) / 1000));
       setLeft(s);
       if (s <= 0 && !roomSolvedRef.current) void endRoom("timeout");
@@ -291,8 +324,12 @@ function GameView({
   const focusedProp = room.scene.props.find((p) => p.id === focusedPropId);
   const openPuzzle = focusedProp?.puzzleId ? room.puzzles.find((p) => p.id === focusedProp.puzzleId) : undefined;
 
-  // Il tasto di pausa (azione "pause") rilascia il mouse e apre il menu. Con un enigma aperto Tab serve all'editor.
-  const pauseKeysOff = !!openPuzzle || ending || !locked;
+  useEffect(() => {
+    suppressLockPauseRef.current = !!openPuzzle || ending;
+  }, [openPuzzle, ending]);
+
+  // Il tasto di pausa (azione "pause") apre il menu. Con un enigma aperto Tab serve all'editor.
+  const pauseKeysOff = !!openPuzzle || ending || pauseOpen;
   useEffect(() => {
     if (pauseKeysOff) return;
     const onKey = (e: KeyboardEvent) => {
@@ -300,6 +337,7 @@ function GameView({
       if (t instanceof HTMLElement && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName))) return;
       if (actionForCode(e.code) === "pause") {
         e.preventDefault();
+        openPause(); // prima del rilascio del mouse: così l'evento di lock perso non conta come Esc
         document.exitPointerLock();
       }
     };
@@ -307,54 +345,17 @@ function GameView({
     return () => window.removeEventListener("keydown", onKey);
   }, [pauseKeysOff]);
 
-  const doResume = useCallback(async () => {
-    try {
-      const res = await api.resume(token, roomId);
-      deadlineRef.current = Date.now() + res.remainingSec * 1000;
-      setLeft(res.remainingSec);
-      setPauseLeft(res.pauseLeftSec);
-    } catch {
-      await refresh();
-    } finally {
-      pausedRef.current = false;
-    }
-  }, [api, token, roomId, refresh]);
-
-  function startPause() {
-    pausedRef.current = true;
-    cancelRef.current = false;
-    setPauseMode("pending");
-    setPauseNotice(null);
-    pausePromise.current = (async () => {
-      try {
-        const res = await api.pause(token, roomId);
-        setLeft(res.remainingSec);
-        setPauseLeft(res.pauseLeftSec);
-        if (!cancelRef.current) setPauseMode("paused");
-      } catch (e) {
-        pausedRef.current = false;
-        if (cancelRef.current) return;
-        setPauseMode("nopause");
-        if (!(e instanceof ApiError && e.status === 409)) setPauseNotice(errText(e, "Impossibile mettere in pausa."));
-      }
-    })();
-  }
-
   function continueGame() {
-    lockPointer(); // sincrono nel clic, prima di qualsiasi await
-    if (pauseMode === "paused" || pauseMode === "pending") {
-      cancelRef.current = true;
-      setPauseMode("none");
-      void pausePromise.current.then(() => (pausedRef.current ? doResume() : undefined));
-    }
+    pauseOpenRef.current = false;
+    setPauseOpen(false);
+    setConfirmExit(false);
+    void ctrlRef.current?.resume();
+    lockPointer(); // sincrono nel clic; se fallisce non si riapre nulla
   }
 
   async function confirmExitNow() {
     setConfirmExit(false);
-    if (pausedRef.current) {
-      await pausePromise.current;
-      await doResume();
-    }
+    await ctrlRef.current?.resume();
     void endRoom("exit");
   }
 
@@ -387,29 +388,35 @@ function GameView({
 
   const timerColor = left < 60 ? "#ff8a7a" : left < 120 ? "#ffb255" : PAPER;
   const hud: React.CSSProperties = { ...pxBox, padding: "8px 12px" };
-  const menuOpen = !openPuzzle && !ending && !locked && !lockPending;
-  const shouldPause = menuOpen && (entered || initialRoom.paused) && pauseMode === "none";
+  const menuOpen = pauseOpen && !openPuzzle && !ending;
   useEffect(() => {
-    if (shouldPause) void Promise.resolve().then(startPause);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shouldPause]);
-  useEffect(() => {
-    if (pauseMode !== "paused") return;
+    if (!(pauseOpen && serverPaused)) return;
     let n = pauseLeft;
     const id = window.setInterval(() => {
       n -= 1;
       setPauseLeft(Math.max(0, n));
       if (n <= 0) {
         window.clearInterval(id);
-        setPauseMode("exhausted");
-        void doResume();
+        setExhausted(true);
+        void ctrlRef.current?.resume();
       }
     }, 1000);
     return () => window.clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pauseMode]);
-  const veil = pauseMode === "paused";
+  }, [pauseOpen, serverPaused]);
+  const pauseMode: PauseMode = !menuOpen
+    ? "none"
+    : serverPaused
+      ? "paused"
+      : exhausted
+        ? "exhausted"
+        : budgetOut
+          ? "nopause"
+          : "pending";
+  // velo opaco solo con menu aperto e server davvero in pausa; chiudere il menu lo toglie sempre
+  const veil = menuOpen && serverPaused;
   const paused = !!openPuzzle || confirmExit || menuOpen;
+  const showInvite = !locked && !menuOpen && !openPuzzle && !ending;
   const progress = rooms.map((r) => (r.level < room.level || (r.level === room.level && doorOpen) ? "\u25A3" : "\u25A1")).join("");
 
   return (
@@ -452,7 +459,7 @@ function GameView({
             >
               {fmtTime(left)}
             </div>
-            {pauseMode === "paused" && <div style={{ fontSize: 15, fontWeight: 700 }}>In pausa</div>}
+            {veil && <div style={{ fontSize: 15, fontWeight: 700 }}>In pausa</div>}
           </div>
         </div>
 
@@ -467,15 +474,25 @@ function GameView({
           </div>
         )}
 
-        <div style={{ ...hud, position: "absolute", left: 12, bottom: 12, padding: "4px 10px", fontSize: 13, borderWidth: 2, boxShadow: "2px 2px 0 #000" }}>
-          {legend(binds.forward)} {legend(binds.left)} {legend(binds.back)} {legend(binds.right)}: muoviti · Mouse: guarda · Clic: interagisci · {legend(binds.pause)}/Esc: pausa
+        <div style={{ position: "absolute", left: 12, bottom: 12, display: "grid", gap: 6, justifyItems: "start" }}>
+          <div style={{ ...hud, padding: "8px 14px", fontSize: 17, fontWeight: 700 }}>
+            Premi <kbd style={{ fontFamily: MONO, background: PAPER, color: INK, padding: "1px 8px", border: "2px solid #000" }}>{legend(binds.pause)}</kbd> per mettere in pausa
+          </div>
+          <div style={{ ...hud, padding: "4px 10px", fontSize: 13, borderWidth: 2, boxShadow: "2px 2px 0 #000" }}>
+            {legend(binds.forward)} {legend(binds.left)} {legend(binds.back)} {legend(binds.right)}: muoviti · Mouse: guarda · Clic: interagisci
+          </div>
         </div>
+
+        {showInvite && (
+          <div style={{ ...hud, position: "absolute", left: "50%", top: "62%", transform: "translateX(-50%)", padding: "6px 14px", fontSize: 16 }} role="status">
+            Clicca sulla scena per guardarti intorno
+          </div>
+        )}
 
         {menuOpen && (
           <PauseMenu
             mode={pauseMode}
             pauseLeft={pauseLeft}
-            entered={entered}
             confirmExit={confirmExit}
             ending={ending}
             notice={pauseNotice}

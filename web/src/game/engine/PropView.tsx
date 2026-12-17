@@ -1,28 +1,29 @@
-import { useRef } from "react";
+import { useRef, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { Group } from "three";
 import type { RoomProp } from "../../types/api";
+import { newAnimVal, readAnim, type AnimVal } from "./anim";
 import { PROP_SIZE } from "./layouts";
 import { PortalView } from "./Portal";
 
 type DoorState = "locked" | "unlocked" | "open";
 import { Cabinet, Desk, Door, FakeShadow, Generic, LogMonitor, Plant, ServerRack, Terminal, Whiteboard } from "./props";
 
-function Body({ prop, doorState }: { prop: RoomProp; doorState: DoorState }) {
+function Body({ prop, doorState, anim }: { prop: RoomProp; doorState: DoorState; anim: RefObject<AnimVal> }) {
   switch (prop.type) {
-    case "terminal": return <Terminal />;
+    case "terminal": return <Terminal anim={anim} />;
     case "door": return (
       <>
         <Door state={doorState} />
         {doorState === "open" && <PortalView />}
       </>
     );
-    case "whiteboard": return <Whiteboard />;
-    case "server-rack": return <ServerRack active={!!prop.puzzleId} />;
-    case "log-monitor": return <LogMonitor />;
-    case "desk": return <Desk />;
-    case "cabinet": return <Cabinet />;
-    case "plant": return <Plant />;
+    case "whiteboard": return <Whiteboard anim={anim} />;
+    case "server-rack": return <ServerRack active={!!prop.puzzleId} anim={anim} />;
+    case "log-monitor": return <LogMonitor anim={anim} />;
+    case "desk": return <Desk anim={anim} />;
+    case "cabinet": return <Cabinet anim={anim} />;
+    case "plant": return <Plant anim={anim} />;
     default: return <Generic />;
   }
 }
@@ -63,12 +64,14 @@ export function PropView({
   /** enigma collegato non ancora risolto */
   pending: boolean;
 }) {
+  const anim = useRef<AnimVal>(newAnimVal());
+  useFrame(() => readAnim(prop.id, anim.current));
   // userData.propId: il Player lo legge con il raggio dal centro dello schermo
   return (
     <group position={prop.position} rotation={[0, prop.rotationY ?? 0, 0]}>
       <group userData={{ propId: prop.id }}>
         {prop.type !== "door" && PROP_SIZE[prop.type] && <FakeShadow w={PROP_SIZE[prop.type][0] - 0.1} d={PROP_SIZE[prop.type][1] - 0.1} />}
-        <Body prop={prop} doorState={doorState} />
+        <Body prop={prop} doorState={doorState} anim={anim} />
         {prop.puzzleId && pending && <Indicator y={INDICATOR_Y[prop.type] ?? 2.2} />}
       </group>
     </group>

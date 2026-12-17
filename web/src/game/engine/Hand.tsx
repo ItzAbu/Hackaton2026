@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal, useFrame, useThree } from "@react-three/fiber";
 import { CanvasTexture, Color, Group, MeshLambertMaterial, PerspectiveCamera, Scene } from "three";
+import { ClipboardModel, newClipState, SheetFlight } from "./Clipboard";
 import { pixelate } from "./textures";
 
 const SLEEVE = "#7fb2e0";
@@ -86,6 +87,8 @@ export function Hands({ moving, aiming }: { moving: boolean; aiming: boolean }) 
   const camRef = useRef(handCam);
   const left = useRef<Group>(null);
   const right = useRef<Group>(null);
+  const clip = useRef<Group>(null);
+  const [clipState] = useState(newClipState);
   const live = useRef({ moving, aiming, tap: 0, t: 0, walk: 0, raise: 0, glow: 0 });
   const [reduced] = useState(() => reducedMotion());
 
@@ -173,7 +176,9 @@ export function Hands({ moving, aiming }: { moving: boolean; aiming: boolean }) 
       <directionalLight position={[0.5, 1, 1]} intensity={1.2} />
       <group ref={left}>
         <HandModel right={false} skin={mats.skin} sleeve={mats.sleeve} cuff={mats.cuff} tip={mats.tip} />
+        <ClipboardModel state={clipState} groupRef={clip} />
       </group>
+      <SheetFlight state={clipState} clip={clip} />
       <group ref={right}>
         <HandModel right skin={mats.skin} sleeve={mats.sleeve} cuff={mats.cuff} tip={mats.tip} />
       </group>
