@@ -2,8 +2,12 @@ import type {
   AuthResponse,
   CandidateDetail,
   CandidateListItem,
+  CandidateStatus,
   Company,
   CreatedCandidate,
+  Game,
+  Report,
+  RoleId,
 } from "./types";
 
 const TOKEN_KEY = "companyToken";
@@ -106,4 +110,14 @@ export const api = {
     request<CandidateDetail>("GET", `/candidates/${encodeURIComponent(id)}`),
   deleteCandidate: (id: string) =>
     request<void>("DELETE", `/candidates/${encodeURIComponent(id)}`),
+  games: () => request<{ games: Game[] }>("GET", "/company/games"),
+  game: (role: string) => request<Game>("GET", `/company/games/${encodeURIComponent(role)}`),
+  report: (q: { role: RoleId; status?: CandidateStatus; from?: string; to?: string }) => {
+    const p = new URLSearchParams({ role: q.role });
+    if (q.status) p.set("status", q.status);
+    if (q.from) p.set("from", q.from);
+    // Il giorno finale è incluso tutto: fine giornata in UTC.
+    if (q.to) p.set("to", `${q.to}T23:59:59.999Z`);
+    return request<Report>("GET", `/company/reports?${p.toString()}`);
+  },
 };

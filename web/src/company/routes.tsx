@@ -35,7 +35,7 @@ function pageFor(path: string): ReactNode {
   if ((m = /^\/company\/games\/([^/]+)\/edit$/.exec(path)))
     return <EditGamePage id={decodeURIComponent(m[1])} />;
   if ((m = /^\/company\/games\/([^/]+)$/.exec(path)))
-    return <GameDetailPage id={decodeURIComponent(m[1])} />;
+    return <GameDetailPage key={m[1]} id={decodeURIComponent(m[1])} />;
   if (path === "/company/positions") return <PositionsPage />;
   if (path === "/company/reports") return <ReportsPage />;
   if (path === "/company/review") return <ReviewPage />;

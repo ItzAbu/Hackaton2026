@@ -129,3 +129,54 @@ export interface CandidateDetail {
   levelReached?: number;
   inviteExpiresAt?: string | null;
 }
+
+// Giochi e report aggregati (GET /api/company/games e /api/company/reports).
+export type RoleId = "sviluppatore" | "elettricista";
+
+export interface GameRoom {
+  id: string;
+  title: string;
+  timeSec: number;
+  puzzleCount: number;
+  skills: string[];
+  /** Solo elettricista: tipi di prova presenti nella stanza. */
+  kinds?: ("pratica" | "teorica")[];
+}
+
+export interface Game {
+  id: RoleId;
+  title: string;
+  usesLanguages: boolean;
+  totalSec: number;
+  rooms: GameRoom[];
+  skills: string[];
+  playedCount: number;
+}
+
+export interface ReportRoom {
+  roomId: string;
+  title: string;
+  avgScore: number | null;
+  /** 0..1 */
+  completionRate: number;
+}
+
+export interface ReportRow {
+  candidateId: string;
+  name: string;
+  status: CandidateStatus;
+  /** Percentuale 0-100, null se la partita non è conclusa. */
+  score: number | null;
+  rooms: { roomId: string; score: number; status: RoomStatus }[];
+}
+
+export interface Report {
+  role: RoleId;
+  candidates: number;
+  /** 0..1 */
+  completionRate: number;
+  avgScore: number | null;
+  bySkill: { skill: string; avg: number | null }[];
+  byRoom: ReportRoom[];
+  rows: ReportRow[];
+}

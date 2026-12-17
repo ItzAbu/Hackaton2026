@@ -1,4 +1,7 @@
 // Costruzione e download di CSV per Excel in italiano: separatore ";", BOM UTF-8, virgola decimale.
+import { ROLE_LABEL, STATUS_LABEL } from "../format";
+import { ROOM_STATUS_LABEL } from "../rooms";
+import type { Report } from "../types";
 
 export type Cell = string | number | boolean | null | undefined;
 
@@ -41,4 +44,22 @@ export function downloadCsv(filename: string, csv: string): void {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Un candidato per riga: ruolo, esito e, per ogni stanza del gioco, punteggio (%) e stato. */
+export function reportTable(report: Report): CsvTable {
+  const roomHeaders = report.byRoom.flatMap((r) => [`${r.title} - punteggio (%)`, `${r.title} - stato`]);
+  return {
+    headers: ["Ruolo", "Nome", "Stato", "Punteggio (%)", ...roomHeaders],
+    rows: report.rows.map((row) => [
+      ROLE_LABEL[report.role],
+      row.name,
+      STATUS_LABEL[row.status],
+      row.score,
+      ...report.byRoom.flatMap((r) => {
+        const x = row.rooms.find((y) => y.roomId === r.roomId);
+        return [x?.score, x ? ROOM_STATUS_LABEL[x.status] : undefined];
+      }),
+    ]),
+  };
 }

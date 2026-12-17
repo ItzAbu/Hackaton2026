@@ -219,3 +219,11 @@ File: server/src/routes/company-games.ts, server/src/routes/company-games.test.t
 ## 2026-12-18 00:39 - be-dashboard
 B1: /admin bianca, il redirect al login avveniva prima che il router ascoltasse; aggiunto error boundary nelle pagine admin
 File: web/src/company/router.tsx, web/src/company/admin/ErrorBoundary.tsx, web/src/company/admin/AdminShell.tsx
+
+## 2026-12-18 00:45 - capo-backend
+CLAUDE.md: tolto il piano backend del 18/12, ormai realizzato; agenti be-* passati a haiku con letture a pezzi
+File: CLAUDE.md, .claude/agents
+
+## 2026-12-18 00:50 - be-dashboard
+B3: pagine Giochi e Report sui dati del server, CSV con ruolo e stanze, rimosso catalog.ts (verificato da be-qa: build, test, browser)
+File: web/src/company

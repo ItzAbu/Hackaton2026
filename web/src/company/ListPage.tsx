@@ -15,10 +15,14 @@ export function ListPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const [formOpen, setFormOpen] = useState(false);
+  // Dalla pagina Giochi: /company/candidates?role=elettricista&new=1 apre l'invito con il ruolo scelto.
+  const params = new URLSearchParams(location.search);
+  const [formOpen, setFormOpen] = useState(params.has("new"));
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState<"sviluppatore" | "elettricista">("sviluppatore");
+  const [role, setRole] = useState<"sviluppatore" | "elettricista">(
+    params.get("role") === "elettricista" ? "elettricista" : "sviluppatore",
+  );
   const [roleFilter, setRoleFilter] = useState("all");
   const [formError, setFormError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);

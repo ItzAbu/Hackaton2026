@@ -78,3 +78,6 @@ export function shortDate(iso: string | null | undefined): string {
   if (!iso) return "-";
   return new Date(iso).toLocaleDateString("it-IT", { day: "numeric", month: "short" }).replace(".", "");
 }
+
+// Durata in minuti arrotondati, da secondi (es. 3000 -> "50 min").
+export const minutesLabel = (sec: number): string => `${Math.round(sec / 60)} min`;
