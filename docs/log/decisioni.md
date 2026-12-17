@@ -20,3 +20,11 @@ Si aggiunge in fondo, non si riscrive.
 - Si raccolgono eventi legati ai puzzle (tempi, tentativi, aiuti, percorso tra gli oggetti, perdita di focus), elencati in docs/dati.md.
 - Esclusi: webcam, microfono, movimenti grezzi del mouse, tasti premuti, inferenza di emozioni o personalità, indirizzi IP. Motivi in docs/dati.md.
 - Consenso prima di giocare, dati pseudonimi, cancellazione automatica; l'azienda vede punteggi e metriche e decide una persona.
+
+## 2026-12-17 - contratto MVP (team backend, confermato)
+- MVP ridotto: una stanza `dev-1` (Sala server) con 5 enigmi di livello 1-5, al posto di 3 stanze.
+- Aziende con registrazione; i candidati appartengono all'azienda, senza posizioni né `/roles` per ora.
+- Tentativi illimitati, errori e aiuti riducono i punti; tempo limite 20 minuti misurato dal server.
+- Il candidato a fine partita vede solo gli enigmi risolti, non il punteggio.
+- L'admin vede punteggi, metriche e una timeline aggregata per enigma, mai eventi grezzi né `position_sample`.
+- Formato delle risposte per tipo di enigma e campi `data` degli eventi fissati in docs/room-schema.md e docs/api-contract.md.
