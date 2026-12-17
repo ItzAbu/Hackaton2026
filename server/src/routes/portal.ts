@@ -6,7 +6,8 @@ import { z } from "zod";
 import { prisma } from "../db/client.js";
 import { AppError, parse } from "../middleware/errors.js";
 import { isValidInviteToken } from "../middleware/rate-limit.js";
-import { getRoom, DEFAULT_ROOM_ID } from "../rooms/catalog.js";
+import { getRoom, ROLE_ROOM_IDS } from "../rooms/catalog.js";
+import { ROLE_SESSION_ID } from "../services/game.js";
 import { candidateStatus, closeExpiredSessions } from "../services/session.js";
 import { reviewBody, reviewView } from "./review-shared.js";
 
@@ -26,13 +27,20 @@ function portalStatus(c: Row, session: Session | null): PortalStatus {
   return s;
 }
 
+// Titolo dell'invito: le partite v2 (e gli inviti non ancora iniziati) sono le 5 stanze del ruolo,
+// quelle vecchie il titolo della loro stanza (dev-1)
+function roomTitle(session: Session | null): string {
+  if (!session?.startedAt || session.roomId === ROLE_SESSION_ID) return `Sviluppatore · ${ROLE_ROOM_IDS.length} stanze`;
+  return getRoom(session.roomId)?.title ?? "";
+}
+
 function inviteView(c: Row, session: Session | null) {
   const status = portalStatus(c, session);
   const playable = status === "invited" || status === "consented" || status === "in_progress";
   return {
     id: c.id,
     companyName: c.company.name,
-    roomTitle: getRoom(session?.roomId ?? DEFAULT_ROOM_ID)?.title ?? "",
+    roomTitle: roomTitle(session),
     status,
     invitedAt: c.createdAt.toISOString(),
     expiresAt: c.inviteExpiresAt.toISOString(),

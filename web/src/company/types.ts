@@ -34,6 +34,24 @@ export interface CandidateListItem {
   solvedCount: number | null;
   totalPuzzles: number;
   score: { total: number; max: number } | null;
+  /** Versione 2: livello più alto risolto (0 se nessuno). Assente nelle partite vecchie. */
+  levelReached?: number;
+}
+
+export type RoomStatus = "locked" | "available" | "playing" | "solved" | "timeout";
+
+export interface RoomResult {
+  id: string;
+  level: number;
+  title: string;
+  status: RoomStatus;
+  startedAt: string | null;
+  finishedAt: string | null;
+  durationSec: number | null;
+  solvedCount: number;
+  totalPuzzles: number;
+  score: number;
+  maxScore: number;
 }
 
 export interface SessionInfo {
@@ -67,6 +85,8 @@ export interface PuzzleResult {
   hintsUsed: number;
   points: number;
   maxPoints: number;
+  /** Versione 2: stanza a cui appartiene l'enigma. */
+  roomId?: string;
 }
 
 export interface Metrics {
@@ -100,4 +120,10 @@ export interface CandidateDetail {
   puzzles: PuzzleResult[] | null;
   metrics: Metrics | null;
   timeline: TimelineEntry[] | null;
+  /** Versione 2 (tutti facoltativi: le partite vecchie non li hanno). */
+  language?: string | null;
+  pauses?: { count: number; totalSec: number };
+  rooms?: RoomResult[];
+  levelReached?: number;
+  inviteExpiresAt?: string | null;
 }

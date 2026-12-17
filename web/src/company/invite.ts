@@ -8,7 +8,7 @@ export function buildInviteMessage(p: { name: string; company: string; url: stri
     "",
     `${p.company} ti invita a svolgere una breve prova online per il ruolo di Sviluppatore software.`,
     "",
-    "La prova è un'escape room 3D: dura 20 minuti e comprende 5 enigmi di difficoltà crescente, sulla lettura del codice, sul debug e sulla logica.",
+    "La prova è un'escape room 3D: ha 5 stanze di difficoltà crescente (fino a 50 minuti in tutto) con enigmi sulla lettura del codice, sul debug e sulla logica. Scegli tu il linguaggio di programmazione tra 15 e puoi fare una pausa breve.",
     "",
     `Link personale: ${p.url}`,
     `Il link è valido fino al ${exp}.`,

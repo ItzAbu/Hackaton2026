@@ -1,6 +1,6 @@
 import { config } from "../config.js";
 import type { Db } from "../db/client.js";
-import { getRoom } from "../rooms/catalog.js";
+import { sessionMaxSec } from "../services/game.js";
 
 const SIX_HOURS = 6 * 60 * 60 * 1000;
 /** Limite di riserva (secondi) per sessioni di una stanza non più in catalogo. */
@@ -35,7 +35,8 @@ export async function purgeExpired(db: Db, now = new Date()): Promise<number> {
   });
   const abandonedIds = open
     .filter((s) => {
-      const limitSec = getRoom(s.roomId)?.timeLimitSec ?? FALLBACK_LIMIT_SEC;
+      // Partite v2: tempi delle 5 stanze più il budget di pausa
+      const limitSec = sessionMaxSec(s.roomId) ?? FALLBACK_LIMIT_SEC;
       return s.startedAt!.getTime() < cutoff.getTime() - limitSec * 1000;
     })
     .map((s) => s.candidateId);

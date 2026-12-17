@@ -9,8 +9,8 @@ import { prisma } from "../db/client.js";
 import { sendMail } from "../mail/mailer.js";
 import { AppError, parse } from "../middleware/errors.js";
 import { companyCreateLimit, companyLimit } from "../middleware/rate-limit.js";
-import { DEFAULT_ROOM_ID, getRoom } from "../rooms/catalog.js";
-import { scoreSession } from "../scoring/score.js";
+import { ROLE_TOTAL_PUZZLES, gameResult } from "../services/results.js";
+import { pauseUsedMs, sessionTimeLimitSec } from "../services/game.js";
 import { buildMetrics, buildPuzzleStats, buildTimeline, deviceFromEvents } from "../telemetry/stats.js";
 import { candidateStatus, closeExpiredSessions, closeIfTimedOut, durationSec } from "../services/session.js";
 
@@ -52,7 +52,7 @@ export async function candidateRoutes(app: FastifyInstance) {
     const list = await prisma.candidate.findMany({
       where: { companyId: request.companyId },
       orderBy: { createdAt: "desc" },
-      include: { session: { include: { puzzles: true } } },
+      include: { session: { include: { puzzles: true, rooms: true } } },
     });
     const closedNow = await closeExpiredSessions(
       prisma,
@@ -61,10 +61,13 @@ export async function candidateRoutes(app: FastifyInstance) {
     const candidates = [];
     for (const c of list) {
       const session = c.session ? (closedNow.get(c.session.id) ?? c.session) : null;
-      const room = getRoom(session?.roomId ?? DEFAULT_ROOM_ID)!;
       const closed = !!session?.finishedAt;
       const states = c.session?.puzzles ?? [];
-      const score = closed ? scoreSession(room, states) : null;
+      // Dopo la chiusura per tempo le stanze possono essere cambiate: si rileggono solo per quelle sessioni
+      const rooms = session && closedNow.has(session.id)
+        ? await prisma.roomState.findMany({ where: { sessionId: session.id } })
+        : (c.session?.rooms ?? []);
+      const res = session ? gameResult(session, rooms, states) : null;
       candidates.push({
         id: c.id,
         name: c.name,
@@ -74,9 +77,10 @@ export async function candidateRoutes(app: FastifyInstance) {
         startedAt: session?.startedAt?.toISOString() ?? null,
         finishedAt: session?.finishedAt?.toISOString() ?? null,
         durationSec: session && closed ? durationSec(session) : null,
-        solvedCount: closed ? states.filter((s) => s.solvedAt).length : null,
-        totalPuzzles: room.puzzles.length,
-        score: score ? { total: score.total, max: score.max } : null,
+        solvedCount: closed && res ? res.solvedCount : null,
+        totalPuzzles: res ? res.totalPuzzles : ROLE_TOTAL_PUZZLES,
+        score: closed && res ? { total: res.total, max: res.max } : null,
+        levelReached: res?.levelReached ?? 0,
       });
     }
     return { candidates };
@@ -94,16 +98,18 @@ export async function candidateRoutes(app: FastifyInstance) {
       email: c.email,
       status: candidateStatus(c, session),
       createdAt: c.createdAt.toISOString(),
+      inviteExpiresAt: c.inviteExpiresAt.toISOString(),
     };
-    if (!session) return { candidate, session: null, score: null, puzzles: null, metrics: null, timeline: [] };
+    // Aggiunte v2 (contratto, "Aggiunte della versione 2 al dettaglio")
+    const v2Empty = { language: null, pauses: { count: 0, totalSec: 0 }, rooms: [], levelReached: 0, inviteExpiresAt: candidate.inviteExpiresAt };
+    if (!session) return { candidate, session: null, score: null, puzzles: null, metrics: null, timeline: [], ...v2Empty };
 
-    const room = getRoom(session.roomId)!;
     const closed = !!session.finishedAt;
     const base = {
       startedAt: session.startedAt?.toISOString() ?? null,
       finishedAt: session.finishedAt?.toISOString() ?? null,
       durationSec: durationSec(session),
-      timeLimitSec: room.timeLimitSec,
+      timeLimitSec: sessionTimeLimitSec(session.roomId),
       endReason: session.endReason,
       consentVersion: session.consentVersion,
     };
@@ -115,11 +121,13 @@ export async function candidateRoutes(app: FastifyInstance) {
         puzzles: null,
         metrics: null,
         timeline: [],
+        ...v2Empty,
       };
     }
 
-    const [states, answers, rawEvents, hints] = await Promise.all([
+    const [states, roomStates, answers, rawEvents, hints] = await Promise.all([
       prisma.puzzleState.findMany({ where: { sessionId: session.id } }),
+      prisma.roomState.findMany({ where: { sessionId: session.id } }),
       prisma.answer.findMany({ where: { sessionId: session.id }, orderBy: { createdAt: "asc" } }),
       prisma.event.findMany({ where: { sessionId: session.id }, orderBy: { t: "asc" } }),
       prisma.hintUse.findMany({ where: { sessionId: session.id }, orderBy: { createdAt: "asc" } }),
@@ -132,22 +140,30 @@ export async function candidateRoutes(app: FastifyInstance) {
       } catch {
         // dati illeggibili: trattati come vuoti
       }
-      return { t: e.t, type: e.type, puzzleId: e.puzzleId, data };
+      return { t: e.t, type: e.type, puzzleId: e.puzzleId, roomId: e.roomId, data };
     });
-    const sl = { startedAt: session.startedAt, finishedAt: session.finishedAt, timeLimitSec: room.timeLimitSec };
-    const sc = scoreSession(room, states);
-    const puzzles = buildPuzzleStats(room, states, answers, events, sl, hints).map((p) => ({
+    const sl = { startedAt: session.startedAt, finishedAt: session.finishedAt, timeLimitSec: base.timeLimitSec };
+    // Statistiche e punteggi solo sugli enigmi estratti (v2) o sui 5 di dev-1 (partite vecchie)
+    const res = gameResult(session, roomStates, states);
+    const puzzles = buildPuzzleStats(res.view, states, answers, events, sl, hints).map((p) => ({
       ...p,
-      points: sc.byPuzzle[p.puzzleId]?.points ?? 0,
-      maxPoints: sc.byPuzzle[p.puzzleId]?.maxPoints ?? 0,
+      roomId: res.roomOfPuzzle.get(p.puzzleId) ?? session.roomId,
+      points: res.byPuzzle[p.puzzleId]?.points ?? 0,
+      maxPoints: res.byPuzzle[p.puzzleId]?.maxPoints ?? 0,
     }));
+    const pauseSec = Math.round(pauseUsedMs(session) / 1000);
     return {
       candidate,
       session: { ...base, device: deviceFromEvents(events) },
-      score: closed ? { total: sc.total, max: sc.max, bySkill: sc.bySkill } : null,
+      score: closed ? { total: res.total, max: res.max, bySkill: res.bySkill } : null,
       puzzles,
-      metrics: buildMetrics(room, states, answers, events, sl, hints),
+      metrics: buildMetrics(res.view, states, answers, events, sl, hints),
       timeline: buildTimeline(events, { startedAt: session.startedAt, answers, hints }),
+      language: session.language,
+      pauses: { count: session.pauseCount, totalSec: pauseSec },
+      rooms: res.rooms,
+      levelReached: res.levelReached,
+      inviteExpiresAt: candidate.inviteExpiresAt,
     };
   });
 

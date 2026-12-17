@@ -6,8 +6,9 @@ import { STATUS_LABEL, dateTime, describeEvent, mmss, mmssMs, num, pct, skillNam
 import { setPageTitle } from "./pagetitle";
 import { Icon, type IconName } from "./icons";
 import { Link, navigate } from "./router";
-import type { CandidateDetail, TimelineEntry } from "./types";
-import { InsightsCard, InterviewPanel } from "./DetailExtras";
+import type { CandidateDetail, PuzzleResult, TimelineEntry } from "./types";
+import { InsightsCard, InterviewPanel, RoomsPath } from "./DetailExtras";
+import { roomTitle } from "./rooms";
 import { InviteCard } from "./InviteCard";
 import { clearNotes, setFlag } from "./localstore";
 import { CandAvatar, ErrorBox, Progress, Skeleton, StatusBadge, useToast } from "./ui";
@@ -33,7 +34,7 @@ const EVENT_ICON: Record<string, IconName> = {
 };
 
 const KPI_TIP: Record<string, string> = {
-  "Enigmi risolti": "Enigmi risolti sul totale della stanza.",
+  "Enigmi risolti": "Enigmi risolti sul totale di quelli estratti.",
   "Precisione": "Risposte corrette sul totale delle risposte inviate.",
   "Tentativi medi": "Tentativi medi per ogni enigma aperto.",
   "Aiuti usati": "Aiuti chiesti sul totale disponibile.",
@@ -54,6 +55,55 @@ function Nd({ why }: { why?: string }) {
 
 function Empty({ children }: { children: string }) {
   return <p className="co-muted co-pad">{children}</p>;
+}
+
+function PuzzleTable({ rows }: { rows: PuzzleResult[] }) {
+  return (
+    <div className="co-scroll">
+      <table className="co-table">
+        <thead>
+          <tr>
+            <th>Livello</th><th>Titolo</th><th>Competenza</th><th>Risolto</th><th>Tempo</th>
+            <th>Tempo attivo</th><th>Tentativi</th><th>Errori</th><th>Modifiche</th><th>Aiuti</th><th>Punti</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((p) => (
+            <tr key={p.puzzleId}>
+              <td>{p.level}</td>
+              <td>{p.title}</td>
+              <td>{skillName(p.skill)}</td>
+              <td>{p.solved ? "sì" : "no"}</td>
+              <td>{mmssMs(p.timeMs)}</td>
+              <td>{mmssMs(p.activeMs)}</td>
+              <td>{p.attempts}</td>
+              <td>{p.wrongAttempts}</td>
+              <td>{p.answerChanges}</td>
+              <td>{p.hintsUsed}</td>
+              <td>{p.points}/{p.maxPoints}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// Raggruppa gli enigmi per stanza; se mancano i roomId (partite vecchie) restituisce un solo gruppo senza titolo.
+function groupByRoom(data: CandidateDetail, puzzles: PuzzleResult[]): { key: string; title: string | null; rows: PuzzleResult[] }[] {
+  if (!puzzles.some((p) => p.roomId)) return [{ key: "all", title: null, rows: puzzles }];
+  const map = new Map<string, PuzzleResult[]>();
+  for (const p of puzzles) {
+    const k = p.roomId ?? "";
+    map.set(k, [...(map.get(k) ?? []), p]);
+  }
+  const out = [...map.entries()].map(([k, rows]) => {
+    const room = data.rooms?.find((r) => r.id === k);
+    const level = room?.level ?? rows[0].level;
+    return { key: k || "other", level, title: `Livello ${level} · ${room?.title ?? roomTitle(level)}`, rows };
+  });
+  out.sort((a, b) => a.level - b.level);
+  return out;
 }
 
 function notStarted(status: string): string {
@@ -250,7 +300,7 @@ export function DetailPage({ id }: { id: string }) {
           <InviteCard
             id={candidate.id}
             name={candidate.name}
-            expiresAt={(candidate as { inviteExpiresAt?: string; expiresAt?: string }).inviteExpiresAt ?? (candidate as { expiresAt?: string }).expiresAt}
+            expiresAt={data.inviteExpiresAt ?? (candidate as { expiresAt?: string }).expiresAt}
             onToast={toast.show}
           />
         ) : !score ? (
@@ -291,6 +341,7 @@ export function DetailPage({ id }: { id: string }) {
             </div>
           </div>
         )}
+        {score && <RoomsPath data={data} />}
         {score && <InsightsCard data={data} />}
         <p className="co-notice co-top" role="note">
           Il punteggio è un supporto alla decisione: decide una persona. Il candidato può chiedere spiegazioni e revisione.
@@ -303,33 +354,12 @@ export function DetailPage({ id }: { id: string }) {
           <div className="co-card"><Empty>{notStarted(candidate.status)}</Empty></div>
         ) : (
           <section className="co-card">
-            <div className="co-scroll">
-              <table className="co-table">
-                <thead>
-                  <tr>
-                    <th>Livello</th><th>Titolo</th><th>Competenza</th><th>Risolto</th><th>Tempo</th>
-                    <th>Tempo attivo</th><th>Tentativi</th><th>Errori</th><th>Modifiche</th><th>Aiuti</th><th>Punti</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {puzzles.map((p) => (
-                    <tr key={p.puzzleId}>
-                      <td>{p.level}</td>
-                      <td>{p.title}</td>
-                      <td>{skillName(p.skill)}</td>
-                      <td>{p.solved ? "sì" : "no"}</td>
-                      <td>{mmssMs(p.timeMs)}</td>
-                      <td>{mmssMs(p.activeMs)}</td>
-                      <td>{p.attempts}</td>
-                      <td>{p.wrongAttempts}</td>
-                      <td>{p.answerChanges}</td>
-                      <td>{p.hintsUsed}</td>
-                      <td>{p.points}/{p.maxPoints}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            {groupByRoom(data, puzzles).map((g) => (
+              <div key={g.key} className="co-room-group">
+                {g.title && <h3 className="co-h2 co-room-title">{g.title}</h3>}
+                <PuzzleTable rows={g.rows} />
+              </div>
+            ))}
             <div className="co-charts">
               <TimeChart puzzles={puzzles} />
               <AttemptsChart puzzles={puzzles} />

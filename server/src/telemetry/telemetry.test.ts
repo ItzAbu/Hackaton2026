@@ -257,3 +257,23 @@ describe("ingestEvents e retention (DB di sviluppo)", () => {
     expect(res).toEqual({ accepted: 2, duplicates: 0, discarded: 2 });
   });
 });
+
+describe("ingestEvents in contemporanea", () => {
+  it("due invii dello stesso gruppo insieme: nessun errore, ogni evento salvato una volta", async () => {
+    const { prisma } = await import("../db/client.js");
+    const { ingestEvents } = await import("./ingest.js");
+    const { randomUUID } = await import("node:crypto");
+    const company = await prisma.company.create({ data: { name: "Gara Srl", email: `gara-${randomUUID()}@example.test`, passwordHash: "x" } });
+    const cand = await prisma.candidate.create({
+      data: { companyId: company.id, name: "Gara", email: "gara@example.test", inviteToken: randomUUID().replace(/-/g, ""), inviteExpiresAt: new Date(Date.now() + 86400000) },
+    });
+    const session = await prisma.session.create({
+      data: { candidateId: cand.id, roomId: "sviluppatore", consentVersion: "v", consentedAt: new Date(), startedAt: new Date() },
+    });
+    const events = Array.from({ length: 20 }, (_, i) => ({ id: randomUUID(), t: i * 100, type: "focus_lost", data: {} }));
+    const results = await Promise.all([1, 2, 3].map(() => ingestEvents(prisma, session.id, events)));
+    expect(results.reduce((n, r) => n + r.accepted, 0)).toBe(20);
+    expect(await prisma.event.count({ where: { sessionId: session.id } })).toBe(20);
+    await prisma.company.delete({ where: { id: company.id } });
+  });
+});

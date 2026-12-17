@@ -1,6 +1,7 @@
 // Guida al colloquio: domande suggerite da regole statiche, a partire dai risultati della prova.
 // Sono spunti per una conversazione, non giudizi. Nessuna domanda su vita privata o stati d'animo.
 import { skillName } from "./format";
+import { DEV_ROOMS, roomTitle } from "./rooms";
 import type { CandidateDetail } from "./types";
 
 export interface InterviewQuestion {
@@ -24,6 +25,18 @@ const DEEPER: Record<string, string> = {
   p5: "Ricordi un caso in cui hai risalito alla causa di un crash partendo dai log? Quali indizi hai usato?",
 };
 
+// Domande per competenza, per gli enigmi estratti della versione 2 (gli id non sono fissi).
+const SKILL_STRUGGLE: Record<string, string> = {
+  "lettura-codice": "Ti mostro un frammento di codice: come ragioni, passo dopo passo, per capire cosa fa?",
+  debug: "Hai un programma che non si comporta come previsto: come procedi per isolare il problema?",
+  logica: "Come scomponi un problema di logica in passi più piccoli prima di risolverlo?",
+};
+const SKILL_DEEPER: Record<string, string> = {
+  "lettura-codice": "Ripensando a uno dei frammenti letti, come verificheresti la tua risposta senza eseguire il codice?",
+  debug: "Ricordi un bug difficile che hai risolto? Quali indizi hai usato e come hai evitato che si ripresentasse?",
+  logica: "Come spiegheresti a un collega il ragionamento che ti ha portato alla soluzione di logica?",
+};
+
 const MAX = 6;
 const MIN = 4;
 
@@ -36,8 +49,28 @@ export function buildInterviewQuestions(d: CandidateDetail): InterviewQuestion[]
     const n = /^p(\d+)$/.exec(p.puzzleId)?.[1] ?? String(p.level);
     const link = `Enigma ${n} (${skillName(p.skill)})`;
     const hard = !p.solved || p.wrongAttempts >= 2 || p.hintsUsed >= 2;
-    if (hard && STRUGGLE[p.puzzleId]) priority.push({ text: STRUGGLE[p.puzzleId], link });
-    else if (p.solved && DEEPER[p.puzzleId]) deeper.push({ text: DEEPER[p.puzzleId], link });
+    const old = /^p\d+$/.test(p.puzzleId);
+    const sNo = old ? STRUGGLE[p.puzzleId] : SKILL_STRUGGLE[p.skill];
+    const dNo = old ? DEEPER[p.puzzleId] : SKILL_DEEPER[p.skill];
+    const lk = old ? link : `Enigma «${p.title}» (${skillName(p.skill)})`;
+    // Con enigmi estratti la stessa competenza può ripetersi: una sola domanda per competenza e tipo.
+    if (hard && sNo) { if (!priority.some((q) => q.text === sNo)) priority.push({ text: sNo, link: lk }); }
+    else if (p.solved && dNo) { if (!deeper.some((q) => q.text === dNo)) deeper.push({ text: dNo, link: lk }); }
+  }
+
+  // Domanda sul livello raggiunto (versione 2).
+  const lv = d.levelReached;
+  if (lv != null) {
+    const last = DEV_ROOMS.length;
+    priority.unshift({
+      text:
+        lv >= last
+          ? "Hai risolto tutte le stanze: quale ti ha richiesto più ragionamento e perché?"
+          : lv === 0
+            ? "Non sei riuscito a chiudere nessuna stanza: cosa ti ha frenato all'inizio e come procederesti con più tempo?"
+            : `Ti sei fermato al livello ${lv} (${roomTitle(lv)}): cosa ha reso più difficile la stanza successiva e come l'avresti affrontata con più tempo?`,
+      link: "Livello raggiunto",
+    });
   }
 
   const a = d.metrics?.anomalies;

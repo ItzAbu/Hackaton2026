@@ -147,3 +147,15 @@ File: server/src/rooms, server/src/scoring
 ## 2026-12-17 19:34 - be-dashboard
 B30: card dell'invito con QR e invio email nel dettaglio dei candidati non ancora partiti
 File: web/src/company
+
+## 2026-12-17 19:39 - be-dashboard
+B31: pagine aziende per il gioco a 5 stanze (percorso nelle stanze, enigmi per stanza, livello raggiunto in elenco e confronto, pagina del gioco Sviluppatore con stanze e linguaggi), compatibili con le partite vecchie
+File: web/src/company
+
+## 2026-12-17 20:00 - esperto
+G2: flusso di gioco v2 sul server (5 stanze con sblocco, enigmi estratti e salvati, linguaggio, pausa con 5 minuti totali, chiusura per tempo per stanza), dettaglio aziende con risultati per stanza, telemetria e statistiche admin a più stanze; partite vecchie dev-1 ancora visibili
+File: server
+
+## 2026-12-17 20:00 - capo-backend
+Test del server in sequenza (database condiviso); eventi salvati senza errore se lo stesso gruppo arriva due volte insieme; gioco provato dal vivo sul server vero
+File: server/vitest.config.ts, server/src/telemetry/ingest.ts

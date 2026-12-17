@@ -3,8 +3,9 @@
 // Le query sono poche e mirate: nessuna query per singolo candidato.
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../db/client.js";
-import { getRoom } from "../rooms/catalog.js";
-import { scoreSession } from "../scoring/score.js";
+import { ROLE_ROOM_IDS, getRoom } from "../rooms/catalog.js";
+import { ROLE_SESSION_ID, isLegacySession } from "../services/game.js";
+import { gameResult } from "../services/results.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 // Il punteggio medio si calcola al massimo sulle ultime 2000 sessioni concluse (costo limitato).
@@ -94,9 +95,11 @@ async function completedAverages(scope: Scope) {
     take: SCORE_SAMPLE_LIMIT,
     select: {
       roomId: true,
+      endReason: true,
       startedAt: true,
       finishedAt: true,
       puzzles: { select: { puzzleId: true, wrongAttempts: true, hintsUsed: true, solvedAt: true } },
+      rooms: true,
     },
   });
   let durSum = 0;
@@ -108,13 +111,18 @@ async function completedAverages(scope: Scope) {
       durSum += (s.finishedAt.getTime() - s.startedAt.getTime()) / 1000;
       durN++;
     }
-    const room = getRoom(s.roomId);
-    if (!room) continue;
-    const sc = scoreSession(room, s.puzzles);
-    if (sc.max <= 0) continue;
-    const pct = sc.total / sc.max;
-    pcts.push(pct);
-    perRoom.set(s.roomId, [...(perRoom.get(s.roomId) ?? []), pct]);
+    if (isLegacySession(s) && !getRoom(s.roomId)) continue;
+    // Punteggio sugli enigmi estratti; per le partite v2 anche quello di ogni stanza aperta
+    const res = gameResult(s, s.rooms, s.puzzles);
+    if (res.max <= 0) continue;
+    pcts.push(res.total / res.max);
+    if (isLegacySession(s)) {
+      perRoom.set(s.roomId, [...(perRoom.get(s.roomId) ?? []), res.total / res.max]);
+    } else {
+      for (const r of res.rooms) {
+        if (r.maxScore > 0) perRoom.set(r.id, [...(perRoom.get(r.id) ?? []), r.score / r.maxScore]);
+      }
+    }
   }
   const avg = (xs: number[]) => (xs.length > 0 ? r2(xs.reduce((a, b) => a + b, 0) / xs.length) : null);
   return {
@@ -125,12 +133,20 @@ async function completedAverages(scope: Scope) {
 }
 
 async function roomsFor(scope: Scope, roomScore: (id: string) => number | null): Promise<RoomStat[]> {
-  const [started, completed] = await Promise.all([
-    prisma.session.groupBy({ by: ["roomId"], where: { ...scope, startedAt: { not: null } }, _count: { _all: true } }),
-    prisma.session.groupBy({ by: ["roomId"], where: completedWhere(scope), _count: { _all: true } }),
+  // Partite vecchie: una stanza per sessione. Partite v2: una riga per stanza del ruolo
+  // (avviata = aperta almeno una volta, completata = risolta).
+  const legacy = { roomId: { not: ROLE_SESSION_ID } };
+  const [legacyStarted, legacyCompleted, roleStarted, roleCompleted] = await Promise.all([
+    prisma.session.groupBy({ by: ["roomId"], where: { ...scope, ...legacy, startedAt: { not: null } }, _count: { _all: true } }),
+    prisma.session.groupBy({ by: ["roomId"], where: { ...completedWhere(scope), ...legacy }, _count: { _all: true } }),
+    prisma.roomState.groupBy({ by: ["roomId"], where: { session: scope, startedAt: { not: null } }, _count: { _all: true } }),
+    prisma.roomState.groupBy({ by: ["roomId"], where: { session: scope, status: "solved" }, _count: { _all: true } }),
   ]);
+  const started = [...legacyStarted, ...roleStarted];
+  const completed = [...legacyCompleted, ...roleCompleted];
   const ids = new Set([...started.map((s) => s.roomId), ...completed.map((s) => s.roomId)]);
-  return [...ids].sort().map((roomId) => ({
+  const order = (id: string) => (ROLE_ROOM_IDS.includes(id) ? ROLE_ROOM_IDS.indexOf(id) : ROLE_ROOM_IDS.length);
+  return [...ids].sort((a, b) => order(a) - order(b) || a.localeCompare(b)).map((roomId) => ({
     roomId,
     title: getRoom(roomId)?.title ?? roomId,
     started: started.find((s) => s.roomId === roomId)?._count._all ?? 0,

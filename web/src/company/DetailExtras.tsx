@@ -2,7 +2,73 @@ import { useMemo, useState } from "react";
 import { buildInsights } from "./insights";
 import { buildInterviewQuestions } from "./interview";
 import { clearNotes, loadNotes, saveNotes } from "./localstore";
-import type { CandidateDetail } from "./types";
+import { Icon, type IconName } from "./icons";
+import { DEV_ROOMS, ROOM_STATUS_LABEL, languageName, roomTitle } from "./rooms";
+import { mmss } from "./format";
+import type { CandidateDetail, RoomStatus } from "./types";
+
+const ROOM_ICON: Record<RoomStatus, IconName> = {
+  locked: "lock",
+  available: "cube",
+  playing: "arrow",
+  solved: "shield",
+  timeout: "clock",
+};
+
+// Percorso nelle stanze (versione 2): nascosto se la partita è vecchia (nessun campo nuovo).
+export function RoomsPath({ data }: { data: CandidateDetail }) {
+  const { rooms, language, pauses, levelReached } = data;
+  if (!rooms && !language && !pauses && levelReached == null) return null;
+  // Le 5 tappe: se il server manda meno stanze, le mancanti risultano "bloccata".
+  const steps = rooms
+    ? DEV_ROOMS.map((r) => rooms.find((x) => x.level === r.level) ?? null).map((x, i) => ({
+        level: DEV_ROOMS[i].level,
+        title: x?.title ?? DEV_ROOMS[i].title,
+        room: x,
+      }))
+    : [];
+  const lang = languageName(language);
+  return (
+    <section className="co-card" aria-labelledby="co-h-path">
+      <h3 className="co-h2" id="co-h-path">Percorso nelle stanze</h3>
+      {levelReached != null && (
+        <p className="co-lead co-level-reached">
+          Livello raggiunto: <strong>{levelReached > 0 ? `${levelReached}/${DEV_ROOMS.length} · ${roomTitle(levelReached)}` : "nessuna stanza risolta"}</strong>
+        </p>
+      )}
+      {steps.length > 0 && (
+        <ol className="co-rooms">
+          {steps.map(({ level, title, room }) => {
+            const st: RoomStatus = room?.status ?? "locked";
+            return (
+              <li key={level} className={`co-room co-room-${st}`}>
+                <span className="co-caption">Livello {level}</span>
+                <strong>{title}</strong>
+                <span className="co-room-status"><Icon name={ROOM_ICON[st]} size={16} /> {ROOM_STATUS_LABEL[st]}</span>
+                {room ? (
+                  <>
+                    <span>{room.score}/{room.maxScore} punti</span>
+                    <span className="co-caption">{room.solvedCount}/{room.totalPuzzles} enigmi · {room.durationSec == null ? "-" : mmss(room.durationSec)}</span>
+                  </>
+                ) : (
+                  <span className="co-caption">non raggiunta</span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      <ul className="co-meta co-top">
+        {lang && <li>Linguaggio scelto: {lang}</li>}
+        {pauses && (
+          <li>
+            Pause: {pauses.count} {pauses.count === 1 ? "volta" : "volte"}, {Math.round(pauses.totalSec / 60 * 10) / 10} min in totale
+          </li>
+        )}
+      </ul>
+    </section>
+  );
+}
 
 export function InsightsCard({ data }: { data: CandidateDetail }) {
   const { strengths, toExplore } = useMemo(() => buildInsights(data), [data]);

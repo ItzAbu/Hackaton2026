@@ -1,9 +1,11 @@
 // Sintesi della prova: frasi descrittive SOLO sul compito svolto.
 // Niente giudizi su carattere, emozioni o idoneità: decide una persona (docs/dati.md).
 import { skillName as niceSkill } from "./format";
-import type { CandidateDetail } from "./types";
+import { DEV_ROOMS, roomTitle } from "./rooms";
+import type { CandidateDetail, PuzzleResult } from "./types";
 
-// Di cosa tratta ogni enigma della stanza dev-1 (docs/room-schema.md).
+// Argomento degli enigmi della vecchia stanza dev-1 (docs/room-schema.md). Gli enigmi estratti
+// della versione 2 non sono in elenco: per loro si usa il titolo che arriva dal server.
 export const PUZZLE_TOPIC: Record<string, string> = {
   p1: "leggere lo snippet",
   p2: "correggere il ciclo",
@@ -19,10 +21,15 @@ export interface Insights {
 
 // Dentro una frase la competenza va in minuscolo ("lettura del codice").
 const skillName = (s: string) => { const n = niceSkill(s); return n.charAt(0).toLowerCase() + n.slice(1); };
-const puzzleNo = (id: string, level: number) => (/^p(\d+)$/.exec(id)?.[1] ?? String(level));
+const isOld = (id: string) => /^p\d+$/.test(id);
 
-function topicOf(id: string): string {
-  return PUZZLE_TOPIC[id] ? ` (${PUZZLE_TOPIC[id]})` : "";
+// "l'enigma 3 (argomento)" per la stanza vecchia, "l'enigma «titolo» (livello 3)" per quelli estratti.
+function labelOf(p: PuzzleResult): string {
+  if (isOld(p.puzzleId)) {
+    const t = PUZZLE_TOPIC[p.puzzleId];
+    return `l'enigma ${p.puzzleId.slice(1)}${t ? ` (${t})` : ""}`;
+  }
+  return `l'enigma «${p.title}» (livello ${p.level})`;
 }
 
 export function buildInsights(d: CandidateDetail): Insights {
@@ -39,6 +46,15 @@ export function buildInsights(d: CandidateDetail): Insights {
     else if (f < 0.5) toExplore.push(`Competenza ${skillName(s.skill)}: ${txt}.`);
   }
 
+  // Livello raggiunto (versione 2, enigmi estratti su 5 stanze).
+  const lv = d.levelReached;
+  if (lv != null) {
+    const last = DEV_ROOMS.length;
+    if (lv >= last) strengths.push(`Ha risolto tutte le ${last} stanze, fino a ${roomTitle(last)}.`);
+    else if (lv >= 3) strengths.push(`Ha raggiunto il livello ${lv} su ${last} (${roomTitle(lv)}).`);
+    else toExplore.push(lv === 0 ? "Non ha risolto nessuna stanza." : `Si è fermato al livello ${lv} su ${last} (${roomTitle(lv)}).`);
+  }
+
   if (puzzles && puzzles.length > 0) {
     const skills = [...new Set(puzzles.map((p) => p.skill))];
     for (const sk of skills) {
@@ -48,11 +64,10 @@ export function buildInsights(d: CandidateDetail): Insights {
       }
     }
     for (const p of puzzles) {
-      const n = puzzleNo(p.puzzleId, p.level);
       if (!p.solved) {
-        toExplore.push(`Non ha risolto l'enigma ${n}${topicOf(p.puzzleId)}.`);
+        toExplore.push(`Non ha risolto ${labelOf(p)}.`);
       } else if (p.wrongAttempts >= 3) {
-        toExplore.push(`Sull'enigma ${n}${topicOf(p.puzzleId)} ha inviato ${p.wrongAttempts} risposte errate prima di risolverlo.`);
+        toExplore.push(`Su ${labelOf(p)} ha inviato ${p.wrongAttempts} risposte errate prima di risolverlo.`);
       }
     }
     if (puzzles.length > 0 && puzzles.every((p) => p.solved)) {

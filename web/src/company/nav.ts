@@ -43,11 +43,11 @@ export function describePath(path: string): { title: string; crumbs: { label: st
   if ((m = /^\/company\/games\/([^/]+)\/edit$/.exec(path)))
     return {
       title: "Modifica gioco",
-      crumbs: [home, { label: "Giochi", to: "/company/games" }, { label: "Sala server", to: `/company/games/${m[1]}` }, { label: "Modifica" }],
+      crumbs: [home, { label: "Giochi", to: "/company/games" }, { label: "Sviluppatore", to: `/company/games/${m[1]}` }, { label: "Modifica" }],
       active: "/company/games",
     };
   if (/^\/company\/games\/[^/]+$/.test(path))
-    return { title: "Dettaglio gioco", crumbs: [home, { label: "Giochi", to: "/company/games" }, { label: "Sala server" }], active: "/company/games" };
+    return { title: "Dettaglio gioco", crumbs: [home, { label: "Giochi", to: "/company/games" }, { label: "Sviluppatore" }], active: "/company/games" };
   const item = NAV.find((n) => n.to === path);
   if (item) return { title: item.label, crumbs: [home, { label: item.label }], active: path };
   return { title: "Pagina non trovata", crumbs: [home, { label: "Non trovata" }], active: "" };

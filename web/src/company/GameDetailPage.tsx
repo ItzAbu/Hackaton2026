@@ -1,4 +1,5 @@
-import { DEV1_PUZZLES, GAMES, MEASURED, PUZZLE_TYPE_LABEL, SKILL_LABEL } from "./catalog";
+import { GAMES, MEASURED, SKILL_LABEL } from "./catalog";
+import { DEV_ROOMS, DEV_TOTAL_MIN, DEV_TOTAL_PUZZLES, LANGUAGES } from "./rooms";
 import { Link } from "./router";
 
 export function GameDetailPage({ id }: { id: string }) {
@@ -24,8 +25,9 @@ export function GameDetailPage({ id }: { id: string }) {
         </div>
         <p>{game.description}</p>
         <ul className="co-meta">
-          <li>{game.puzzleCount} enigmi</li>
-          <li>{game.timeLimitMin} minuti</li>
+          <li>{DEV_ROOMS.length} stanze</li>
+          <li>fino a {DEV_TOTAL_PUZZLES} enigmi per partita</li>
+          <li>fino a {game.timeLimitMin} minuti</li>
           <li>Competenze: {game.skills.map((s) => SKILL_LABEL[s] ?? s).join(", ")}</li>
         </ul>
         <div className="co-actions">
@@ -35,25 +37,42 @@ export function GameDetailPage({ id }: { id: string }) {
       </section>
 
       <section className="co-card">
-        <h2 className="co-h2">I 5 enigmi</h2>
+        <h2 className="co-h2">Le 5 stanze</h2>
         <div className="co-scroll">
           <table className="co-table">
             <thead>
-              <tr><th>Livello</th><th>Tipo</th><th>Competenza</th><th>Tempo previsto</th></tr>
+              <tr><th>Livello</th><th>Stanza</th><th>Ambiente</th><th>Tempo</th><th>Enigmi per partita</th></tr>
             </thead>
             <tbody>
-              {DEV1_PUZZLES.map((p) => (
-                <tr key={p.id}>
-                  <td>{p.level}</td>
-                  <td>{PUZZLE_TYPE_LABEL[p.type]}</td>
-                  <td>{SKILL_LABEL[p.skill] ?? p.skill}</td>
-                  <td>{p.expectedMin} min</td>
+              {DEV_ROOMS.map((r) => (
+                <tr key={r.id}>
+                  <td>{r.level}</td>
+                  <td>{r.title}</td>
+                  <td>{r.environment}</td>
+                  <td>{r.timeMin} min</td>
+                  <td>{r.puzzles}</td>
                 </tr>
               ))}
             </tbody>
+            <tfoot>
+              <tr><th scope="row" colSpan={3}>Totale (durata massima)</th><td>{DEV_TOTAL_MIN} min</td><td>{DEV_TOTAL_PUZZLES}</td></tr>
+            </tfoot>
           </table>
         </div>
-        <p className="co-caption">Il testo degli enigmi e le soluzioni sono riservati e restano sul server.</p>
+        <p className="co-muted co-top">
+          Competenze valutate: {game.skills.map((s) => SKILL_LABEL[s] ?? s).join(", ")}.
+        </p>
+        <p className="co-notice co-top" role="note">
+          Gli enigmi sono estratti a caso per ogni candidato da un insieme più ampio; il candidato sceglie il linguaggio tra 15.
+          Il testo degli enigmi e le soluzioni sono riservati e restano sul server.
+        </p>
+      </section>
+
+      <section className="co-card">
+        <h2 className="co-h2">Linguaggi disponibili</h2>
+        <ul className="co-meta">
+          {LANGUAGES.map((l) => <li key={l.id}>{l.name}</li>)}
+        </ul>
       </section>
 
       <section className="co-card">

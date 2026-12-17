@@ -1,5 +1,16 @@
 // Funzioni pure: metriche sul COME si svolge il compito (nessuna emozione, stress o personalità).
-import type { Room } from "../rooms/types.js";
+import type { Puzzle, SceneProp } from "../rooms/types.js";
+
+/**
+ * Vista su cui si calcolano statistiche e metriche: una stanza del catalogo (partite vecchie) oppure,
+ * per le partite v2, i soli enigmi estratti e le prop delle stanze aperte (`areas`, una per stanza).
+ */
+export interface RoomLike {
+  puzzles: Puzzle[];
+  scene: { props: SceneProp[] };
+  areas?: { roomId: string; props: SceneProp[] }[];
+}
+type Room = RoomLike;
 
 export interface StateLike {
   puzzleId: string;
@@ -19,6 +30,7 @@ export interface EventLike {
   t: number;
   type: string;
   puzzleId?: string | null;
+  roomId?: string | null;
   data: Record<string, unknown>;
 }
 export interface SessionLike {
@@ -184,27 +196,42 @@ export function buildMetrics(
     }
   }
 
+  // Esplorazione per area: una sola (stanza vecchia) o una per stanza aperta (partita v2, eventi con roomId).
+  // Area = rettangolo che contiene le prop, a celle di 1 m; gli oggetti si contano per stanza.
+  const multi = room.areas !== undefined;
+  const areas = (room.areas ?? [{ roomId: "", props: room.scene.props }]).map((a) => {
+    const xs = a.props.map((p) => p.position[0]);
+    const zs = a.props.map((p) => p.position[2]);
+    const box = {
+      minX: Math.floor(Math.min(...xs)),
+      maxX: Math.floor(Math.max(...xs)),
+      minZ: Math.floor(Math.min(...zs)),
+      maxZ: Math.floor(Math.max(...zs)),
+    };
+    const total = a.props.length > 0 ? (box.maxX - box.minX + 1) * (box.maxZ - box.minZ + 1) : 0;
+    return { roomId: a.roomId, props: a.props, box, total };
+  });
+  const areaOf = (e: EventLike) => (multi ? areas.find((a) => a.roomId === e.roomId) : areas[0]);
   const objects = new Set<string>();
   const cells = new Set<string>();
-  const props = room.scene.props;
-  const xs = props.map((p) => p.position[0]);
-  const zs = props.map((p) => p.position[2]);
-  const minX = Math.floor(Math.min(...xs));
-  const maxX = Math.floor(Math.max(...xs));
-  const minZ = Math.floor(Math.min(...zs));
-  const maxZ = Math.floor(Math.max(...zs));
-  const totalCells = props.length > 0 ? (maxX - minX + 1) * (maxZ - minZ + 1) : 0;
+  const totalCells = areas.reduce((s, a) => s + a.total, 0);
+  const objectsTotal = areas.reduce((s, a) => s + a.props.length, 0);
 
   let focusLostCount = 0;
   let focusLostMs = 0;
   let pasteCount = 0;
   let pasteChars = 0;
   for (const e of ordered) {
-    if (e.type === "object_interact" && typeof e.data.objectId === "string") objects.add(e.data.objectId);
-    else if (e.type === "position_sample") {
+    if (e.type === "object_interact" && typeof e.data.objectId === "string") {
+      const a = areaOf(e);
+      if (a && (!multi || a.props.some((p) => p.id === e.data.objectId))) objects.add(`${a.roomId}:${e.data.objectId}`);
+    } else if (e.type === "position_sample") {
+      const a = areaOf(e);
       const cx = Math.floor(num(e.data.x));
       const cz = Math.floor(num(e.data.z));
-      if (cx >= minX && cx <= maxX && cz >= minZ && cz <= maxZ) cells.add(`${cx},${cz}`);
+      if (a && cx >= a.box.minX && cx <= a.box.maxX && cz >= a.box.minZ && cz <= a.box.maxZ) {
+        cells.add(`${a.roomId}:${cx},${cz}`);
+      }
     } else if (e.type === "focus_lost") focusLostCount++;
     else if (e.type === "focus_gained") focusLostMs += num(e.data.msAway);
     else if (e.type === "paste") {
@@ -223,7 +250,7 @@ export function buildMetrics(
     puzzleOrder: openedIds,
     exploration: {
       objectsInteracted: objects.size,
-      objectsTotal: props.length,
+      objectsTotal,
       areaCoverage: totalCells > 0 ? r2(Math.min(1, cells.size / totalCells)) : null,
     },
     anomalies: { focusLostCount, focusLostMs, pasteCount, pasteChars },
@@ -231,8 +258,8 @@ export function buildMetrics(
 }
 
 export type TimelineEntry =
-  | { t: number; type: "room_enter" }
-  | { t: number; type: "room_exit"; reason: string | null }
+  | { t: number; type: "room_enter"; roomId?: string }
+  | { t: number; type: "room_exit"; reason: string | null; roomId?: string }
   | { t: number; type: "puzzle_open"; puzzleId: string }
   | { t: number; type: "answer_submit"; puzzleId: string; correct: boolean; attempt: number }
   | { t: number; type: "hint_request"; puzzleId: string; hintNumber: number }
@@ -252,12 +279,14 @@ export function buildTimeline(
   const rel = (d: Date) => Math.max(0, d.getTime() - server.startedAt.getTime());
   ordered.forEach((e, i) => {
     const pid = e.puzzleId ?? "";
+    // Con più stanze l'ingresso e l'uscita dicono anche quale stanza
+    const room = e.roomId ? { roomId: e.roomId } : {};
     switch (e.type) {
       case "room_enter":
-        out.push({ t: e.t, type: "room_enter" });
+        out.push({ t: e.t, type: "room_enter", ...room });
         break;
       case "room_exit":
-        out.push({ t: e.t, type: "room_exit", reason: typeof e.data.reason === "string" ? e.data.reason : null });
+        out.push({ t: e.t, type: "room_exit", reason: typeof e.data.reason === "string" ? e.data.reason : null, ...room });
         break;
       case "puzzle_open":
         out.push({ t: e.t, type: "puzzle_open", puzzleId: pid });

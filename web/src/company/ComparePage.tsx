@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { setFlag } from "./localstore";
 import { api } from "./api";
 import { STATUS_LABEL, mmss, pct, skillName } from "./format";
+import { levelLabel, languageName } from "./rooms";
 import { Link } from "./router";
 import type { CandidateDetail } from "./types";
 import { ErrorBox, Skeleton, StatusBadge } from "./ui";
@@ -140,6 +141,14 @@ export function ComparePage() {
       values: details.map((d, i) => (solved[i] == null ? null : `${solved[i]}/${d.puzzles?.length ?? 0}`)),
       best: bestOf(solved, "max"),
     });
+    // Campi della versione 2: la riga compare solo se almeno una partita li ha.
+    const lv = details.map((d) => d.levelReached ?? null);
+    if (lv.some((x) => x != null)) {
+      out.push({ label: "Livello raggiunto", values: lv.map((x) => (x == null ? null : levelLabel(x))), best: bestOf(lv, "max") });
+    }
+    if (details.some((d) => d.language)) {
+      out.push({ label: "Linguaggio", values: details.map((d) => languageName(d.language)) });
+    }
     const dur = details.map((d) => d.session?.durationSec ?? null);
     out.push({ label: "Durata", values: dur.map((x) => (x == null ? null : mmss(x))) });
     const acc = details.map((d) => d.metrics?.accuracy ?? null);

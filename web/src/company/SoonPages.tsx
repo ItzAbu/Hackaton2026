@@ -1,5 +1,5 @@
 import { ComingSoon, SoonButton, SoonField } from "./ComingSoon";
-import { DEV1_PUZZLES, PUZZLE_TYPE_LABEL } from "./catalog";
+import { DEV_ROOMS } from "./rooms";
 
 const STEPS = ["Ruolo e ambientazione", "Enigmi", "Tempo e punteggio", "Anteprima e pubblicazione"];
 
@@ -37,10 +37,10 @@ export function EditGamePage({ id }: { id: string }) {
       <section className="co-card">
         <h2 className="co-h2">Enigmi</h2>
         <ul className="co-list">
-          {DEV1_PUZZLES.map((p) => (
+          {DEV_ROOMS.map((p) => (
             <li key={p.id} className="co-list-row">
               <span>
-                <strong>Livello {p.level}</strong> <span className="co-muted">· {PUZZLE_TYPE_LABEL[p.type]}</span>
+                <strong>Livello {p.level}</strong> <span className="co-muted">· {p.title}, {p.puzzles} enigmi</span>
               </span>
               <span className="co-actions">
                 <SoonButton>Sposta su</SoonButton>
@@ -55,7 +55,7 @@ export function EditGamePage({ id }: { id: string }) {
       <section className="co-card">
         <h2 className="co-h2">Tempo e aiuti</h2>
         <div className="co-form-grid">
-          <SoonField label="Tempo limite (minuti)" value="20" />
+          <SoonField label="Tempo limite (minuti)" value="50" />
           <SoonField label="Aiuti per enigma" value="2" />
         </div>
         <div className="co-actions">

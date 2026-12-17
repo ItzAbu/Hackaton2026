@@ -25,8 +25,9 @@ export function GamesPage() {
               {active && (
                 <>
                   <ul className="co-meta">
-                    <li>{g.puzzleCount} enigmi</li>
-                    <li>{g.timeLimitMin} minuti</li>
+                    {g.roomCount && <li>{g.roomCount} stanze</li>}
+                    <li>fino a {g.puzzleCount} enigmi per partita</li>
+                    <li>fino a {g.timeLimitMin} minuti</li>
                   </ul>
                   <p className="co-caption">Competenze: {g.skills.map((s) => SKILL_LABEL[s] ?? s).join(", ")}</p>
                   <Link to={`/company/games/${g.id}`} className="co-btn co-btn-primary">

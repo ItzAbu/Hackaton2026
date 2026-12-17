@@ -1,5 +1,6 @@
 import type { Db } from "../db/client.js";
 import { getRoom } from "../rooms/catalog.js";
+import { isLegacySession, roleRooms } from "../services/game.js";
 import type { Room } from "../rooms/types.js";
 import { validateEvent, type ValidEvent } from "./schema.js";
 
@@ -20,13 +21,14 @@ export async function ingestEvents(
   db: Db,
   sessionId: string,
   rawEvents: unknown[],
-  room?: Room,
+  room?: Room | Room[],
   opts: { maxEvents?: number } = {},
 ): Promise<IngestResult> {
   const maxEvents = opts.maxEvents ?? MAX_EVENTS_PER_SESSION;
   if (!room) {
+    // Partita v2: le stanze del ruolo; partita vecchia: la sua stanza (dev-1)
     const s = await db.session.findUnique({ where: { id: sessionId }, select: { roomId: true } });
-    room = s ? getRoom(s.roomId) : undefined;
+    room = !s ? undefined : isLegacySession(s) ? getRoom(s.roomId) : roleRooms();
     if (!room) return { accepted: 0, duplicates: 0, discarded: rawEvents.length };
   }
   let discarded = 0;
@@ -66,19 +68,35 @@ export async function ingestEvents(
     }
   }
 
+  let accepted = fresh.length;
   if (fresh.length > 0) {
-    await db.event.createMany({
-      data: fresh.map((e) => ({
-        sessionId,
-        eventId: e.id,
-        t: e.t,
-        type: e.type,
-        roomId: e.roomId ?? null,
-        puzzleId: e.puzzleId ?? null,
-        data: JSON.stringify(e.data),
-      })),
-    });
+    const rows = fresh.map((e) => ({
+      sessionId,
+      eventId: e.id,
+      t: e.t,
+      type: e.type,
+      roomId: e.roomId ?? null,
+      puzzleId: e.puzzleId ?? null,
+      data: JSON.stringify(e.data),
+    }));
+    try {
+      await db.event.createMany({ data: rows });
+    } catch (err) {
+      // Due invii dello stesso gruppo in contemporanea (nuovo tentativo del client mentre il primo è in corso):
+      // l'indice unico (sessionId, eventId) blocca il secondo. Si salvano uno a uno e i già presenti sono duplicati.
+      if ((err as { code?: string }).code !== "P2002") throw err;
+      accepted = 0;
+      for (const row of rows) {
+        try {
+          await db.event.create({ data: row });
+          accepted++;
+        } catch (e) {
+          if ((e as { code?: string }).code !== "P2002") throw e;
+          duplicates++;
+        }
+      }
+    }
   }
 
-  return { accepted: fresh.length, duplicates, discarded };
+  return { accepted, duplicates, discarded };
 }

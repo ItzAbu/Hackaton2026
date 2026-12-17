@@ -6,6 +6,7 @@ import { AppError } from "../middleware/errors.js";
 import { isValidInviteToken } from "../middleware/rate-limit.js";
 import { getRoom } from "../rooms/catalog.js";
 import type { Room } from "../rooms/types.js";
+import { isLegacySession, refreshGame } from "./game.js";
 
 export type CandidateStatus = "invited" | "consented" | "playing" | "finished" | "expired";
 
@@ -24,8 +25,10 @@ export function remainingSec(session: Session, room: Room, now = new Date()): nu
 }
 
 // Chiude la sessione se il tempo è scaduto; da chiamare a ogni richiesta del candidato
+// Partite v2: aggiorna stanze, pausa e fine partita (services/game.ts).
 export async function closeIfTimedOut(db: Db, session: Session, now = new Date()): Promise<Session> {
   if (!session.startedAt || session.finishedAt) return session;
+  if (!isLegacySession(session)) return (await refreshGame(db, session, now)).session;
   const room = getRoom(session.roomId);
   if (!room) return session;
   const deadline = session.startedAt.getTime() + room.timeLimitSec * 1000;
@@ -51,6 +54,12 @@ export async function closeExpiredSessions(
   const pending: Session[] = [];
   for (const s of sessions) {
     if (!s.startedAt || s.finishedAt) continue;
+    if (!isLegacySession(s)) {
+      // Partite v2: lo stato dipende dalle stanze, si aggiorna una sessione aperta alla volta
+      const fresh = (await refreshGame(client as unknown as Db, s, now)).session;
+      if (fresh.finishedAt) closed.set(s.id, fresh);
+      continue;
+    }
     const room = getRoom(s.roomId);
     if (!room) continue;
     const deadline = s.startedAt.getTime() + room.timeLimitSec * 1000;

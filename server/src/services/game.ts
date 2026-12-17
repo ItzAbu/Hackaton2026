@@ -1,0 +1,196 @@
+// Logica della partita a più stanze (contratto v2): stato delle stanze, sblocco, tempo per stanza, pausa.
+// Il tempo si calcola al momento delle richieste: nessun timer sul server.
+import type { Prisma, RoomState, Session } from "@prisma/client";
+import type { Db } from "../db/client.js";
+import { DEFAULT_ROOM_ID, ROLE_ROOM_IDS, getRoom } from "../rooms/catalog.js";
+import type { Room } from "../rooms/types.js";
+
+/** Valore di Session.roomId per le partite v2 (le 5 stanze del ruolo); "dev-1" = partita vecchia. */
+export const ROLE_SESSION_ID = "sviluppatore";
+/** Secondi di pausa disponibili in tutta la partita. */
+export const PAUSE_BUDGET_SEC = 300;
+
+export type RoomStatus = "locked" | "available" | "playing" | "solved" | "timeout";
+type Tx = Prisma.TransactionClient | Db;
+
+export const isLegacySession = (s: { roomId: string }) => s.roomId !== ROLE_SESSION_ID;
+
+export function roleRooms(): Room[] {
+  return ROLE_ROOM_IDS.map((id) => getRoom(id)!);
+}
+
+/** Somma dei tempi delle stanze del ruolo (secondi), senza pause. */
+export const ROLE_ROOMS_TIME_SEC = ROLE_ROOM_IDS.reduce((s, id) => s + (getRoom(id)?.timeLimitSec ?? 0), 0);
+/** Durata massima di una partita v2: tempi delle stanze più il budget di pausa. */
+export const GAME_MAX_SEC = ROLE_ROOMS_TIME_SEC + PAUSE_BUDGET_SEC;
+
+/** Tempo massimo (s) di una sessione: per le vecchie quello della stanza singola. */
+export function sessionMaxSec(roomId: string): number | undefined {
+  if (roomId === ROLE_SESSION_ID) return GAME_MAX_SEC;
+  return getRoom(roomId)?.timeLimitSec;
+}
+
+/** Tempo limite da mostrare all'azienda: somma dei tempi delle stanze (v2) o tempo della stanza (vecchie). */
+export function sessionTimeLimitSec(roomId: string): number {
+  if (roomId === ROLE_SESSION_ID) return ROLE_ROOMS_TIME_SEC;
+  return getRoom(roomId ?? DEFAULT_ROOM_ID)?.timeLimitSec ?? 0;
+}
+
+const roomOrder = (id: string) => ROLE_ROOM_IDS.indexOf(id);
+export const sortRooms = <T extends { roomId: string }>(rooms: T[]): T[] =>
+  [...rooms].sort((a, b) => roomOrder(a.roomId) - roomOrder(b.roomId));
+
+export function parsePuzzleIds(rs: { puzzleIds: string }): string[] {
+  try {
+    const v = JSON.parse(rs.puzzleIds);
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+type PauseState = Pick<Session, "pausedAt" | "pauseUsedSec">;
+
+/** Millisecondi di pausa usati finora; la pausa in corso conta solo fino a esaurimento del budget. */
+export function pauseUsedMs(s: PauseState, now = new Date()): number {
+  const running = s.pausedAt ? Math.max(0, now.getTime() - s.pausedAt.getTime()) : 0;
+  return Math.min(PAUSE_BUDGET_SEC * 1000, s.pauseUsedSec * 1000 + running);
+}
+
+export function pauseLeftSec(s: PauseState, now = new Date()): number {
+  return Math.max(0, Math.ceil((PAUSE_BUDGET_SEC * 1000 - pauseUsedMs(s, now)) / 1000));
+}
+
+/** La partita è in pausa (e il budget non è finito). */
+export function isPaused(s: PauseState, now = new Date()): boolean {
+  return !!s.pausedAt && pauseUsedMs(s, now) < PAUSE_BUDGET_SEC * 1000;
+}
+
+/** Secondi rimasti nella stanza, escluse le pause dopo la sua apertura. */
+export function roomRemainingSec(rs: RoomState, s: PauseState, now = new Date()): number {
+  const room = getRoom(rs.roomId);
+  const limit = room?.timeLimitSec ?? 0;
+  if (rs.status === "solved" || rs.status === "timeout") return 0;
+  if (!rs.startedAt) return limit;
+  const paused = pauseUsedMs(s, now) - rs.pauseAtStartSec * 1000;
+  const elapsed = now.getTime() - rs.startedAt.getTime() - paused;
+  return Math.max(0, limit - Math.floor(elapsed / 1000));
+}
+
+/** Momento in cui scade la stanza, con le pause usate finora (valido se è già scaduta o non è in pausa). */
+function roomExpiry(rs: RoomState, s: PauseState, now: Date): Date {
+  const limit = getRoom(rs.roomId)?.timeLimitSec ?? 0;
+  const paused = pauseUsedMs(s, now) - rs.pauseAtStartSec * 1000;
+  return new Date(rs.startedAt!.getTime() + limit * 1000 + paused);
+}
+
+/** Id della stanza successiva nel ruolo (null all'ultima). */
+export function nextRoomIdOf(roomId: string): string | null {
+  const i = roomOrder(roomId);
+  return i >= 0 && i + 1 < ROLE_ROOM_IDS.length ? ROLE_ROOM_IDS[i + 1]! : null;
+}
+
+/** Stanza da cui riprendere: la prima disponibile o in corso, altrimenti l'ultima. */
+export function currentRoomId(rooms: RoomState[]): string {
+  const open = sortRooms(rooms).find((r) => r.status === "available" || r.status === "playing");
+  return open?.roomId ?? ROLE_ROOM_IDS[ROLE_ROOM_IDS.length - 1]!;
+}
+
+/** Righe iniziali delle stanze: la prima disponibile, le altre bloccate. */
+export function initialRoomRows(sessionId: string) {
+  return ROLE_ROOM_IDS.map((roomId, i) => ({ sessionId, roomId, status: i === 0 ? "available" : "locked" }));
+}
+
+/** Chiude la pausa in corso sommando il tempo usato (con tetto al budget). */
+export async function endPause(db: Tx, s: Session, now = new Date()): Promise<Session> {
+  if (!s.pausedAt) return s;
+  const used = Math.min(PAUSE_BUDGET_SEC, Math.round(pauseUsedMs(s, now) / 1000));
+  const r = await db.session.updateMany({
+    where: { id: s.id, pausedAt: s.pausedAt },
+    data: { pausedAt: null, pauseUsedSec: used },
+  });
+  if (r.count === 0) return (await db.session.findUnique({ where: { id: s.id } })) ?? s;
+  return { ...s, pausedAt: null, pauseUsedSec: used };
+}
+
+/**
+ * Chiude una stanza (solved o timeout) e sblocca la successiva. Aggiornamento condizionale:
+ * se la stanza era già chiusa non fa nulla. Restituisce l'id della stanza sbloccata (o null).
+ */
+export async function closeRoom(
+  db: Tx,
+  sessionId: string,
+  roomId: string,
+  status: "solved" | "timeout",
+  at: Date,
+): Promise<{ closed: boolean; nextRoomId: string | null }> {
+  const r = await db.roomState.updateMany({
+    where: { sessionId, roomId, status: "playing" },
+    data: { status, finishedAt: at },
+  });
+  const next = nextRoomIdOf(roomId);
+  if (r.count === 0) return { closed: false, nextRoomId: null };
+  if (next) {
+    await db.roomState.updateMany({ where: { sessionId, roomId: next, status: "locked" }, data: { status: "available" } });
+  }
+  return { closed: true, nextRoomId: next };
+}
+
+/**
+ * Chiude la partita se tutte le stanze sono chiuse. endReason: "timeout" se tutte le stanze sono scadute
+ * per tempo, altrimenti "finished" (almeno una risolta). finishedAt = chiusura dell'ultima stanza.
+ */
+export async function finishIfAllClosed(db: Tx, s: Session, rooms: RoomState[]): Promise<Session> {
+  if (s.finishedAt || rooms.length === 0) return s;
+  if (!rooms.every((r) => r.status === "solved" || r.status === "timeout")) return s;
+  const allTimeout = rooms.every((r) => r.status === "timeout");
+  const last = Math.max(...rooms.map((r) => r.finishedAt?.getTime() ?? 0));
+  const finishedAt = new Date(last > 0 ? last : Date.now());
+  const endReason = allTimeout ? "timeout" : "finished";
+  const ended = await endPause(db, s, finishedAt);
+  const r = await db.session.updateMany({ where: { id: s.id, finishedAt: null }, data: { finishedAt, endReason } });
+  if (r.count === 0) return (await db.session.findUnique({ where: { id: s.id } })) ?? ended;
+  return { ...ended, finishedAt, endReason };
+}
+
+export interface GameState {
+  session: Session;
+  rooms: RoomState[];
+}
+
+/**
+ * Aggiorna lo stato in base all'ora attuale (da chiamare a ogni richiesta):
+ * pausa esaurita -> ripresa; stanze scadute -> timeout + sblocco; tutte chiuse -> fine partita;
+ * oltre il tempo massimo della partita (stanze + pausa) -> fine per tempo.
+ */
+export async function refreshGame(db: Db, session: Session, now = new Date()): Promise<GameState> {
+  let s = session;
+  let rooms = sortRooms(await db.roomState.findMany({ where: { sessionId: s.id } }));
+  if (!s.startedAt || s.finishedAt || rooms.length === 0) return { session: s, rooms };
+
+  // Budget di pausa esaurito: si riprende da solo
+  if (s.pausedAt && pauseUsedMs(s, now) >= PAUSE_BUDGET_SEC * 1000) s = await endPause(db, s, now);
+
+  let changed = false;
+  for (const rs of rooms) {
+    if (rs.status !== "playing" || !rs.startedAt) continue;
+    if (roomRemainingSec(rs, s, now) > 0) continue;
+    const at = roomExpiry(rs, s, now);
+    await closeRoom(db, s.id, rs.roomId, "timeout", at > now ? now : at);
+    changed = true;
+  }
+  if (changed) rooms = sortRooms(await db.roomState.findMany({ where: { sessionId: s.id } }));
+  s = await finishIfAllClosed(db, s, rooms);
+
+  // Tempo massimo della partita superato (es. stanze sbloccate e mai aperte)
+  const deadline = s.startedAt!.getTime() + GAME_MAX_SEC * 1000;
+  if (!s.finishedAt && now.getTime() > deadline) {
+    const at = new Date(deadline);
+    await db.roomState.updateMany({ where: { sessionId: s.id, status: "playing" }, data: { status: "timeout", finishedAt: at } });
+    s = await endPause(db, s, at);
+    const r = await db.session.updateMany({ where: { id: s.id, finishedAt: null }, data: { finishedAt: at, endReason: "timeout" } });
+    s = r.count === 0 ? ((await db.session.findUnique({ where: { id: s.id } })) ?? s) : { ...s, finishedAt: at, endReason: "timeout" };
+    rooms = sortRooms(await db.roomState.findMany({ where: { sessionId: s.id } }));
+  }
+  return { session: s, rooms };
+}

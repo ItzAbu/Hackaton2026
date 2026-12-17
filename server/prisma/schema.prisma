@@ -48,10 +48,32 @@ model Session {
   startedAt      DateTime?
   finishedAt     DateTime?
   endReason      String? // "finished" | "timeout"
+  // Versione 2: linguaggio scelto e pausa (budget 300 s per partita, docs/dati.md)
+  language       String?
+  pausedAt       DateTime?
+  pauseUsedSec   Int           @default(0)
+  pauseCount     Int           @default(0)
+  rooms          RoomState[]
   puzzles        PuzzleState[]
   answers        Answer[]
   events         Event[]
   hints          HintUse[]
+}
+
+// Stato di una stanza della partita (versione 2). Le sessioni vecchie (roomId "dev-1") non hanno righe qui.
+model RoomState {
+  id              String    @id @default(cuid())
+  sessionId       String
+  session         Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  roomId          String
+  status          String // "locked" | "available" | "playing" | "solved" | "timeout"
+  puzzleIds       String    @default("[]") // JSON: id degli enigmi estratti, in ordine
+  startedAt       DateTime?
+  finishedAt      DateTime?
+  // secondi di pausa già usati nella partita quando la stanza è stata aperta
+  pauseAtStartSec Int       @default(0)
+
+  @@unique([sessionId, roomId])
 }
 
 // Momento in cui e' stato dato ogni aiuto (per la timeline lato server).

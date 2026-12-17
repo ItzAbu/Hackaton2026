@@ -511,3 +511,14 @@ button.co-danger { background: var(--err); color: #fff; }
 @media (max-width: 560px) {
   .co-invite-card { flex-direction: column; }
 }
+
+/* Percorso nelle stanze (versione 2) */
+.co-rooms { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.co-room { display: flex; flex-direction: column; gap: 4px; padding: 12px; border: 1px solid var(--co-border); border-radius: 10px; background: var(--panel-2); }
+.co-room-status { display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; }
+.co-room-solved { border-color: rgba(94, 201, 154, .5); }
+.co-room-timeout { border-color: rgba(214, 163, 94, .5); }
+.co-room-locked { opacity: .7; }
+.co-level-reached strong { font-size: 1.15em; }
+.co-room-title { margin: 16px 0 8px; }
+@media (max-width: 900px) { .co-rooms { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

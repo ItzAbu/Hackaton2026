@@ -3,11 +3,12 @@ import { api } from "./api";
 import { STATUS_LABEL, mmss, shortDate } from "./format";
 import { isConcluded, rankMap } from "./benchmark";
 import { InvitePanel } from "./InvitePanel";
+import { levelLabel } from "./rooms";
 import { navigate } from "./router";
 import type { CandidateListItem, CandidateStatus, CreatedCandidate } from "./types";
 import { CandAvatar, ErrorBox, Progress, Skeleton, StatusBadge, latestDate, useToast } from "./ui";
 
-type SortKey = "recent" | "score" | "duration" | "name" | "rank";
+type SortKey = "recent" | "score" | "duration" | "name" | "rank" | "level";
 
 export function ListPage() {
   const [rows, setRows] = useState<CandidateListItem[] | null>(null);
@@ -80,6 +81,7 @@ export function ListPage() {
     list = [...list];
     if (sort === "recent") list.sort((a, b) => latestDate(b).localeCompare(latestDate(a)));
     else if (sort === "score") list.sort((a, b) => frac(b) - frac(a));
+    else if (sort === "level") list.sort((a, b) => (b.levelReached ?? -1) - (a.levelReached ?? -1));
     else if (sort === "rank") list.sort((a, b) => (ranks.get(a.id) ?? Infinity) - (ranks.get(b.id) ?? Infinity));
     else if (sort === "duration") list.sort((a, b) => (a.durationSec ?? Infinity) - (b.durationSec ?? Infinity));
     else list.sort((a, b) => a.name.localeCompare(b.name, "it"));
@@ -185,6 +187,7 @@ export function ListPage() {
                   <option value="recent">Più recenti</option>
                   <option value="score">Punteggio</option>
                   <option value="rank">Posizione</option>
+                  <option value="level">Livello raggiunto</option>
                   <option value="duration">Durata</option>
                   <option value="name">Nome</option>
                 </select>
@@ -228,6 +231,9 @@ export function ListPage() {
                       <th scope="col">Candidato</th>
                       <th>Stato</th>
                       <th>Enigmi</th>
+                      <th aria-sort={sort === "level" ? "descending" : "none"}>
+                        <button type="button" className="co-th-btn" onClick={() => setSort("level")} title="Ordina per livello raggiunto">Livello</button>
+                      </th>
                       <th>Durata</th>
                       <th>Punteggio</th>
                       <th aria-sort={sort === "rank" ? "ascending" : "none"}>
@@ -280,6 +286,7 @@ export function ListPage() {
                               <span>{c.solvedCount ?? 0}/{c.totalPuzzles}</span>
                             </span>
                           </td>
+                          <td>{c.levelReached == null ? "-" : levelLabel(c.levelReached)}</td>
                           <td>{c.durationSec == null ? "-" : mmss(c.durationSec)}</td>
                           <td>
                             {c.score ? (

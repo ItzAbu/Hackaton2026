@@ -64,7 +64,9 @@ const envelope = z
  * Restituisce l'evento validato oppure null (tipo sconosciuto o campi non validi).
  * Se è data la stanza, roomId, puzzleId e objectId devono appartenere a quella stanza.
  */
-export function validateEvent(raw: unknown, room?: Room): ValidEvent | null {
+// Con più stanze (partita v2): roomId deve essere una di esse; puzzleId e objectId si cercano nella stanza
+// indicata da roomId o, senza roomId, in tutte (pool del catalogo).
+export function validateEvent(raw: unknown, room?: Room | Room[]): ValidEvent | null {
   const env = envelope.safeParse(raw);
   if (!env.success) return null;
   const { type } = env.data;
@@ -74,11 +76,13 @@ export function validateEvent(raw: unknown, room?: Room): ValidEvent | null {
   if (!data.success) return null;
   const { id, t, roomId, puzzleId } = env.data;
   if (room) {
-    if (roomId !== undefined && roomId !== room.id) return null;
-    if (puzzleId !== undefined && !room.puzzles.some((p) => p.id === puzzleId)) return null;
+    const rooms = Array.isArray(room) ? room : [room];
+    const scope = roomId !== undefined ? rooms.filter((r) => r.id === roomId) : rooms;
+    if (scope.length === 0) return null;
+    if (puzzleId !== undefined && !scope.some((r) => r.puzzles.some((p) => p.id === puzzleId))) return null;
     if (type === "object_interact") {
       const objectId = (data.data as { objectId: string }).objectId;
-      if (!room.scene.props.some((p) => p.id === objectId)) return null;
+      if (!scope.some((r) => r.scene.props.some((p) => p.id === objectId))) return null;
     }
   }
   const ev: ValidEvent = { id, t, type: type as EventType, data: data.data };

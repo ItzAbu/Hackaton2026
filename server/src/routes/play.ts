@@ -1,39 +1,69 @@
-// Rotte del candidato (/api/play/:token/...): nessun account, basta il token d'invito
+// Rotte del candidato (/api/play/:token/...): nessun account, basta il token d'invito.
+// Contratto v2: 5 stanze del ruolo sbloccate in ordine, enigmi estratti a caso, linguaggio, pausa.
+import { randomBytes } from "node:crypto";
 import type { FastifyInstance } from "fastify";
-import type { Session } from "@prisma/client";
+import type { RoomState, Session } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "../db/client.js";
 import { AppError, parse } from "../middleware/errors.js";
 import { eventsLimit, playLimit } from "../middleware/rate-limit.js";
 import { ingestEvents } from "../telemetry/ingest.js";
-import { DEFAULT_ROOM_ID, getRoom } from "../rooms/catalog.js";
-import { toPublicRoom } from "../rooms/public.js";
-import { checkAnswer } from "../scoring/check.js";
+import {
+  LANGUAGES,
+  ROLE_ROOM_IDS,
+  evaluateAnswer,
+  getHints,
+  getRoom,
+  isLanguage,
+  pickPuzzleIds,
+  roomSummaryBase,
+  toPublicRoom,
+} from "../rooms/catalog.js";
+import type { Room } from "../rooms/types.js";
 import { CONSENT_TEXT, CONSENT_VERSION } from "../services/consent.js";
 import {
-  candidateStatus,
-  closeIfTimedOut,
-  durationSec,
-  loadInvite,
-  remainingSec,
-  type LoadedInvite,
-} from "../services/session.js";
+  ROLE_SESSION_ID,
+  closeRoom,
+  currentRoomId,
+  endPause,
+  finishIfAllClosed,
+  initialRoomRows,
+  isLegacySession,
+  isPaused,
+  parsePuzzleIds,
+  pauseLeftSec,
+  pauseUsedMs,
+  refreshGame,
+  roleRooms,
+  roomRemainingSec,
+  sortRooms,
+} from "../services/game.js";
+import { candidateStatus, closeIfTimedOut, durationSec, loadInvite, type LoadedInvite } from "../services/session.js";
 
 const consentBody = z.object({ accepted: z.literal(true), version: z.string() });
+const startBody = z.object({ language: z.string().max(40) });
 const answerBody = z.object({ puzzleId: z.string().min(1).max(50), answer: z.unknown() });
 const eventsBody = z.object({ sessionId: z.string().min(1).max(100), events: z.array(z.unknown()).min(1) });
 const hintBody = z.object({ puzzleId: z.string().min(1).max(50) });
 
+/** Numero casuale in [0, 1) da sorgente crittografica (estrazione degli enigmi non prevedibile). */
+const cryptoRandom = () => randomBytes(4).readUInt32BE(0) / 2 ** 32;
+
 interface Ctx {
   candidate: LoadedInvite;
   session: Session | null;
+  rooms: RoomState[];
 }
 
-// Carica l'invito e chiude la sessione se il tempo è scaduto
+// Carica l'invito e aggiorna lo stato in base all'ora (stanze scadute, pausa esaurita, fine partita)
 async function load(token: string): Promise<Ctx> {
   const candidate = await loadInvite(prisma, token);
-  const session = candidate.session ? await closeIfTimedOut(prisma, candidate.session) : null;
-  return { candidate, session };
+  if (!candidate.session) return { candidate, session: null, rooms: [] };
+  if (isLegacySession(candidate.session)) {
+    return { candidate, session: await closeIfTimedOut(prisma, candidate.session), rooms: [] };
+  }
+  const { session, rooms } = await refreshGame(prisma, candidate.session);
+  return { candidate, session, rooms };
 }
 
 function requireSession(ctx: Ctx): Session {
@@ -53,10 +83,38 @@ function requireOpen(ctx: Ctx): Session {
   return s;
 }
 
-function roomFor(session: Session, roomId: string) {
-  const room = getRoom(session.roomId);
-  if (!room || roomId !== session.roomId) throw new AppError(404, "not_found", "Stanza non trovata");
-  return room;
+/** Stanza del ruolo e suo stato nella partita; 404 se non è una stanza della partita. */
+function roomOf(ctx: Ctx, roomId: string): { room: Room; rs: RoomState } {
+  const rs = ctx.rooms.find((r) => r.roomId === roomId);
+  const room = getRoom(roomId);
+  if (!rs || !room) throw new AppError(404, "not_found", "Stanza non trovata");
+  return { room, rs };
+}
+
+/** Stanza giocabile (available o playing): bloccata -> 409 room_locked, chiusa -> 410 room_closed. */
+function playable(ctx: Ctx, roomId: string): { session: Session; room: Room; rs: RoomState } {
+  const session = requireStarted(ctx);
+  const { room, rs } = roomOf(ctx, roomId);
+  if (session.finishedAt) throw new AppError(410, "session_closed", "La partita è già finita");
+  if (rs.status === "locked") throw new AppError(409, "room_locked", "Stanza ancora bloccata");
+  if (rs.status === "solved" || rs.status === "timeout") throw new AppError(410, "room_closed", "Stanza chiusa");
+  return { session, room, rs };
+}
+
+/** Stanza già aperta (cronometro partito) e partita non in pausa. */
+function requirePlaying(rs: RoomState) {
+  if (rs.status !== "playing") throw new AppError(409, "conflict", "Stanza non ancora aperta");
+}
+
+function roomSummaries(rooms: RoomState[]) {
+  return ROLE_ROOM_IDS.map((id, i) => {
+    const rs = rooms.find((r) => r.roomId === id);
+    return { ...roomSummaryBase(getRoom(id)!), status: rs?.status ?? (i === 0 ? "available" : "locked") };
+  });
+}
+
+function puzzleOfRoom(rs: RoomState, puzzleId: string) {
+  if (!parsePuzzleIds(rs).includes(puzzleId)) throw new AppError(404, "not_found", "Enigma non trovato");
 }
 
 export async function playRoutes(app: FastifyInstance) {
@@ -64,17 +122,18 @@ export async function playRoutes(app: FastifyInstance) {
 
   app.get("/:token", cfg, async (request) => {
     const { token } = request.params as { token: string };
-    const { candidate, session } = await load(token);
-    const room = getRoom(session?.roomId ?? DEFAULT_ROOM_ID)!;
+    const ctx = await load(token);
+    const { candidate, session } = ctx;
     const status = candidateStatus(candidate, session);
     return {
       candidateName: candidate.name,
       companyName: candidate.company.name,
       status,
-      room: { id: room.id, title: room.title, timeLimitSec: room.timeLimitSec, puzzleCount: room.puzzles.length },
+      rooms: roomSummaries(ctx.rooms),
+      languages: LANGUAGES,
       consent: { version: CONSENT_VERSION, text: CONSENT_TEXT },
-      ...(status === "playing" && session
-        ? { session: { sessionId: session.id, remainingSec: remainingSec(session, room) } }
+      ...(status === "playing" && session && !isLegacySession(session) && session.language
+        ? { session: { sessionId: session.id, currentRoomId: currentRoomId(ctx.rooms), language: session.language } }
         : {}),
     };
   });
@@ -88,15 +147,13 @@ export async function playRoutes(app: FastifyInstance) {
     const { candidate, session } = await load(token);
     if (session?.startedAt) throw new AppError(409, "conflict", "La partita è già iniziata");
     if (!session) {
-      const room = getRoom(DEFAULT_ROOM_ID)!;
       try {
         await prisma.session.create({
           data: {
             candidateId: candidate.id,
-            roomId: room.id,
+            roomId: ROLE_SESSION_ID,
             consentVersion: CONSENT_VERSION,
             consentedAt: new Date(),
-            puzzles: { create: room.puzzles.map((p) => ({ puzzleId: p.id })) },
           },
         });
       } catch {
@@ -113,48 +170,80 @@ export async function playRoutes(app: FastifyInstance) {
     const ctx = await load(token);
     let session = requireSession(ctx);
     if (session.finishedAt) throw new AppError(410, "session_closed", "La partita è già finita");
-    const room = getRoom(session.roomId)!;
     if (!session.startedAt) {
-      const now = new Date();
-      const r = await prisma.session.updateMany({
-        where: { id: session.id, startedAt: null },
-        data: { startedAt: now },
+      const { language } = parse(startBody, request.body ?? {});
+      if (!isLanguage(language)) throw new AppError(400, "validation_error", "Campo non valido: language (linguaggio non disponibile)");
+      const sessionId = session.id;
+      await prisma.$transaction(async (tx) => {
+        // Le sessioni con consenso dato prima della v2 (roomId dev-1) passano alle stanze del ruolo
+        const r = await tx.session.updateMany({
+          where: { id: sessionId, startedAt: null },
+          data: { startedAt: new Date(), language, roomId: ROLE_SESSION_ID },
+        });
+        if (r.count === 1) {
+          await tx.puzzleState.deleteMany({ where: { sessionId } });
+          await tx.roomState.createMany({ data: initialRoomRows(sessionId) });
+        }
       });
-      session = (await prisma.session.findUnique({ where: { id: session.id } })) ?? session;
-      void r;
+      session = (await prisma.session.findUnique({ where: { id: sessionId } })) ?? session;
     }
-    return {
-      sessionId: session.id,
-      startedAt: session.startedAt!.toISOString(),
-      timeLimitSec: room.timeLimitSec,
-      remainingSec: remainingSec(session, room),
-    };
+    if (isLegacySession(session)) throw new AppError(410, "session_closed", "Questa partita usa una versione precedente del gioco");
+    const rooms = await prisma.roomState.findMany({ where: { sessionId: session.id } });
+    return { sessionId: session.id, startedAt: session.startedAt!.toISOString(), currentRoomId: currentRoomId(rooms) };
   });
 
   app.get("/:token/rooms/:roomId", cfg, async (request) => {
     const { token, roomId } = request.params as { token: string; roomId: string };
     const ctx = await load(token);
-    const session = requireStarted(ctx);
-    const room = roomFor(session, roomId);
-    if (session.finishedAt) throw new AppError(410, "session_closed", "La partita è già finita");
-    const states = await prisma.puzzleState.findMany({ where: { sessionId: session.id } });
-    return toPublicRoom(room, states, remainingSec(session, room));
+    let { session, room, rs } = playable(ctx, roomId);
+    if (rs.status === "available") {
+      // Prima apertura: si estraggono gli enigmi e parte il cronometro della stanza
+      const puzzleIds = pickPuzzleIds(roomId, cryptoRandom);
+      const now = new Date();
+      await prisma.$transaction(async (tx) => {
+        const r = await tx.roomState.updateMany({
+          where: { id: rs.id, status: "available" },
+          data: {
+            status: "playing",
+            startedAt: now,
+            puzzleIds: JSON.stringify(puzzleIds),
+            pauseAtStartSec: Math.floor(pauseUsedMs(session, now) / 1000),
+          },
+        });
+        if (r.count === 1) {
+          await tx.puzzleState.createMany({ data: puzzleIds.map((puzzleId) => ({ sessionId: session.id, puzzleId })) });
+        }
+      });
+      rs = (await prisma.roomState.findUnique({ where: { id: rs.id } })) ?? rs;
+      session = (await prisma.session.findUnique({ where: { id: session.id } })) ?? session;
+    }
+    const puzzleIds = parsePuzzleIds(rs);
+    const states = await prisma.puzzleState.findMany({ where: { sessionId: session.id, puzzleId: { in: puzzleIds } } });
+    return toPublicRoom(room, {
+      puzzleIds,
+      language: session.language,
+      states,
+      remainingSec: roomRemainingSec(rs, session),
+      paused: isPaused(session),
+      pauseLeftSec: pauseLeftSec(session),
+    });
   });
 
   app.post("/:token/rooms/:roomId/answers", cfg, async (request) => {
     const { token, roomId } = request.params as { token: string; roomId: string };
     const body = parse(answerBody, request.body);
     const ctx = await load(token);
-    const session = requireOpen(ctx);
-    const room = roomFor(session, roomId);
-    const puzzle = room.puzzles.find((p) => p.id === body.puzzleId);
-    if (!puzzle) throw new AppError(404, "not_found", "Enigma non trovato");
-    const check = checkAnswer(puzzle, body.answer);
+    const { session, rs } = playable(ctx, roomId);
+    if (isPaused(session)) throw new AppError(409, "conflict", "Partita in pausa");
+    requirePlaying(rs);
+    puzzleOfRoom(rs, body.puzzleId);
+    const check = evaluateAnswer(body.puzzleId, body.answer, session.language);
     if (!check.valid) throw new AppError(400, "validation_error", "Campo non valido: answer (formato errato per questo enigma)");
+    const puzzleIds = parsePuzzleIds(rs);
 
     return prisma.$transaction(async (tx) => {
       const state = await tx.puzzleState.findUnique({
-        where: { sessionId_puzzleId: { sessionId: session.id, puzzleId: puzzle.id } },
+        where: { sessionId_puzzleId: { sessionId: session.id, puzzleId: body.puzzleId } },
       });
       if (!state) throw new AppError(404, "not_found", "Enigma non trovato");
       if (state.solvedAt) throw new AppError(409, "conflict", "Enigma già risolto");
@@ -163,6 +252,7 @@ export async function playRoutes(app: FastifyInstance) {
         throw new AppError(429, "rate_limited", "Attendi almeno un secondo tra due risposte", { "Retry-After": "1" });
       }
       const attempts = state.attempts + 1;
+      // Aggiornamento condizionale: due risposte in parallelo non contano due volte
       const upd = await tx.puzzleState.updateMany({
         where: { id: state.id, attempts: state.attempts, solvedAt: null },
         data: {
@@ -175,16 +265,26 @@ export async function playRoutes(app: FastifyInstance) {
       if (upd.count === 0) {
         throw new AppError(429, "rate_limited", "Risposta già in elaborazione, riprova", { "Retry-After": "1" });
       }
-      // Si salva solo l'esito, mai il contenuto della risposta
-      await tx.answer.create({ data: { sessionId: session.id, puzzleId: puzzle.id, attempt: attempts, correct: check.correct } });
-      const solvedCount = await tx.puzzleState.count({ where: { sessionId: session.id, solvedAt: { not: null } } });
+      // Si salva solo l'esito, mai il contenuto della risposta (né il codice inviato)
+      await tx.answer.create({ data: { sessionId: session.id, puzzleId: body.puzzleId, attempt: attempts, correct: check.correct } });
+      const solvedCount = await tx.puzzleState.count({
+        where: { sessionId: session.id, puzzleId: { in: puzzleIds }, solvedAt: { not: null } },
+      });
+      const roomSolved = solvedCount === puzzleIds.length;
+      let nextRoomId: string | null = null;
+      if (roomSolved) {
+        nextRoomId = (await closeRoom(tx, session.id, roomId, "solved", now)).nextRoomId;
+        const rooms = sortRooms(await tx.roomState.findMany({ where: { sessionId: session.id } }));
+        await finishIfAllClosed(tx, session, rooms);
+      }
       return {
         correct: check.correct,
         attempts,
         puzzleSolved: check.correct,
         solvedCount,
-        totalPuzzles: room.puzzles.length,
-        roomSolved: solvedCount === room.puzzles.length,
+        totalPuzzles: puzzleIds.length,
+        roomSolved,
+        nextRoomId,
       };
     });
   });
@@ -193,28 +293,56 @@ export async function playRoutes(app: FastifyInstance) {
     const { token, roomId } = request.params as { token: string; roomId: string };
     const body = parse(hintBody, request.body);
     const ctx = await load(token);
-    const session = requireOpen(ctx);
-    const room = roomFor(session, roomId);
-    const puzzle = room.puzzles.find((p) => p.id === body.puzzleId);
-    if (!puzzle) throw new AppError(404, "not_found", "Enigma non trovato");
+    const { session, rs } = playable(ctx, roomId);
+    if (isPaused(session)) throw new AppError(409, "conflict", "Partita in pausa");
+    requirePlaying(rs);
+    puzzleOfRoom(rs, body.puzzleId);
+    const hints = getHints(body.puzzleId, session.language);
     return prisma.$transaction(async (tx) => {
       const state = await tx.puzzleState.findUnique({
-        where: { sessionId_puzzleId: { sessionId: session.id, puzzleId: puzzle.id } },
+        where: { sessionId_puzzleId: { sessionId: session.id, puzzleId: body.puzzleId } },
       });
       if (!state) throw new AppError(404, "not_found", "Enigma non trovato");
       if (state.solvedAt) throw new AppError(409, "conflict", "Enigma già risolto");
-      if (state.hintsUsed >= puzzle.hints.length) throw new AppError(409, "conflict", "Aiuti finiti");
-      const hint = puzzle.hints[state.hintsUsed]!;
+      if (state.hintsUsed >= hints.length) throw new AppError(409, "conflict", "Aiuti finiti");
+      const hint = hints[state.hintsUsed]!;
       const upd = await tx.puzzleState.updateMany({
         where: { id: state.id, hintsUsed: state.hintsUsed, solvedAt: null },
         data: { hintsUsed: state.hintsUsed + 1 },
       });
       if (upd.count === 0) throw new AppError(409, "conflict", "Aiuto già in elaborazione, riprova");
       await tx.hintUse.create({
-        data: { sessionId: session.id, puzzleId: puzzle.id, hintNumber: state.hintsUsed + 1 },
+        data: { sessionId: session.id, puzzleId: body.puzzleId, hintNumber: state.hintsUsed + 1 },
       });
-      return { hint, hintNumber: state.hintsUsed + 1, hintsLeft: puzzle.hints.length - state.hintsUsed - 1 };
+      return { hint, hintNumber: state.hintsUsed + 1, hintsLeft: hints.length - state.hintsUsed - 1 };
     });
+  });
+
+  app.post("/:token/rooms/:roomId/pause", cfg, async (request) => {
+    const { token, roomId } = request.params as { token: string; roomId: string };
+    const ctx = await load(token);
+    const { session, rs } = playable(ctx, roomId);
+    requirePlaying(rs);
+    if (session.pausedAt) throw new AppError(409, "conflict", "Partita già in pausa");
+    if (pauseLeftSec(session) === 0) throw new AppError(409, "conflict", "Pausa esaurita");
+    const now = new Date();
+    const r = await prisma.session.updateMany({
+      where: { id: session.id, pausedAt: null, finishedAt: null },
+      data: { pausedAt: now, pauseCount: { increment: 1 } },
+    });
+    if (r.count === 0) throw new AppError(409, "conflict", "Partita già in pausa");
+    const paused = { ...session, pausedAt: now };
+    return { remainingSec: roomRemainingSec(rs, paused, now), pauseLeftSec: pauseLeftSec(paused, now) };
+  });
+
+  app.post("/:token/rooms/:roomId/resume", cfg, async (request) => {
+    const { token, roomId } = request.params as { token: string; roomId: string };
+    const ctx = await load(token);
+    const { session, rs } = playable(ctx, roomId);
+    if (!session.pausedAt) throw new AppError(409, "conflict", "Partita non in pausa");
+    const now = new Date();
+    const resumed = await endPause(prisma, session, now);
+    return { remainingSec: roomRemainingSec(rs, resumed, now), pauseLeftSec: pauseLeftSec(resumed, now) };
   });
 
   app.post("/:token/events", { config: { rateLimit: eventsLimit }, bodyLimit: 65536 }, async (request) => {
@@ -229,29 +357,49 @@ export async function playRoutes(app: FastifyInstance) {
     if (session.finishedAt && Date.now() - session.finishedAt.getTime() > 60_000) {
       throw new AppError(410, "session_closed", "La partita è chiusa da troppo tempo");
     }
-    return ingestEvents(prisma, session.id, body.events, getRoom(session.roomId));
+    // roomId degli eventi: una delle stanze del ruolo (o dev-1 per le partite vecchie)
+    const rooms = isLegacySession(session) ? [getRoom(session.roomId)].filter((r): r is Room => !!r) : roleRooms();
+    return ingestEvents(prisma, session.id, body.events, rooms);
   });
 
   app.post("/:token/finish", cfg, async (request) => {
     const { token } = request.params as { token: string };
     const ctx = await load(token);
     let session = requireStarted(ctx);
-    const room = getRoom(session.roomId)!;
     if (!session.finishedAt) {
+      const now = new Date();
+      session = await endPause(prisma, session, now);
       await prisma.session.updateMany({
         where: { id: session.id, finishedAt: null },
-        data: { finishedAt: new Date(), endReason: "finished" },
+        data: { finishedAt: now, endReason: "finished" },
       });
       session = (await prisma.session.findUnique({ where: { id: session.id } })) ?? session;
     }
     const solvedCount = await prisma.puzzleState.count({ where: { sessionId: session.id, solvedAt: { not: null } } });
-    const total = room.puzzles.length;
+    let roomsSolved: number;
+    let roomsTotal: number;
+    let total: number;
+    if (isLegacySession(session)) {
+      const room = getRoom(session.roomId);
+      total = room?.puzzles.length ?? 0;
+      roomsTotal = 1;
+      roomsSolved = total > 0 && solvedCount === total ? 1 : 0;
+    } else {
+      const rooms = await prisma.roomState.findMany({ where: { sessionId: session.id } });
+      roomsTotal = ROLE_ROOM_IDS.length;
+      roomsSolved = rooms.filter((r) => r.status === "solved").length;
+      total = ROLE_ROOM_IDS.reduce((n, id) => n + roomSummaryBase(getRoom(id)!).puzzleCount, 0);
+    }
     const firstName = ctx.candidate.name.trim().split(/\s+/)[0];
     return {
+      roomsSolved,
+      roomsTotal,
       solvedCount,
       totalPuzzles: total,
       durationSec: durationSec(session) ?? 0,
-      message: `Grazie ${firstName}! Hai risolto ${solvedCount} ${solvedCount === 1 ? "enigma" : "enigmi"} su ${total}. L'azienda ti contatterà.`,
+      message:
+        `Grazie ${firstName}! Hai risolto ${solvedCount} ${solvedCount === 1 ? "enigma" : "enigmi"} su ${total} ` +
+        `in ${roomsSolved} ${roomsSolved === 1 ? "stanza" : "stanze"} su ${roomsTotal}. L'azienda ti contatterà.`,
     };
   });
 }
