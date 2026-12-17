@@ -175,3 +175,7 @@ File: web/src/game/contracts.ts, web/src/candidate/GameScreen.tsx
 ## 2026-12-17 21:38 - fe-3d
 Portablocco sopra l'avambraccio come nella foto di riferimento, mano dietro con le dita sul bordo; pennarello preso avvicinandosi alla lavagna e rimesso allontanandosi; animazioni circa due volte più veloci; tolte le etichette sugli oggetti puntati (mirino ad anello). TODOLIST punti 1, 2, 3, 5.
 File: web/src/game/engine
+
+## 2026-12-17 21:43 - capo-frontend
+Il gioco non si apriva: il dev server serviva una versione vecchia di Clipboard.tsx (ARM_TOP non definito) rimasta in cache durante le modifiche; riavviato con cache pulita e verificato in Edge headless. Aggiunto SceneErrorBoundary: se la scena 3D si rompe compare un messaggio con Ricarica invece della pagina vuota.
+File: web/src/candidate/SceneErrorBoundary.tsx, web/src/candidate/GameScreen.tsx

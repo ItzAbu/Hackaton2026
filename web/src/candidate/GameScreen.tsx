@@ -5,6 +5,7 @@ import { Centered } from "../pages/Centered";
 import { RoomScene, actionForCode, keyLabel, lockPointer } from "../game/engine";
 import { PuzzlePanel } from "../game/puzzles";
 import { themeForProp } from "../game/contracts";
+import { SceneErrorBoundary } from "./SceneErrorBoundary";
 import { useTelemetry } from "../game/telemetry";
 import type { RoomOutcome } from "./RoomResultScreen";
 import { createPauseController, type PauseController } from "./pauseController";
@@ -452,16 +453,18 @@ function GameView({
 
   return (
     <div style={{ position: "fixed", inset: 0, background: "#0f172a", fontFamily: SANS }}>
-      <RoomScene
-        room={room}
-        doorState={doorState}
-        onPortalEnter={() => { if (!endedRef.current) void endRoom("solved"); }}
-        paused={paused}
-        onPropClick={onPropClick}
-        onPosition={setPosition}
-        onFps={setFps}
-        onLockChange={onLockChange}
-      />
+      <SceneErrorBoundary>
+        <RoomScene
+          room={room}
+          doorState={doorState}
+          onPortalEnter={() => { if (!endedRef.current) void endRoom("solved"); }}
+          paused={paused}
+          onPropClick={onPropClick}
+          onPosition={setPosition}
+          onFps={setFps}
+          onLockChange={onLockChange}
+        />
+      </SceneErrorBoundary>
 
       <div style={{ position: "absolute", inset: 0, pointerEvents: "none", padding: 12 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
