@@ -1,0 +1,9 @@
+.git
+**/node_modules
+**/dist
+**/*.db
+**/*.db-journal
+**/.env
+docs
+tools
+.claude

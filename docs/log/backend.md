@@ -67,3 +67,7 @@ File: server/prisma/seed-demo.ts
 ## 2026-12-17 17:40 - be-dashboard
 B13: panoramica con indicatori e grafici, elenco candidati con ricerca/filtri/ordinamento, dettaglio a schede stampabile; scritta docs/todo.md per i due team
 File: web/src/company, docs/todo.md
+
+## 2026-12-17 17:49 - capo-backend
+Deploy su Railway: il server serve anche web/dist con fallback per le pagine del sito, Dockerfile unico, avvio con prisma db push e dati demo facoltativi, guida in docs/deploy.md
+File: server/src/app.ts, server/src/config.ts, server/src/middleware/errors.ts, server/start.sh, server/package.json, Dockerfile, railway.json, .dockerignore, docs/deploy.md

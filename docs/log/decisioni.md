@@ -33,3 +33,9 @@ Si aggiunge in fondo, non si riscrive.
 - Aggiungere a `scene.props[]` in docs/room-schema.md due campi facoltativi: `rotationY` (numero, radianti, rotazione attorno all'asse verticale) e `label` (testo breve mostrato al passaggio del mouse).
 - Motivo: orientare gli oggetti verso il centro della stanza e far capire al candidato cosa può cliccare. Il client funziona anche se mancano.
 - Stato: in attesa dell'ok del team backend; nessuna modifica a docs/room-schema.md finché non c'è accordo.
+
+## 2026-12-17 - sito online (team backend)
+- Il sito si pubblica su Railway dal branch `main`: a ogni push su main si aggiorna da solo. Istruzioni in docs/deploy.md.
+- Un solo servizio: il server Fastify serve anche il sito compilato (variabile WEB_DIST), così sito e `/api` stanno allo stesso indirizzo.
+- File comuni aggiunti alla radice: Dockerfile, .dockerignore, railway.json; in .gitattributes gli script .sh restano con a-capo LF.
+- Dati demo inventati online solo con SEED_DEMO=1 e una password scelta (SEED_PASSWORD).

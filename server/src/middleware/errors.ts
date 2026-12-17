@@ -25,7 +25,7 @@ function zodMessage(err: ZodError): string {
   return path ? `Campo non valido: ${path} (${issue.message})` : `Dati non validi: ${issue.message}`;
 }
 
-export function registerErrorHandler(app: FastifyInstance) {
+export function registerErrorHandler(app: FastifyInstance, spaFallback = false) {
   app.setErrorHandler((err: any, request, reply) => {
     if (err instanceof AppError) {
       if (err.headers) reply.headers(err.headers);
@@ -53,7 +53,11 @@ export function registerErrorHandler(app: FastifyInstance) {
     return reply.status(500).send({ error: "internal_error", message: "Errore interno" });
   });
 
-  app.setNotFoundHandler((_request, reply) => {
+  app.setNotFoundHandler((request, reply) => {
+    // In produzione il server serve anche il sito: le pagine diverse da /api ricevono index.html
+    if (spaFallback && request.method === "GET" && !request.url.startsWith("/api")) {
+      return reply.sendFile("index.html");
+    }
     reply.status(404).send({ error: "not_found", message: "Risorsa non trovata" });
   });
 }
