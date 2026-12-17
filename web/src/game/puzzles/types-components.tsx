@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ChoiceData, CodeFixData, MatchData, NumericData, SequenceData } from "../../types/api";
 import type { TypeProps } from "./types";
 import { CodeEditor } from "./CodeEditor";
@@ -66,21 +66,29 @@ function CodeFixLineInput({ data, disabled, onAnswer, onPaste }: TypeProps<CodeF
   const lang = languageOf(data);
   const lineOf = (s: Sel) => (s === null ? null : s.kind === "edit" ? s.n : s.at);
 
-  const emit = (s: Sel, t: string) => {
+  const lastTyped = useRef(0);
+  const inputRef = useRef<HTMLInputElement>(null);
+  // answer_change: ogni scelta di riga conta una volta; la digitazione conta a sessioni (pausa > 2 s)
+  const emit = (s: Sel, t: string, counted = true) => {
     const l = lineOf(s);
-    if (l === null || (withText && !t.trim())) return onAnswer(null);
-    onAnswer(withText ? { line: l, text: t } : { line: l });
+    if (l === null || (withText && !t.trim())) return onAnswer(null, counted);
+    onAnswer(withText ? { line: l, text: t } : { line: l }, counted);
   };
   const chooseEdit = (n: number) => {
+    if (sel?.kind === "edit" && sel.n === n) return; // stessa riga: non perdere il testo scritto
     const t = data.code[n - 1].trim() === "" ? "" : data.code[n - 1];
     const s: Sel = { kind: "edit", n };
     setSel(s); setText(t); emit(s, t);
   };
   const chooseInsert = (at: number) => {
+    if (sel?.kind === "insert" && sel.at === at) return;
     const t = sel?.kind === "insert" ? text : "";
     const s: Sel = { kind: "insert", at };
     setSel(s); setText(t); emit(s, t);
   };
+  const selKey = sel === null ? "" : `${sel.kind}${sel.kind === "edit" ? sel.n : sel.at}`;
+  // da tastiera: dopo aver scelto la riga il cursore passa al campo di testo
+  useEffect(() => { if (selKey && withText) inputRef.current?.focus(); }, [selKey, withText]);
 
   const gap = (at: number) => {
     const on = sel?.kind === "insert" && sel.at === at;
@@ -148,9 +156,14 @@ function CodeFixLineInput({ data, disabled, onAnswer, onPaste }: TypeProps<CodeF
       {withText && sel && (
         <label className="pz-field">
           {sel.kind === "edit" ? `Come deve diventare la riga ${sel.n}` : `Testo della nuova riga ${sel.at}`}
-          <input type="text" value={text} disabled={disabled} autoComplete="off" spellCheck={false}
+          <input ref={inputRef} type="text" value={text} disabled={disabled} autoComplete="off" spellCheck={false}
             placeholder={sel.kind === "insert" ? "scrivi qui la riga da aggiungere" : undefined}
-            onChange={(e) => { setText(e.target.value); emit(sel, e.target.value); }}
+            onChange={(e) => {
+              const now = performance.now();
+              const counted = now - lastTyped.current > 2000;
+              lastTyped.current = now;
+              setText(e.target.value); emit(sel, e.target.value, counted);
+            }}
             onPaste={(e) => onPaste(e.clipboardData.getData("text").length)} />
         </label>
       )}
