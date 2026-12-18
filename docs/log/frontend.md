@@ -251,3 +251,7 @@ File: web/src/game/engine/cantiere/ToolsInHand.tsx, web/src/game/engine/cantiere
 ## 2026-12-18 01:02 - capo-team
 Qualità grafica ridotta per entrambi i giochi (richiesta del team: troppo pesante): risoluzione 1x, niente antialiasing, sfondi pre-gioco a 0,75x, anisotropia al massimo 4
 File: web/src/game/engine/RoomScene.tsx, web/src/game/engine/OfficeCorridorBackdrop.tsx, web/src/game/engine/cantiere/SiteCorridorBackdrop.tsx, web/src/game/engine/textures.ts
+
+## 2026-12-18 01:12 - capo-team
+Tolte le particelle (polvere nei cantieri, scintille del portale) e la luce puntuale del portale per alleggerire i giochi
+File: web/src/game/engine/cantiere/SiteShell.tsx, web/src/game/engine/Portal.tsx

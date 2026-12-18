@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { BufferAttribute, BufferGeometry, DoubleSide, Object3D, type Group, type InstancedMesh, type MeshBasicMaterial } from "three";
+import { DoubleSide, Object3D, type InstancedMesh, type MeshBasicMaterial } from "three";
 import type { LayoutDef } from "../layouts";
 import { wallXf, type WallName } from "../Shell";
 import { useCeilingTexture, usePatternTexture, usePlasterTexture } from "../textures";
@@ -181,42 +181,6 @@ function ParquetFloor({ def }: { def: LayoutDef }) {
   );
 }
 
-/** Pulviscolo: poche decine di puntini che galleggiano piano (un solo draw call). */
-function Dust({ def, count }: { def: LayoutDef; count: number }) {
-  const ref = useRef<Group>(null);
-  const geo = useMemo(() => {
-    let a = 12345;
-    const rnd = () => {
-      a = (Math.imul(a, 1664525) + 1013904223) >>> 0;
-      return a / 4294967296;
-    };
-    const pos = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      pos[i * 3] = (rnd() - 0.5) * def.width * 0.95;
-      pos[i * 3 + 1] = 0.3 + rnd() * (def.height - 0.5);
-      pos[i * 3 + 2] = (rnd() - 0.5) * def.depth * 0.95;
-    }
-    const g = new BufferGeometry();
-    g.setAttribute("position", new BufferAttribute(pos, 3));
-    return g;
-  }, [def.width, def.depth, def.height, count]);
-  useFrame(({ clock }) => {
-    const g = ref.current;
-    if (!g) return;
-    const t = clock.elapsedTime;
-    g.position.y = Math.sin(t * 0.15) * 0.08;
-    g.position.x = Math.sin(t * 0.07) * 0.1;
-    g.rotation.y = Math.sin(t * 0.05) * 0.03;
-  });
-  return (
-    <group ref={ref}>
-      <points geometry={geo} raycast={noRay} frustumCulled={false}>
-        <pointsMaterial color="#fff3d6" size={0.035} transparent opacity={0.4} depthWrite={false} sizeAttenuation />
-      </points>
-    </group>
-  );
-}
-
 /** Ufficio in costruzione: pareti di cartongesso grezzo o solo montanti, massetto, controsoffitto aperto, polvere. */
 export function SiteShell({ def }: { def: LayoutDef }) {
   const site = def.site!;
@@ -233,7 +197,6 @@ export function SiteShell({ def }: { def: LayoutDef }) {
       {NAMES.map((n, i) => (
         <SiteWallView key={n} def={def} name={n} spec={site.walls[n]} index={i} />
       ))}
-      <Dust def={def} count={site.dust} />
     </group>
   );
 }
