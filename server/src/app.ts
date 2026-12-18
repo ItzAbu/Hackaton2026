@@ -21,6 +21,7 @@ import { companyRequestRoutes } from "./routes/company-request.js";
 import { adminCompanyRequestRoutes } from "./admin/company-requests.js";
 import { adminRoutes } from "./admin/routes.js";
 import { candidateRoutes } from "./routes/candidates.js";
+import { demoRoutes } from "./routes/demo.js";
 
 // Il token d'invito è la credenziale del candidato: mai nei log
 function maskToken(url: string): string {
@@ -67,6 +68,7 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
   await app.register(authRoutes, { prefix: "/api/auth" });
   await app.register(playRoutes, { prefix: "/api/play" });
   await app.register(candidateRoutes, { prefix: "/api/candidates" });
+  await app.register(demoRoutes, { prefix: "/api/demo" });
   // Parti 3 e 4 del sito e recensioni (docs/api-sito.md)
   await app.register(candidateAuthRoutes, { prefix: "/api/candidate" });
   await app.register(portalRoutes, { prefix: "/api/candidate" });

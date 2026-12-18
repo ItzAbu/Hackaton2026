@@ -118,6 +118,7 @@ export function LandingPage() {
                 <Link to={DEMO_LINK} className="co-btn co-btn-primary lp-btn-lg">
                   Richiedi una demo <Chevron />
                 </Link>
+                <Link to="/demo" className="co-btn co-btn-secondary lp-btn-lg">Prova un gioco</Link>
                 <Link to="/candidate/register" className="co-btn co-btn-secondary lp-btn-lg">Partecipa gratis</Link>
               </div>
             </Reveal>

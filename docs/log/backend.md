@@ -367,3 +367,11 @@ File: web/src/company/landing/LandingPage.tsx, web/src/company/landing/landing.c
 ## 2026-12-18 05:46 - capo-backend
 Roadmap: 4 tappe datate (finanziamento Invitalia e S.r.l., MVP, lancio, aziende pilota e break-even), linea a 4 colonne
 File: web/src/company/landing/RoadmapPage.tsx, web/src/company/landing/LandingPage.tsx, web/src/company/landing/landing.css
+
+## 2026-12-18 06:09 - be-core
+POST /api/demo: partita di prova senza invito per i due giochi, limiti per IP e tetto 500
+File: server/src/routes/demo.ts, server/src/routes/demo.test.ts, server/src/app.ts, server/src/config.ts, server/src/middleware/rate-limit.ts, server/.env.example
+
+## 2026-12-18 06:09 - capo-backend
+Pagina /demo con i due giochi e link da home, menu e footer; unione di origin/frontend
+File: web/src/company/landing/DemoPage.tsx, web/src/company/routes.tsx, web/src/company/landing/parts.tsx, web/src/company/landing/LandingPage.tsx, web/src/company/landing/landing.css, docs/stato-backend.md

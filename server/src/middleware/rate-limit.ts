@@ -95,5 +95,8 @@ export const verifyCodeLimit = {
     "cand-verify:" + createHash("sha256").update(String((req.body as any)?.code ?? "")).digest("hex"),
 };
 
+// Demo pubblica: 10 all'ora per IP (solo in memoria, non viene salvato)
+export const demoLimit = { max: 10, timeWindow: "1 hour", keyGenerator: (req: FastifyRequest) => `demo:${req.ip}` };
+
 export const playLimit = { max: 60, timeWindow: "1 minute", keyGenerator: tokenKey("play") };
 export const eventsLimit = { max: 2, timeWindow: "1 second", keyGenerator: tokenKey("events") };

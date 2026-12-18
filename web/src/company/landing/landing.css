@@ -301,3 +301,10 @@ a:hover > .lp-chev, .co-btn:hover > .lp-chev { transform: translateX(3px); }
 }
 @media (prefers-reduced-motion: reduce) and (max-width: 900px) { .lp-tilt:hover { transform: rotateX(8deg) rotateZ(-2deg); } }
 @media (prefers-reduced-motion: reduce) and (max-width: 600px) { .lp-tilt:hover { transform: none; } }
+
+/* Demo pubblica (/demo) */
+.lp-demo { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; margin-top: 28px; }
+.lp-demo-card { display: flex; flex-direction: column; gap: 12px; }
+.lp .lp-demo-card h2 { font-size: 1.3rem; font-weight: 500; }
+.lp-demo-card p { flex: 1; color: var(--muted); line-height: 1.55; }
+.lp-demo-card .co-btn { align-self: flex-start; }

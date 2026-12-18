@@ -146,6 +146,7 @@ export function LandingNav({ home = "" }: { home?: string }) {
             ))}
           </ul>
           <ul className="lp-menu-sub">
+            <li><Link to="/demo">Prova un gioco</Link></li>
             <li><Link to="/help">Aiuto</Link></li>
             <li><Link to="/privacy">Privacy</Link></li>
             {user && <li><Link to="/candidate">Area utente</Link></li>}
@@ -176,6 +177,7 @@ export function LandingFooter() {
             <li><a href="/#come-funziona">Come funziona</a></li>
             <li><a href="/#prezzi">Prezzi</a></li>
             <li><a href="/#chi-siamo">Chi siamo</a></li>
+            <li><Link to="/demo">Prova un gioco</Link></li>
             <li><Link to="/roadmap">Roadmap</Link></li>
             <li><Link to={hasCandidateToken() ? "/candidate" : "/login"}>Area utente</Link></li>
             <li><Link to={getToken() ? "/company" : "/login?next=company"}>Area aziende</Link></li>
