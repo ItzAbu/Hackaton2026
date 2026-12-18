@@ -8,6 +8,7 @@ import { registerErrorHandler } from "../middleware/errors.js";
 import { registerRateLimit } from "../middleware/rate-limit.js";
 import { candidateRoutes } from "../routes/candidates.js";
 import { candidateAuthRoutes } from "./candidate-routes.js";
+import { loginRoutes } from "./login-routes.js";
 import { registerAuth } from "./plugin.js";
 import { authRoutes } from "./routes.js";
 
@@ -25,6 +26,7 @@ async function build() {
   await registerRateLimit(a);
   await registerAuth(a);
   await a.register(authRoutes, { prefix: "/api/auth" });
+  await a.register(loginRoutes, { prefix: "/api" });
   await a.register(candidateRoutes, { prefix: "/api/candidates" });
   await a.register(candidateAuthRoutes, { prefix: "/api/candidate" });
   await a.ready();
@@ -99,12 +101,12 @@ describe("account candidato", () => {
   });
 
   it("login ok e password errata 401", async () => {
-    const ok = await post("/api/candidate/login", { email, password });
+    const ok = await post("/api/login", { email, password });
     expect(ok.statusCode).toBe(200);
-    expect(ok.json().token).toBeTruthy();
-    const bad = await post("/api/candidate/login", { email, password: "sbagliata-123" });
+    expect(ok.json().candidate).toBeTruthy();
+    const bad = await post("/api/login", { email, password: "sbagliata-123" });
     expect(bad.statusCode).toBe(401);
-    const none = await post("/api/candidate/login", { email: `nessuno-${suffix}@example.com`, password });
+    const none = await post("/api/login", { email: `nessuno-${suffix}@example.com`, password });
     expect(none.statusCode).toBe(401);
   });
 

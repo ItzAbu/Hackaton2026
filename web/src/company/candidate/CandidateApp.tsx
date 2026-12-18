@@ -3,7 +3,8 @@ import { BrandLogo } from "../brand/Logo";
 import { Loader } from "../ui";
 import { useEffect, useState, type ReactNode } from "react";
 import "./candidate.css";
-import { Link, navigate } from "../router";
+import { goLogin } from "../access";
+import { Link } from "../router";
 import { candidateApi, getToken, logout, type Account } from "./api";
 import { AuthPage } from "./AuthPage";
 import { InboxPage } from "./InboxPage";
@@ -70,7 +71,7 @@ function Protected({ path, children }: { path: string; children: (account: Accou
 
   useEffect(() => {
     if (!token) {
-      navigate(path === "/candidate/company" ? "/login?next=company" : "/login", true);
+      goLogin();
       return;
     }
     let alive = true;

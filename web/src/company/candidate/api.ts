@@ -1,5 +1,5 @@
 // Client dell'area utente (ex portale candidato) (/api/candidate). Separato da ../api.ts (area aziende).
-import { clearAllTokens } from "../access";
+import { clearAllTokens, goLogin } from "../access";
 import { navigate } from "../router";
 
 const TOKEN_KEY = "candidateToken";
@@ -104,7 +104,7 @@ async function request<T>(method: string, path: string, body?: unknown, auth = t
     // 401 con token salvato: sessione scaduta. Sul login un 401 è solo "credenziali errate".
     if (res.status === 401 && auth && token) {
       clearToken();
-      navigate("/login", true);
+      goLogin();
     }
     throw new ApiError(res.status, d.error ?? "error", d.message ?? `Errore ${res.status}`);
   }

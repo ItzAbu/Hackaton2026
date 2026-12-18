@@ -4,6 +4,7 @@ import { prisma } from "../db/client.js";
 import { registerErrorHandler } from "../middleware/errors.js";
 import { registerRateLimit } from "../middleware/rate-limit.js";
 import { adminAuthRoutes } from "./admin-routes.js";
+import { loginRoutes } from "./login-routes.js";
 import { hashPassword } from "./password.js";
 import { registerAuth, signToken } from "./plugin.js";
 
@@ -18,6 +19,7 @@ async function build() {
   await registerRateLimit(a);
   await registerAuth(a);
   await a.register(adminAuthRoutes, { prefix: "/api/admin" });
+  await a.register(loginRoutes, { prefix: "/api" });
   await a.ready();
   return a;
 }
@@ -35,20 +37,20 @@ afterAll(async () => {
 
 describe("admin", () => {
   it("login ok e me", async () => {
-    const res = await app.inject({ method: "POST", url: "/api/admin/login", payload: { email: email.toUpperCase(), password } });
+    const res = await app.inject({ method: "POST", url: "/api/login", payload: { email: email.toUpperCase(), password } });
     expect(res.statusCode).toBe(200);
     const body = res.json();
-    expect(body.admin.email).toBe(email);
+    expect(typeof body.admin).toBe("string");
     expect(JSON.stringify(body)).not.toContain("passwordHash");
-    const me = await app.inject({ method: "GET", url: "/api/admin/me", headers: { authorization: `Bearer ${body.token}` } });
+    const me = await app.inject({ method: "GET", url: "/api/admin/me", headers: { authorization: `Bearer ${body.admin}` } });
     expect(me.statusCode).toBe(200);
     expect(me.json().admin.email).toBe(email);
   });
 
   it("password errata o email inesistente 401", async () => {
-    const bad = await app.inject({ method: "POST", url: "/api/admin/login", payload: { email, password: "sbagliata-123" } });
+    const bad = await app.inject({ method: "POST", url: "/api/login", payload: { email, password: "sbagliata-123" } });
     expect(bad.statusCode).toBe(401);
-    const none = await app.inject({ method: "POST", url: "/api/admin/login", payload: { email: `nessuno-${suffix}@example.com`, password } });
+    const none = await app.inject({ method: "POST", url: "/api/login", payload: { email: `nessuno-${suffix}@example.com`, password } });
     expect(none.statusCode).toBe(401);
   });
 
@@ -60,8 +62,8 @@ describe("admin", () => {
   });
 
   it("sesto login in un minuto 429", async () => {
-    let last = await app.inject({ method: "POST", url: "/api/admin/login", payload: { email, password: "sbagliata-1" } });
-    for (let i = 0; i < 5; i++) last = await app.inject({ method: "POST", url: "/api/admin/login", payload: { email, password: "sbagliata-2" } });
+    let last = await app.inject({ method: "POST", url: "/api/login", payload: { email, password: "sbagliata-1" } });
+    for (let i = 0; i < 5; i++) last = await app.inject({ method: "POST", url: "/api/login", payload: { email, password: "sbagliata-2" } });
     expect(last.statusCode).toBe(429);
   });
 });

@@ -20,6 +20,7 @@ import { ReviewPage } from "./ReviewPage";
 import markUrl from "./brand/skillescape-mark.png";
 import { getToken, setUnauthorizedHandler } from "./api";
 import { navigate, usePathname } from "./router";
+import { goLogin } from "./access";
 import { AuthPage } from "./candidate/AuthPage";
 import { CandidateApp } from "./candidate/CandidateApp";
 import { AdminApp } from "./admin/AdminApp";
@@ -88,13 +89,13 @@ function CompanyArea({ path }: { path: string }) {
   }, []);
 
   useEffect(() => {
-    setUnauthorizedHandler(() => navigate("/login?next=company", true));
+    setUnauthorizedHandler(goLogin);
   }, []);
 
   // Pagine protette senza token: all'accesso unico.
   const needsLogin = !token && !isPublic(path);
   useEffect(() => {
-    if (needsLogin) navigate(path.startsWith("/company") ? "/login?next=company" : "/login", true);
+    if (needsLogin) goLogin();
   }, [needsLogin, path]);
 
   let content: ReactNode;

@@ -46,8 +46,7 @@ Body `{ "name": "Mario Bianchi", "email": "mario@example.com", "password": "alme
 
 `Account` = `{ "id", "name", "email", "emailVerified": false, "createdAt" }`
 
-### POST /api/candidate/login
-Body `{ email, password }` → 200 `{ token, account }` · 401 unauthorized · 429.
+### POST /api/candidate/login — RIMOSSO (404): usare POST /api/login (risposta `{ candidate }`).
 
 ### GET /api/candidate/me → 200 `{ account }` · 401
 
@@ -111,7 +110,7 @@ Body `{ "currentPassword": string, "newPassword": string }` (nuova: almeno 10, m
 Gli amministratori si creano solo con lo script `npm run admin:create` (legge `ADMIN_EMAIL` e `ADMIN_PASSWORD` dal `.env`),
 mai dalla pagina. L'amministratore vede **dati aggregati e anagrafica delle aziende clienti**, non nomi, email o risultati dei candidati.
 
-### POST /api/admin/login → 200 `{ token, admin: { id, email } }` · 401 · 429 (5 al minuto per email). Token valido 4 ore.
+### POST /api/admin/login — RIMOSSO (404): usare POST /api/login (risposta `{ admin }`, 5 al minuto per email in totale). Token valido 4 ore.
 ### GET /api/admin/me → 200 `{ admin }`
 
 ### GET /api/admin/overview?days=30 (days 7-365, default 30)
@@ -148,7 +147,7 @@ Tutti si registrano come **utente** (l'account del portale, `/api/candidate/*`, 
 Un'azienda non si registra più direttamente: l'utente invia una **richiesta azienda**, l'amministratore la approva,
 e da quel momento l'utente apre l'area aziende con lo stesso account.
 
-- `POST /api/auth/register` (registrazione diretta azienda) → **403 forbidden** "La registrazione delle aziende avviene dall'area utente". `POST /api/auth/login` resta per le aziende già esistenti (es. demo).
+- `POST /api/auth/register` (registrazione diretta azienda) → **403 forbidden** "La registrazione delle aziende avviene dall'area utente". `POST /api/auth/login` è RIMOSSO (404): le aziende entrano da `POST /api/login` (risposta `{ company }`).
 - Nel web: `/` è sempre visibile, anche con accesso fatto. Il pulsante in alto porta all'area giusta (azienda → `/company`, utente → `/candidate`).
 
 ### Utente — `/api/candidate`

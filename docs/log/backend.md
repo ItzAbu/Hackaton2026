@@ -331,3 +331,11 @@ File: CLAUDE.md
 ## 2026-12-18 03:11 - esperto
 Fase 0: unione origin/frontend in backend, conflitti in CLAUDE.md e decisioni.md tenuti entrambi; test server 283/283, web 184/184, lint e build ok
 File: CLAUDE.md, docs/log/decisioni.md
+
+## 2026-12-18 03:24 - be-auth
+T2: tolti i 3 vecchi login (auth, candidate, admin), resta /api/login con 5 tentativi/min per email
+File: server/src/auth, server/src/middleware/rate-limit.ts, docs/api-sito.md
+
+## 2026-12-18 03:24 - be-dashboard
+T3: ?next= solo interno e permesso, redirect con replace, 401 una volta sola, pannello 'Accedi con un altro account'
+File: web/src/company/access.ts, web/src/company/candidate/AuthPage.tsx, web/src/company/routes.tsx

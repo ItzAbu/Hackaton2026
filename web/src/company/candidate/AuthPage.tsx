@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { clearAllTokens, destination, login, saveTokens, storedTokens } from "../access";
+import { clearAllTokens, destination, login, requested, safeNext, saveTokens, storedTokens } from "../access";
 import { PublicLayout } from "../landing/PublicPage";
 import { Link, navigate } from "../router";
 import { ApiError, candidateApi, getToken, setToken } from "./api";
@@ -28,9 +28,10 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // Già collegato a /login: se la pagina chiesta è permessa ci va, altrimenti sceglie l'utente.
+  const [connected, setConnected] = useState(() => mode === "login" && !!destination(storedTokens(), null));
   useEffect(() => {
-    // Chi è già collegato va alla sua area.
-    const to = mode === "login" ? destination(storedTokens(), next) : getToken() ? after : null;
+    const to = mode === "login" ? requested(storedTokens(), next) : getToken() ? after : null;
     if (to) navigate(to, true);
   }, [mode, next, after]);
 
@@ -68,6 +69,33 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
       auth
     >
         <div className="co-auth-box">
+          {connected && (
+            <div className="co-form">
+              <p className="co-alert" role="status">
+                {safeNext(next) || next === "company"
+                  ? "Questa pagina richiede un altro tipo di account: con quello attuale non puoi aprirla."
+                  : "Sei già collegato."}
+              </p>
+              <button
+                type="button"
+                className="co-btn co-btn-primary co-btn-block"
+                onClick={() => navigate(destination(storedTokens(), null) ?? "/", true)}
+              >
+                Vai alla tua area
+              </button>
+              <button
+                type="button"
+                className="co-btn co-btn-secondary co-btn-block"
+                onClick={() => {
+                  clearAllTokens();
+                  setConnected(false);
+                }}
+              >
+                Accedi con un altro account
+              </button>
+            </div>
+          )}
+          {!connected && <>
           <div className="co-tabs">
             <Link to={`/login${suffix}`} className="co-tab cp-tablink" aria-current={mode === "login" ? "page" : undefined}>
               Accedi
@@ -110,6 +138,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
               {busy ? "Attendi..." : mode === "login" ? "Accedi" : "Crea account"}
             </button>
           </form>
+          </>}
         </div>
     </PublicLayout>
   );

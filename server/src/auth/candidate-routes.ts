@@ -6,7 +6,6 @@ import { prisma } from "../db/client.js";
 import { sendMail } from "../mail/mailer.js";
 import { AppError, parse } from "../middleware/errors.js";
 import {
-  candidateLoginLimit,
   candidateRegisterLimit,
   registerWindowGuard,
   verifyCodeLimit,
@@ -35,9 +34,6 @@ const publicAccount = (a: { id: string; name: string; email: string; emailVerifi
   emailVerified: a.emailVerifiedAt !== null,
   createdAt: a.createdAt.toISOString(),
 });
-
-// Hash fittizio: login con email inesistente costa quanto uno reale
-const dummyHash = hashPassword("password-fittizia-non-valida");
 
 // Genera un nuovo codice, salva solo l'hash e manda l'email con il link
 async function issueVerification(account: { id: string; name: string; email: string }): Promise<boolean> {
@@ -69,14 +65,6 @@ export async function candidateAuthRoutes(app: FastifyInstance) {
     });
     const emailSent = await issueVerification(account);
     return reply.status(201).send({ token: sign(account.id), account: publicAccount(account), emailSent });
-  });
-
-  app.post("/login", { config: { rateLimit: candidateLoginLimit } }, async (request) => {
-    const body = parse(loginBody, request.body);
-    const account = await prisma.candidateAccount.findUnique({ where: { email: body.email } });
-    const ok = await verifyPassword(body.password, account ? account.passwordHash : await dummyHash);
-    if (!account || !ok) throw new AppError(401, "unauthorized", "Email o password non corretti");
-    return { token: sign(account.id), account: publicAccount(account) };
   });
 
   app.get("/me", { preHandler: app.authenticateCandidate }, async (request) => {

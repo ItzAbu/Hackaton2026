@@ -6,6 +6,7 @@ import { registerErrorHandler } from "../middleware/errors.js";
 import { registerRateLimit } from "../middleware/rate-limit.js";
 import { registerAuth } from "./plugin.js";
 import { authRoutes } from "./routes.js";
+import { loginRoutes } from "./login-routes.js";
 
 const suffix = `${Date.now()}`;
 const email = `test-auth-${suffix}@example.com`;
@@ -19,6 +20,7 @@ async function build() {
   await registerRateLimit(a);
   await registerAuth(a);
   await a.register(authRoutes, { prefix: "/api/auth" });
+  await a.register(loginRoutes, { prefix: "/api" });
   await a.ready();
   return a;
 }
@@ -46,14 +48,14 @@ describe("auth", () => {
   });
 
   it("login ok 200", async () => {
-    const res = await post("/api/auth/login", { email, password });
+    const res = await post("/api/login", { email, password });
     expect(res.statusCode).toBe(200);
-    expect(res.json().token).toBeTruthy();
-    token = res.json().token;
+    expect(res.json().company).toBeTruthy();
+    token = res.json().company;
   });
 
   it("login password errata 401", async () => {
-    const res = await post("/api/auth/login", { email, password: "sbagliata-1" });
+    const res = await post("/api/login", { email, password: "sbagliata-1" });
     expect(res.statusCode).toBe(401);
     expect(res.json()).toEqual({ error: "unauthorized", message: "Email o password non corretti" });
   });
@@ -72,21 +74,21 @@ describe("auth", () => {
 
   it("sesto login errato in un minuto 429", async () => {
     // fino a qui: 2 login su questa email (ok + errato); ne servono altri per superare 5
-    let last = await post("/api/auth/login", { email, password: "sbagliata-2" });
-    for (let i = 0; i < 4; i++) last = await post("/api/auth/login", { email, password: "sbagliata-3" });
+    let last = await post("/api/login", { email, password: "sbagliata-2" });
+    for (let i = 0; i < 4; i++) last = await post("/api/login", { email, password: "sbagliata-3" });
     expect(last.statusCode).toBe(429);
     expect(last.json().error).toBe("rate_limited");
     expect(last.headers["retry-after"]).toBeTruthy();
   });
 
   it("login con email inesistente 401", async () => {
-    const res = await post("/api/auth/login", { email: `nessuno-${suffix}@example.com`, password: "qualunque-1" });
+    const res = await post("/api/login", { email: `nessuno-${suffix}@example.com`, password: "qualunque-1" });
     expect(res.statusCode).toBe(401);
     expect(res.json().error).toBe("unauthorized");
   });
 
   it("login con content-type non supportato 415", async () => {
-    const res = await app.inject({ method: "POST", url: "/api/auth/login", headers: { "content-type": "application/xml" }, payload: "<a/>" });
+    const res = await app.inject({ method: "POST", url: "/api/login", headers: { "content-type": "application/xml" }, payload: "<a/>" });
     expect(res.statusCode).toBe(415);
     expect(res.json().error).toBe("validation_error");
   });

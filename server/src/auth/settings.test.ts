@@ -5,6 +5,7 @@ import { registerErrorHandler } from "../middleware/errors.js";
 import { registerRateLimit } from "../middleware/rate-limit.js";
 import { registerAuth } from "./plugin.js";
 import { authRoutes } from "./routes.js";
+import { loginRoutes } from "./login-routes.js";
 import { post, registerCompany } from "../routes/test-helpers.js";
 
 const suffix = `${Date.now()}`;
@@ -19,6 +20,7 @@ async function build() {
   await registerRateLimit(a);
   await registerAuth(a);
   await a.register(authRoutes, { prefix: "/api/auth" });
+  await a.register(loginRoutes, { prefix: "/api" });
   await a.ready();
   return a;
 }
@@ -58,9 +60,9 @@ describe("impostazioni azienda", () => {
     expect(short.statusCode).toBe(400);
     const changed = await post(app, "/api/auth/password", { currentPassword: oldPassword, newPassword }, auth);
     expect(changed.statusCode).toBe(204);
-    const oldLogin = await post(app, "/api/auth/login", { email, password: oldPassword });
+    const oldLogin = await post(app, "/api/login", { email, password: oldPassword });
     expect(oldLogin.statusCode).toBe(401);
-    const newLogin = await post(app, "/api/auth/login", { email, password: newPassword });
+    const newLogin = await post(app, "/api/login", { email, password: newPassword });
     expect(newLogin.statusCode).toBe(200);
   });
 

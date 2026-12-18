@@ -1,5 +1,5 @@
 // Client dell'API di amministrazione (/api/admin). Token separato da quello delle aziende.
-import { navigate } from "../router";
+import { goLogin } from "../access";
 
 const TOKEN_KEY = "adminToken";
 
@@ -134,7 +134,7 @@ async function request<T>(method: string, path: string, body?: unknown, auth = t
     const d = (data ?? {}) as { error?: string; message?: string };
     if (res.status === 401 && auth) {
       clearAdminToken();
-      navigate("/login");
+      goLogin();
     }
     throw new AdminApiError(res.status, d.error ?? "error", d.message ?? `Errore ${res.status}`);
   }

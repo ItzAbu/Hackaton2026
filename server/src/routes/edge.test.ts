@@ -116,11 +116,11 @@ describe("casi limite", () => {
     await registerCompany(app, email2, "Test Edge Due");
     let last: any;
     for (let i = 0; i < 6; i++) {
-      last = await post(app, "/api/auth/login", { email: wrongEmail, password: "password-sbagliata" });
+      last = await post(app, "/api/login", { email: wrongEmail, password: "password-sbagliata" });
       if (i < 5) expect(last.statusCode).toBe(401);
     }
     expect(last.statusCode).toBe(429);
     expect(last.headers["retry-after"]).toBeDefined();
-    expect((await post(app, "/api/auth/login", { email: email2, password })).statusCode).toBe(200);
+    expect((await post(app, "/api/login", { email: email2, password })).statusCode).toBe(200);
   });
 });

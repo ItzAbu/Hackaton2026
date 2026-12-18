@@ -1,6 +1,7 @@
 // Amministrazione del servizio (parte 4 del sito): /admin/**. Token proprio (adminToken).
 import { useEffect, useState } from "react";
-import { Link, navigate } from "../router";
+import { goLogin } from "../access";
+import { Link } from "../router";
 import { AdminShell } from "./AdminShell";
 import { CandidatesPage } from "./CandidatesPage";
 import { CompaniesPage, CompanyDetailPage } from "./CompaniesPage";
@@ -53,7 +54,7 @@ export function AdminApp({ path }: { path: string }) {
   const hasToken = !!getAdminToken();
 
   useEffect(() => {
-    if (!hasToken) navigate("/login", true);
+    if (!hasToken) goLogin();
   }, [hasToken]);
 
   if (!hasToken) return null;

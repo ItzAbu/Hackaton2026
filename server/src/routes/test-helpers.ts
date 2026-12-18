@@ -45,9 +45,9 @@ export const get = (app: App, url: string, headers: Record<string, string> = {})
 export async function registerCompany(app: App, email: string, name = "Test Srl") {
   const password = "una-password-lunga";
   await prisma.company.create({ data: { name, email: email.toLowerCase(), passwordHash: await hashPassword(password) } });
-  const res = await post(app, "/api/auth/login", { email, password });
+  const res = await post(app, "/api/login", { email, password });
   if (res.statusCode !== 200) throw new Error(`login ${res.statusCode} ${res.body}`);
-  return { authorization: `Bearer ${res.json().token}` };
+  return { authorization: `Bearer ${res.json().company}` };
 }
 
 /** Crea un candidato e restituisce id e percorso /api/play/<token>. */
