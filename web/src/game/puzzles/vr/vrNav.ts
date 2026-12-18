@@ -41,7 +41,14 @@ export interface NavState {
   marked: number | null;
   /** codefix: righe modificate (0-based) */
   edited: number[];
+  /** testo dell'enigma lungo: in cima alla lista c'è la voce "Leggi tutto" (cursore -1) */
+  hasMore: boolean;
+  /** pagina intera con il testo completo (Usa o Indietro per tornare) */
+  reading: boolean;
 }
+
+/** Oltre questa lunghezza il testo non sta in 3 righe del pannello. */
+export const LONG_PROMPT = 90;
 
 export interface NavResult {
   state: NavState;
@@ -53,10 +60,16 @@ export interface NavResult {
 }
 
 export function createNav(puzzle: Puzzle): NavState {
+  const nav = createNavBase(puzzle);
+  const long = puzzle.prompt.length > LONG_PROMPT || puzzle.prompt.split("\n").length > 2;
+  return nav.kind === "flat" ? nav : { ...nav, hasMore: long };
+}
+
+function createNavBase(puzzle: Puzzle): NavState {
   const base: NavState = {
     kind: "flat", cursor: 0, col: 0, ids: [], rightIds: [], selected: null,
     order: [], grabbed: false, text: "", pairs: {}, held: null,
-    expects: "line", lines: [], marked: null, edited: [],
+    expects: "line", lines: [], marked: null, edited: [], hasMore: false, reading: false,
   };
   switch (puzzle.type) {
     case "choice": {
@@ -134,6 +147,16 @@ export function getAnswer(s: NavState): Answer | null {
 const none = (state: NavState): NavResult => ({ state, effect: null, changed: false });
 
 export function navPress(s: NavState, p: PadPress): NavResult {
+  if (s.reading) return p === "use" || p === "back" ? { state: { ...s, reading: false }, effect: null, changed: false } : none(s);
+  if (s.hasMore) {
+    if (s.cursor === -1) {
+      if (p === "use") return { state: { ...s, reading: true }, effect: null, changed: false };
+      if (p === "down") return none({ ...s, cursor: 0 });
+      if (p !== "back") return none(s);
+    } else if (p === "up" && !s.grabbed && (s.kind === "numeric" ? s.cursor < KEYPAD_COLS : s.cursor === 0)) {
+      return none({ ...s, cursor: -1 });
+    }
+  }
   if (p === "back") return { state: s, effect: "close", changed: false };
   switch (s.kind) {
     case "choice":

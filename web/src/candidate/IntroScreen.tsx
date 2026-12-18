@@ -137,13 +137,13 @@ export function IntroScreen({ api, token, info, onStarted }: {
           <>
             <li>Joystick in basso a sinistra per camminare, trascina sullo schermo per guardarti intorno.</li>
             <li>Tocca un oggetto o il bottone Usa per interagire.</li>
-            <li>Il bottone Pausa in alto a destra apre la pausa: da lì puoi riprendere, rivedere i comandi o terminare la prova.</li>
+            <li>Il bottone Pausa in alto a destra apre la pausa: da lì puoi riprendere, rivedere i comandi o terminare la prova. In pausa il tempo continua a scorrere.</li>
           </>
         ) : (
           <>
             <li>Clicca sulla scena per guardarti intorno, WASD o frecce per camminare.</li>
             <li>Punta un oggetto con il dito e clicca per usarlo.</li>
-            <li>Tab (o P) apre la pausa: da lì puoi riprendere, rivedere i comandi o terminare la prova. Esc esce dallo schermo intero.</li>
+            <li>Tab (o P) apre la pausa: da lì puoi riprendere, rivedere i comandi o terminare la prova. In pausa il tempo continua a scorrere. Esc esce dallo schermo intero.</li>
           </>
         )}
         <li>Ogni stanza ha il suo tempo, che parte quando entri. Lo scadere non chiude la prova: passi alla stanza successiva.</li>

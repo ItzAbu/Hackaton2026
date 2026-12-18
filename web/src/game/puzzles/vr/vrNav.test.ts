@@ -84,3 +84,23 @@ describe("vrNav", () => {
     expect(run(createNav(puzzle), ["use"]).effect).toBe("flat");
   });
 });
+
+describe("Leggi tutto", () => {
+  const long = { ...base, prompt: "x".repeat(200), type: "choice" as const, data: { options: [{ id: "a", text: "A" }, { id: "b", text: "B" }] } };
+  it("voce in cima, apre la pagina intera e si torna con Usa o Indietro", () => {
+    let r = run(createNav(long as never), ["up"]);
+    expect(r.state.cursor).toBe(-1);
+    r = run(r.state, ["use"]);
+    expect(r.state.reading).toBe(true);
+    r = run(r.state, ["back"]);
+    expect(r.state.reading).toBe(false);
+    expect(r.effect).toBeNull();
+    r = run(r.state, ["down"]);
+    expect(r.state.cursor).toBe(0);
+  });
+  it("testo breve: nessuna voce", () => {
+    const s = createNav({ ...long, prompt: "breve" } as never);
+    expect(s.hasMore).toBe(false);
+    expect(navPress(s, "up").state.cursor).toBe(0);
+  });
+});

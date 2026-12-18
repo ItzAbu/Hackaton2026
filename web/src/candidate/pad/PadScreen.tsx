@@ -129,12 +129,22 @@ function PadConnected({ code }: { code: string }) {
   /** mentre la tastiera è aperta joystick e bottoni non inviano nulla */
   const editing = useRef(false);
   const editId = useRef(0);
+  /** modalità VR finita (messaggio "bye"): collegamento chiuso, nessuna riconnessione, niente più peer */
+  const [ended, setEnded] = useState(false);
+  const endedRef = useRef(false);
 
   useEffect(() => {
     const l = connectPad(
       code,
       "pad",
       (m: PadMsg) => {
+        if (endedRef.current) return;
+        if (m.t === "bye") {
+          endedRef.current = true;
+          setEnded(true);
+          linkRef.current?.close();
+          return;
+        }
         if (m.t === "peer") setPeer(m.connected);
         else if (m.t === "state") setPuzzle(m.puzzle);
         else if (m.t === "edit") {
@@ -210,19 +220,30 @@ function PadConnected({ code }: { code: string }) {
     closeEdit();
   };
 
+
   const status =
     link !== "open" ? "Connessione persa, riprovo..." : peer ? "Collegato al gioco" : "In attesa del gioco";
+
+  if (ended) {
+    return (
+      <div style={{ ...full, alignItems: "center", justifyContent: "center", padding: 16, textAlign: "center" }}>
+        <p style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>Modalità VR terminata. Puoi chiudere questa pagina.</p>
+      </div>
+    );
+  }
 
   return (
     <div style={full}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "8px 12px" }}>
-        <div role="status" style={{ fontWeight: 700, fontSize: 16 }}>
-          {status}
-          {peer && puzzle && (
-            <div style={{ fontWeight: 500, fontSize: 14, color: SOFT }}>
-              Enigma aperto: usa il joystick su/giù e Usa per rispondere
-            </div>
-          )}
+        <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+          <div role="status" style={{ fontWeight: 700, fontSize: 16 }}>
+            {status}
+            {peer && puzzle && (
+              <div style={{ fontWeight: 500, fontSize: 14, color: SOFT }}>
+                Enigma aperto: usa il joystick su/giù e Usa per rispondere
+              </div>
+            )}
+          </div>
         </div>
         {btn("pause", "⏸ Pausa", { fontSize: 16, padding: "10px 14px" }, true)}
       </div>

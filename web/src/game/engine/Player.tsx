@@ -7,7 +7,7 @@ import { setActiveCanvas } from "./pointerLock";
 import { getSettings, onSettingsChange } from "./settings";
 import { PORTAL_ID, PORTAL_W } from "./Portal";
 import { touchInput } from "./touchInput";
-import { takePresses, vrState } from "./vr/vrState";
+import { padStick, takePresses, vrState } from "./vr/vrState";
 import { gyroQuat } from "./vr/gyro";
 
 const SPEED = 3; // m/s
@@ -201,8 +201,13 @@ export function Player(props: PlayerProps) {
       s.pitch = pitch;
       get().camera.position.set(x, EYE, z);
     };
+    t.pose = () => {
+      const s = st.current;
+      return { x: +s.x.toFixed(3), z: +s.z.toFixed(3), yaw: +s.yaw.toFixed(3), pitch: +s.pitch.toFixed(3), touch: touchInput.active };
+    };
     return () => {
       delete t.setPose;
+      delete t.pose;
     };
   }, [get]);
 
@@ -248,8 +253,16 @@ export function Player(props: PlayerProps) {
       if (!vr) {
         s.yaw = s.vrLastYaw;
         s.pitch = 0;
+        // niente residui della VR: sguardo accumulato, levetta remota, tasti in coda; la camera torna a yaw/pitch
+        touchInput.lookDX = 0;
+        touchInput.lookDY = 0;
+        padStick.mx = 0;
+        padStick.my = 0;
+        vrState.presses = [];
+        camera.rotation.order = "YXZ";
       }
-      p.onLockChange?.(vr || touch);
+      // all'uscita dalla VR non si segnala "mouse perso" (aprirebbe la pausa): i comandi touch riprendono da soli
+      if (vr || touch) p.onLockChange?.(true);
     }
     const g = vr ? gyroQuat() : null;
     let yawMove = s.yaw; // yaw per il movimento: in VR è quello dello sguardo
@@ -274,7 +287,12 @@ export function Player(props: PlayerProps) {
       // joystick (touch o secondo telefono) se in uso, altrimenti tasti WASD/frecce
       let f = 0;
       let r = 0;
-      if ((touch || vr) && (touchInput.moveX || touchInput.moveY)) {
+      if (vr && (padStick.mx || padStick.my)) {
+        // VR: levetta del telefono-joystick
+        f = padStick.my;
+        r = padStick.mx;
+      } else if (touch && (touchInput.moveX || touchInput.moveY)) {
+        // joystick a schermo
         f = touchInput.moveY;
         r = touchInput.moveX;
       } else if (s.keys.size) {

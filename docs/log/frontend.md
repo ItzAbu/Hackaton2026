@@ -299,3 +299,31 @@ File: web/src/candidate/pad/PadScreen.tsx, web/src/candidate/vr/VrSetup.tsx, web
 ## 2026-12-18 02:50 - capo-team
 Messaggi edit/text nel protocollo del joystick, collegamento pannello-joystick in GameScreen (righe 1-based nel pannello, 0-based nel protocollo); provato con due telefoni emulati
 File: web/src/services/padProtocol.ts, web/src/services/padProtocol.test.ts, web/src/candidate/GameScreen.tsx
+
+## 2026-12-18 03:12 - fe-rooms
+Pannello VR leggibile: canvas 2048x1366 con mipmap e anisotropia, testi più grandi e contrastati, pannello più vicino e grande con sfondo scuro, voce Leggi tutto per i testi lunghi
+File: web/src/game/puzzles/vr
+
+## 2026-12-18 03:12 - capo-team
+Risoluzione in VR alzata (fino a 2x con pannello aperto, 1,25x in giro) tramite vrState.panelOpen; pannello ordinato dopo lo sfondo scuro (materiale trasparente); provato a risoluzione 3x
+File: web/src/game/engine/RoomScene.tsx, web/src/game/engine/vr/vrState.ts, web/src/game/puzzles/vr/VrPuzzlePanel.tsx
+
+## 2026-12-18 03:36 - fe-ui
+Pulsante Esci dalla VR sul telefono-joystick (tenuto 1 s) e uscita unica: il gioco torna ai comandi touch, il joystick riceve bye e si scollega, il codice si rigenera
+File: web/src/candidate/vr/usePadGame.ts, web/src/candidate/GameScreen.tsx, web/src/candidate/pad/PadScreen.tsx
+
+## 2026-12-18 03:36 - capo-team
+All'uscita dalla VR il motore non segnala più il mouse perso (apriva la pausa); provato con due telefoni emulati
+File: web/src/game/engine/Player.tsx
+
+## 2026-12-18 03:56 - capo-team
+Joystick remoto separato da quello a schermo (padStick), touchInput gestito solo da TouchControls, pulizia all'uscita dalla VR; aggancio pose() per le prove. Bug segnalato non riprodotto in emulazione (anche col codice vecchio)
+File: web/src/game/engine/Player.tsx, web/src/game/engine/vr/vrState.ts, web/src/candidate/vr/usePadGame.ts
+
+## 2026-12-18 04:20 - capo-team
+Tolto il pulsante Esci dalla VR dal telefono-joystick (resta nella pausa); niente pointer lock sui dispositivi a tocco (sospetto del joystick bloccato dopo Modalità VR); Torna alla pausa chiude il collegamento; riquadro di diagnosi ?mock&debug. Bug non riprodotto in emulazione
+File: web/src/candidate/pad/PadScreen.tsx, web/src/game/engine/pointerLock.ts, web/src/candidate/TouchControls.tsx, web/src/candidate/GameScreen.tsx, web/src/candidate/TouchDebug.tsx
+
+## 2026-12-18 05:40 - capo-team + fe-3d
+Nona prova: forbici a pugno con lame in alto, soffitto cantiere senza pannelli bianchi, timer che scorre in pausa, marchio SkillEscape (azienda che invita invariata); tolti pauseController e site.slab
+File: web/src/game/engine/cantiere/ToolsInHand.tsx, web/src/game/engine/Hand.tsx, web/src/game/engine/cantiere/SiteShell.tsx, web/src/game/engine/cantiere/siteTextures.ts, web/src/game/engine/cantiere/layouts.ts, web/src/candidate/GameScreen.tsx, web/src/candidate/PauseMenu.tsx, web/src/candidate/IntroScreen.tsx, web/src/candidate/OfficeShell.tsx, web/index.html

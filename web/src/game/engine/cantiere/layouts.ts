@@ -25,9 +25,7 @@ export interface SiteSpec {
   floor: "screed" | "parquet";
   /** colore del foglio di cartongesso e delle fughe stuccate */
   sheet: [string, string];
-  /** colore della soletta a vista sopra il controsoffitto aperto */
-  slab: string;
-  /** rettangoli [x, z, larghezza, profondità] di controsoffitto ancora montato; il resto è aperto */
+  /** rettangoli [x, z, larghezza, profondità] con l'orditura del controsoffitto (senza pannelli) */
   panels: [number, number, number, number][];
   /** quantità di pulviscolo */
   dust: number;
@@ -83,7 +81,7 @@ const ingresso: LayoutDef = {
       east: { style: "drywall", holes: [3] },
       south: { style: "drywall" },
     },
-    floor: "screed", sheet: ["#cfc9b8", "#ece8da"], slab: "#6d6c68",
+    floor: "screed", sheet: ["#cfc9b8", "#ece8da"],
     panels: [[0, 2.4, 10, 3.2], [3.5, -1.0, 3, 2.4]], dust: 90,
   },
   items: [
@@ -126,7 +124,7 @@ const openspace: LayoutDef = {
       east: { style: "drywall", holes: [1, 2, 3, 6] },
       south: { style: "drywall", holes: [3, 4] },
     },
-    floor: "screed", sheet: ["#cdc8b8", "#ebe7d9"], slab: "#6a6a68",
+    floor: "screed", sheet: ["#cdc8b8", "#ebe7d9"],
     panels: [[-4.75, 0, 4.5, 10], [4.75, -2, 4.5, 6]], dust: 120,
   },
   items: [
@@ -162,7 +160,7 @@ const riunioni: LayoutDef = {
       east: { style: "studs", sheet: true },
       south: { style: "drywall" },
     },
-    floor: "screed", sheet: ["#cfcab9", "#ece8da"], slab: "#6c6c6a",
+    floor: "screed", sheet: ["#cfcab9", "#ece8da"],
     panels: [[3.4, 2.4, 3.2, 3.2], [-3.6, 3.0, 2.8, 2]], dust: 90,
   },
   items: [
@@ -199,7 +197,7 @@ const tecnico: LayoutDef = {
       east: { style: "drywall", holes: [0, 1] },
       south: { style: "studs" },
     },
-    floor: "screed", sheet: ["#868f96", "#aab2b8"], slab: "#4a4e52",
+    floor: "screed", sheet: ["#868f96", "#aab2b8"],
     panels: [[-3, 3.4, 6, 3.2], [4.5, -3.5, 3, 3]], dust: 110,
   },
   items: [
@@ -238,7 +236,7 @@ const direzione: LayoutDef = {
       east: { style: "painted", paint: "#cdb88e", paintH: 1.4 },
       south: { style: "painted", paint: "#cdb88e", paintH: 3.2 },
     },
-    floor: "parquet", sheet: ["#d2ccbc", "#eeeadc"], slab: "#74726c",
+    floor: "parquet", sheet: ["#d2ccbc", "#eeeadc"],
     panels: [[0, 2.5, 10, 5], [-2.5, -2.5, 5, 5]], dust: 60,
   },
   items: [

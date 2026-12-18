@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { connectPad, type PadLink } from "../../services/padLink";
 import { MAX_TEXT, type PadMsg } from "../../services/padProtocol";
-import { touchInput } from "../../game/engine/touchInput";
-import { onVrChange, pushPress, setVr, vrState, type PadPress } from "../../game/engine/vr/vrState";
+import { onVrChange, padStick, pushPress, setVr, vrState, type PadPress } from "../../game/engine/vr/vrState";
 
 /** Codice casuale di 4 cifre per abbinare il telefono-joystick. */
 export function newPadCode(): string {
@@ -27,6 +26,8 @@ export interface PadGameOptions {
   onPause: () => void;
   /** il joystick è caduto mentre la VR è attiva: la pausa si apre con l'avviso */
   onPadLost: () => void;
+  /** il telefono-joystick preme "Esci dalla VR" (anche se la VR non è attiva) */
+  onExitVr: () => void;
 }
 
 type Dir = "up" | "down" | "left" | "right";
@@ -47,11 +48,13 @@ export interface PadGame {
   requestEdit: (line: number, text: string) => void;
   /** ultimo testo confermato dal telefono-joystick, null finché non ce n'è uno */
   editResult: PadEditResult | null;
+  /** fine della VR: manda "bye" al telefono-joystick e chiude il collegamento (non riprova) */
+  disconnect: () => void;
 }
 
 /**
  * Collegamento del gioco al telefono-joystick. Vive per tutta la partita una volta creato il codice.
- * Il joystick finisce in touchInput (solo in VR), i tasti in vrState come pressioni.
+ * La levetta finisce in padStick (solo in VR, separata dal joystick a schermo), i tasti in vrState come pressioni.
  */
 export function usePadGame(o: PadGameOptions): PadGame {
   const [peer, setPeer] = useState(false);
@@ -65,17 +68,17 @@ export function usePadGame(o: PadGameOptions): PadGame {
     opts.current = o;
   });
 
-  // VR spenta: il joystick non comanda più il Player
-  useEffect(
-    () =>
-      onVrChange(() => {
-        if (vrState.active) return;
-        touchInput.moveX = 0;
-        touchInput.moveY = 0;
-        touchInput.active = false;
-      }),
-    [],
-  );
+  // solo nel passaggio VR attiva -> spenta: la levetta remota si azzera (touchInput appartiene ai comandi a schermo, qui non si tocca)
+  useEffect(() => {
+    let was = vrState.active;
+    return onVrChange(() => {
+      if (was && !vrState.active) {
+        padStick.mx = 0;
+        padStick.my = 0;
+      }
+      was = vrState.active;
+    });
+  }, []);
 
   // collegamento: una volta per codice
   useEffect(() => {
@@ -93,9 +96,8 @@ export function usePadGame(o: PadGameOptions): PadGame {
         }
         if (m.t === "stick") {
           if (!vrState.active) return;
-          touchInput.active = true;
-          touchInput.moveX = m.mx;
-          touchInput.moveY = m.my;
+          padStick.mx = m.mx;
+          padStick.my = m.my;
           const a = armed.current;
           const axes: [Dir, number][] = [["up", m.my], ["down", -m.my], ["right", m.mx], ["left", -m.mx]];
           for (const [d, v] of axes) {
@@ -119,6 +121,10 @@ export function usePadGame(o: PadGameOptions): PadGame {
             cur.onPause();
             return;
           }
+          if (m.b === "exitVr") {
+            cur.onExitVr();
+            return;
+          }
           if (vrState.active) pushPress(m.b as PadPress);
         }
       },
@@ -140,5 +146,16 @@ export function usePadGame(o: PadGameOptions): PadGame {
     linkRef.current?.send({ t: "edit", line, text: text.slice(0, MAX_TEXT) });
   }, []);
 
-  return { peer, requestEdit, editResult };
+  // il link si chiude qui e non si riapre: il codice viene azzerato dalla schermata (padCode null)
+  const disconnect = useCallback(() => {
+    const link = linkRef.current;
+    linkRef.current = null;
+    armed.current = { up: false, down: false, left: false, right: false };
+    setPeer(false);
+    if (!link) return;
+    link.send({ t: "bye" });
+    link.close();
+  }, []);
+
+  return { peer, requestEdit, editResult, disconnect };
 }

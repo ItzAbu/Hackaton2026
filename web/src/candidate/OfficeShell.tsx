@@ -152,8 +152,8 @@ export function OfficeShell({ kicker, title, role, children }: { kicker: string;
             background: OFFICE.ink, color: OFFICE.cream, padding: "10px 24px", borderBottom: `4px solid ${OFFICE.ochre}`,
           }}
         >
-          <span style={{ fontWeight: 700, letterSpacing: 2, fontSize: 13, textTransform: "uppercase" }}>{kicker}</span>
-          <span style={{ fontSize: 13, opacity: 0.9 }}>Modulo di valutazione pratica</span>
+          <span style={{ fontWeight: 700, letterSpacing: 2, fontSize: 13, textTransform: "uppercase" }}>SkillEscape</span>
+          <span style={{ fontSize: 13, opacity: 0.9 }}>{kicker}</span>
         </header>
         <div style={{ padding: "24px 28px 28px" }}>
           <h1 style={{ margin: "0 0 12px", fontSize: 34, lineHeight: 1.15, fontWeight: 800, letterSpacing: -0.5 }}>{title}</h1>
