@@ -9,9 +9,15 @@ import { ApiError, type Answer } from "../../../types/api";
 import type { PuzzlePanelProps } from "../../contracts";
 import { takePresses } from "../../engine/vr/vrState";
 import { drawPanel, PANEL_H, PANEL_W, type PanelStatus } from "./drawPanel";
-import { createNav, getAnswer, NAV_PRESSES, navPress, type NavState } from "./vrNav";
+import { applyEdit, createNav, getAnswer, NAV_PRESSES, navPress, type NavState } from "./vrNav";
 
-export type VrPuzzlePanelProps = PuzzlePanelProps & { onNeedsFlat?: () => void };
+export type VrPuzzlePanelProps = PuzzlePanelProps & {
+  onNeedsFlat?: () => void;
+  /** code-fix: Usa su una riga (line 1-based): chiedere il testo sul joystick */
+  onEditRequest?: (line: number, text: string) => void;
+  /** code-fix: testo scritto sul joystick; si applica quando seq cambia */
+  editResult?: { line: number; text: string; seq: number };
+};
 
 const DISTANCE = 1.2;
 const PLANE_W = 1.2;
@@ -73,6 +79,7 @@ export function VrPuzzlePanel(props: VrPuzzlePanelProps) {
   });
 
   const texRef = useRef(res.tex);
+  const editSeqRef = useRef(props.editResult?.seq ?? 0);
   useEffect(() => { propsRef.current = props; }, [props]);
   useEffect(() => () => res.tex.dispose(), [res]);
 
@@ -151,6 +158,15 @@ export function VrPuzzlePanel(props: VrPuzzlePanelProps) {
     if (!s || s.id !== puzzle.id) s = sessRef.current = makeSession(puzzle);
     const mesh = meshRef.current;
 
+    const er = propsRef.current.editResult;
+    if (er && er.seq !== editSeqRef.current) {
+      editSeqRef.current = er.seq;
+      s.nav = applyEdit(s.nav, er.line, er.text);
+      s.changes += 1;
+      if (s.status?.kind === "err") s.status = null;
+      s.dirty = true;
+    }
+
     for (const p of takePresses((x) => NAV_PRESSES.includes(x))) {
       if (s.solved && p !== "back") continue;
       const r = navPress(s.nav, p);
@@ -161,7 +177,8 @@ export function VrPuzzlePanel(props: VrPuzzlePanelProps) {
         if (s.status?.kind === "err") s.status = null;
       }
       if (r.effect === "close") { close(); return; }
-      if (r.effect === "flat") propsRef.current.onNeedsFlat?.();
+      if (r.effect === "edit" && r.edit) propsRef.current.onEditRequest?.(r.edit.line, r.edit.text);
+      else if (r.effect === "flat") propsRef.current.onNeedsFlat?.();
       else if (r.effect === "hint") void doHint(s);
       else if (r.effect === "submit" && !s.busy) {
         const a = getAnswer(s.nav);

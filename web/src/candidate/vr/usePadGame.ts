@@ -1,6 +1,6 @@
-import { useEffect, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { connectPad, type PadLink } from "../../services/padLink";
-import type { PadMsg } from "../../services/padProtocol";
+import { MAX_TEXT, type PadMsg } from "../../services/padProtocol";
 import { touchInput } from "../../game/engine/touchInput";
 import { onVrChange, pushPress, setVr, vrState, type PadPress } from "../../game/engine/vr/vrState";
 
@@ -34,12 +34,28 @@ type Dir = "up" | "down" | "left" | "right";
 const TRIGGER = 0.6;
 const RELEASE = 0.3;
 
+/** Testo corretto dal telefono-joystick: `seq` cresce a ogni nuova conferma, così la stessa riga si può correggere più volte. */
+export interface PadEditResult {
+  line: number;
+  text: string;
+  seq: number;
+}
+
+export interface PadGame {
+  peer: boolean;
+  /** manda al telefono-joystick la richiesta di correggere la riga `line` partendo da `text` */
+  requestEdit: (line: number, text: string) => void;
+  /** ultimo testo confermato dal telefono-joystick, null finché non ce n'è uno */
+  editResult: PadEditResult | null;
+}
+
 /**
  * Collegamento del gioco al telefono-joystick. Vive per tutta la partita una volta creato il codice.
  * Il joystick finisce in touchInput (solo in VR), i tasti in vrState come pressioni.
  */
-export function usePadGame(o: PadGameOptions): { peer: boolean } {
+export function usePadGame(o: PadGameOptions): PadGame {
   const [peer, setPeer] = useState(false);
+  const [editResult, setEditResult] = useState<PadEditResult | null>(null);
   const vr = useVrState().active;
   const opts = useRef(o);
   const linkRef = useRef<PadLink | null>(null);
@@ -94,6 +110,10 @@ export function usePadGame(o: PadGameOptions): { peer: boolean } {
           }
           return;
         }
+        if (m.t === "text") {
+          setEditResult((prev) => ({ line: m.line, text: m.text, seq: (prev?.seq ?? 0) + 1 }));
+          return;
+        }
         if (m.t === "btn") {
           if (m.b === "pause") {
             cur.onPause();
@@ -116,5 +136,9 @@ export function usePadGame(o: PadGameOptions): { peer: boolean } {
     linkRef.current?.send({ t: "state", vr, puzzle: o.puzzle, paused: o.paused });
   }, [vr, o.puzzle, o.paused, peer, o.code]);
 
-  return { peer };
+  const requestEdit = useCallback((line: number, text: string) => {
+    linkRef.current?.send({ t: "edit", line, text: text.slice(0, MAX_TEXT) });
+  }, []);
+
+  return { peer, requestEdit, editResult };
 }

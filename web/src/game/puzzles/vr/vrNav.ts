@@ -7,7 +7,7 @@ import type { PadPress } from "../../engine/vr/vrState";
 
 export const NAV_PRESSES: readonly PadPress[] = ["up", "down", "left", "right", "use", "back"];
 
-export type NavEffect = "close" | "submit" | "hint" | "flat" | null;
+export type NavEffect = "close" | "submit" | "hint" | "flat" | "edit" | null;
 
 /** Tastierino numerico: 4 colonne, l'ultima riga ha solo 3 tasti. */
 export const KEYPAD = ["7", "8", "9", "del", "4", "5", "6", "neg", "1", "2", "3", "dot", "0", "submit", "hint"] as const;
@@ -16,7 +16,7 @@ export const KEYPAD_COLS = 4;
 const MAX_DIGITS = 12;
 
 export interface NavState {
-  kind: "choice" | "sequence" | "numeric" | "match" | "flat";
+  kind: "choice" | "sequence" | "numeric" | "match" | "codefix" | "flat";
   /** choice/sequence/match: riga (le ultime due sono Invia e Chiedi aiuto); numeric: indice nel tastierino */
   cursor: number;
   /** match: colonna (0 sinistra, 1 destra) */
@@ -33,6 +33,14 @@ export interface NavState {
   /** match: sinistra -> destra */
   pairs: Record<string, string>;
   held: string | null;
+  /** codefix: cosa chiede il server */
+  expects: "line" | "line+text" | "code";
+  /** codefix: righe di codice (copia, aggiornata dalle modifiche); cursore: righe, poi Invia e Chiedi aiuto */
+  lines: string[];
+  /** codefix: riga marcata (0-based), oppure null */
+  marked: number | null;
+  /** codefix: righe modificate (0-based) */
+  edited: number[];
 }
 
 export interface NavResult {
@@ -40,12 +48,15 @@ export interface NavResult {
   effect: NavEffect;
   /** la pressione ha cambiato la risposta (per il conteggio answer_change) */
   changed: boolean;
+  /** effetto "edit": riga (1-based, come nel pannello 2D) e testo attuale da modificare */
+  edit?: { line: number; text: string };
 }
 
 export function createNav(puzzle: Puzzle): NavState {
   const base: NavState = {
     kind: "flat", cursor: 0, col: 0, ids: [], rightIds: [], selected: null,
     order: [], grabbed: false, text: "", pairs: {}, held: null,
+    expects: "line", lines: [], marked: null, edited: [],
   };
   switch (puzzle.type) {
     case "choice": {
@@ -64,9 +75,21 @@ export function createNav(puzzle: Puzzle): NavState {
         ids: (puzzle.data.left ?? []).map((o) => o.id),
         rightIds: (puzzle.data.right ?? []).map((o) => o.id),
       };
+    case "code-fix":
+      return { ...base, kind: "codefix", expects: puzzle.data.expects, lines: puzzle.data.code.slice() };
     default:
       return base;
   }
+}
+
+/** codefix: applica il testo scritto sul joystick alla riga (1-based) e la segna come modificata. */
+export function applyEdit(s: NavState, line: number, text: string): NavState {
+  const i = line - 1;
+  if (s.kind !== "codefix" || i < 0 || i >= s.lines.length) return s;
+  const lines = s.lines.slice();
+  lines[i] = text;
+  const edited = s.edited.includes(i) ? s.edited : [...s.edited, i];
+  return { ...s, lines, edited, marked: s.expects === "line+text" ? i : s.marked };
 }
 
 /** Righe di una lista (voci): per match è il massimo tra le due colonne. */
@@ -96,6 +119,13 @@ export function getAnswer(s: NavState): Answer | null {
       if (s.ids.length === 0 || !s.ids.every((id) => s.pairs[id])) return null;
       return { pairs: s.ids.map((id) => [id, s.pairs[id]] as [string, string]) };
     }
+    case "codefix": {
+      if (s.expects === "code") return { code: s.lines.slice() };
+      if (s.marked === null) return null;
+      if (s.expects === "line") return { line: s.marked + 1 };
+      const text = s.lines[s.marked];
+      return s.edited.includes(s.marked) && text.trim() !== "" ? { line: s.marked + 1, text } : null;
+    }
     default:
       return null;
   }
@@ -113,6 +143,8 @@ export function navPress(s: NavState, p: PadPress): NavResult {
       return pressNumeric(s, p);
     case "match":
       return pressMatch(s, p);
+    case "codefix":
+      return pressCodeFix(s, p);
     default:
       return p === "use" ? { state: s, effect: "flat", changed: false } : none(s);
   }
@@ -203,4 +235,24 @@ function pressMatch(s: NavState, p: PadPress): NavResult {
   for (const [l, r] of Object.entries(s.pairs)) if (r !== right) pairs[l] = r;
   pairs[s.held] = right;
   return { state: { ...s, pairs, held: null }, effect: null, changed: true };
+}
+
+function pressCodeFix(s: NavState, p: PadPress): NavResult {
+  const n = s.lines.length;
+  if (p === "up" || p === "down") {
+    const cursor = Math.max(0, Math.min(n + 1, s.cursor + (p === "up" ? -1 : 1)));
+    return none(cursor === s.cursor ? s : { ...s, cursor });
+  }
+  if (p !== "use") return none(s);
+  if (s.cursor === n) return { state: s, effect: "submit", changed: false };
+  if (s.cursor === n + 1) return { state: s, effect: "hint", changed: false };
+  if (s.cursor >= n) return none(s);
+  if (s.expects === "line") {
+    return { state: { ...s, marked: s.cursor }, effect: null, changed: s.marked !== s.cursor };
+  }
+  const marked = s.expects === "line+text" ? s.cursor : s.marked;
+  return {
+    state: { ...s, marked }, effect: "edit", changed: false,
+    edit: { line: s.cursor + 1, text: s.lines[s.cursor] },
+  };
 }

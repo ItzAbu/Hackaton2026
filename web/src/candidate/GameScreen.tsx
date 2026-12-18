@@ -587,6 +587,9 @@ function GameView({
               onClose={closePanel}
               track={track}
               onNeedsFlat={() => setFlatPuzzleId(openPuzzle.id)}
+              // il pannello conta le righe da 1, il protocollo del joystick da 0
+              onEditRequest={(line, text) => pad.requestEdit(line - 1, text)}
+              editResult={pad.editResult ? { ...pad.editResult, line: pad.editResult.line + 1 } : undefined}
             />
           ) : null}
         />

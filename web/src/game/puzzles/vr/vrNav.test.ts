@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Puzzle } from "../../../types/api";
-import { createNav, getAnswer, navPress, type NavState, type NavResult } from "./vrNav";
+import { applyEdit, createNav, getAnswer, navPress, type NavState, type NavResult } from "./vrNav";
 import type { PadPress } from "../../engine/vr/vrState";
 
 const base = { id: "p", level: 1, skill: "s", title: "t", prompt: "q", hintsAvailable: 1, hintsUsed: 0, solved: false, attempts: 0 };
@@ -50,8 +50,37 @@ describe("vrNav", () => {
     expect(getAnswer(r.state)).toEqual({ pairs: [["a", "y"], ["b", "x"]] });
   });
 
-  it("tipi a scrittura libera: Usa chiede di togliere il telefono", () => {
-    const puzzle = { ...base, type: "code-fix", data: { code: ["x"], expects: "line" } } as Puzzle;
+  const fix = (expects: string) =>
+    ({ ...base, type: "code-fix", data: { code: ["a", "b", "c"], expects } }) as Puzzle;
+
+  it("code-fix line: marca la riga (1-based) e invia", () => {
+    const s = createNav(fix("line"));
+    expect(getAnswer(s)).toBeNull();
+    const r = run(s, ["down", "use"]);
+    expect(getAnswer(r.state)).toEqual({ line: 2 });
+    expect(run(r.state, ["down", "down", "use"]).effect).toBe("submit");
+  });
+
+  it("code-fix line+text: edit, Invia bloccato senza testo", () => {
+    const r = run(createNav(fix("line+text")), ["down", "use"]);
+    expect(r.effect).toBe("edit");
+    expect(r.edit).toEqual({ line: 2, text: "b" });
+    expect(getAnswer(r.state)).toBeNull();
+    expect(getAnswer(applyEdit(r.state, 2, "  "))).toBeNull();
+    const s2 = applyEdit(r.state, 2, "B2");
+    expect(getAnswer(s2)).toEqual({ line: 2, text: "B2" });
+    expect(s2.edited).toEqual([1]);
+  });
+
+  it("code-fix code: edit su una riga, Invia manda il codice aggiornato", () => {
+    const r = run(createNav(fix("code")), ["use"]);
+    expect(r.effect).toBe("edit");
+    expect(r.edit).toEqual({ line: 1, text: "a" });
+    expect(getAnswer(applyEdit(r.state, 1, "z"))).toEqual({ code: ["z", "b", "c"] });
+  });
+
+  it("priority: Usa chiede di togliere il telefono", () => {
+    const puzzle = { ...base, type: "priority", data: {} } as Puzzle;
     expect(run(createNav(puzzle), ["use"]).effect).toBe("flat");
   });
 });

@@ -66,3 +66,16 @@ describe("isPadCode", () => {
     expect(isPadCode(" 123")).toBe(false);
   });
 });
+
+describe("parsePadMsg: edit/text", () => {
+  it("accetta edit e text validi", () => {
+    expect(parsePadMsg(JSON.stringify({ t: "edit", line: 3, text: "x = 1" }))).toEqual({ t: "edit", line: 3, text: "x = 1" });
+    expect(parsePadMsg({ t: "text", line: 0, text: "" })).toEqual({ t: "text", line: 0, text: "" });
+  });
+  it("scarta riga non valida o testo troppo lungo", () => {
+    expect(parsePadMsg({ t: "text", line: -1, text: "a" })).toBeNull();
+    expect(parsePadMsg({ t: "text", line: 1.5, text: "a" })).toBeNull();
+    expect(parsePadMsg({ t: "edit", line: 1, text: 5 })).toBeNull();
+    expect(parsePadMsg({ t: "text", line: 1, text: "a".repeat(201) })).toBeNull();
+  });
+});

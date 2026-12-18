@@ -90,12 +90,14 @@ function windowStart(cursor: number, total: number, visible: number): number {
   return Math.max(0, Math.min(cursor - Math.floor(visible / 2), total - visible));
 }
 
-function instruction(kind: NavState["kind"]): string {
+function instruction(kind: NavState["kind"], expects: NavState["expects"] = "line"): string {
   switch (kind) {
     case "choice": return "Su/Giù: sposta · Usa: scegli, poi Invia";
     case "sequence": return "Usa: prendi o lascia · Su/Giù sposta la voce";
     case "numeric": return "Muoviti sul tastierino, Usa preme il tasto";
     case "match": return "Usa a sinistra prende, Usa a destra abbina";
+    case "codefix": return expects === "line" ? "Usa: scegli la riga sbagliata"
+      : "Usa: scegli la riga · la correzione si scrive sul joystick";
     default: return "";
   }
 }
@@ -135,7 +137,7 @@ export function drawPanel(ctx: CanvasRenderingContext2D, m: PanelModel): void {
 
   font(ctx, 34, true);
   ctx.fillStyle = C.accent;
-  ctx.fillText(fit(ctx, instruction(nav.kind), innerW), PAD, y + 20);
+  ctx.fillText(fit(ctx, instruction(nav.kind, nav.expects), innerW), PAD, y + 20);
   y += 44;
 
   const code = puzzle.type === "choice" || puzzle.type === "numeric" ? puzzle.data.code : undefined;
@@ -151,7 +153,8 @@ export function drawPanel(ctx: CanvasRenderingContext2D, m: PanelModel): void {
       lines.forEach((l, i) => ctx.fillText(fit(ctx, l, innerW), PAD, top + 18 + i * 40));
       top += lines.length * 40 + 4;
     }
-    if (nav.kind === "match") drawMatch(ctx, m, top);
+    if (nav.kind === "codefix") drawCodeFix(ctx, m, top);
+    else if (nav.kind === "match") drawMatch(ctx, m, top);
     else drawList(ctx, m, top);
   }
   drawBottom(ctx, m, "Usa: scegli · Indietro: chiudi");
@@ -183,6 +186,40 @@ function drawList(ctx: CanvasRenderingContext2D, m: PanelModel, top: number): vo
         row(ctx, x, yy, w, rowH, `${i + 1}. ${text}`, at, { fill: grabbed ? C.grabbed : undefined, bold: grabbed || at });
       }
     }
+  }
+  scrollMarks(ctx, start, total, visible, top);
+}
+
+function drawCodeFix(ctx: CanvasRenderingContext2D, m: PanelModel, top: number): void {
+  const { nav } = m;
+  const n = nav.lines.length;
+  const total = n + 2;
+  const rowH = 42;
+  const visible = Math.max(2, Math.floor((LIST_BOTTOM - top) / (rowH + 4)));
+  const start = windowStart(nav.cursor, total, visible);
+  const x = PAD, w = PANEL_W - PAD * 2;
+  const numW = String(n).length;
+  for (let i = start; i < Math.min(total, start + visible); i++) {
+    const yy = top + (i - start) * (rowH + 4);
+    const at = i === nav.cursor;
+    if (i === n) { row(ctx, x, yy, w, rowH, m.solved ? "Fatto" : "Invia", at, { center: true, bold: true, color: m.solved ? C.dim : C.ink }); continue; }
+    if (i === n + 1) { row(ctx, x, yy, w, rowH, "Chiedi aiuto", at, { center: true }); continue; }
+    const marked = nav.marked === i;
+    ctx.fillStyle = at ? C.cursor : marked ? C.selected : C.btn;
+    ctx.fillRect(x, yy, w, rowH);
+    if (marked || at) {
+      const lw = marked ? 7 : 4;
+      ctx.lineWidth = lw;
+      ctx.strokeStyle = C.border;
+      ctx.strokeRect(x + lw / 2, yy + lw / 2, w - lw, rowH - lw);
+    }
+    font(ctx, 34, false, true);
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    if (nav.edited.includes(i)) { ctx.fillStyle = C.accent; ctx.fillText("✎", x + 10, yy + rowH / 2 + 1); }
+    ctx.fillStyle = C.ink;
+    const label = `${String(i + 1).padStart(numW, " ")} ${nav.lines[i]}`;
+    ctx.fillText(fit(ctx, label, w - 64), x + 48, yy + rowH / 2 + 1);
   }
   scrollMarks(ctx, start, total, visible, top);
 }

@@ -287,3 +287,15 @@ File: web/src/game/engine/vr/vrState.ts, web/src/services/padProtocol.ts, web/sr
 ## 2026-12-18 02:11 - capo-team
 Modalità dev:lan: server di sviluppo in HTTPS autofirmato raggiungibile dalla rete dell'hotspot (porta 5180), serve a giroscopio e VR sui telefoni
 File: web/vite.config.ts, web/package.json, web/package-lock.json
+
+## 2026-12-18 02:50 - fe-rooms
+Enigmi code-fix risolti dentro il pannello VR: scelta della riga col joystick, correzione scritta sul secondo telefono, testo mostrato nel pannello
+File: web/src/game/puzzles/vr
+
+## 2026-12-18 02:50 - fe-ui
+Tastiera sul telefono-joystick per correggere una riga; schermata del QR in due colonne dentro i margini del telefono
+File: web/src/candidate/pad/PadScreen.tsx, web/src/candidate/vr/VrSetup.tsx, web/src/candidate/vr/usePadGame.ts
+
+## 2026-12-18 02:50 - capo-team
+Messaggi edit/text nel protocollo del joystick, collegamento pannello-joystick in GameScreen (righe 1-based nel pannello, 0-based nel protocollo); provato con due telefoni emulati
+File: web/src/services/padProtocol.ts, web/src/services/padProtocol.test.ts, web/src/candidate/GameScreen.tsx
