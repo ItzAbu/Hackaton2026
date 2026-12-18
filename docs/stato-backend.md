@@ -33,6 +33,8 @@
 
 - 18/12: accesso unico /login (POST /api/login) per candidati, aziende e admin; i vecchi indirizzi reindirizzano. Tunnel Cloudflare spento.
 
+- 18/12 notte: unito origin/frontend in backend (elettricista, telefono, VR). Login: tolti POST /api/auth/login, /api/candidate/login, /api/admin/login (ora 404), resta /api/login con 5 tentativi al minuto per email; dopo l'accesso si torna alla pagina chiesta (?next= solo interno), area di un altro ruolo con "Accedi con un altro account", token scaduto torna al login una volta sola. Test server 285/285, web 186/186.
+
 ## In corso
 - 18/12: nuovo layout del sito pubblico, esteso a tutte le pagine senza accesso (privacy, aiuto, roadmap, accessi e registrazione). Niente più pagina bianca dopo una ricompilazione (server/src/app.ts).
 - Nessun lavoro aperto nel codice. Da decidere o completare:
@@ -42,6 +44,8 @@
   - Il test di concorrenza degli eventi (server/src/telemetry/telemetry.test.ts) è scritto ma non ancora eseguito.
 
 ## Richieste all'altro team
+- **Link di accesso (18/12 notte):** web/src/pages/HomePage.tsx:24 punta a /company/login: cambiatelo in /login (oggi funziona solo grazie al reindirizzamento).
+- **Contratto su main:** docs/api-contract.md:45 documenta ancora POST /auth/login, che non esiste più: va sostituito con POST /api/login quando aggiorniamo insieme main.
 - **Favicon (18/12):** web/index.html non ha `<link rel="icon">`: il browser chiede /favicon.ico e riceve 404. Si può usare l'icona in web/src/company/brand/skillescape-mark.png (copiata in web/public).
 - **Modifica a file vostri (18/12):** in web/src/App.tsx e web/src/candidate/CandidateFlow.tsx i "Caricamento..." usano ora `<Loader variant="screen" />` (web/src/company/Loader.tsx). Cambiate solo quelle righe e l'import.
 - **Gioco da telefono su http:** web/src/game/telemetry/core.ts:27 usa `crypto.randomUUID()`, che esiste solo su https o localhost. Dall'indirizzo di rete (http://IP) serve un ripiego; col tunnel https non succede.
