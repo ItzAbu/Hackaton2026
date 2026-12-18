@@ -255,3 +255,7 @@ File: server/src/app.ts, web/src/company/AuthBackdrop.tsx
 ## 2026-12-18 01:15 - capo-backend
 prova online dal PC con tunnel Cloudflare su copia del database; stato aggiornato
 File: docs/stato-backend.md
+
+## 2026-12-18 01:29 - capo-backend
+CLAUDE.md: nuovo piano (caricamento, barra laterale, Impostazioni, roadmap pubblica) con le risposte dell'utente
+File: CLAUDE.md
