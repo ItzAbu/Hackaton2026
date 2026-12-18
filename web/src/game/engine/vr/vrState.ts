@@ -17,6 +17,9 @@ export interface VrState {
   presses: PadPress[];
 }
 
+/** Levetta del telefono-joystick (-1..1, y avanti): separata da touchInput, così non si mescola col joystick a schermo. Solo in VR. */
+export const padStick = { mx: 0, my: 0 };
+
 export const vrState: VrState = { active: false, padConnected: false, panelOpen: false, presses: [] };
 
 export function pushPress(p: PadPress): void {

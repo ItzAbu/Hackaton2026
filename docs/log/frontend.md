@@ -315,3 +315,7 @@ File: web/src/candidate/vr/usePadGame.ts, web/src/candidate/GameScreen.tsx, web/
 ## 2026-12-18 03:36 - capo-team
 All'uscita dalla VR il motore non segnala più il mouse perso (apriva la pausa); provato con due telefoni emulati
 File: web/src/game/engine/Player.tsx
+
+## 2026-12-18 03:56 - capo-team
+Joystick remoto separato da quello a schermo (padStick), touchInput gestito solo da TouchControls, pulizia all'uscita dalla VR; aggancio pose() per le prove. Bug segnalato non riprodotto in emulazione (anche col codice vecchio)
+File: web/src/game/engine/Player.tsx, web/src/game/engine/vr/vrState.ts, web/src/candidate/vr/usePadGame.ts
