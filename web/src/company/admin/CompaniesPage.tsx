@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Skeleton, ErrorBox } from "../ui";
+import { Loader, ErrorBox } from "../ui";
 import { Link, navigate } from "../router";
 import { adminApi, type AdminCompany } from "./api";
 import { SeriesChart } from "./AdminCharts";
@@ -54,10 +54,7 @@ export function CompaniesPage() {
 
   if (loading && !data)
     return (
-      <div className="co-stack" aria-busy="true" aria-label="Caricamento">
-        <Skeleton h={56} />
-        <Skeleton h={320} />
-      </div>
+      <Loader />
     );
   if (error || !data) return <ErrorBox message={error ?? "Dati non disponibili."} onRetry={reload} />;
 
@@ -129,10 +126,7 @@ function CompanyDetail({ id, onTitle }: { id: string; onTitle: (t: string) => vo
 
   if (loading && !data)
     return (
-      <div className="co-stack" aria-busy="true" aria-label="Caricamento">
-        <Skeleton h={120} />
-        <Skeleton h={280} />
-      </div>
+      <Loader />
     );
   if (error || !data) return <ErrorBox message={error ?? "Azienda non trovata."} onRetry={reload} />;
   const { company: c, series, rooms } = data;

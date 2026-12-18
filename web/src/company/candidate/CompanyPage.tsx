@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Loader } from "../ui";
 import { ApiError, candidateApi, type CompanyInfo, type CompanyRequest } from "./api";
 import { OpenCompanyButton } from "./OpenCompanyButton";
 import { usePageTitle } from "./title";
@@ -131,7 +132,7 @@ export function CompanyPage() {
       </div>
     );
   }
-  if (!info) return <p role="status" className="cp-muted">Caricamento...</p>;
+  if (!info) return <Loader />;
 
   const { request, company } = info;
   const approved = !!company || request?.status === "approved";

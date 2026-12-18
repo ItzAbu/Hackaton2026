@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Skeleton, ErrorBox } from "../ui";
+import { Loader, ErrorBox } from "../ui";
 import { Link } from "../router";
 import { adminApi, type Overview, type RoomStat } from "./api";
 import { HBars, SeriesChart } from "./AdminCharts";
@@ -56,14 +56,7 @@ export function RoomsTable({ rooms }: { rooms: RoomStat[] }) {
 
 function Loading() {
   return (
-    <div className="co-stack" aria-busy="true" aria-label="Caricamento">
-      <div className="co-kpis">
-        {Array.from({ length: 8 }, (_, i) => (
-          <Skeleton key={i} h={86} />
-        ))}
-      </div>
-      <Skeleton h={280} />
-    </div>
+    <Loader />
   );
 }
 

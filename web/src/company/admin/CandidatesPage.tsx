@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Skeleton, ErrorBox } from "../ui";
+import { Loader, ErrorBox } from "../ui";
 import { Link } from "../router";
 import { adminApi, type AdminCandidate } from "./api";
 import { fDate, fInt, fPct } from "./fmt";
@@ -102,9 +102,7 @@ export function CandidatesPage() {
       </div>
 
       {list.loading && !data ? (
-        <div className="co-stack" aria-busy="true" aria-label="Caricamento">
-          <Skeleton h={320} />
-        </div>
+        <Loader />
       ) : list.error || !data ? (
         <ErrorBox message={list.error ?? "Dati non disponibili."} onRetry={list.reload} />
       ) : data.candidates.length === 0 ? (

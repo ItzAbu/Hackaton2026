@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Loader } from "../ui";
 import { api } from "../api";
 import { ROLE_LABEL, STATUS_LABEL, pct, skillName } from "../format";
 import type { CandidateStatus, Report, RoleId } from "../types";
@@ -80,7 +81,7 @@ export function ReportsPage() {
             Esporta CSV
           </button>
         </div>
-        {!report && !error && <div className="co-rep-progress">Caricamento...</div>}
+        {!report && !error && <Loader />}
         {error && (
           <div className="co-rep-error" role="alert">
             {error}{" "}

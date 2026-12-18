@@ -219,3 +219,11 @@ a:hover > .lp-chev, .co-btn:hover > .lp-chev { transform: translateX(3px); }
 
 /* Sottotitolo della hero sempre centrato (le regole generali sui paragrafi azzerano i margini) */
 .lp .lp-sub { margin-left: auto; margin-right: auto; text-align: center; }
+
+/* Roadmap pubblica (/roadmap): stato scritto in testo, non solo col colore */
+.lp-road { display: flex; flex-direction: column; gap: 44px; }
+.lp-road-intro { color: var(--muted); font-size: 1.05rem; text-wrap: balance; }
+.lp-road-sec h2 { margin-bottom: 16px; }
+.lp-road-tag { display: inline-block; padding: 4px 12px; border: 1px solid var(--accent); border-radius: 999px; font-size: .85rem; font-weight: 500; color: var(--text); }
+.lp-road-list { display: flex; flex-direction: column; gap: 10px; list-style: none; padding: 0; }
+.lp-road-list li { padding: 16px 20px; border: 1px solid var(--co-border); border-radius: 12px; background: var(--co-surface); color: var(--text); }

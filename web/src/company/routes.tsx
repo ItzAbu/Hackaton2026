@@ -12,6 +12,7 @@ import { OverviewPage } from "./OverviewPage";
 import { PrivacyPage } from "./PrivacyPage";
 import { LandingPage } from "./landing/LandingPage";
 import { PublicPage } from "./landing/PublicPage";
+import { RoadmapPage } from "./landing/RoadmapPage";
 import { Shell } from "./Shell";
 import { CreateGamePage, EditGamePage, PositionsPage, SettingsPage, TeamPage } from "./SoonPages";
 import { ReportsPage } from "./reports/ReportsPage";
@@ -48,7 +49,7 @@ function pageFor(path: string): ReactNode {
 
 // Pagine visibili anche senza accesso: sono testi statici.
 function isPublic(path: string): boolean {
-  return path === "/" || path === "/privacy" || path === "/help" || path === "/company/privacy" || path === "/company/help";
+  return path === "/" || path === "/privacy" || path === "/help" || path === "/roadmap" || path === "/company/privacy" || path === "/company/help";
 }
 
 // Il sito ha quattro parti: pubblica ("/", "/privacy", "/help"), aziende ("/company"),
@@ -94,6 +95,7 @@ function CompanyArea({ path }: { path: string }) {
   else if (path === "/") content = <LandingPage />;
   else if (path === "/privacy") content = <PublicPage title="Privacy e dati"><PrivacyPage /></PublicPage>;
   else if (path === "/help") content = <PublicPage title="Aiuto"><HelpPage /></PublicPage>;
+  else if (path === "/roadmap") content = <PublicPage title="Roadmap"><RoadmapPage /></PublicPage>;
   else if (!token && path === "/company/privacy") content = <PublicPage title="Privacy e dati"><PrivacyPage /></PublicPage>;
   else if (!token && path === "/company/help") content = <PublicPage title="Aiuto"><HelpPage /></PublicPage>;
   else if (!token) content = <AuthPage />;

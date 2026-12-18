@@ -74,6 +74,8 @@ const companyKey = (req: FastifyRequest) =>
   "company:" + createHash("sha256").update(String(req.headers.authorization ?? "")).digest("hex").slice(0, 16);
 export const companyLimit = { max: 120, timeWindow: "1 minute", keyGenerator: companyKey };
 export const companyCreateLimit = { max: 30, timeWindow: "1 minute", keyGenerator: companyKey };
+// Cambio password: come il login, 5 tentativi al minuto per sessione azienda (la password attuale va provata)
+export const companyPasswordLimit = { max: 5, timeWindow: "1 minute", keyGenerator: companyKey };
 
 // Portale candidato e amministrazione: chiavi con prefisso proprio (bucket separati dalle aziende)
 const emailKey = (prefix: string) => (req: FastifyRequest) => {

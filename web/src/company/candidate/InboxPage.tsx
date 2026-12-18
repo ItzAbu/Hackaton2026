@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Loader } from "../ui";
 import { Icon } from "../icons";
 import { ApiError, candidateApi, type Account, type Invite, type InviteStatus } from "./api";
 import { OpenCompanyButton } from "./OpenCompanyButton";
@@ -194,7 +195,7 @@ export function InboxPage({ account }: { account: Account }) {
         </div>
       )}
 
-      {!invites && !loadError && <p role="status" className="cp-muted">Caricamento inviti...</p>}
+      {!invites && !loadError && <Loader label="Caricamento inviti" />}
 
       {invites && invites.length > 0 && (
         <ul className="cp-inbox" aria-label="Inviti ricevuti">

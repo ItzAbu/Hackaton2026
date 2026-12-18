@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Loader } from "./ui";
 import { api } from "./api";
 import { buildInviteMessage, mailtoLink } from "./invite";
 import type { CreatedCandidate } from "./types";
@@ -124,7 +125,7 @@ export function InvitePanel({ created, onToast }: { created: CreatedCandidate; o
             </div>
           </>
         ) : (
-          <p className="co-caption">{qrFailed ? "QR code non disponibile." : "Caricamento del QR code..."}</p>
+          qrFailed ? <p className="co-caption">QR code non disponibile.</p> : <Loader label="Caricamento del QR code" />
         )}
       </div>
       {err && <p className="co-alert co-alert-err co-top" role="alert">{err}</p>}

@@ -259,3 +259,19 @@ File: docs/stato-backend.md
 ## 2026-12-18 01:29 - capo-backend
 CLAUDE.md: nuovo piano (caricamento, barra laterale, Impostazioni, roadmap pubblica) con le risposte dell'utente
 File: CLAUDE.md
+
+## 2026-12-18 01:36 - be-auth
+Impostazioni: PATCH /api/auth/me (nome) e POST /api/auth/password, con test
+File: server/src/auth/routes.ts, server/src/middleware/rate-limit.ts, server/src/auth/settings.test.ts, docs/api-sito.md
+
+## 2026-12-18 01:37 - be-dashboard
+Loader in stile al posto di Caricamento... e Skeleton in company/
+File: web/src/company/ui.tsx, web/src/company/company.css
+
+## 2026-12-18 01:40 - be-dashboard
+Roadmap pubblica /roadmap con link nella barra del sito
+File: web/src/company/landing/RoadmapPage.tsx, web/src/company/landing/parts.tsx, web/src/company/routes.tsx
+
+## 2026-12-18 01:40 - capo-backend
+Loader separato in Loader.tsx e usato anche in App.tsx e CandidateFlow.tsx (righe del frontend)
+File: web/src/company/Loader.tsx, web/src/App.tsx, web/src/candidate/CandidateFlow.tsx

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Skeleton, ErrorBox, useToast } from "../ui";
+import { Loader, ErrorBox, useToast } from "../ui";
 import { AdminApiError, adminApi, type AdminCompanyRequest, type RequestStatus } from "./api";
 import { fDate } from "./fmt";
 import { useFetch } from "./useFetch";
@@ -194,10 +194,7 @@ export function RequestsPage() {
       </div>
 
       {loading && !data ? (
-        <div className="co-stack" aria-busy="true" aria-label="Caricamento">
-          <Skeleton h={160} />
-          <Skeleton h={160} />
-        </div>
+        <Loader />
       ) : error || !data ? (
         <ErrorBox message={error ?? "Dati non disponibili."} onRetry={reload} />
       ) : data.requests.length === 0 ? (

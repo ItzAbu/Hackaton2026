@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { loadApi, type GameApi } from "../services";
 import { ApiError, type FinishResult, type LanguageId, type PlayInfo, type RoomSummary } from "../types/api";
 import { MessagePage } from "../pages/MessagePage";
+import { Loader } from "../company/Loader";
 import { ConsentScreen } from "./ConsentScreen";
 import { IntroScreen } from "./IntroScreen";
 import { GameScreen } from "./GameScreen";
@@ -75,7 +76,7 @@ export function CandidateFlow({ token }: { token: string }) {
   }, [token]);
 
   if (state.name === "error") return <MessagePage title={state.title}>{state.text}</MessagePage>;
-  if (state.name === "loading" || !api || !info) return <MessagePage title="Caricamento..." />;
+  if (state.name === "loading" || !api || !info) return <Loader variant="screen" />;
 
   const langName = session ? info.languages.find((l) => l.id === session.language)?.name ?? session.language : undefined;
 
@@ -99,7 +100,7 @@ export function CandidateFlow({ token }: { token: string }) {
       );
       break;
     case "room":
-      if (!session) return <MessagePage title="Caricamento..." />;
+      if (!session) return <Loader variant="screen" />;
       return (
         <GameScreen
           key={state.roomId}

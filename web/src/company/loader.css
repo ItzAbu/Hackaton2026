@@ -1,0 +1,9 @@
+/* Caricamento (Loader.tsx). File a parte: serve anche fuori dal chunk delle aziende: logo con una luce che pulsa nei colori del sito */
+.co-loader { display: flex; justify-content: center; align-items: center; padding: calc(var(--space, 12px) * 3) 0; }
+.co-loader-page, .co-loader-screen { min-height: 100vh; }
+.co-loader-mark { position: relative; display: inline-flex; align-items: center; justify-content: center; }
+.co-loader-glow { position: absolute; left: 50%; top: 50%; width: 220%; height: 260%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(34, 184, 240, .5), rgba(21, 101, 192, .22) 55%, rgba(11, 31, 77, 0));
+  transform: translate(-50%, -50%); animation: co-loader-pulse 1.8s ease-in-out infinite; }
+@keyframes co-loader-pulse { 0%, 100% { opacity: .35; transform: translate(-50%, -50%) scale(.9); } 50% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .co-loader-glow { animation: none; opacity: .7; } }

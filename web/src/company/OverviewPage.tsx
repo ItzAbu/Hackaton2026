@@ -5,7 +5,7 @@ import { mmss } from "./format";
 import { Link } from "./router";
 import type { CandidateDetail, CandidateListItem, CandidateStatus } from "./types";
 import { Onboarding } from "./Onboarding";
-import { CandAvatar, ErrorBox, Skeleton, StatusBadge, latestDate, relDate } from "./ui";
+import { CandAvatar, ErrorBox, Loader, StatusBadge, latestDate, relDate } from "./ui";
 
 function Funnel({ rows }: { rows: CandidateListItem[] }) {
   const { steps, stops } = funnel(rows);
@@ -60,9 +60,7 @@ function HardPuzzles({ rows }: { rows: CandidateListItem[] }) {
       ) : failed ? (
         <p className="co-muted">Non è stato possibile caricare i dettagli degli enigmi.</p>
       ) : !stats ? (
-        <div className="co-stack" aria-busy="true" aria-label="Caricamento enigmi">
-          <Skeleton h={28} /><Skeleton h={28} /><Skeleton h={28} />
-        </div>
+        <Loader label="Caricamento enigmi" />
       ) : (
         <>
           <ul className="co-list co-hard">
@@ -203,15 +201,7 @@ export function OverviewPage() {
   if (error) return <ErrorBox message={error} onRetry={() => void load()} />;
 
   if (!rows) {
-    return (
-      <div className="co-stack" aria-busy="true" aria-label="Caricamento">
-        <div className="co-kpis">
-          {Array.from({ length: 7 }, (_, i) => <Skeleton key={i} h={84} />)}
-        </div>
-        <div className="co-grid-cards"><Skeleton h={240} /><Skeleton h={240} /></div>
-        <Skeleton h={200} />
-      </div>
-    );
+    return <Loader />;
   }
 
   if (rows.length === 0) {

@@ -6,7 +6,7 @@ import { InvitePanel } from "./InvitePanel";
 import { levelLabel } from "./rooms";
 import { navigate } from "./router";
 import type { CandidateListItem, CandidateStatus, CreatedCandidate } from "./types";
-import { CandAvatar, ErrorBox, Progress, Skeleton, StatusBadge, latestDate, useToast } from "./ui";
+import { CandAvatar, ErrorBox, Loader, Progress, StatusBadge, latestDate, useToast } from "./ui";
 
 type SortKey = "recent" | "score" | "duration" | "name" | "rank" | "level";
 
@@ -157,9 +157,7 @@ export function ListPage() {
         {error && <ErrorBox message={error} onRetry={() => void load()} />}
 
         {!rows && !error && (
-          <div className="co-stack" aria-busy="true" aria-label="Caricamento">
-            {Array.from({ length: 5 }, (_, i) => <Skeleton key={i} h={44} />)}
-          </div>
+          <Loader />
         )}
 
         {rows && rows.length === 0 && (

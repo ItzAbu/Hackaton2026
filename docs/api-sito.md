@@ -90,6 +90,12 @@ Manda per email l'invito (link e istruzioni) all'indirizzo del candidato. 200 `{
 ### GET /api/company/review · PUT /api/company/review (token azienda)
 Come per il candidato; PUT consentito sempre (l'azienda è cliente). Nessun vincolo di completamento.
 
+### PATCH /api/auth/me (token azienda)
+Body `{ "name": string }` (spazi tolti, 1–120 caratteri). 200 `{ "company": { id, name, email } }` · 400 nome vuoto · 401.
+
+### POST /api/auth/password (token azienda)
+Body `{ "currentPassword": string, "newPassword": string }` (nuova: almeno 10, massimo 200 caratteri). 204 · 400 `invalid_password` se la password attuale non è corretta, o validazione · 401 · 429 (max 5 al minuto per sessione). Le altre sessioni già aperte restano valide fino alla scadenza del token (12 ore).
+
 ## 4. Amministrazione — `/api/admin`
 
 Gli amministratori si creano solo con lo script `npm run admin:create` (legge `ADMIN_EMAIL` e `ADMIN_PASSWORD` dal `.env`),

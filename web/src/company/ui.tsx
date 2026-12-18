@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { STATUS_LABEL } from "./format";
 import type { CandidateStatus } from "./types";
+export { Loader } from "./Loader";
 
 export function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -37,10 +38,6 @@ export function Progress({ value, max, label }: { value: number; max: number; la
       <span className="co-progress-fill" style={{ width: `${f * 100}%` }} />
     </span>
   );
-}
-
-export function Skeleton({ h = 16, w = "100%" }: { h?: number; w?: string | number }) {
-  return <div className="co-skeleton" style={{ height: h, width: w }} aria-hidden="true" />;
 }
 
 export function ErrorBox({ message, onRetry }: { message: string; onRetry: () => void }) {

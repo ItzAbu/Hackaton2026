@@ -4,7 +4,7 @@ import { minutesLabel, skillName } from "./format";
 import { Icon } from "./icons";
 import { Link, navigate } from "./router";
 import type { Game } from "./types";
-import { ErrorBox, Skeleton } from "./ui";
+import { ErrorBox, Loader } from "./ui";
 
 export function GamesPage() {
   const [games, setGames] = useState<Game[] | null>(null);
@@ -29,10 +29,7 @@ export function GamesPage() {
   if (error) return <ErrorBox message={error} onRetry={retry} />;
   if (!games) {
     return (
-      <div className="co-grid-cards">
-        <Skeleton h={260} />
-        <Skeleton h={260} />
-      </div>
+      <Loader />
     );
   }
 

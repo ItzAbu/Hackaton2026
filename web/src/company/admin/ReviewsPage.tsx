@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Skeleton, ErrorBox } from "../ui";
+import { Loader, ErrorBox } from "../ui";
 import { adminApi } from "./api";
 import { HBars, Stars } from "./AdminCharts";
 import { fDate, fInt, fRating } from "./fmt";
@@ -33,10 +33,7 @@ export function ReviewsPage() {
       </div>
 
       {loading && !data ? (
-        <div className="co-stack" aria-busy="true" aria-label="Caricamento">
-          <Skeleton h={150} />
-          <Skeleton h={220} />
-        </div>
+        <Loader />
       ) : error || !data ? (
         <ErrorBox message={error ?? "Dati non disponibili."} onRetry={reload} />
       ) : (

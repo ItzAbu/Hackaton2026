@@ -11,7 +11,7 @@ import { InsightsCard, InterviewPanel, RoomsPath } from "./DetailExtras";
 import { roomTitle } from "./rooms";
 import { InviteCard } from "./InviteCard";
 import { clearNotes, setFlag } from "./localstore";
-import { CandAvatar, ErrorBox, Progress, Skeleton, StatusBadge, useToast } from "./ui";
+import { CandAvatar, ErrorBox, Loader, Progress, StatusBadge, useToast } from "./ui";
 
 type TabId = "summary" | "puzzles" | "metrics" | "interview" | "timeline";
 const TABS: { id: TabId; label: string }[] = [
@@ -193,11 +193,7 @@ export function DetailPage({ id }: { id: string }) {
   }
   if (!data) {
     return (
-      <div className="co-stack" aria-busy="true" aria-label="Caricamento">
-        <Skeleton h={110} />
-        <Skeleton h={150} />
-        <Skeleton h={260} />
-      </div>
+      <Loader />
     );
   }
 

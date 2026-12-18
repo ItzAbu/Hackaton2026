@@ -4,7 +4,7 @@ import { minutesLabel, roleName, skillName } from "./format";
 import { Link, navigate } from "./router";
 import { LANGUAGES } from "./rooms";
 import type { Game } from "./types";
-import { ErrorBox, Skeleton } from "./ui";
+import { ErrorBox, Loader } from "./ui";
 
 // Cosa viene misurato (docs/dati.md).
 const MEASURED = [
@@ -54,10 +54,7 @@ export function GameDetailPage({ id }: { id: string }) {
   }
   if (!game) {
     return (
-      <div className="co-stack">
-        <Skeleton h={160} />
-        <Skeleton h={240} />
-      </div>
+      <Loader />
     );
   }
 

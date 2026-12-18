@@ -59,6 +59,7 @@ export function LandingNav({ home = "" }: { home?: string }) {
           <li><a href={`${home}#prezzi`}>Prezzi</a></li>
           <li><a href={`${home}#chi-siamo`}>Chi siamo</a></li>
           <li><a href={`${home}#faq`}>FAQ</a></li>
+          <li><Link to="/roadmap">Roadmap</Link></li>
         </ul>
         <div className="lp-nav-cta">
           {user && <Link to="/candidate" className="lp-nav-login lp-nav-cand">Area utente</Link>}
@@ -92,6 +93,7 @@ export function LandingFooter() {
             <li><a href="/#come-funziona">Come funziona</a></li>
             <li><a href="/#prezzi">Prezzi</a></li>
             <li><a href="/#chi-siamo">Chi siamo</a></li>
+            <li><Link to="/roadmap">Roadmap</Link></li>
             <li><Link to="/candidate/login">Area utente</Link></li>
             <li><Link to="/company/login">Area aziende</Link></li>
           </ul>

@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { Loader } from "../ui";
 import { ApiError, candidateApi, type Review } from "./api";
 import { usePageTitle } from "./title";
 
@@ -75,7 +76,7 @@ export function ReviewPage() {
         piattaforma, non l'azienda, e non influisce in alcun modo sulla tua valutazione.
       </p>
       {!loaded ? (
-        <p role="status" className="cp-muted">Caricamento...</p>
+        <Loader />
       ) : (
         <form onSubmit={submit} className="cp-card cp-form">
           <fieldset className="cp-stars">

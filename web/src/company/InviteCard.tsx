@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Loader } from "./ui";
 import { ApiError, api } from "./api";
 import { dateTime } from "./format";
 
@@ -73,7 +74,7 @@ export function InviteCard({
             style={{ background: "#fff", padding: 8, borderRadius: 8, display: "block", maxWidth: "100%", height: "auto" }}
           />
         ) : (
-          <p className="co-caption">{qrFailed ? "QR code non disponibile." : "Caricamento del QR code..."}</p>
+          qrFailed ? <p className="co-caption">QR code non disponibile.</p> : <Loader label="Caricamento del QR code" />
         )}
       </div>
       <div className="co-invite-body">

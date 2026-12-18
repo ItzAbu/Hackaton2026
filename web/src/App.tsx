@@ -1,5 +1,6 @@
 import { useEffect, useState, type ComponentType } from "react";
 import { CandidateFlow } from "./candidate/CandidateFlow";
+import { Loader } from "./company/Loader";
 import { HomePage } from "./pages/HomePage";
 import { MessagePage } from "./pages/MessagePage";
 
@@ -38,7 +39,7 @@ export function App() {
   if (path === "/play" || path.startsWith("/play/")) {
     return <MessagePage title="Link non valido">Controlla di aver aperto il link completo.</MessagePage>;
   }
-  if (company.loading) return <MessagePage title="Caricamento..." />;
+  if (company.loading) return <Loader variant="screen" />;
   if (company.Component) return <company.Component />;
   return <HomePage />;
 }

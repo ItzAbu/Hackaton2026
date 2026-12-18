@@ -5,7 +5,7 @@ import { STATUS_LABEL, mmss, pct, skillName } from "./format";
 import { levelLabel, languageName } from "./rooms";
 import { Link } from "./router";
 import type { CandidateDetail } from "./types";
-import { ErrorBox, Skeleton, StatusBadge } from "./ui";
+import { ErrorBox, Loader, StatusBadge } from "./ui";
 
 // Quattro tonalità sobrie e distinguibili (più la lettera A-D).
 const COLORS = ["#22b8f0", "#d4d4d8", "#1565c0", "#d6a35e"];
@@ -183,9 +183,7 @@ export function ComparePage() {
   if (error) return <ErrorBox message={error} onRetry={() => void load()} />;
   if (!details) {
     return (
-      <div className="co-stack" aria-busy="true" aria-label="Caricamento">
-        <Skeleton h={120} /><Skeleton h={260} />
-      </div>
+      <Loader />
     );
   }
   if (details.length < 2) {

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "./api";
-import { relDate, useToast } from "./ui";
+import { Loader, relDate, useToast } from "./ui";
 
 const MAX_COMMENT = 1000;
 const LABELS = ["Pessimo", "Scarso", "Discreto", "Buono", "Ottimo"];
@@ -62,7 +62,7 @@ export function ReviewPage() {
         Puoi modificarla quando vuoi.
       </p>
       {loading ? (
-        <p className="co-caption co-top">Caricamento...</p>
+        <Loader />
       ) : (
         <form onSubmit={(e) => void submit(e)} className="co-top">
           <fieldset style={{ border: 0, padding: 0, margin: 0 }}>

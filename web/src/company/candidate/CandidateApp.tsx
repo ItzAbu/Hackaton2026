@@ -1,5 +1,6 @@
 // Area utente (parte 3 del sito): account unico per candidati e per chi registra un'azienda.
 import { BrandLogo } from "../brand/Logo";
+import { Loader } from "../ui";
 import { useEffect, useState, type ReactNode } from "react";
 import "./candidate.css";
 import { Link, navigate } from "../router";
@@ -87,7 +88,7 @@ function Protected({ path, children }: { path: string; children: (account: Accou
   if (!account) {
     return (
       <div className="cp-app">
-        <p className="cp-loading" role="status">Caricamento...</p>
+        <Loader variant="page" />
       </div>
     );
   }
