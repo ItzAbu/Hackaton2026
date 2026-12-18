@@ -250,12 +250,6 @@ export function LandingPage() {
               </li>
             ))}
           </ul>
-          <Reveal>
-            <div className="lp-free">
-              <strong>Per i candidati è gratis</strong>
-              <span>L&apos;utilizzo della piattaforma per i candidati è completamente gratuito.</span>
-            </div>
-          </Reveal>
         </section>
 
         <section id="roadmap" className="lp-section" aria-labelledby="lp-road-title">

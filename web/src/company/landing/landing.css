@@ -146,9 +146,6 @@ a:hover > .lp-chev, .co-btn:hover > .lp-chev { transform: translateX(3px); }
 .lp-plan li.lp-no { color: var(--muted); }
 .lp-plan li.lp-no::before { width: 10px; height: 0; border-left: 0; border-bottom: 2px solid var(--muted); transform: none; top: .7em; }
 .lp .lp-plan .co-btn { justify-content: center; }
-.lp-free { margin-top: 24px; display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; padding: 24px 28px; border: 1px solid rgba(34, 184, 240, .5); border-radius: 18px; background: rgba(34, 184, 240, .08); text-align: center; }
-.lp-free strong { font-size: 1.2rem; font-weight: 500; }
-.lp-free span { color: var(--muted); }
 
 /* Home: lo sfondo prosegue dopo la testata (aloni alternati ai lati, linee di stacco tra le sezioni), invece di un blu piatto */
 .lp-home main { position: relative; isolation: isolate; }

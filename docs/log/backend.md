@@ -359,3 +359,7 @@ File: web/src/game/telemetry/core.ts, docs/stato-backend.md
 ## 2026-12-18 05:42 - capo-backend
 Home: tolto 'gratis per studenti e lavoratori esterni', resta gratis solo per i candidati
 File: web/src/company/landing/LandingPage.tsx
+
+## 2026-12-18 05:44 - capo-backend
+Home: tolto il riquadro 'Per i candidati è gratis' dalla sezione Prezzi
+File: web/src/company/landing/LandingPage.tsx, web/src/company/landing/landing.css
