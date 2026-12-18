@@ -3,7 +3,7 @@
  * WebSocket `/api/pad?code=XXXX&role=game|pad`. Nessun dato personale, nulla viene salvato.
  */
 export type PadRole = "game" | "pad";
-export type PadButton = "use" | "back" | "turnLeft" | "turnRight" | "pause";
+export type PadButton = "use" | "back" | "turnLeft" | "turnRight" | "pause" | "exitVr";
 
 export type PadMsg =
   /** pad → game: stato del joystick (-1..1, y avanti), solo quando cambia */
@@ -16,6 +16,8 @@ export type PadMsg =
   | { t: "edit"; line: number; text: string }
   /** pad → game: testo confermato per la riga `line` */
   | { t: "text"; line: number; text: string }
+  /** game → pad: la modalità VR è finita, il joystick si scollega e non riprova */
+  | { t: "bye" }
   /** relay → entrambi: l'altro lato si è collegato o scollegato */
   | { t: "peer"; connected: boolean }
   /** battito, ogni 5 s */
@@ -23,7 +25,7 @@ export type PadMsg =
 
 /** lunghezza massima del testo di una riga: il messaggio intero resta sotto i 256 byte del relay (caratteri ASCII) */
 export const MAX_TEXT = 200;
-const BUTTONS: PadButton[] = ["use", "back", "turnLeft", "turnRight", "pause"];
+const BUTTONS: PadButton[] = ["use", "back", "turnLeft", "turnRight", "pause", "exitVr"];
 const clamp1 = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : null);
 
 /** Valida un messaggio ricevuto: restituisce null se non è nel formato atteso (mai fidarsi dell'altro lato). */
@@ -63,6 +65,8 @@ export function parsePadMsg(raw: unknown): PadMsg | null {
       return typeof o.connected === "boolean" ? { t: "peer", connected: o.connected } : null;
     case "ping":
       return { t: "ping" };
+    case "bye":
+      return { t: "bye" };
     default:
       return null;
   }

@@ -79,3 +79,10 @@ describe("parsePadMsg: edit/text", () => {
     expect(parsePadMsg({ t: "text", line: 1, text: "a".repeat(201) })).toBeNull();
   });
 });
+
+describe("parsePadMsg: uscita dalla VR", () => {
+  it("accetta il bottone exitVr e il messaggio bye", () => {
+    expect(parsePadMsg({ t: "btn", b: "exitVr" })).toEqual({ t: "btn", b: "exitVr" });
+    expect(parsePadMsg('{"t":"bye"}')).toEqual({ t: "bye" });
+  });
+});
