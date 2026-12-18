@@ -7,6 +7,7 @@
  Stato team frontend
 
 ## Fatto
+- Nona prova della demo (TODOLIST.txt): forbici dell'elettricista strette nel pugno con le lame in alto (come nella foto del team); soffitto del cantiere senza pannelli bianchi (solaio di cemento scuro, orditura metallica vuota, canaline coi cavi); in pausa il timer continua a scendere (tolti pauseController e chiamate pause/resume); marchio "SkillEscape" in testa alle schermate pre-gioco dei due giochi e nel titolo della pagina, il nome dell'azienda che invita resta quello del server. tsc, lint e 175 test verdi; screenshot di mano e soffitto.
 - Settima prova della demo (TODOLIST.txt): mani rifatte con verifica a screenshot, niente luce sulla punta del dito, schermo intero obbligatorio con 30 s per rientrare, Ctrl+Q per risolvere gli esercizi nelle prove (solo server finto). Prova automatica nel browser (Edge headless) fino alla stanza.
 - Sesta prova della demo (TODOLIST.txt): posa del portablocco sopra l'avambraccio, pennarello preso avvicinandosi alla lavagna, mani più veloci, niente etichette sugli oggetti, pannelli degli enigmi a tema dell'oggetto (lavagna, foglio, monitor, console).
 - Quinta prova della demo (TODOLIST.txt): animazioni con le mani, portablocco sull'avambraccio, sfarfallio dei fogli corretto, musica di sottofondo generata da codice (5 brani originali), impostazioni di sensibilità e volume nel menu di pausa, pausa senza velo blu, corridoio 3D dietro le schermate pre-gioco, HUD a targhetta.
@@ -47,6 +48,7 @@
 - Solo sviluppo: Ctrl+Q risolve l'esercizio, window.__escapeTest / __escapeEngineTest per le prove automatiche.
 
 ## Richieste all'altro team
+- **NUOVO: nome del prodotto.** La piattaforma si chiama "SkillEscape": in web/src/company/brand.ts (cartella vostra) `PRODUCT_NAME` vale ancora "Escape Hiring".
 - **NUOVO, da confermare: gioco per l'ELETTRICISTA e campo `role`.** Proposta in docs/log/decisioni.md: `role: { id, title, usesLanguages }` in GET /play, `start` senza linguaggio per l'elettricista, 5 stanze in uffici in costruzione, campo facoltativo `data.view` (wiring, panel, multimeter, procedure) solo per la presentazione, nuovi tipi di prop, ruolo scelto alla creazione del candidato. Il catalogo di prova (web/src/services/mock/elettricista/catalog.ts) può fare da base per quello del server, ma va ricontrollato da un elettricista.
 - **Da confermare: schermo intero obbligatorio.** Proposta in docs/log/decisioni.md: eventi `fullscreen_exit`/`fullscreen_enter` da aggiungere a docs/dati.md insieme, motivo di chiusura dedicato `"fullscreen"` visibile all'azienda. Ora il client non invia tipi nuovi e chiude con `reason: "exit"`.
 - **Layout delle stanze:** dimensioni in web/src/game/engine/layouts.ts e engine/cantiere/layouts.ts (`LAYOUTS`; porta sempre a nord, z = -depth/2). Le prop del catalogo devono stare fuori dai mobili decorativi e restare raggiungibili: web/src/services/mock/mockLayout.test.ts lo controlla e si può riusare sul catalogo del server.
