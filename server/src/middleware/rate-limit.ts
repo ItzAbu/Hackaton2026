@@ -63,8 +63,14 @@ const companyKey = (req: FastifyRequest) =>
   "company:" + createHash("sha256").update(String(req.headers.authorization ?? "")).digest("hex").slice(0, 16);
 export const companyLimit = { max: 120, timeWindow: "1 minute", keyGenerator: companyKey };
 export const companyCreateLimit = { max: 30, timeWindow: "1 minute", keyGenerator: companyKey };
-// Cambio password: come il login, 5 tentativi al minuto per sessione azienda (la password attuale va provata)
-export const companyPasswordLimit = { max: 5, timeWindow: "1 minute", keyGenerator: companyKey };
+// Cambio password: come il login, 5 tentativi al minuto per azienda (la password attuale va provata).
+// preHandler: deve girare dopo authenticate, così la chiave è l'id e un nuovo login non azzera il limite
+export const companyPasswordLimit = {
+  hook: "preHandler" as const,
+  max: 5,
+  timeWindow: "1 minute",
+  keyGenerator: (req: FastifyRequest) => `company-password:${req.companyId}`,
+};
 
 // Portale candidato e amministrazione: chiavi con prefisso proprio (bucket separati dalle aziende)
 const emailKey = (prefix: string) => (req: FastifyRequest) => {
@@ -73,15 +79,21 @@ const emailKey = (prefix: string) => (req: FastifyRequest) => {
 };
 export const candidateRegisterLimit = { hook: "preHandler" as const, max: 5, timeWindow: "1 hour", keyGenerator: emailKey("cand-register") };
 export const singleLoginLimit = { hook: "preHandler" as const, max: 5, timeWindow: "1 minute", keyGenerator: emailKey("single-login") };
-// Reinvio verifica: 3/ora per account (chiave dall'hash dell'header Authorization)
+// Reinvio verifica: 3/ora per account (preHandler: dopo authenticateCandidate)
 export const verifyResendLimit = {
+  hook: "preHandler" as const,
   max: 3,
   timeWindow: "1 hour",
-  keyGenerator: (req: FastifyRequest) =>
-    "cand-resend:" + createHash("sha256").update(String(req.headers.authorization ?? "")).digest("hex").slice(0, 16),
+  keyGenerator: (req: FastifyRequest) => `cand-resend:${req.candidateAccountId}`,
 };
-// Verifica codice: senza IP, chiave fissa globale
-export const verifyCodeLimit = { max: 30, timeWindow: "1 hour", keyGenerator: () => "cand-verify:global" };
+// Verifica codice: senza IP, chiave dall'hash del codice (così nessuno blocca la verifica degli altri)
+export const verifyCodeLimit = {
+  hook: "preHandler" as const,
+  max: 30,
+  timeWindow: "1 hour",
+  keyGenerator: (req: FastifyRequest) =>
+    "cand-verify:" + createHash("sha256").update(String((req.body as any)?.code ?? "")).digest("hex"),
+};
 
 export const playLimit = { max: 60, timeWindow: "1 minute", keyGenerator: tokenKey("play") };
 export const eventsLimit = { max: 2, timeWindow: "1 second", keyGenerator: tokenKey("events") };

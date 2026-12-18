@@ -31,7 +31,7 @@ Una sola pagina di accesso per tutti. Body `{ "email", "password" }` (email senz
 - Altrimenti `candidate` se la password è quella dell'account utente; `company` se è quella dell'azienda con quella email, oppure se l'account autenticato possiede un'azienda. Le due password possono differire.
 - 401 unauthorized "Email o password non corretti" · 429 (5 al minuto per email).
 
-Gli endpoint di login per ruolo restano.
+È l'unico login: gli endpoint di login per ruolo sono stati rimossi (404).
 
 ## 3. Portale candidato — `/api/candidate`
 
@@ -94,7 +94,7 @@ GET → 200 `{ "review": Review | null }`.
 200 `image/svg+xml`: QR code del link d'invito (`<WEB_URL>/play/<token>`). 404 se non è dell'azienda. 410 se il candidato è già concluso o scaduto non serve: si risponde comunque col QR.
 
 ### POST /api/candidates/:id/send (token azienda)
-Manda per email l'invito (link e istruzioni) all'indirizzo del candidato. 200 `{ "emailSent": true|false }` · 404 · 429 (max 5 all'ora per candidato).
+Manda per email l'invito (link e istruzioni) all'indirizzo del candidato. 200 `{ "emailSent": true|false }` · 404 · 409 conflict se l'invito è scaduto e la partita non è iniziata · 429 (max 5 all'ora per candidato).
 
 ### GET /api/company/review · PUT /api/company/review (token azienda)
 Come per il candidato; PUT consentito sempre (l'azienda è cliente). Nessun vincolo di completamento.

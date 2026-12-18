@@ -57,6 +57,10 @@ export async function adminCompanyRequestRoutes(app: FastifyInstance) {
       });
       const updated = await tx.companyRequest.update({ where: { id }, data: { companyId: company.id } });
       return { company, updated };
+    }).catch((err) => {
+      // approvazioni parallele di due richieste dello stesso account: vince la prima
+      if (err?.code === "P2002") throw new AppError(409, "conflict", "Esiste già un'azienda con questa email");
+      throw err;
     });
 
     await sendMail({

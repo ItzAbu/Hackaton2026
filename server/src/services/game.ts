@@ -80,6 +80,12 @@ export function roomRemainingSec(rs: RoomState, s: PauseState, now = new Date())
   return Math.max(0, limit - Math.floor(elapsed / 1000));
 }
 
+/** Secondi da mostrare al client: il minore tra tempo della stanza e tempo massimo residuo della partita. */
+export function shownRemainingSec(rs: RoomState, s: PauseState & Pick<Session, "roomId" | "startedAt">, now = new Date()): number {
+  const gameLeft = Math.ceil((s.startedAt!.getTime() + roleMaxSec(s.roomId) * 1000 - now.getTime()) / 1000);
+  return Math.max(0, Math.min(roomRemainingSec(rs, s, now), gameLeft));
+}
+
 /** Momento in cui scade la stanza, con le pause usate finora (valido se è già scaduta o non è in pausa). */
 function roomExpiry(rs: RoomState, s: PauseState, now: Date): Date {
   const limit = getRoom(rs.roomId)?.timeLimitSec ?? 0;

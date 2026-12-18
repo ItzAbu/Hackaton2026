@@ -40,6 +40,10 @@ export const publicCompanyRequest = (r: {
   reviewedAt: r.reviewedAt ? r.reviewedAt.toISOString() : null,
 });
 
+// Account con una richiesta in elaborazione: controllo e creazione non sono atomici nel DB
+// shortcut: vale per un solo processo server; con più istanze serve un vincolo nel DB
+const creating = new Set<string>();
+
 export async function companyRequestRoutes(app: FastifyInstance) {
   const auth = { preHandler: app.authenticateCandidate };
 
@@ -55,24 +59,34 @@ export async function companyRequestRoutes(app: FastifyInstance) {
   app.post("/company/request", auth, async (request, reply) => {
     const id = request.candidateAccountId;
     const body = parse(requestBody, request.body);
-    const [pending, owned, today] = await Promise.all([
-      prisma.companyRequest.count({ where: { accountId: id, status: "pending" } }),
-      prisma.company.count({ where: { ownerAccountId: id } }),
-      prisma.companyRequest.count({ where: { accountId: id, createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } } }),
-    ]);
-    if (pending > 0) throw new AppError(409, "conflict", "Hai già una richiesta in attesa");
-    if (owned > 0) throw new AppError(409, "conflict", "Il tuo account ha già un'azienda");
-    if (today >= MAX_REQUESTS_PER_DAY) throw new AppError(429, "rate_limited", "Troppe richieste, riprova domani", { "Retry-After": "3600" });
-    const created = await prisma.companyRequest.create({
-      data: {
-        accountId: id,
-        companyName: body.companyName,
-        vatNumber: body.vatNumber ?? null,
-        website: body.website ?? null,
-        contactRole: body.contactRole ?? null,
-        message: body.message ?? null,
-      },
-    });
+    if (creating.has(id)) throw new AppError(409, "conflict", "Richiesta già in elaborazione");
+    creating.add(id);
+    let created;
+    try {
+      if (!(await prisma.candidateAccount.findUnique({ where: { id }, select: { id: true } }))) {
+        throw new AppError(401, "unauthorized", "Account non trovato");
+      }
+      const [pending, owned, today] = await Promise.all([
+        prisma.companyRequest.count({ where: { accountId: id, status: "pending" } }),
+        prisma.company.count({ where: { ownerAccountId: id } }),
+        prisma.companyRequest.count({ where: { accountId: id, createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) } } }),
+      ]);
+      if (pending > 0) throw new AppError(409, "conflict", "Hai già una richiesta in attesa");
+      if (owned > 0) throw new AppError(409, "conflict", "Il tuo account ha già un'azienda");
+      if (today >= MAX_REQUESTS_PER_DAY) throw new AppError(429, "rate_limited", "Troppe richieste, riprova domani", { "Retry-After": "3600" });
+      created = await prisma.companyRequest.create({
+        data: {
+          accountId: id,
+          companyName: body.companyName,
+          vatNumber: body.vatNumber ?? null,
+          website: body.website ?? null,
+          contactRole: body.contactRole ?? null,
+          message: body.message ?? null,
+        },
+      });
+    } finally {
+      creating.delete(id);
+    }
     return reply.status(201).send({ request: publicCompanyRequest(created) });
   });
 

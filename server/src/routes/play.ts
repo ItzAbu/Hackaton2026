@@ -36,7 +36,7 @@ import {
   pauseUsedMs,
   refreshGame,
   roleRooms,
-  roomRemainingSec,
+  shownRemainingSec,
   sortRooms,
 } from "../services/game.js";
 import { candidateStatus, closeIfTimedOut, durationSec, loadInvite, type LoadedInvite } from "../services/session.js";
@@ -166,6 +166,12 @@ export async function playRoutes(app: FastifyInstance) {
         const again = await prisma.session.findUnique({ where: { candidateId: candidate.id } });
         if (!again) throw new AppError(500, "internal_error", "Errore interno");
       }
+    } else {
+      // Nuovo consenso prima dell'avvio: vale l'ultimo dato
+      await prisma.session.updateMany({
+        where: { id: session.id, startedAt: null },
+        data: { consentVersion: CONSENT_VERSION, consentedAt: new Date() },
+      });
     }
     return reply.status(204).send();
   });
@@ -230,7 +236,7 @@ export async function playRoutes(app: FastifyInstance) {
       puzzleIds,
       language: session.language,
       states,
-      remainingSec: roomRemainingSec(rs, session),
+      remainingSec: shownRemainingSec(rs, session),
       paused: isPaused(session),
       pauseLeftSec: pauseLeftSec(session),
     });
@@ -339,7 +345,7 @@ export async function playRoutes(app: FastifyInstance) {
     });
     if (r.count === 0) throw new AppError(409, "conflict", "Partita già in pausa");
     const paused = { ...session, pausedAt: now };
-    return { remainingSec: roomRemainingSec(rs, paused, now), pauseLeftSec: pauseLeftSec(paused, now) };
+    return { remainingSec: shownRemainingSec(rs, paused, now), pauseLeftSec: pauseLeftSec(paused, now) };
   });
 
   app.post("/:token/rooms/:roomId/resume", cfg, async (request) => {
@@ -349,7 +355,7 @@ export async function playRoutes(app: FastifyInstance) {
     if (!session.pausedAt) throw new AppError(409, "conflict", "Partita non in pausa");
     const now = new Date();
     const resumed = await endPause(prisma, session, now);
-    return { remainingSec: roomRemainingSec(rs, resumed, now), pauseLeftSec: pauseLeftSec(resumed, now) };
+    return { remainingSec: shownRemainingSec(rs, resumed, now), pauseLeftSec: pauseLeftSec(resumed, now) };
   });
 
   app.post("/:token/events", { config: { rateLimit: eventsLimit }, bodyLimit: 65536 }, async (request) => {

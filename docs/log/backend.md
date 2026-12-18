@@ -339,3 +339,15 @@ File: server/src/auth, server/src/middleware/rate-limit.ts, docs/api-sito.md
 ## 2026-12-18 03:24 - be-dashboard
 T3: ?next= solo interno e permesso, redirect con replace, 401 una volta sola, pannello 'Accedi con un altro account'
 File: web/src/company/access.ts, web/src/company/candidate/AuthPage.tsx, web/src/company/routes.tsx
+
+## 2026-12-18 04:36 - be-qa
+Caccia ai bug: 8 sul server, 4 sul sito
+File: server/src
+
+## 2026-12-18 04:36 - be-core
+Corretti tempo residuo, 500 su doppi invii/account cancellato, richieste duplicate, consenso, invito scaduto, limiti
+File: server/src, docs/api-sito.md
+
+## 2026-12-18 04:36 - be-dashboard
+Corretti ciclo su indirizzo sconosciuto, filtro Azienda in admin, Indietro dopo login, barra a 390 px
+File: web/src/company

@@ -35,6 +35,8 @@
 
 - 18/12 notte: unito origin/frontend in backend (elettricista, telefono, VR). Login: tolti POST /api/auth/login, /api/candidate/login, /api/admin/login (ora 404), resta /api/login con 5 tentativi al minuto per email; dopo l'accesso si torna alla pagina chiesta (?next= solo interno), area di un altro ruolo con "Accedi con un altro account", token scaduto torna al login una volta sola. Test server 285/285, web 186/186.
 
+- 18/12 notte (debug): corretti 8 bug del server (tempo residuo della stanza, errori 500, richieste azienda duplicate, consenso, invito scaduto, limiti di richieste) e 4 del sito (ciclo su indirizzo sconosciuto, filtro Azienda in admin, Indietro dopo il login, barra a 390 px). Test server 296/296, web 186/186.
+
 ## In corso
 - 18/12: nuovo layout del sito pubblico, esteso a tutte le pagine senza accesso (privacy, aiuto, roadmap, accessi e registrazione). Niente più pagina bianca dopo una ricompilazione (server/src/app.ts).
 - Nessun lavoro aperto nel codice. Da decidere o completare:

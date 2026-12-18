@@ -19,7 +19,7 @@ import { ReportsPage } from "./reports/ReportsPage";
 import { ReviewPage } from "./ReviewPage";
 import markUrl from "./brand/skillescape-mark.png";
 import { getToken, setUnauthorizedHandler } from "./api";
-import { navigate, usePathname } from "./router";
+import { Link, navigate, usePathname } from "./router";
 import { goLogin } from "./access";
 import { AuthPage } from "./candidate/AuthPage";
 import { CandidateApp } from "./candidate/CandidateApp";
@@ -93,7 +93,9 @@ function CompanyArea({ path }: { path: string }) {
   }, []);
 
   // Pagine protette senza token: all'accesso unico.
-  const needsLogin = !token && !isPublic(path);
+  // Solo /company è protetta: un indirizzo sconosciuto mandato al login tornerebbe qui all'infinito.
+  const isCompany = path === "/company" || path.startsWith("/company/");
+  const needsLogin = !token && isCompany && !isPublic(path);
   useEffect(() => {
     if (needsLogin) goLogin();
   }, [needsLogin, path]);
@@ -105,6 +107,7 @@ function CompanyArea({ path }: { path: string }) {
   else if (path === "/roadmap") content = <PublicPage title="Roadmap"><RoadmapPage /></PublicPage>;
   else if (!token && path === "/company/privacy") content = <PublicPage title="Privacy e dati"><PrivacyPage /></PublicPage>;
   else if (!token && path === "/company/help") content = <PublicPage title="Aiuto"><HelpPage /></PublicPage>;
+  else if (!isCompany) content = <PublicPage title="Pagina non trovata"><p><Link to="/">Torna alla home</Link></p></PublicPage>;
   else if (!token) content = null;
   else content = <Shell path={path}>{pageFor(path)}</Shell>;
   return <div className="co-app">{content}</div>;

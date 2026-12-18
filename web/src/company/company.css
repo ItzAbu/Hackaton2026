@@ -218,7 +218,7 @@ button.co-danger { background: var(--err); color: #fff; }
 
 /* Responsive */
 @media (max-width: 900px) {
-  .co-shell { grid-template-columns: 1fr; }
+  .co-shell { grid-template-columns: 1fr; align-content: start; }
   .co-side { position: static; height: auto; flex-direction: column; gap: var(--space); padding: var(--space); border-right: 0; border-bottom: 1px solid var(--co-border); }
   .co-menu-toggle { display: inline-grid; }
   .co-nav { display: none; }

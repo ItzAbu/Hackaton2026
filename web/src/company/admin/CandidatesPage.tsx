@@ -47,7 +47,7 @@ export function CandidatesPage() {
     history.replaceState(null, "", location.pathname + (qs ? `?${qs}` : ""));
   }, [companyId, status, q]);
 
-  const companies = useFetch("candidates-companies", () => adminApi.companies("", "name"));
+  const companies = useFetch("candidates-companies", () => adminApi.companies("", "createdAt"));
   const list = useFetch(`candidates-${companyId}-${status}-${q}-${page}`, () =>
     adminApi.candidates({ companyId, status, q, page }),
   );
@@ -76,7 +76,7 @@ export function CandidatesPage() {
             }}
           >
             <option value="">Tutte le aziende</option>
-            {companies.data?.companies.map((c) => (
+            {[...(companies.data?.companies ?? [])].sort((a, b) => a.name.localeCompare(b.name, "it")).map((c) => (
               <option key={c.id} value={c.id}>{c.name}</option>
             ))}
           </select>

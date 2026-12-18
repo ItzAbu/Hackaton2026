@@ -43,7 +43,8 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
       if (mode === "login") {
         const tokens = await login(email, password);
         saveTokens(tokens);
-        location.assign(destination(tokens, next) ?? "/");
+        // replace: Indietro non torna al modulo di accesso già usato.
+        location.replace(destination(tokens, next) ?? "/");
       } else {
         const res = await candidateApi.register(name, email, password);
         clearAllTokens();

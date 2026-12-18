@@ -60,9 +60,14 @@ export async function candidateAuthRoutes(app: FastifyInstance) {
     const body = parse(registerBody, request.body);
     const existing = await prisma.candidateAccount.findUnique({ where: { email: body.email } });
     if (existing) throw new AppError(409, "conflict", "Email già registrata");
-    const account = await prisma.candidateAccount.create({
-      data: { name: body.name, email: body.email, passwordHash: await hashPassword(body.password) },
-    });
+    const passwordHash = await hashPassword(body.password);
+    const account = await prisma.candidateAccount
+      .create({ data: { name: body.name, email: body.email, passwordHash } })
+      .catch((err) => {
+        // due registrazioni insieme con la stessa email
+        if (err?.code === "P2002") throw new AppError(409, "conflict", "Email già registrata");
+        throw err;
+      });
     const emailSent = await issueVerification(account);
     return reply.status(201).send({ token: sign(account.id), account: publicAccount(account), emailSent });
   });

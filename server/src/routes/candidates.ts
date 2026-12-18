@@ -177,7 +177,7 @@ export async function candidateRoutes(app: FastifyInstance) {
 
   // Candidato dell'azienda, altrimenti 404 (non si rivela l'esistenza di candidati altrui)
   async function ownCandidate(id: string, companyId: string) {
-    const c = await prisma.candidate.findUnique({ where: { id }, include: { company: true } });
+    const c = await prisma.candidate.findUnique({ where: { id }, include: { company: true, session: true } });
     if (!c || c.companyId !== companyId) throw new AppError(404, "not_found", "Candidato non trovato");
     return c;
   }
@@ -197,6 +197,9 @@ export async function candidateRoutes(app: FastifyInstance) {
   };
   app.post("/:id/send", { preHandler: app.authenticate, config: { rateLimit: sendLimit } }, async (request) => {
     const c = await ownCandidate((request.params as { id: string }).id, request.companyId);
+    if (c.inviteExpiresAt.getTime() < Date.now() && !c.session?.startedAt) {
+      throw new AppError(409, "conflict", "L'invito è scaduto");
+    }
     const link = `${config.webUrl}/play/${c.inviteToken}`;
     const expires = new Intl.DateTimeFormat("it-IT", { dateStyle: "long", timeZone: "Europe/Rome" }).format(c.inviteExpiresAt);
     const emailSent = await sendMail({
@@ -218,7 +221,7 @@ export async function candidateRoutes(app: FastifyInstance) {
     const tokenHash = createHash("sha256").update(candidate.inviteToken).digest("hex");
     await prisma.$transaction([
       prisma.deletedInvite.upsert({ where: { tokenHash }, create: { tokenHash }, update: {} }),
-      prisma.candidate.delete({ where: { id } }),
+      prisma.candidate.deleteMany({ where: { id, companyId: request.companyId } }),
     ]);
     return reply.status(204).send();
   });
