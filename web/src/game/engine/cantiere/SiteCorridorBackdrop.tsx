@@ -271,9 +271,9 @@ export function SiteCorridorBackdrop() {
     <div style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", overflow: "hidden" }} aria-hidden>
       <Canvas
         style={{ pointerEvents: "none" }}
-        dpr={Math.min(typeof window === "undefined" ? 1 : window.devicePixelRatio || 1, 1.5)}
+        dpr={0.75}
         frameloop={still ? "demand" : "always"}
-        gl={{ antialias: true, powerPreference: "low-power" }}
+        gl={{ antialias: false, powerPreference: "low-power" }}
         camera={{ position: [0, 1.62, 0], fov: 58, near: 0.1, far: 40, rotation: [0, 0, 0] }}
       >
         <Scene still={still} />

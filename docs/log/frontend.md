@@ -247,3 +247,7 @@ File: web/src/game/engine/cantiere/SiteCorridorBackdrop.tsx, web/src/game/engine
 ## 2026-12-18 00:44 - fe-3d
 Forbici a due dita con anelli e posa dedicata; luci spente (RoomLights) che si accendono a stanza completata, solo elettricista; lampade che si spengono
 File: web/src/game/engine/cantiere/ToolsInHand.tsx, web/src/game/engine/cantiere/RoomLights.tsx, web/src/game/engine/cantiere/SiteDecor.tsx, web/src/game/engine/cantiere/SiteShell.tsx, web/src/game/engine/Hand.tsx, web/src/game/engine/RoomScene.tsx
+
+## 2026-12-18 01:02 - capo-team
+Qualità grafica ridotta per entrambi i giochi (richiesta del team: troppo pesante): risoluzione 1x, niente antialiasing, sfondi pre-gioco a 0,75x, anisotropia al massimo 4
+File: web/src/game/engine/RoomScene.tsx, web/src/game/engine/OfficeCorridorBackdrop.tsx, web/src/game/engine/cantiere/SiteCorridorBackdrop.tsx, web/src/game/engine/textures.ts

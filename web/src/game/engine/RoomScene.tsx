@@ -13,7 +13,7 @@ import { Shell } from "./Shell";
 
 
 /** pixel reali dello schermo, al massimo 1.5 per tenere leggero il rendering */
-const DPR = Math.min(typeof window === "undefined" ? 1 : window.devicePixelRatio || 1, 1.5);
+const DPR = 1; // qualità ridotta: un pixel dello schermo per pixel disegnato
 
 /** durata dell'animazione prima di aprire il pannello (la porta gestisce già i suoi stati) */
 const ANIM_MS: Record<string, number> = {
@@ -175,7 +175,7 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
     <div style={{ width: "100%", height: "100%", position: "relative" }}>
       <Canvas
         dpr={DPR}
-        gl={{ antialias: true, powerPreference: "low-power" }}
+        gl={{ antialias: false, powerPreference: "low-power" }}
         camera={{ position: [0, 1.6, def.depth / 2 - 1.2], fov: 75, near: 0.1, far: 60 }}
       >
         {room.role === "elettricista" ? (

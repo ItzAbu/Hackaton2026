@@ -23,7 +23,7 @@ export function pixelate<T extends Texture>(t: T): T {
 let maxAniso = 1;
 /** Anisotropia massima della GPU (la imposta chi ha il renderer). */
 export function setMaxAnisotropy(n: number) {
-  maxAniso = Math.max(1, n);
+  maxAniso = Math.min(4, Math.max(1, n));
 }
 
 /** Per le texture con testo o righe sottili: filtro lineare con mipmap e anisotropia, niente scintillio. Va chiamata una volta, alla creazione. */
