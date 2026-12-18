@@ -38,6 +38,8 @@ export interface CandidateListItem {
   /** Versione 2: livello più alto risolto (0 se nessuno). Assente nelle partite vecchie. */
   levelReached?: number;
   role?: "sviluppatore" | "elettricista";
+  /** Link d'invito, solo finché il candidato non ha iniziato. */
+  inviteUrl?: string | null;
 }
 
 export type RoomStatus = "locked" | "available" | "playing" | "solved" | "timeout";
@@ -116,7 +118,7 @@ export interface TimelineEntry {
 }
 
 export interface CandidateDetail {
-  candidate: { id: string; name: string; email: string; status: CandidateStatus; createdAt: string; role?: "sviluppatore" | "elettricista" };
+  candidate: { id: string; name: string; email: string; status: CandidateStatus; createdAt: string; role?: "sviluppatore" | "elettricista"; inviteUrl?: string | null };
   session: SessionInfo | null;
   score: { total: number; max: number; bySkill: SkillScore[] } | null;
   puzzles: PuzzleResult[] | null;

@@ -1,6 +1,7 @@
 # Stato team backend
 
 ## Fatto
+- Link d'invito di nuovo disponibile (18/12): GET /api/candidates e /api/candidates/:id danno `inviteUrl` finché il candidato non ha iniziato (poi null). Pulsante "Copia link" nell'elenco e link con copia nel dettaglio; copia con ripiego per http.
 - Demo pubblica (18/12): pagina /demo (link nella home, nel menu e nel footer) con i due giochi. POST /api/demo {role} crea un candidato di prova dell'azienda DEMO_COMPANY_EMAIL (default demo@example.com) e apre /play/<token> sul server vero. Limiti: 10 all'ora per IP (solo in memoria), massimo 500 demo. Unito origin/frontend (cb496b6) senza conflitti. Test server 300/300, web 184/184.
 - Server in rete locale (18/12): build del web servito dal server sulla porta 3100, raggiungibile da http://<IP del PC>:3100 nella stessa Wi-Fi (database server/prisma/public.db, JWT_SECRET nuovo a ogni avvio). Niente tunnel: da telefono niente https.
 - Crea account: la scheda attiva ora è segnata. Admin: cambiando scheda o filtro i dati restano visibili. Pagine di accesso con sfondo "tramonto in montagna". Regole per telefono su aree aziende, admin e report (18/12; prova visiva a 360 px fatta solo sulle pagine di accesso).
@@ -48,6 +49,8 @@
   - Il test di concorrenza degli eventi (server/src/telemetry/telemetry.test.ts) è scritto ma non ancora eseguito.
 
 ## Richieste all'altro team
+- **Modifica a file vostro (18/12, richiesta dell'utente):** web/src/candidate/Steps.tsx ha il logo SkillEscape a sinistra della barra dei passi, link a "/" (durante la Prova chiede conferma perché il tempo scorre). Cambiato solo quel componente.
+- **Contratto (18/12):** campo nuovo `inviteUrl` (string | null) negli elementi di GET /api/candidates e in `candidate` di GET /api/candidates/:id.
 - **Contratto (18/12):** nuovo endpoint pubblico POST /api/demo `{ role? }` → 201 `{ token, role }` (400 ruolo non valido, 503 azienda demo assente, 409 limite, 429 troppe richieste). Da aggiungere insieme a docs/api-contract.md su main.
 - **Link di accesso (18/12 notte):** web/src/pages/HomePage.tsx:24 punta a /company/login: cambiatelo in /login (oggi funziona solo grazie al reindirizzamento).
 - **Contratto su main:** docs/api-contract.md:45 documenta ancora POST /auth/login, che non esiste più: va sostituito con POST /api/login quando aggiorniamo insieme main.

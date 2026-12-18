@@ -297,6 +297,7 @@ export function DetailPage({ id }: { id: string }) {
             id={candidate.id}
             name={candidate.name}
             expiresAt={data.inviteExpiresAt ?? (candidate as { expiresAt?: string }).expiresAt}
+            inviteUrl={candidate.inviteUrl}
             onToast={toast.show}
           />
         ) : !score ? (

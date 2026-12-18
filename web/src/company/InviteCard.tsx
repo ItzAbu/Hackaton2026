@@ -4,16 +4,35 @@ import { ApiError, api } from "./api";
 import { dateTime } from "./format";
 
 // Card "Invito" nel dettaglio di un candidato che non ha ancora iniziato.
-// Il link testuale non è disponibile: si mostrano QR e invio per email.
+// Link da copiare, QR code e invio per email.
+
+/** Copia negli appunti; su http (indirizzo di rete) navigator.clipboard manca e si ripiega su execCommand. */
+export async function copyText(value: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard) { await navigator.clipboard.writeText(value); return true; }
+  } catch { /* si prova il ripiego */ }
+  const ta = document.createElement("textarea");
+  ta.value = value;
+  ta.setAttribute("readonly", "");
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  const ok = document.execCommand("copy");
+  ta.remove();
+  return ok;
+}
 export function InviteCard({
   id,
   name,
   expiresAt,
+  inviteUrl,
   onToast,
 }: {
   id: string;
   name: string;
   expiresAt?: string | null;
+  inviteUrl?: string | null;
   onToast: (m: string) => void;
 }) {
   const [qrUrl, setQrUrl] = useState<string | null>(null);
@@ -79,10 +98,21 @@ export function InviteCard({
       </div>
       <div className="co-invite-body">
         <h3 className="co-h2">Invito</h3>
-        <p>Il candidato non ha ancora iniziato. Può inquadrare il QR code col telefono oppure ricevere l'invito per email.</p>
+        <p>Il candidato non ha ancora iniziato. Puoi mandargli il link, fargli inquadrare il QR code col telefono oppure inviargli l'invito per email.</p>
+        {inviteUrl && (
+          <label className="co-field co-top">
+            <span>Link d'invito</span>
+            <input type="text" readOnly value={inviteUrl} onFocus={(e) => e.currentTarget.select()} />
+          </label>
+        )}
         {expiresAt && <p className="co-caption">L'invito scade il {dateTime(expiresAt)}.</p>}
         <div className="co-actions co-top co-noprint">
-          <button type="button" className="co-btn co-btn-primary" disabled={sending} onClick={() => void sendEmail()}>
+          {inviteUrl && (
+            <button type="button" className="co-btn co-btn-primary" onClick={() => void copyText(inviteUrl).then((ok) => ok ? onToast("Link copiato negli appunti.") : setErr("Copia non riuscita: seleziona il link e copialo a mano."))}>
+              Copia link
+            </button>
+          )}
+          <button type="button" className={`co-btn ${inviteUrl ? "co-btn-secondary" : "co-btn-primary"}`} disabled={sending} onClick={() => void sendEmail()}>
             {sending ? "Invio..." : "Invia per email"}
           </button>
           <button type="button" className="co-btn co-btn-secondary" disabled={!qrBlob} onClick={downloadQr}>

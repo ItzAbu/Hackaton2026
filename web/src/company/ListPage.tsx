@@ -3,6 +3,7 @@ import { api } from "./api";
 import { ROLE_LABEL, STATUS_LABEL, roleName, mmss, shortDate } from "./format";
 import { isConcluded, rankMap } from "./benchmark";
 import { InvitePanel } from "./InvitePanel";
+import { copyText } from "./InviteCard";
 import { levelLabel } from "./rooms";
 import { navigate } from "./router";
 import type { CandidateListItem, CandidateStatus, CreatedCandidate } from "./types";
@@ -297,7 +298,23 @@ export function ListPage() {
                               </span>
                             </span>
                           </td>
-                          <td><StatusBadge status={c.status} /></td>
+                          <td>
+                            <StatusBadge status={c.status} />
+                            {c.inviteUrl && (
+                              <button
+                                type="button"
+                                className="co-btn co-btn-secondary co-btn-link co-noprint"
+                                aria-label={`Copia il link d'invito di ${c.name}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  void copyText(c.inviteUrl!).then((ok) => toast.show(ok ? "Link copiato negli appunti." : "Copia non riuscita: apri il candidato e copia il link a mano."));
+                                }}
+                                onKeyDown={(e) => e.stopPropagation()}
+                              >
+                                Copia link
+                              </button>
+                            )}
+                          </td>
                           <td>
                             <span className="co-cell-bar">
                               <Progress value={c.solvedCount ?? 0} max={c.totalPuzzles} label="Enigmi risolti" />

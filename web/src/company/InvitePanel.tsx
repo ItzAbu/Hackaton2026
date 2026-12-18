@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Loader } from "./ui";
 import { api } from "./api";
+import { copyText } from "./InviteCard";
 import { buildInviteMessage, mailtoLink } from "./invite";
 import type { CreatedCandidate } from "./types";
 
@@ -73,12 +74,8 @@ export function InvitePanel({ created, onToast }: { created: CreatedCandidate; o
 
   async function copy(value: string, ok: string) {
     setErr(null);
-    try {
-      await navigator.clipboard.writeText(value);
-      onToast(ok);
-    } catch {
-      setErr("Copia non riuscita: seleziona il testo e copialo a mano.");
-    }
+    if (await copyText(value)) onToast(ok);
+    else setErr("Copia non riuscita: seleziona il testo e copialo a mano.");
   }
 
   return (

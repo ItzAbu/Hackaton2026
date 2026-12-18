@@ -379,3 +379,11 @@ File: web/src/company/landing/DemoPage.tsx, web/src/company/routes.tsx, web/src/
 ## 2026-12-18 06:19 - capo-backend
 Demo: il gioco si presenta come offerto da SkillEscape; negli inviti veri resta il nome dell'azienda che invita
 File: server/src/routes/play.ts, server/src/routes/demo.ts, server/src/routes/demo.test.ts
+
+## 2026-12-18 06:29 - capo-backend
+Link d'invito ridato all'azienda finché il candidato non inizia (elenco e dettaglio), copia con ripiego su http
+File: server/src/routes/candidates.ts, server/src/routes/invite-link.test.ts, web/src/company/ListPage.tsx, web/src/company/InviteCard.tsx, web/src/company/InvitePanel.tsx, web/src/company/DetailPage.tsx, web/src/company/types.ts, web/src/company/company.css
+
+## 2026-12-18 06:29 - capo-backend
+Logo SkillEscape nella barra in alto del gioco, link al sito (conferma durante la prova)
+File: web/src/candidate/Steps.tsx, docs/stato-backend.md

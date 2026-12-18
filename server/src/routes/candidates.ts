@@ -17,6 +17,10 @@ import { candidateStatus, closeExpiredSessions, closeIfTimedOut, durationSec } f
 
 const MAX_CANDIDATES = 1000;
 
+// Link d'invito ridato all'azienda finché il candidato non ha iniziato (è già dentro il QR code)
+const openInviteUrl = (status: string, token: string) =>
+  status === "invited" || status === "consented" ? `${config.webUrl}/play/${token}` : null;
+
 const createBody = z.object({
   name: z.string().trim().min(1).max(80),
   email: z.string().trim().toLowerCase().email().max(254),
@@ -88,6 +92,7 @@ export async function candidateRoutes(app: FastifyInstance) {
         totalPuzzles: res ? res.totalPuzzles : roleTotalPuzzles(c.role),
         score: closed && res ? { total: res.total, max: res.max } : null,
         levelReached: res?.levelReached ?? 0,
+        inviteUrl: openInviteUrl(candidateStatus(c, session), c.inviteToken),
       });
     }
     return { candidates };
@@ -107,6 +112,7 @@ export async function candidateRoutes(app: FastifyInstance) {
       status: candidateStatus(c, session),
       createdAt: c.createdAt.toISOString(),
       inviteExpiresAt: c.inviteExpiresAt.toISOString(),
+      inviteUrl: openInviteUrl(candidateStatus(c, session), c.inviteToken),
     };
     // Aggiunte v2 (contratto, "Aggiunte della versione 2 al dettaglio")
     const v2Empty = { language: null, pauses: { count: 0, totalSec: 0 }, rooms: [], levelReached: 0, inviteExpiresAt: candidate.inviteExpiresAt };

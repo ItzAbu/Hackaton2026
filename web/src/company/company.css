@@ -582,3 +582,6 @@ button.co-danger { background: var(--err); color: #fff; }
 /* Schede: il contorno del focus resta dentro, perché sotto 700px la riga ha overflow nascosto */
 .co-app .co-tabs > .co-tab:focus-visible { outline-offset: -3px; }
 @media print { .co-shell::before, .co-shell::after { display: none; } }
+
+/* Copia link nella riga dell'elenco candidati */
+.co-btn.co-btn-link { display: flex; margin-top: 6px; padding: 3px 10px; font-size: .78rem; }
