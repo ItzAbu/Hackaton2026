@@ -1,6 +1,7 @@
 # Stato team backend
 
 ## Fatto
+- Server in rete locale (18/12): build del web servito dal server sulla porta 3100, raggiungibile da http://<IP del PC>:3100 nella stessa Wi-Fi (database server/prisma/public.db, JWT_SECRET nuovo a ogni avvio). Niente tunnel: da telefono niente https.
 - Crea account: la scheda attiva ora è segnata. Admin: cambiando scheda o filtro i dati restano visibili. Pagine di accesso con sfondo "tramonto in montagna". Regole per telefono su aree aziende, admin e report (18/12; prova visiva a 360 px fatta solo sulle pagine di accesso).
 - Prova online dal PC (18/12): build del web servito dal server (porta 3100) dietro un tunnel Cloudflare temporaneo, con copia del database (server/prisma/public.db), password e JWT_SECRET nuovi. L'indirizzo cambia a ogni riavvio. Test server 261/261 su database temporaneo, test web 99/99.
 - Pagina bianca di /admin corretta (18/12): il redirect al login partiva prima che il router ascoltasse; in più error boundary nelle pagine admin.
@@ -50,7 +51,7 @@
 - **Contratto su main:** docs/api-contract.md:45 documenta ancora POST /auth/login, che non esiste più: va sostituito con POST /api/login quando aggiorniamo insieme main.
 - **Favicon (18/12):** web/index.html non ha `<link rel="icon">`: il browser chiede /favicon.ico e riceve 404. Si può usare l'icona in web/src/company/brand/skillescape-mark.png (copiata in web/public).
 - **Modifica a file vostri (18/12):** in web/src/App.tsx e web/src/candidate/CandidateFlow.tsx i "Caricamento..." usano ora `<Loader variant="screen" />` (web/src/company/Loader.tsx). Cambiate solo quelle righe e l'import.
-- **Gioco da telefono su http:** web/src/game/telemetry/core.ts:27 usa `crypto.randomUUID()`, che esiste solo su https o localhost. Dall'indirizzo di rete (http://IP) serve un ripiego; col tunnel https non succede.
+- **Gioco da telefono su http (18/12, modifica a file vostro):** in web/src/game/telemetry/core.ts `newId()` ora ripiega su `crypto.getRandomValues` quando `randomUUID` manca (http da IP di rete). Cambiata solo quella funzione.
 - **Elettricista: proposta ACCETTATA e implementata sul branch backend** come in docs/log/decisioni.md (role in GET /play, start senza language, data.view, prop nuove, `role` in POST /candidates). Da riportare insieme su main in docs/api-contract.md e docs/room-schema.md. Dopo il merge provate `/play/<token>` senza `?mock` con un candidato elettricista creato dalla dashboard. Il test dei layout cantiere-* (server/src/rooms/layout.test.ts) va rilanciato quando i layout sono anche su questo branch.
 - **Gioco v2 sul server vero:** appena pubblicato su main, provate il gioco SENZA `?mock` (server su :3000). Il contratto è docs/api-contract.md versione 2, uguale a web/src/types/api.ts; potete togliere i commenti "da allineare quando il backend conferma".
 - **Da confermare (docs/dati.md):** la sezione "Dati del sito" (account candidato, recensioni, admin) e "Aggiunte del gioco versione 2" (linguaggio, pause, enigmi estratti). Il codice inviato non viene salvato.

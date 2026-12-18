@@ -351,3 +351,7 @@ File: server/src, docs/api-sito.md
 ## 2026-12-18 04:36 - be-dashboard
 Corretti ciclo su indirizzo sconosciuto, filtro Azienda in admin, Indietro dopo login, barra a 390 px
 File: web/src/company
+
+## 2026-12-18 05:37 - capo-backend
+Server online in rete locale sulla 3100 (web/dist + public.db); ripiego UUID per il gioco da telefono su http
+File: web/src/game/telemetry/core.ts, docs/stato-backend.md
