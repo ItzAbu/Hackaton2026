@@ -1,9 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { AuthBackdrop } from "../AuthBackdrop";
-import { BrandLogo } from "../brand/Logo";
 import { PRODUCT_NAME } from "../brand";
 import { Icon } from "../icons";
-import { Link, navigate } from "../router";
+import { PublicLayout } from "../landing/PublicPage";
+import { navigate } from "../router";
 import { AdminApiError, adminApi, setAdminToken } from "./api";
 
 export function LoginPage() {
@@ -33,20 +32,7 @@ export function LoginPage() {
   }
 
   return (
-    <div className="co-auth">
-      <AuthBackdrop />
-      <main className="co-auth-wrap">
-        <div className="co-auth-top">
-          <Link to="/" className="co-brand">
-            <BrandLogo height={64} />
-            <span className="ad-badge">Amministrazione</span>
-          </Link>
-          <Link to="/">
-            <span>Vai al sito</span>
-          </Link>
-        </div>
-        <h1 className="co-auth-h1">Accesso amministrazione</h1>
-        <p className="co-auth-sub">Area riservata al gestore del servizio.</p>
+    <PublicLayout title="Accesso amministrazione" sub="Area riservata al gestore del servizio." eyebrow="Amministrazione" auth>
         <div className="co-auth-box">
           <form onSubmit={submit} className="co-form">
             <label className="co-field">
@@ -69,7 +55,6 @@ export function LoginPage() {
             Non c'è registrazione: gli amministratori si creano dal server.
           </li>
         </ul>
-      </main>
-    </div>
+    </PublicLayout>
   );
 }

@@ -295,3 +295,7 @@ File: web/src/company/landing
 ## 2026-12-18 02:05 - capo-backend
 pagina bianca dopo la ricompilazione: static senza wildcard false; server pubblico riavviato
 File: server/src/app.ts
+
+## 2026-12-18 02:12 - be-dashboard
+stesso stile della home in tutte le pagine senza accesso
+File: web/src/company

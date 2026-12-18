@@ -30,7 +30,7 @@
 - 18/12: caricamenti con il nuovo Loader; barra laterale richiudibile (desktop e telefono, aziende e admin); Impostazioni vere (nome, password: PATCH /api/auth/me e POST /api/auth/password, in docs/api-sito.md); roadmap pubblica /roadmap. Test: server 264/264, web 99/99, controllo nel browser a 1280 e 390 px.
 
 ## In corso
-- 18/12: nuovo layout del sito pubblico fatto (web/src/company/landing).
+- 18/12: nuovo layout del sito pubblico, esteso a tutte le pagine senza accesso (privacy, aiuto, roadmap, accessi e registrazione). Niente più pagina bianca dopo una ricompilazione (server/src/app.ts).
 - Nessun lavoro aperto nel codice. Da decidere o completare:
   - Hosting pubblico (Render + Neon oppure tunnel Cloudflare): manca la scelta.
   - Pagine Cookie Policy e Termini di servizio: "Presto", in attesa di Iubenda.
@@ -38,6 +38,7 @@
   - Il test di concorrenza degli eventi (server/src/telemetry/telemetry.test.ts) è scritto ma non ancora eseguito.
 
 ## Richieste all'altro team
+- **Favicon (18/12):** web/index.html non ha `<link rel="icon">`: il browser chiede /favicon.ico e riceve 404. Si può usare l'icona in web/src/company/brand/skillescape-mark.png (copiata in web/public).
 - **Modifica a file vostri (18/12):** in web/src/App.tsx e web/src/candidate/CandidateFlow.tsx i "Caricamento..." usano ora `<Loader variant="screen" />` (web/src/company/Loader.tsx). Cambiate solo quelle righe e l'import.
 - **Gioco da telefono su http:** web/src/game/telemetry/core.ts:27 usa `crypto.randomUUID()`, che esiste solo su https o localhost. Dall'indirizzo di rete (http://IP) serve un ripiego; col tunnel https non succede.
 - **Elettricista: proposta ACCETTATA e implementata sul branch backend** come in docs/log/decisioni.md (role in GET /play, start senza language, data.view, prop nuove, `role` in POST /candidates). Da riportare insieme su main in docs/api-contract.md e docs/room-schema.md. Dopo il merge provate `/play/<token>` senza `?mock` con un candidato elettricista creato dalla dashboard. Il test dei layout cantiere-* (server/src/rooms/layout.test.ts) va rilanciato quando i layout sono anche su questo branch.

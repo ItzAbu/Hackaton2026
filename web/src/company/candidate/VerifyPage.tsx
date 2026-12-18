@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BrandLogo } from "../brand/Logo";
+import { PublicLayout } from "../landing/PublicPage";
 import { Link } from "../router";
 import { ApiError, candidateApi } from "./api";
 import { usePageTitle } from "./title";
@@ -35,14 +35,7 @@ export function VerifyPage() {
   }, [code]);
 
   return (
-    <div className="co-auth cp-auth">
-      <main className="co-auth-wrap">
-        <div className="co-auth-top">
-          <Link to="/candidate" className="co-brand">
-            <BrandLogo height={64} />
-          </Link>
-        </div>
-        <h1 className="co-auth-h1">Verifica email</h1>
+    <PublicLayout title="Verifica email" auth>
         <div className="co-auth-box cp-stack" aria-live="polite">
           {state.kind === "loading" && <p role="status">Verifica in corso...</p>}
           {state.kind === "ok" && (
@@ -55,7 +48,6 @@ export function VerifyPage() {
             <Link to="/candidate" className="co-btn co-btn-primary co-btn-block">Vai ai tuoi inviti</Link>
           )}
         </div>
-      </main>
-    </div>
+    </PublicLayout>
   );
 }

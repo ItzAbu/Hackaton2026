@@ -1,7 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { AuthBackdrop } from "../AuthBackdrop";
-import { BrandLogo } from "../brand/Logo";
-import { Icon } from "../icons";
+import { PublicLayout } from "../landing/PublicPage";
 import { Link, navigate } from "../router";
 import { ApiError, candidateApi, getToken, setToken } from "./api";
 import { usePageTitle } from "./title";
@@ -51,25 +49,14 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
   }
 
   return (
-    <div className="co-auth cp-auth">
-      <AuthBackdrop />
-      <main className="co-auth-wrap">
-        <div className="co-auth-top">
-          <Link to="/" className="co-brand">
-            <BrandLogo height={64} />
-          </Link>
-          <Link to="/">
-            <span aria-hidden="true" style={{ display: "inline-flex", transform: "scaleX(-1)" }}>
-              <Icon name="arrow" size={16} />
-            </span>
-            <span>Torna al sito</span>
-          </Link>
-        </div>
-        <h1 className="co-auth-h1">{mode === "login" ? "Area utente" : "Crea il tuo account"}</h1>
-        <p className="co-auth-sub">
-          Con un solo account ricevi gli inviti delle aziende come candidato e puoi chiedere l'accesso per la
-          tua azienda. L'account resta facoltativo per giocare: il link ricevuto funziona sempre.
-        </p>
+    <PublicLayout
+      title={mode === "login" ? "Area utente" : "Crea il tuo account"}
+      sub={
+        "Con un solo account ricevi gli inviti delle aziende come candidato e puoi chiedere l'accesso per la " +
+        "tua azienda. L'account resta facoltativo per giocare: il link ricevuto funziona sempre."
+      }
+      auth
+    >
         <div className="co-auth-box">
           <div className="co-tabs">
             <Link to={`/candidate/login${suffix}`} className="co-tab cp-tablink" aria-current={mode === "login" ? "page" : undefined}>
@@ -114,7 +101,6 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
             </button>
           </form>
         </div>
-      </main>
-    </div>
+    </PublicLayout>
   );
 }

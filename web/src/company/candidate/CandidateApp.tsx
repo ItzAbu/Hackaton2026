@@ -12,6 +12,7 @@ import { ReviewPage } from "./ReviewPage";
 import { AccountPage } from "./AccountPage";
 import { CompanyPage } from "./CompanyPage";
 import { usePageTitle } from "./title";
+import { PublicLayout } from "../landing/PublicPage";
 
 
 const NAV: { to: string; label: string }[] = [
@@ -117,12 +118,10 @@ export function CandidateApp({ path }: { path: string }) {
 function NotFoundPage() {
   usePageTitle("Pagina non trovata");
   return (
-    <div className="cp-app cp-center">
-      <div className="cp-narrow cp-stack">
-        <h1 className="cp-h1">Pagina non trovata</h1>
-        <p className="cp-lead">Questa pagina del portale non esiste.</p>
-        <Link to="/candidate" className="co-btn co-btn-primary">Vai ai tuoi inviti</Link>
+    <PublicLayout title="Pagina non trovata" sub="Questa pagina del portale non esiste.">
+      <div className="lp-actions">
+        <Link to="/candidate" className="co-btn co-btn-primary lp-btn-lg">Vai ai tuoi inviti</Link>
       </div>
-    </div>
+    </PublicLayout>
   );
 }

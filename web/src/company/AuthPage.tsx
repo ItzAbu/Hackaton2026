@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { AuthBackdrop } from "./AuthBackdrop";
-import { BrandLogo } from "./brand/Logo";
+import { PublicLayout } from "./landing/PublicPage";
 import { ApiError, api, setToken } from "./api";
 import { Icon, type IconName } from "./icons";
 import { Link, navigate } from "./router";
@@ -43,22 +42,7 @@ export function AuthPage() {
   }
 
   return (
-    <div className="co-auth">
-      <AuthBackdrop />
-      <main className="co-auth-wrap">
-        <div className="co-auth-top">
-          <Link to="/" className="co-brand">
-            <BrandLogo height={64} />
-          </Link>
-          <Link to="/">
-            <span aria-hidden="true" style={{ display: "inline-flex", transform: "scaleX(-1)" }}>
-              <Icon name="arrow" size={16} />
-            </span>
-            <span>Torna al sito</span>
-          </Link>
-        </div>
-        <h1 className="co-auth-h1">Area aziende</h1>
-        <p className="co-auth-sub">Accedi per leggere i report dei candidati.</p>
+    <PublicLayout title="Area aziende" sub="Accedi per leggere i report dei candidati." auth>
         <div className="co-auth-box">
           <form onSubmit={submit} className="co-form">
             <label className="co-field">
@@ -89,7 +73,6 @@ export function AuthPage() {
             </li>
           ))}
         </ul>
-      </main>
-    </div>
+    </PublicLayout>
   );
 }
