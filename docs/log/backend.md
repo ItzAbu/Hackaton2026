@@ -387,3 +387,7 @@ File: server/src/routes/candidates.ts, server/src/routes/invite-link.test.ts, we
 ## 2026-12-18 06:29 - capo-backend
 Logo SkillEscape nella barra in alto del gioco, link al sito (conferma durante la prova)
 File: web/src/candidate/Steps.tsx, docs/stato-backend.md
+
+## 2026-12-18 06:42 - capo-backend
+netlify.toml: build da web/ (alla radice manca package.json), Node 22, ritorno a index.html per le pagine; /api da collegare al server pubblico
+File: netlify.toml

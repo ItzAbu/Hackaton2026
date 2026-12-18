@@ -1,0 +1,21 @@
+# Netlify: il sito è in web/ (alla radice non c'è package.json). Questo file vale più delle impostazioni nell'interfaccia.
+[build]
+  base = "web"
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  # Vite richiede Node 20.19+ o 22.12+
+  NODE_VERSION = "22"
+
+# shortcut: qui c'è solo il sito; le /api vanno al server (Railway, docs/deploy.md). Quando c'è l'indirizzo pubblico, scommentare:
+# [[redirects]]
+#   from = "/api/*"
+#   to = "https://<nome>.up.railway.app/api/:splat"
+#   status = 200
+
+# Le pagine (/login, /demo, /play/...) sono gestite da React: tutto torna a index.html
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
