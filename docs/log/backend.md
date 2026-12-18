@@ -299,3 +299,7 @@ File: server/src/app.ts
 ## 2026-12-18 02:12 - be-dashboard
 stesso stile della home in tutte le pagine senza accesso
 File: web/src/company
+
+## 2026-12-18 02:24 - capo-backend
+CLAUDE.md: stato e nuovo piano (home, roadmap, Crea account, grafica uguale ovunque)
+File: CLAUDE.md
