@@ -17,8 +17,7 @@ import { themeForProp } from "../game/contracts";
 import { SceneErrorBoundary } from "./SceneErrorBoundary";
 import { useTelemetry } from "../game/telemetry";
 import type { RoomOutcome } from "./RoomResultScreen";
-import { createPauseController, type PauseController } from "./pauseController";
-import { PauseMenu, type PauseMode } from "./PauseMenu";
+import { PauseMenu } from "./PauseMenu";
 import { useBinds } from "./useBinds";
 import { duckMusic } from "../game/audio";
 import { INK, MONO, PAPER, SANS, SOFT, fmtTime, pxBox, pxButton } from "./pixelStyle";
@@ -173,10 +172,6 @@ function GameView({
   const [confirmExit, setConfirmExit] = useState(false);
   // Pausa: stato esplicito. Si apre solo col tasto di pausa o quando il browser toglie il mouse (Esc).
   const [pauseOpen, setPauseOpen] = useState(initialRoom.paused);
-  const [serverPaused, setServerPaused] = useState(initialRoom.paused);
-  const [budgetOut, setBudgetOut] = useState(false);
-  const [exhausted, setExhausted] = useState(false);
-  const [pauseLeft, setPauseLeft] = useState(initialRoom.pauseLeftSec);
   const [pauseNotice, setPauseNotice] = useState<string | null>(null);
   // modalità VR: codice per il telefono-joystick (creato al primo accesso, poi resta per la partita)
   const [vrSetupOpen, setVrSetupOpen] = useState(false);
@@ -191,32 +186,6 @@ function GameView({
   const [endError, setEndError] = useState<string | null>(null);
   const [left, setLeft] = useState(initialRoom.remainingSec);
   const deadlineRef = useRef(0);
-
-  const ctrlRef = useRef<PauseController | null>(null);
-  useEffect(() => {
-    ctrlRef.current = createPauseController(
-      { pause: () => api.pause(token, roomId), resume: () => api.resume(token, roomId) },
-      {
-        onServerPaused: setServerPaused,
-        onPaused: (res) => {
-          deadlineRef.current = Date.now() + res.remainingSec * 1000;
-          setLeft(res.remainingSec);
-          setPauseLeft(res.pauseLeftSec);
-        },
-        onResumed: (res) => {
-          deadlineRef.current = Date.now() + res.remainingSec * 1000;
-          setLeft(res.remainingSec);
-          setPauseLeft(res.pauseLeftSec);
-        },
-        onPauseRefused: (e) => {
-          if (e instanceof ApiError && e.status === 409) setBudgetOut(true);
-          else setPauseNotice(errText(e, "Impossibile mettere in pausa."));
-        },
-      },
-      initialRoom.paused,
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const { track, setPosition, setFps, flush } = useTelemetry({
     api, token, sessionId, roomId, sessionStartMs, enabled: true,
@@ -239,10 +208,7 @@ function GameView({
     if (pauseOpenRef.current) return;
     pauseOpenRef.current = true;
     setPauseOpen(true);
-    setBudgetOut(false);
-    setExhausted(false);
     setPauseNotice(null);
-    void ctrlRef.current?.pause();
   }
 
   function onLockChange(l: boolean) {
@@ -320,8 +286,8 @@ function GameView({
   }, [initialRoom]);
   useEffect(() => {
     const id = window.setInterval(() => {
-      // fermo solo mentre il menu è aperto E il server è davvero in pausa
-      if (!deadlineRef.current || (pauseOpenRef.current && ctrlRef.current?.serverPaused)) return;
+      // il tempo scorre sempre, anche con il menu di pausa aperto
+      if (!deadlineRef.current) return;
       const s = Math.max(0, Math.ceil((deadlineRef.current - Date.now()) / 1000));
       setLeft(s);
       if (s <= 0 && !roomSolvedRef.current) void endRoom("timeout");
@@ -419,13 +385,11 @@ function GameView({
     pauseOpenRef.current = false;
     setPauseOpen(false);
     setConfirmExit(false);
-    void ctrlRef.current?.resume();
     lockPointer(); // sincrono nel clic; se fallisce non si riapre nulla
   }
 
-  async function confirmExitNow() {
+  function confirmExitNow() {
     setConfirmExit(false);
-    await ctrlRef.current?.resume();
     void endRoom("exit");
   }
 
@@ -436,10 +400,7 @@ function GameView({
     fsExpiredRef.current = true;
     pauseOpenRef.current = false;
     setConfirmExit(false);
-    void (async () => {
-      await ctrlRef.current?.resume();
-      await endRoom("exit");
-    })();
+    void endRoom("exit");
   });
 
   function returnToFullscreen() {
@@ -511,32 +472,6 @@ function GameView({
   const plate: React.CSSProperties = { ...pxBox, padding: 0, overflow: "hidden" };
   const hudLabel: React.CSSProperties = { fontFamily: MONO, fontSize: 11, fontWeight: 800, letterSpacing: 1.5, textTransform: "uppercase", color: SOFT, marginBottom: 3 };
   const menuOpen = pauseOpen && !openPuzzle && !ending;
-  useEffect(() => {
-    if (!(pauseOpen && serverPaused)) return;
-    let n = pauseLeft;
-    const id = window.setInterval(() => {
-      n -= 1;
-      setPauseLeft(Math.max(0, n));
-      if (n <= 0) {
-        window.clearInterval(id);
-        setExhausted(true);
-        void ctrlRef.current?.resume();
-      }
-    }, 1000);
-    return () => window.clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pauseOpen, serverPaused]);
-  const pauseMode: PauseMode = !menuOpen
-    ? "none"
-    : serverPaused
-      ? "paused"
-      : exhausted
-        ? "exhausted"
-        : budgetOut
-          ? "nopause"
-          : "pending";
-  // nessun velo: la scena resta visibile. "In pausa" compare solo accanto al timer fermo.
-  const veil = menuOpen && serverPaused;
   const paused = !!openPuzzle || confirmExit || menuOpen;
   const showInvite = !locked && !menuOpen && !openPuzzle && !ending && !fs.outside;
   // controlli a tocco: solo su telefono/tablet, fuori da pausa, enigmi e chiusura
@@ -625,11 +560,6 @@ function GameView({
                 >
                   {fmtTime(left)}
                 </span>
-                {veil && (
-                  <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 12, fontWeight: 800, background: ACCENT, color: INK, padding: "2px 6px" }}>
-                    IN PAUSA
-                  </span>
-                )}
               </div>
               <div>
                 <div style={hudLabel}>Enigmi {solvedCount}/{room.puzzles.length}</div>
@@ -711,8 +641,6 @@ function GameView({
             onVr={openVrSetup}
             vrActive={vrNow.active}
             onExitVr={exitVr}
-            mode={pauseMode}
-            pauseLeft={pauseLeft}
             confirmExit={confirmExit}
             ending={ending}
             notice={pauseNotice}

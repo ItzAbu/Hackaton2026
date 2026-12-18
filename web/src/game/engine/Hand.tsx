@@ -4,7 +4,7 @@ import { CanvasTexture, Euler, Group, MeshLambertMaterial, PerspectiveCamera, Sc
 import { ClipboardModel, newClipState, SheetFlight, slotTarget } from "./Clipboard";
 import { markerHeld, newCueVal, readCue, reducedMotion } from "./anim";
 import { pixelate, setMaxAnisotropy } from "./textures";
-import { ScissorsModel, TapeHand } from "./cantiere/ToolsInHand";
+import { FIST_ROLL, ScissorsModel, TapeHand } from "./cantiere/ToolsInHand";
 import { vrState } from "./vr/vrState";
 
 const SLEEVE = "#7fb2e0";
@@ -429,9 +429,15 @@ export function Hands({ moving, aiming, boards, paused, role }: { moving: boolea
     rest.th = 0.3;
     // elettricista: presa delle forbici (indice appoggiato, medio e anulare nell'anello, pollice nell'altro); allo scatto le dita si stringono
     if (tools) {
-      rest.ib = 0.4;
-      rest.oc = 0.85 + tapP * 0.1;
-      rest.th = 0.55;
+      rest.p[0] = 0.17;
+      rest.p[1] = -0.2 + breathe + bob * 0.012;
+      rest.p[2] = -0.5;
+      rest.r[0] = 0.1;
+      rest.r[1] = 0.25;
+      rest.r[2] = -0.05 - bob * 0.02;
+      rest.ib = 0.95;
+      rest.oc = 0.95 + tapP * 0.05;
+      rest.th = 1;
     }
 
     // mano sinistra: riposo sull'avambraccio, oppure al centro in basso mentre legge (cassetto)
@@ -540,7 +546,13 @@ export function Hands({ moving, aiming, boards, paused, role }: { moving: boolea
       </group>
       {!tools && <SheetFlight state={clipState} clip={clip} />}
       <group ref={right}>
-        <RightHand mats={mats} apiRef={api} />
+        {tools ? (
+          <group rotation={[0, 0, FIST_ROLL]}>
+            <RightHand mats={mats} apiRef={api} />
+          </group>
+        ) : (
+          <RightHand mats={mats} apiRef={api} />
+        )}
         {tools && <ScissorsModel snap={snap} />}
       </group>
     </>,

@@ -71,6 +71,30 @@ export function useScreedTexture(c1: string, c2: string, repeatX: number, repeat
   return tex;
 }
 
+/** Solaio in cemento grigio scuro (3 m per tessera): macchie pixelate, qualche foro e segno di cassero. */
+export function useSlabTexture(repeatX: number, repeatY: number): Texture {
+  const tex = useMemo(
+    () =>
+      build("slab", repeatX, repeatY, (g, rnd) => {
+        g.fillStyle = "#6d7173";
+        g.fillRect(0, 0, SZ, SZ);
+        for (let k = 0; k < 9; k++) {
+          g.fillStyle = rnd() < 0.5 ? "rgba(30,32,34,0.22)" : "rgba(170,175,178,0.16)";
+          g.fillRect(Math.floor(rnd() * 28), Math.floor(rnd() * 28), 3 + Math.floor(rnd() * 6), 2 + Math.floor(rnd() * 6));
+        }
+        speckle(g, rnd, 0.12);
+        g.fillStyle = "rgba(20,20,20,0.35)";
+        for (let k = 0; k < 6; k++) g.fillRect(Math.floor(rnd() * SZ), Math.floor(rnd() * SZ), 1, 1);
+        g.fillStyle = "rgba(0,0,0,0.18)";
+        g.fillRect(0, 0, SZ, 1);
+        g.fillRect(0, 0, 1, SZ);
+      }),
+    [repeatX, repeatY],
+  );
+  useEffect(() => () => tex.dispose(), [tex]);
+  return tex;
+}
+
 /** Strisce oblique rosse e bianche del nastro di cantiere. */
 export function useHazardTexture(repeatX: number): Texture {
   const tex = useMemo(

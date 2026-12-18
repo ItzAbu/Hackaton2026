@@ -1,13 +1,11 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
-import { DoubleSide, Object3D, type InstancedMesh, type MeshBasicMaterial } from "three";
+import { DoubleSide, Object3D, type InstancedMesh } from "three";
 import type { LayoutDef } from "../layouts";
 import { wallXf, type WallName } from "../Shell";
-import { useCeilingTexture, usePatternTexture, usePlasterTexture } from "../textures";
+import { usePatternTexture, usePlasterTexture } from "../textures";
 import type { SiteWall } from "./layouts";
-import { lamps } from "./RoomLights";
 import { noRay } from "./parts";
-import { useDrywallTexture, useScreedTexture } from "./siteTextures";
+import { useDrywallTexture, useScreedTexture, useSlabTexture } from "./siteTextures";
 
 const SLOT = 1.2;
 const NAMES: WallName[] = ["north", "south", "west", "east"];
@@ -147,17 +145,81 @@ function SiteWallView({ def, name, spec, index }: { def: LayoutDef; name: WallNa
   );
 }
 
-function CeilPanel({ def, rect }: { def: LayoutDef; rect: [number, number, number, number] }) {
-  const [x, z, pw, pd] = rect;
-  const tex = useCeilingTexture(def.ceil.c1, def.ceil.c2, pw / def.ceil.tile, pd / def.ceil.tile);
-  const mat = useRef<MeshBasicMaterial>(null);
-  // il pannello si scurisce con le luci spente (lamps.k: 1 accese, 0 spente)
-  useFrame(() => mat.current?.color.setScalar(0.4 + 0.5 * lamps.k));
+const DROP = 0.25;
+const GRID = 0.6;
+
+/** Orditura vuota del controsoffitto: profili a T ogni 60 cm nei due versi e pendini, una sola istanza GPU per stanza. */
+function CeilGrid({ def }: { def: LayoutDef }) {
+  const ref = useRef<InstancedMesh>(null);
+  const items = useMemo(() => {
+    const out: [number, number, number, number, number, number][] = []; // x, y, z, sx, sy, sz
+    const yT = def.height - DROP;
+    for (const [x, z, pw, pd] of def.site!.panels) {
+      const nz = Math.round(pd / GRID);
+      const nx = Math.round(pw / GRID);
+      for (let i = 0; i <= nz; i++) out.push([x, yT, z - pd / 2 + (pd * i) / nz, pw, 0.025, 0.02]);
+      for (let i = 0; i <= nx; i++) out.push([x - pw / 2 + (pw * i) / nx, yT, z, 0.02, 0.025, pd]);
+      // pendini ogni 1,2 m sugli incroci
+      for (let i = 0; i <= nx; i += 2) for (let j = 0; j <= nz; j += 2) out.push([x - pw / 2 + (pw * i) / nx, def.height - DROP / 2, z - pd / 2 + (pd * j) / nz, 0.008, DROP, 0.008]);
+    }
+    return out;
+  }, [def]);
+  useLayoutEffect(() => {
+    const m = ref.current;
+    if (!m) return;
+    const o = new Object3D();
+    items.forEach(([x, y, z, sx, sy, sz], i) => {
+      o.position.set(x, y, z);
+      o.scale.set(sx, sy, sz);
+      o.updateMatrix();
+      m.setMatrixAt(i, o.matrix);
+    });
+    m.instanceMatrix.needsUpdate = true;
+  }, [items]);
   return (
-    <mesh position={[x, def.height - 0.02, z]} rotation={[Math.PI / 2, 0, 0]} raycast={noRay}>
-      <planeGeometry args={[pw, pd]} />
-      <meshBasicMaterial ref={mat} color="#e6e6e6" map={tex} />
-    </mesh>
+    <instancedMesh key={items.length} ref={ref} args={[undefined, undefined, items.length]} frustumCulled={false} raycast={noRay}>
+      <boxGeometry args={[1, 1, 1]} />
+      <meshStandardMaterial color="#8d959a" roughness={0.5} metalness={0.3} />
+    </instancedMesh>
+  );
+}
+
+/** Canaline portacavi lungo la stanza e fascio di cavi arancioni a vista sotto il solaio. */
+function CeilServices({ def }: { def: LayoutDef }) {
+  const { width: w, depth: d, height: h } = def;
+  const y = h - 0.14;
+  const len = Math.max(1, w - 0.6);
+  const metal = <meshStandardMaterial color="#9aa2a6" roughness={0.5} metalness={0.35} />;
+  const tray = (z: number) => (
+    <group key={z} position={[0, y, z]}>
+      <mesh position={[0, -0.02, 0]} raycast={noRay}>
+        <boxGeometry args={[len, 0.008, 0.22]} />
+        {metal}
+      </mesh>
+      {[-0.11, 0.11].map((dz) => (
+        <mesh key={dz} position={[0, 0, dz]} raycast={noRay}>
+          <boxGeometry args={[len, 0.05, 0.008]} />
+          {metal}
+        </mesh>
+      ))}
+      <mesh position={[0, 0.002, 0]} raycast={noRay}>
+        <boxGeometry args={[len, 0.016, 0.1]} />
+        <meshStandardMaterial color="#2b2b2b" roughness={0.8} />
+      </mesh>
+    </group>
+  );
+  const cx = -w * 0.25;
+  return (
+    <group>
+      {tray(-d * 0.22)}
+      {d > 5 && tray(d * 0.28)}
+      {[-0.025, 0.0, 0.025].map((dx, i) => (
+        <mesh key={dx} position={[cx + dx, h - 0.1 - (i === 1 ? 0.03 : 0), 0]} raycast={noRay}>
+          <boxGeometry args={[0.02, 0.02, d - 0.5]} />
+          <meshStandardMaterial color="#e07a1a" roughness={0.7} />
+        </mesh>
+      ))}
+    </group>
   );
 }
 
@@ -184,16 +246,16 @@ function ParquetFloor({ def }: { def: LayoutDef }) {
 /** Ufficio in costruzione: pareti di cartongesso grezzo o solo montanti, massetto, controsoffitto aperto, polvere. */
 export function SiteShell({ def }: { def: LayoutDef }) {
   const site = def.site!;
+  const slab = useSlabTexture(def.width / 3, def.depth / 3);
   return (
     <group>
       {site.floor === "screed" ? <ScreedFloor def={def} /> : <ParquetFloor def={def} />}
       <mesh position={[0, def.height, 0]} rotation={[Math.PI / 2, 0, 0]} raycast={noRay}>
         <planeGeometry args={[def.width, def.depth]} />
-        <meshStandardMaterial color={site.slab} roughness={1} />
+        <meshStandardMaterial color="#ffffff" map={slab} roughness={1} />
       </mesh>
-      {site.panels.map((r) => (
-        <CeilPanel key={r.join(",")} def={def} rect={r} />
-      ))}
+      <CeilGrid def={def} />
+      <CeilServices def={def} />
       {NAMES.map((n, i) => (
         <SiteWallView key={n} def={def} name={n} spec={site.walls[n]} index={i} />
       ))}

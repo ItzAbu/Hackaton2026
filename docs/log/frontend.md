@@ -323,3 +323,7 @@ File: web/src/game/engine/Player.tsx, web/src/game/engine/vr/vrState.ts, web/src
 ## 2026-12-18 04:20 - capo-team
 Tolto il pulsante Esci dalla VR dal telefono-joystick (resta nella pausa); niente pointer lock sui dispositivi a tocco (sospetto del joystick bloccato dopo Modalità VR); Torna alla pausa chiude il collegamento; riquadro di diagnosi ?mock&debug. Bug non riprodotto in emulazione
 File: web/src/candidate/pad/PadScreen.tsx, web/src/game/engine/pointerLock.ts, web/src/candidate/TouchControls.tsx, web/src/candidate/GameScreen.tsx, web/src/candidate/TouchDebug.tsx
+
+## 2026-12-18 05:40 - capo-team + fe-3d
+Nona prova: forbici a pugno con lame in alto, soffitto cantiere senza pannelli bianchi, timer che scorre in pausa, marchio SkillEscape (azienda che invita invariata); tolti pauseController e site.slab
+File: web/src/game/engine/cantiere/ToolsInHand.tsx, web/src/game/engine/Hand.tsx, web/src/game/engine/cantiere/SiteShell.tsx, web/src/game/engine/cantiere/siteTextures.ts, web/src/game/engine/cantiere/layouts.ts, web/src/candidate/GameScreen.tsx, web/src/candidate/PauseMenu.tsx, web/src/candidate/IntroScreen.tsx, web/src/candidate/OfficeShell.tsx, web/index.html

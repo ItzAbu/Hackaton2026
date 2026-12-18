@@ -1,11 +1,9 @@
 import { useEffect, useState } from "react";
 import { ACTIONS, keyLabel, resetBinds, setBind, type Action } from "../game/engine";
-import { SOFT, fmtTime, pxBox, pxButton, pxButtonSecondary } from "./pixelStyle";
+import { SOFT, pxBox, pxButton, pxButtonSecondary } from "./pixelStyle";
 import { useBinds } from "./useBinds";
 import { SettingsSection } from "./MusicControls";
 import { useTouchMode } from "../game/input/device";
-
-export type PauseMode = "none" | "pending" | "paused" | "nopause" | "exhausted";
 
 const ACTION_NAMES: Record<Action, string> = {
   forward: "Avanti",
@@ -16,8 +14,6 @@ const ACTION_NAMES: Record<Action, string> = {
 };
 
 export interface PauseMenuProps {
-  mode: PauseMode;
-  pauseLeft: number;
   confirmExit: boolean;
   ending: boolean;
   notice: string | null;
@@ -113,19 +109,8 @@ export function PauseMenu(p: PauseMenuProps) {
   } else {
     body = (
       <>
-        <h2 style={{ margin: "0 0 4px", fontSize: 22 }}>{p.mode === "paused" ? "In pausa" : "Pausa"}</h2>
-        {p.mode === "paused" && (
-          <p style={{ margin: "0 0 12px", color: SOFT }}>
-            Il tempo è fermo. Pausa rimasta: <strong aria-label="Pausa rimasta">{fmtTime(p.pauseLeft)}</strong>
-          </p>
-        )}
-        {p.mode === "exhausted" && <p role="status" style={{ margin: "0 0 12px", color: "#ffb255" }}>Pausa esaurita: la prova riprende</p>}
-        {p.mode === "nopause" && (
-          <p role="status" style={{ margin: "0 0 12px", color: "#ffb255" }}>
-            Il tempo continua a scorrere: hai esaurito i minuti di pausa
-          </p>
-        )}
-        {p.mode === "pending" && <p style={{ margin: "0 0 12px", color: SOFT }}>Metto in pausa...</p>}
+        <h2 style={{ margin: "0 0 4px", fontSize: 22 }}>Pausa</h2>
+        <p style={{ margin: "0 0 12px", color: SOFT }}>Il tempo continua a scorrere.</p>
         {p.notice && <p role="alert" style={{ color: "#ff8a7a" }}>{p.notice}</p>}
         <div style={{ display: "grid", gap: 10 }}>
           <button style={pxButton} onClick={p.onContinue}>Continua</button>
