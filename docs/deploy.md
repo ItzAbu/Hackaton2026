@@ -9,7 +9,7 @@ Come funziona: il `Dockerfile` alla radice compila `web/` e avvia `server/`, che
 1. Vai su https://railway.com e accedi con GitHub.
 2. **New Project → Deploy from GitHub repo** e scegli questa repository. Se non compare, clicca "Configure GitHub App" e dai accesso alla repository.
 3. Nel servizio creato, apri **Settings**:
-   - **Source → Branch**: `main` (così si vede il lavoro unito dei due team).
+   - **Source → Branch**: `backend` finché il lavoro non è unito su `main`, poi `main`.
    - **Networking → Generate Domain**: crea l'indirizzo pubblico. Copialo.
 4. **Volume**: clic destro sul servizio (o `Ctrl+K` → "Volume") → **Add Volume**, mount path `/data`.
 5. **Variables** (i segreti stanno solo qui, mai nel codice):
@@ -18,7 +18,9 @@ Come funziona: il `Dockerfile` alla radice compila `web/` e avvia `server/`, che
    | --- | --- |
    | `DATABASE_URL` | `file:/data/app.db` |
    | `JWT_SECRET` | una stringa lunga e casuale (es. generata con un password manager) |
-   | `WEB_URL` | l'indirizzo pubblico del punto 3, es. `https://escape-hiring.up.railway.app` |
+   | `WEB_URL` | facoltativa: senza, si usa il dominio generato al punto 3 |
+   | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | account amministratore creato o aggiornato a ogni avvio |
+   | `RAILWAY_RUN_UID` | `0` (evita "permission denied" sul volume `/data`) |
    | `SEED_DEMO` | `1` solo se volete i dati demo inventati per la presentazione; altrimenti non metterla |
    | `SEED_PASSWORD` | obbligatoria se `SEED_DEMO=1`: password dell'azienda demo `demo@example.com` (non usare quella di sviluppo) |
 

@@ -3,10 +3,12 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { createHash } from "node:crypto";
 import rateLimit from "@fastify/rate-limit";
 import { AppError } from "./errors.js";
+import { DbRateLimitStore } from "./rate-limit-store.js";
 
 export async function registerRateLimit(app: FastifyInstance) {
   await app.register(rateLimit, {
     global: false,
+    store: DbRateLimitStore,
     // Chiave di default fissa: nessun IP
     keyGenerator: () => "global",
     errorResponseBuilder: (_request, context) => {

@@ -399,3 +399,11 @@ File: netlify.toml, server/netlify-build.sh, server/scripts/pg-schema.mjs, serve
 ## 2026-12-18 07:09 - capo-backend
 Demo: l'azienda che ospita le partite si crea da sola se manca (il deploy Netlify la cancella)
 File: server/src/routes/demo.ts, server/src/routes/demo.test.ts, docs/deploy-netlify.md
+
+## 2026-12-18 07:21 - be-auth
+Limiti di tentativi nel database (RateLimitHit, chiavi in hash), condivisi tra istanze; test azzerano i contatori
+File: server/prisma/schema.prisma, server/src/middleware/rate-limit-store.ts, server/src/middleware/rate-limit.ts, server/src/middleware/rate-limit-store.test.ts, server/src/test-setup.ts, server/vitest.config.ts
+
+## 2026-12-18 07:21 - capo-backend
+Railway: WEB_URL dal dominio Railway se manca, guida aggiornata (branch backend, admin, RAILWAY_RUN_UID)
+File: server/src/config.ts, docs/deploy.md

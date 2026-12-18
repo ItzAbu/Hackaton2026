@@ -9,6 +9,9 @@ function required(name: string): string {
 
 const isProduction = process.env.NODE_ENV === "production";
 
+// Railway: senza WEB_URL si usa il dominio pubblico generato da Railway
+if (!process.env.WEB_URL && process.env.RAILWAY_PUBLIC_DOMAIN) process.env.WEB_URL = `https://${process.env.RAILWAY_PUBLIC_DOMAIN}`;
+
 // In produzione: segreto lungo e indirizzo pubblico obbligatori (link d'invito e CORS)
 if (isProduction) {
   if ((process.env.JWT_SECRET ?? "").length < 32) throw new Error("JWT_SECRET deve avere almeno 32 caratteri in produzione");
