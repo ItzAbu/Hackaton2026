@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { connectPad, type PadLink, type PadLinkStatus } from "../../services/padLink";
 import { MAX_TEXT, isPadCode, type PadButton, type PadMsg } from "../../services/padProtocol";
 import { Joystick } from "../Joystick";
@@ -132,9 +132,6 @@ function PadConnected({ code }: { code: string }) {
   /** modalità VR finita (messaggio "bye"): collegamento chiuso, nessuna riconnessione, niente più peer */
   const [ended, setEnded] = useState(false);
   const endedRef = useRef(false);
-  /** tasto "Esci dalla VR" tenuto premuto: il timer manda il comando dopo 1 s */
-  const [holding, setHolding] = useState(false);
-  const holdTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     const l = connectPad(
@@ -172,7 +169,6 @@ function PadConnected({ code }: { code: string }) {
     }, STICK_MS);
     return () => {
       window.clearInterval(timer);
-      window.clearTimeout(holdTimer.current);
       linkRef.current = null;
       l.close();
     };
@@ -224,22 +220,6 @@ function PadConnected({ code }: { code: string }) {
     closeEdit();
   };
 
-  // esci dalla VR: serve tenere premuto 1 s, rilasciando prima annulla
-  const holdStart = (e: ReactPointerEvent) => {
-    e.preventDefault();
-    if (holdTimer.current !== undefined || endedRef.current) return;
-    setHolding(true);
-    holdTimer.current = window.setTimeout(() => {
-      holdTimer.current = undefined;
-      linkRef.current?.send({ t: "btn", b: "exitVr" });
-      navigator.vibrate?.(40);
-    }, 1000);
-  };
-  const holdCancel = () => {
-    if (holdTimer.current !== undefined) window.clearTimeout(holdTimer.current);
-    holdTimer.current = undefined;
-    setHolding(false);
-  };
 
   const status =
     link !== "open" ? "Connessione persa, riprovo..." : peer ? "Collegato al gioco" : "In attesa del gioco";
@@ -256,26 +236,6 @@ function PadConnected({ code }: { code: string }) {
     <div style={full}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "8px 12px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-          <button
-            type="button"
-            onPointerDown={holdStart}
-            onPointerUp={holdCancel}
-            onPointerLeave={holdCancel}
-            onPointerCancel={holdCancel}
-            onContextMenu={(e) => e.preventDefault()}
-            style={{ ...pxButtonSecondary, ...press, position: "relative", overflow: "hidden", flexShrink: 0, fontSize: 14, padding: "10px 12px", whiteSpace: "nowrap" }}
-          >
-            <span
-              aria-hidden
-              style={{
-                position: "absolute", left: 0, top: 0, bottom: 0, pointerEvents: "none",
-                width: holding ? "100%" : "0%",
-                background: "rgba(245, 158, 11, 0.6)",
-                transition: holding ? "width 1s linear" : "none",
-              }}
-            />
-            <span style={{ position: "relative" }}>Esci dalla VR</span>
-          </button>
           <div role="status" style={{ fontWeight: 700, fontSize: 16 }}>
             {status}
             {peer && puzzle && (

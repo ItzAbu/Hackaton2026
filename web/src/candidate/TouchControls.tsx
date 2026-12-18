@@ -28,6 +28,8 @@ export function TouchControls({ onPause }: { onPause: () => void }) {
 
   // il motore legge touchInput.active per lavorare senza pointer lock
   useEffect(() => {
+    // se il browser aveva comunque catturato il puntatore, lo si rilascia: i tocchi devono arrivare a questi comandi
+    if (document.pointerLockElement) document.exitPointerLock();
     touchInput.active = true;
     return () => {
       touchInput.active = false;

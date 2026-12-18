@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { GameApi } from "../services";
 import { FullscreenOverlay, fullscreenSupported, requestFullscreenNow, useFullscreenGuard } from "./fullscreen";
 import { TouchControls } from "./TouchControls";
+import { TouchDebug, touchDebugOn } from "./TouchDebug";
 import { VrSetup } from "./vr/VrSetup";
 import { newPadCode, usePadGame, useVrState } from "./vr/usePadGame";
 import { setVr } from "../game/engine/vr/vrState";
@@ -740,12 +741,18 @@ function GameView({
       </div>
 
       {showTouch && <TouchControls onPause={openPause} />}
+      {touchDebugOn && <TouchDebug />}
 
       {vrSetupOpen && padCode && (
         <VrSetup
           code={padCode}
           peerConnected={pad.peer}
-          onClose={() => setVrSetupOpen(false)}
+          onClose={() => {
+            // tornati indietro senza entrare in VR: niente collegamento aperto, la prossima volta codice nuovo
+            pad.disconnect();
+            setPadCode(null);
+            setVrSetupOpen(false);
+          }}
           onEnter={() => {
             setVrSetupOpen(false);
             continueGame();

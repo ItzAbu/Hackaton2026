@@ -319,3 +319,7 @@ File: web/src/game/engine/Player.tsx
 ## 2026-12-18 03:56 - capo-team
 Joystick remoto separato da quello a schermo (padStick), touchInput gestito solo da TouchControls, pulizia all'uscita dalla VR; aggancio pose() per le prove. Bug segnalato non riprodotto in emulazione (anche col codice vecchio)
 File: web/src/game/engine/Player.tsx, web/src/game/engine/vr/vrState.ts, web/src/candidate/vr/usePadGame.ts
+
+## 2026-12-18 04:20 - capo-team
+Tolto il pulsante Esci dalla VR dal telefono-joystick (resta nella pausa); niente pointer lock sui dispositivi a tocco (sospetto del joystick bloccato dopo Modalità VR); Torna alla pausa chiude il collegamento; riquadro di diagnosi ?mock&debug. Bug non riprodotto in emulazione
+File: web/src/candidate/pad/PadScreen.tsx, web/src/game/engine/pointerLock.ts, web/src/candidate/TouchControls.tsx, web/src/candidate/GameScreen.tsx, web/src/candidate/TouchDebug.tsx
