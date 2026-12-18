@@ -2,11 +2,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { GameApi } from "../services";
 import { FullscreenOverlay, fullscreenSupported, requestFullscreenNow, useFullscreenGuard } from "./fullscreen";
 import { TouchControls } from "./TouchControls";
+import { VrSetup } from "./vr/VrSetup";
+import { newPadCode, usePadGame, useVrState } from "./vr/usePadGame";
+import { setVr } from "../game/engine/vr/vrState";
 import { useTouchMode } from "../game/input/device";
 import { ApiError, type Answer, type AnswerResult, type FinishResult, type Room, type RoomSummary } from "../types/api";
 import { Centered } from "../pages/Centered";
 import { RoomScene, actionForCode, keyLabel, lockPointer } from "../game/engine";
 import { PuzzlePanel } from "../game/puzzles";
+import { VrPuzzlePanel } from "../game/puzzles/vr/VrPuzzlePanel";
 import { themeForProp } from "../game/contracts";
 import { SceneErrorBoundary } from "./SceneErrorBoundary";
 import { useTelemetry } from "../game/telemetry";
@@ -172,6 +176,11 @@ function GameView({
   const [exhausted, setExhausted] = useState(false);
   const [pauseLeft, setPauseLeft] = useState(initialRoom.pauseLeftSec);
   const [pauseNotice, setPauseNotice] = useState<string | null>(null);
+  // modalità VR: codice per il telefono-joystick (creato al primo accesso, poi resta per la partita)
+  const [vrSetupOpen, setVrSetupOpen] = useState(false);
+  // in VR un enigma a scrittura libera chiede di togliere il telefono dal visore: si mostra il pannello 2D
+  const [flatPuzzleId, setFlatPuzzleId] = useState<string | null>(null);
+  const [padCode, setPadCode] = useState<string | null>(null);
   const pauseOpenRef = useRef(initialRoom.paused);
   const lockedRef = useRef(false);
   const suppressLockPauseRef = useRef(false);
@@ -529,7 +538,23 @@ function GameView({
   const paused = !!openPuzzle || confirmExit || menuOpen;
   const showInvite = !locked && !menuOpen && !openPuzzle && !ending && !fs.outside;
   // controlli a tocco: solo su telefono/tablet, fuori da pausa, enigmi e chiusura
-  const showTouch = touch && !paused && !ending;
+  // telefono-joystick: in VR il joystick remoto sostituisce i controlli a schermo e l'HUD 2D
+  const vrNow = useVrState();
+  const pad = usePadGame({
+    code: padCode,
+    paused: menuOpen,
+    puzzle: !!openPuzzle,
+    onPause: openPause,
+    onPadLost: () => {
+      openPause();
+      setPauseNotice("Joystick scollegato");
+    },
+  });
+  function openVrSetup() {
+    setPadCode((c) => c ?? newPadCode());
+    setVrSetupOpen(true);
+  }
+  const showTouch = touch && !paused && !ending && !vrNow.active;
   const hintTouch = "Joystick: cammina · Trascina: guarda · Tocca un oggetto o Usa: interagisci";
   const hintTouchShort = "Joystick: cammina · Trascina: guarda · Usa: interagisci";
   const doneRooms = rooms.filter((r) => r.level < room.level || (r.level === room.level && doorOpen)).length;
@@ -553,10 +578,22 @@ function GameView({
           onPosition={setPosition}
           onFps={setFps}
           onLockChange={onLockChange}
+          overlay3d={vrNow.active && openPuzzle && flatPuzzleId !== openPuzzle.id ? (
+            <VrPuzzlePanel
+              key={openPuzzle.id}
+              puzzle={openPuzzle}
+              submit={(a) => submit(openPuzzle.id, a)}
+              requestHint={() => hint(openPuzzle.id)}
+              onClose={closePanel}
+              track={track}
+              onNeedsFlat={() => setFlatPuzzleId(openPuzzle.id)}
+            />
+          ) : null}
         />
       </SceneErrorBoundary>
 
       <div style={{ position: "absolute", inset: 0, pointerEvents: "none", padding: 12 }}>
+        {!vrNow.active && (<>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
           <div style={{ ...plate, width: 250, ...(touch ? { transform: "scale(0.72)", transformOrigin: "top left" } : null) }} role="group" aria-label="Stato della stanza">
             <div style={{ background: PAPER, color: INK, padding: "6px 12px", borderBottom: `3px solid ${ACCENT}` }}>
@@ -651,8 +688,13 @@ function GameView({
           </div>
         )}
 
+        </>)}
+
         {menuOpen && (
           <PauseMenu
+            onVr={openVrSetup}
+            vrActive={vrNow.active}
+            onExitVr={() => setVr({ active: false })}
             mode={pauseMode}
             pauseLeft={pauseLeft}
             confirmExit={confirmExit}
@@ -665,7 +707,7 @@ function GameView({
           />
         )}
 
-        {openPuzzle && (
+        {openPuzzle && (!vrNow.active || flatPuzzleId === openPuzzle.id) && (
           <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
             <div style={{ pointerEvents: "auto", maxHeight: "90%", overflow: "auto", maxWidth: "95%" }}>
               <PuzzlePanel
@@ -683,6 +725,18 @@ function GameView({
       </div>
 
       {showTouch && <TouchControls onPause={openPause} />}
+
+      {vrSetupOpen && padCode && (
+        <VrSetup
+          code={padCode}
+          peerConnected={pad.peer}
+          onClose={() => setVrSetupOpen(false)}
+          onEnter={() => {
+            setVrSetupOpen(false);
+            continueGame();
+          }}
+        />
+      )}
 
       {fs.outside && !ending && (
         <FullscreenOverlay

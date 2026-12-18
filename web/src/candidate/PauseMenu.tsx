@@ -25,6 +25,10 @@ export interface PauseMenuProps {
   onAskExit: () => void;
   onConfirmExit: () => void;
   onCancelExit: () => void;
+  /** apre la schermata "Modalità VR" (solo su telefono/tablet) */
+  onVr?: () => void;
+  vrActive?: boolean;
+  onExitVr?: () => void;
 }
 
 export function PauseMenu(p: PauseMenuProps) {
@@ -125,6 +129,8 @@ export function PauseMenu(p: PauseMenuProps) {
         {p.notice && <p role="alert" style={{ color: "#ff8a7a" }}>{p.notice}</p>}
         <div style={{ display: "grid", gap: 10 }}>
           <button style={pxButton} onClick={p.onContinue}>Continua</button>
+          {touch && p.onVr && !p.vrActive && <button style={pxButtonSecondary} onClick={p.onVr}>Modalità VR</button>}
+          {p.vrActive && p.onExitVr && <button style={pxButtonSecondary} onClick={p.onExitVr}>Esci dalla VR</button>}
           {!touch && <button style={pxButtonSecondary} onClick={() => setPage("binds")}>Tasti</button>}
           <button style={pxButtonSecondary} onClick={() => setPage("commands")}>Comandi</button>
           <button style={pxButtonSecondary} onClick={p.onAskExit} disabled={p.ending}>Termina prova</button>

@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Raycaster, Vector2, type Camera, type Group, type Object3D } from "three";
+import { Quaternion, Raycaster, Vector2, Vector3, type Camera, type Group, type Object3D } from "three";
 import type { Box } from "./layouts";
 import { getBinds, onBindsChange } from "./keybinds";
 import { setActiveCanvas } from "./pointerLock";
 import { getSettings, onSettingsChange } from "./settings";
 import { PORTAL_ID, PORTAL_W } from "./Portal";
 import { touchInput } from "./touchInput";
+import { takePresses, vrState } from "./vr/vrState";
+import { gyroQuat } from "./vr/gyro";
 
 const SPEED = 3; // m/s
+const TURN = (30 * Math.PI) / 180; // giro a scatti col secondo telefono
+const UP = new Vector3(0, 1, 0);
 const EYE = 1.6;
 const RADIUS = 0.3;
 const REACH = 2.5;
@@ -82,8 +86,11 @@ export function Player(props: PlayerProps) {
   }, []);
   const centre = useMemo(() => new Vector2(0, 0), []);
   const ndc = useMemo(() => new Vector2(), []);
+  const vrTmp = useMemo(() => ({ yawQ: new Quaternion(), fwd: new Vector3() }), []);
   const st = useRef({
     yaw: 0, pitch: 0, x: 0, z: 0, locked: false, moving: false, touchOn: false,
+    vrOn: false, vrYaw: 0, vrCal: false, vrLastYaw: 0, // VR: giro extra attorno a Y (secondo telefono) sopra al giroscopio
+
     hover: null as string | null, tPos: 0, tRay: 0, lastPos: 0,
     keys: new Set<string>(),
     binds: getBinds(),
@@ -97,6 +104,7 @@ export function Player(props: PlayerProps) {
     s.z = depth / 2 - 1.2;
     s.yaw = 0;
     s.pitch = 0;
+    s.vrYaw = 0;
     const camera = get().camera;
     camera.rotation.order = "YXZ";
     camera.position.set(s.x, EYE, s.z);
@@ -137,7 +145,7 @@ export function Player(props: PlayerProps) {
     };
     const onDown = (e: MouseEvent) => {
       if (e.button !== 0 || latest.current.paused) return;
-      if (touchInput.active) return; // a tocco niente pointer lock: ci pensano tap e bottone "Usa"
+      if (touchInput.active || vrState.active) return; // a tocco o in VR niente pointer lock: ci pensano tap, bottone "Usa" o il secondo telefono
       if (document.pointerLockElement !== el) {
         try {
           void Promise.resolve(el.requestPointerLock()).catch(() => {});
@@ -231,14 +239,42 @@ export function Player(props: PlayerProps) {
       touchInput.lookDY = 0;
     }
 
-    camera.rotation.set(s.pitch, s.yaw, 0);
+    // VR: vista dal giroscopio (con il giro extra del secondo telefono); senza dati si usa il mouse come prima
+    const vr = vrState.active;
+    if (vr !== s.vrOn) {
+      s.vrOn = vr;
+      s.vrCal = false;
+      // uscita dalla VR: si continua a guardare dove si guardava nel visore
+      if (!vr) {
+        s.yaw = s.vrLastYaw;
+        s.pitch = 0;
+      }
+      p.onLockChange?.(vr || touch);
+    }
+    const g = vr ? gyroQuat() : null;
+    let yawMove = s.yaw; // yaw per il movimento: in VR è quello dello sguardo
+    if (g) {
+      // ricentratura all'ingresso: la direzione attuale del telefono diventa quella in cui guardava il giocatore
+      if (!s.vrCal) {
+        vrTmp.fwd.set(0, 0, -1).applyQuaternion(g);
+        s.vrYaw = s.yaw - Math.atan2(-vrTmp.fwd.x, -vrTmp.fwd.z);
+        s.vrCal = true;
+      }
+      vrTmp.yawQ.setFromAxisAngle(UP, s.vrYaw);
+      camera.quaternion.multiplyQuaternions(vrTmp.yawQ, g);
+      camera.getWorldDirection(vrTmp.fwd);
+      yawMove = Math.atan2(-vrTmp.fwd.x, -vrTmp.fwd.z);
+      s.vrLastYaw = yawMove;
+    } else {
+      camera.rotation.set(s.pitch, s.yaw, 0);
+    }
 
     let moved = false;
     if (!p.paused) {
-      // joystick se in uso, altrimenti tasti WASD/frecce
+      // joystick (touch o secondo telefono) se in uso, altrimenti tasti WASD/frecce
       let f = 0;
       let r = 0;
-      if (touch && (touchInput.moveX || touchInput.moveY)) {
+      if ((touch || vr) && (touchInput.moveX || touchInput.moveY)) {
         f = touchInput.moveY;
         r = touchInput.moveX;
       } else if (s.keys.size) {
@@ -250,8 +286,8 @@ export function Player(props: PlayerProps) {
       if (f || r) {
         // con i tasti la lunghezza è 1 o √2 (diagonale normalizzata); il joystick parziale cammina piano
         const len = Math.max(1, Math.hypot(f, r));
-        const sin = Math.sin(s.yaw);
-        const cos = Math.cos(s.yaw);
+        const sin = Math.sin(yawMove);
+        const cos = Math.cos(yawMove);
         const k = (SPEED * dt) / len;
         const vx = (-sin * f + cos * r) * k;
         const vz = (-cos * f - sin * r) * k;
@@ -292,6 +328,18 @@ export function Player(props: PlayerProps) {
       }
     }
 
+    // VR: tasti del secondo telefono ("Usa" come il tocco su ciò che si punta, giro a scatti di 30 gradi)
+    if (vr && !p.paused) {
+      for (const k of takePresses((k) => k === "use" || k === "turnLeft" || k === "turnRight")) {
+        if (k === "use") {
+          if (s.hover === PORTAL_ID) p.onPortal();
+          else if (s.hover) p.onPropClick(s.hover);
+        } else {
+          s.vrYaw += k === "turnLeft" ? TURN : -TURN;
+        }
+      }
+    }
+
     // portale: dentro la larghezza del vano ed entro 0.4 m dal piano della porta
     if (p.portal && !p.paused) {
       const dx = s.x - p.portal.x;
@@ -319,7 +367,7 @@ export function Player(props: PlayerProps) {
       s.tRay = 0;
       let id: string | null = null;
       const root = p.occluders.current;
-      if (root && (s.locked || touch) && !p.paused) id = pickId(root, ray, centre, camera);
+      if (root && (s.locked || touch || vr) && !p.paused) id = pickId(root, ray, centre, camera);
       if (id !== s.hover) {
         s.hover = id;
         p.onHover(id);

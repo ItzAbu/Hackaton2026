@@ -267,3 +267,19 @@ File: web/index.html, web/src/candidate/TouchControls.tsx, web/src/candidate/Rot
 ## 2026-12-18 01:33 - fe-rooms
 Enigmi su schermi piccoli: pannello a tutta altezza con scroll interno e bottoni sempre visibili, input a 16px, bersagli da 44px, editor sopra la tastiera
 File: web/src/game/puzzles/puzzles.css, web/src/game/puzzles/CodeEditor.tsx, web/src/game/puzzles/frames
+
+## 2026-12-18 02:03 - fe-3d
+Modalità VR: vista stereo (StereoCamera), giroscopio con permesso iOS, mirino 3D per occhio, giro a scatti di 30 gradi, mani nascoste in VR
+File: web/src/game/engine/vr, web/src/game/engine/Player.tsx, web/src/game/engine/Hand.tsx, web/src/game/engine/RoomScene.tsx
+
+## 2026-12-18 02:03 - fe-ui
+Secondo telefono come joystick: pagina /pad/:codice, schermata Modalità VR con QR e codice di 4 cifre, collegamento al gioco, relay di sviluppo nel server Vite
+File: web/vite.config.ts, web/package.json, web/src/App.tsx, web/src/candidate/pad, web/src/candidate/vr, web/src/candidate/Joystick.tsx, web/src/candidate/PauseMenu.tsx, web/src/candidate/GameScreen.tsx
+
+## 2026-12-18 02:03 - fe-rooms
+Pannello degli enigmi in 3D per la VR (canvas su un piano davanti agli occhi), navigazione col joystick, stesse risposte e telemetria del pannello 2D
+File: web/src/game/puzzles/vr
+
+## 2026-12-18 02:03 - capo-team
+Interfacce VR (vrState, padProtocol, padLink), pannello 3D montato in RoomScene via overlay3d, ricentratura del giroscopio, mirino 2D nascosto in VR; prova con due telefoni emulati
+File: web/src/game/engine/vr/vrState.ts, web/src/services/padProtocol.ts, web/src/services/padLink.ts, web/src/game/contracts.ts

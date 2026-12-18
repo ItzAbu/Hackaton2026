@@ -11,6 +11,10 @@ import { isTouch } from "../input/device";
 import { Player } from "./Player";
 import { PropView } from "./PropView";
 import { Shell } from "./Shell";
+import { onVrChange, vrState } from "./vr/vrState";
+import { startGyro, stopGyro } from "./vr/gyro";
+import { VrRenderer } from "./vr/VrRenderer";
+import { VrReticle } from "./vr/VrReticle";
 
 
 /** pixel reali dello schermo, al massimo 1.5 per tenere leggero il rendering */
@@ -41,7 +45,7 @@ function FpsMeter({ onFps }: { onFps?: (n: number) => void }) {
   return null;
 }
 
-export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused, onPosition, onFps, onLockChange }: RoomSceneProps) {
+export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused, onPosition, onFps, onLockChange, overlay3d }: RoomSceneProps) {
   // solo in sviluppo: previewLayout(id) forza un altro layout nella scena corrente
   const [preview, setPreview] = useState<string | null>(null);
   const { id: layoutId, def } = resolveLayout(preview ?? room.scene.layout);
@@ -164,6 +168,22 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
     };
   }, []);
 
+  // VR: il giroscopio del telefono nel visore gira la testa solo mentre la modalità è attiva
+  const [vr, setVrOn] = useState(vrState.active);
+  useEffect(() => {
+    const sync = () => {
+      setVrOn(vrState.active);
+      if (vrState.active) startGyro();
+      else stopGyro();
+    };
+    sync();
+    const off = onVrChange(sync);
+    return () => {
+      off();
+      stopGyro();
+    };
+  }, []);
+
   const handleLock = (l: boolean) => {
     if (!l) {
       setHoverId(null);
@@ -216,9 +236,13 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
           onMoving={setMoving}
         />
         <Hands moving={moving && !paused} aiming={pointing && !paused} boards={boards} paused={paused} role={room.role} />
+        <VrRenderer />
+        <VrReticle />
         <FpsMeter onFps={onFps} />
+        {overlay3d}
       </Canvas>
-      <HandOverlay aiming={pointing && !paused} />
+      {/* in VR il mirino è quello 3D di VrReticle, uno per occhio */}
+      {!vr && <HandOverlay aiming={pointing && !paused} />}
       {fadeRoom === room.id && (
         <div
           aria-hidden

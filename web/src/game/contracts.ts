@@ -1,5 +1,6 @@
 // Interfacce interne tra le parti del frontend (non il contratto con il server).
 // engine/ (fe-3d), puzzles/ (fe-rooms), telemetry/ (fe-telemetria), candidate/ (fe-ui).
+import type { ReactNode } from "react";
 import type { Answer, AnswerResult, EventDataMap, GameEventType, HintResult, Puzzle, Room } from "../types/api";
 
 /** Props del componente <RoomScene> esportato da game/engine/index.ts.
@@ -22,6 +23,8 @@ export interface RoomSceneProps {
   onFps?: (avgFps: number) => void;
   /** il giocatore ha agganciato/rilasciato il mouse (per mostrare "clicca per giocare"). */
   onLockChange?: (locked: boolean) => void;
+  /** elementi 3D extra da disegnare dentro la scena (es. il pannello degli enigmi in modalità VR). */
+  overlay3d?: ReactNode;
 }
 
 /** Funzione per emettere un evento: id e t li aggiunge la telemetria. */

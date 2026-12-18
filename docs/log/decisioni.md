@@ -126,3 +126,11 @@ Richiesta del team (TODOLIST.txt): un gioco con lo stesso stile per il ruolo di 
 - Nuovi tipi di prop (solo aspetto): `electrical-panel` (quadro), `junction-box` (scatola di derivazione), `cable-reel` (bobina), `workbench` (banco con multimetro), `blueprint-table` (tavolo con i progetti), `ladder` (scala), `work-light` (faro da cantiere).
 - Aziende: alla creazione del candidato si sceglie il ruolo (`POST /candidates` con `role`), da definire dal backend.
 - Frontend nel frattempo: tutto sul server finto (`/play/demo-elettricista?mock`).
+
+## 2026-12-18 - proposta frontend: modalità VR con secondo telefono come joystick (DA CONFERMARE dal backend)
+- Scopo: bonus "Immersive Tech" del bando. Il candidato mette il telefono in un visore tipo Cardboard (vista stereo + giroscopio, funziona anche su iPhone perché non usa WebXR) e usa un SECONDO telefono come joystick, abbinato con QR + codice di 4 cifre. Modalità facoltativa.
+- Canale richiesto al server (nessun servizio esterno):
+  - `POST /api/play/:token/pad` → `{ code, expiresAt }`: codice di 4 cifre, uno per sessione, scade a fine sessione.
+  - WebSocket `/api/pad?code=XXXX&role=game|pad`: il server inoltra i messaggi testo (≤256 byte) tra i due lati, al massimo un `game` e un `pad` per codice, avvisa con `{"t":"peer","connected":bool}`, limita a 60 messaggi/s, NON salva nulla. Formato dei messaggi: web/src/services/padProtocol.ts.
+- Dati: nessun dato nuovo in docs/dati.md: gli ingressi del joystick non si conservano.
+- Frontend nel frattempo: relay solo di sviluppo nel server Vite (web/vite.config.ts) con le stesse rotte; codice generato nel browser.
