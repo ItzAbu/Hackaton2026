@@ -227,3 +227,7 @@ File: CLAUDE.md, .claude/agents
 ## 2026-12-18 00:50 - be-dashboard
 B3: pagine Giochi e Report sui dati del server, CSV con ruolo e stanze, rimosso catalog.ts (verificato da be-qa: build, test, browser)
 File: web/src/company
+
+## 2026-12-18 01:01 - capo-backend
+CLAUDE.md: nuovo piano (Crea account, admin senza caricamento, grafica minimal, mobile, prova da telefono)
+File: CLAUDE.md
