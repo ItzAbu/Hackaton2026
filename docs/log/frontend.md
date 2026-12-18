@@ -299,3 +299,11 @@ File: web/src/candidate/pad/PadScreen.tsx, web/src/candidate/vr/VrSetup.tsx, web
 ## 2026-12-18 02:50 - capo-team
 Messaggi edit/text nel protocollo del joystick, collegamento pannello-joystick in GameScreen (righe 1-based nel pannello, 0-based nel protocollo); provato con due telefoni emulati
 File: web/src/services/padProtocol.ts, web/src/services/padProtocol.test.ts, web/src/candidate/GameScreen.tsx
+
+## 2026-12-18 03:12 - fe-rooms
+Pannello VR leggibile: canvas 2048x1366 con mipmap e anisotropia, testi più grandi e contrastati, pannello più vicino e grande con sfondo scuro, voce Leggi tutto per i testi lunghi
+File: web/src/game/puzzles/vr
+
+## 2026-12-18 03:12 - capo-team
+Risoluzione in VR alzata (fino a 2x con pannello aperto, 1,25x in giro) tramite vrState.panelOpen; pannello ordinato dopo lo sfondo scuro (materiale trasparente); provato a risoluzione 3x
+File: web/src/game/engine/RoomScene.tsx, web/src/game/engine/vr/vrState.ts, web/src/game/puzzles/vr/VrPuzzlePanel.tsx

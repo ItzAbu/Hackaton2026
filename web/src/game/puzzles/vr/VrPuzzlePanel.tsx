@@ -7,7 +7,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { ApiError, type Answer } from "../../../types/api";
 import type { PuzzlePanelProps } from "../../contracts";
-import { takePresses } from "../../engine/vr/vrState";
+import { setVr, takePresses } from "../../engine/vr/vrState";
 import { drawPanel, PANEL_H, PANEL_W, type PanelStatus } from "./drawPanel";
 import { applyEdit, createNav, getAnswer, NAV_PRESSES, navPress, type NavState } from "./vrNav";
 
@@ -19,9 +19,11 @@ export type VrPuzzlePanelProps = PuzzlePanelProps & {
   editResult?: { line: number; text: string; seq: number };
 };
 
-const DISTANCE = 1.2;
-const PLANE_W = 1.2;
-const PLANE_H = 0.8;
+const DISTANCE = 0.9;
+const PLANE_W = 1.3;
+const PLANE_H = 0.867;
+const BACK_W = 1.8;
+const BACK_H = 1.2;
 const RECENTER_COS = Math.cos((40 * Math.PI) / 180);
 
 const camPos = new THREE.Vector3();
@@ -62,9 +64,10 @@ function makeSession(puzzle: PuzzlePanelProps["puzzle"]): Session {
 export function VrPuzzlePanel(props: VrPuzzlePanelProps) {
   const { puzzle } = props;
   const camera = useThree((s) => s.camera);
+  const gl = useThree((s) => s.gl);
   const propsRef = useRef(props);
   const sessRef = useRef<Session | null>(null);
-  const meshRef = useRef<THREE.Mesh>(null);
+  const groupRef = useRef<THREE.Group>(null);
   const closedRef = useRef(false);
   const mountedRef = useRef(false);
   const [res] = useState(() => {
@@ -73,8 +76,10 @@ export function VrPuzzlePanel(props: VrPuzzlePanelProps) {
     canvas.height = PANEL_H;
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.generateMipmaps = false;
-    tex.minFilter = THREE.LinearFilter;
+    tex.generateMipmaps = true;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.anisotropy = gl.capabilities.getMaxAnisotropy();
     return { canvas, ctx: canvas.getContext("2d"), tex };
   });
 
@@ -82,6 +87,12 @@ export function VrPuzzlePanel(props: VrPuzzlePanelProps) {
   const editSeqRef = useRef(props.editResult?.seq ?? 0);
   useEffect(() => { propsRef.current = props; }, [props]);
   useEffect(() => () => res.tex.dispose(), [res]);
+
+  // il motore alza la risoluzione mentre il pannello è aperto
+  useEffect(() => {
+    setVr({ panelOpen: true });
+    return () => setVr({ panelOpen: false });
+  }, []);
 
   // telemetria di apertura e chiusura (come il pannello 2D)
   const pid = puzzle.id;
@@ -156,7 +167,7 @@ export function VrPuzzlePanel(props: VrPuzzlePanelProps) {
   useFrame(() => {
     let s = sessRef.current;
     if (!s || s.id !== puzzle.id) s = sessRef.current = makeSession(puzzle);
-    const mesh = meshRef.current;
+    const mesh = groupRef.current;
 
     const er = propsRef.current.editResult;
     if (er && er.seq !== editSeqRef.current) {
@@ -211,9 +222,16 @@ export function VrPuzzlePanel(props: VrPuzzlePanelProps) {
   });
 
   return (
-    <mesh ref={meshRef} renderOrder={1000} frustumCulled={false}>
-      <planeGeometry args={[PLANE_W, PLANE_H]} />
-      <meshBasicMaterial map={res.tex} depthTest={false} depthWrite={false} toneMapped={false} />
-    </mesh>
+    <group ref={groupRef} frustumCulled={false}>
+      <mesh position={[0, 0, -0.01]} renderOrder={999} frustumCulled={false}>
+        <planeGeometry args={[BACK_W, BACK_H]} />
+        <meshBasicMaterial color="#000000" transparent opacity={0.55} depthTest={false} depthWrite={false} toneMapped={false} />
+      </mesh>
+      <mesh renderOrder={1000} frustumCulled={false}>
+        <planeGeometry args={[PLANE_W, PLANE_H]} />
+        {/* trasparente (opacità piena) per essere ordinato DOPO lo sfondo scuro: three disegna prima gli opachi, poi i trasparenti per renderOrder */}
+        <meshBasicMaterial map={res.tex} transparent opacity={1} depthTest={false} depthWrite={false} toneMapped={false} />
+      </mesh>
+    </group>
   );
 }

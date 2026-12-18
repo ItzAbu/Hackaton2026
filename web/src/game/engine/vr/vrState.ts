@@ -11,11 +11,13 @@ export interface VrState {
   active: boolean;
   /** il secondo telefono è collegato */
   padConnected: boolean;
+  /** il pannello 3D di un enigma è aperto: il motore disegna a risoluzione più alta per rendere leggibile il testo */
+  panelOpen: boolean;
   /** pressioni in attesa (al massimo 16, le più vecchie si scartano) */
   presses: PadPress[];
 }
 
-export const vrState: VrState = { active: false, padConnected: false, presses: [] };
+export const vrState: VrState = { active: false, padConnected: false, panelOpen: false, presses: [] };
 
 export function pushPress(p: PadPress): void {
   vrState.presses.push(p);
@@ -41,7 +43,7 @@ export function onVrChange(fn: () => void): () => void {
   listeners.add(fn);
   return () => listeners.delete(fn);
 }
-export function setVr(patch: Partial<Pick<VrState, "active" | "padConnected">>): void {
+export function setVr(patch: Partial<Pick<VrState, "active" | "padConnected" | "panelOpen">>): void {
   Object.assign(vrState, patch);
   if (patch.active === false) vrState.presses = [];
   listeners.forEach((f) => f());

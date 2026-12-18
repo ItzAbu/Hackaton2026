@@ -19,6 +19,11 @@ import { VrReticle } from "./vr/VrReticle";
 
 /** pixel reali dello schermo, al massimo 1.5 per tenere leggero il rendering */
 const DPR = isTouch() ? 0.75 : 1; // qualità ridotta: un pixel dello schermo per pixel disegnato (telefoni e tablet meno)
+const SCREEN_DPR = typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
+/** In VR ogni occhio ha metà schermo: risoluzione più alta, massima mentre è aperto il pannello di un enigma (scena ferma, testo da leggere). */
+function vrDpr(panelOpen: boolean): number {
+  return Math.min(SCREEN_DPR, panelOpen ? 2 : 1.25);
+}
 
 /** durata dell'animazione prima di aprire il pannello (la porta gestisce già i suoi stati) */
 const ANIM_MS: Record<string, number> = {
@@ -170,9 +175,11 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
 
   // VR: il giroscopio del telefono nel visore gira la testa solo mentre la modalità è attiva
   const [vr, setVrOn] = useState(vrState.active);
+  const [panelOpen, setPanelOpen] = useState(vrState.panelOpen);
   useEffect(() => {
     const sync = () => {
       setVrOn(vrState.active);
+      setPanelOpen(vrState.panelOpen);
       if (vrState.active) startGyro();
       else stopGyro();
     };
@@ -197,7 +204,7 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
   return (
     <div style={{ width: "100%", height: "100%", position: "relative" }}>
       <Canvas
-        dpr={DPR}
+        dpr={vr ? vrDpr(panelOpen) : DPR}
         gl={{ antialias: false, powerPreference: "low-power" }}
         camera={{ position: [0, 1.6, def.depth / 2 - 1.2], fov: 75, near: 0.1, far: 60 }}
       >
