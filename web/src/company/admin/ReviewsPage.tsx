@@ -11,7 +11,7 @@ export function ReviewsPage() {
   const { data, error, loading, reload } = useFetch(`reviews-${author}-${rating}`, () => adminApi.reviews(author, rating));
 
   return (
-    <div className="co-stack">
+    <div className="co-stack" aria-busy={loading}>
       <div className="co-toolbar">
         <label className="co-field">
           <span>Autore</span>
@@ -32,7 +32,7 @@ export function ReviewsPage() {
         </label>
       </div>
 
-      {loading ? (
+      {loading && !data ? (
         <div className="co-stack" aria-busy="true" aria-label="Caricamento">
           <Skeleton h={150} />
           <Skeleton h={220} />

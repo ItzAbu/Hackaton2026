@@ -101,7 +101,7 @@ export function CandidatesPage() {
         </p>
       </div>
 
-      {list.loading ? (
+      {list.loading && !data ? (
         <div className="co-stack" aria-busy="true" aria-label="Caricamento">
           <Skeleton h={320} />
         </div>
@@ -113,7 +113,7 @@ export function CandidatesPage() {
         </div>
       ) : (
         <>
-          <div className="co-card ad-flush">
+          <div className="co-card ad-flush" aria-busy={list.loading}>
             <div className="co-scroll">
               <table className="co-table">
                 <caption className="co-sr">Candidati di tutte le aziende</caption>
@@ -151,11 +151,11 @@ export function CandidatesPage() {
             </div>
           </div>
           <div className="co-toolbar">
-            <button type="button" className="co-btn co-btn-secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+            <button type="button" className="co-btn co-btn-secondary" disabled={page <= 1 || list.loading} onClick={() => setPage(page - 1)}>
               Precedente
             </button>
             <p className="co-count">Pagina {page} di {pages} · {fInt(data.total)} in totale</p>
-            <button type="button" className="co-btn co-btn-secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>
+            <button type="button" className="co-btn co-btn-secondary" disabled={page >= pages || list.loading} onClick={() => setPage(page + 1)}>
               Successiva
             </button>
           </div>

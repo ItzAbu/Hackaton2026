@@ -193,7 +193,7 @@ export function RequestsPage() {
         </label>
       </div>
 
-      {loading ? (
+      {loading && !data ? (
         <div className="co-stack" aria-busy="true" aria-label="Caricamento">
           <Skeleton h={160} />
           <Skeleton h={160} />
@@ -203,9 +203,9 @@ export function RequestsPage() {
       ) : data.requests.length === 0 ? (
         <div className="co-card co-empty"><p>Nessuna richiesta con questo stato.</p></div>
       ) : (
-        <ul className="co-list" aria-label="Richieste aziende">
+        <ul className="co-list" aria-label="Richieste aziende" aria-busy={loading}>
           {data.requests.map((r) => (
-            <RequestCard key={r.id} r={r} busy={busy} onApprove={() => void approve(r)} onReject={() => setRejecting(r)} />
+            <RequestCard key={r.id} r={r} busy={busy || loading} onApprove={() => void approve(r)} onReject={() => setRejecting(r)} />
           ))}
         </ul>
       )}

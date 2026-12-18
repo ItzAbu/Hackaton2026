@@ -231,3 +231,11 @@ File: web/src/company
 ## 2026-12-18 01:01 - capo-backend
 CLAUDE.md: nuovo piano (Crea account, admin senza caricamento, grafica minimal, mobile, prova da telefono)
 File: CLAUDE.md
+
+## 2026-12-18 01:04 - be-dashboard
+admin: cambiando scheda o filtro i dati restano visibili (niente riquadri grigi)
+File: web/src/company/admin
+
+## 2026-12-18 01:04 - capo-backend
+Crea account: scheda attiva segnata (Link ora inoltra aria-current) e messaggio 429 corretto
+File: web/src/company/router.tsx, web/src/company/candidate/AuthPage.tsx

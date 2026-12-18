@@ -118,7 +118,7 @@ export function OverviewPage() {
   const { data, error, loading, reload } = useFetch(`overview-${days}`, () => adminApi.overview(days));
 
   return (
-    <div className="co-stack">
+    <div className="co-stack" aria-busy={loading}>
       <div className="ad-period" role="group" aria-label="Periodo">
         {PERIODS.map((p) => (
           <button
@@ -132,7 +132,7 @@ export function OverviewPage() {
           </button>
         ))}
       </div>
-      {loading ? <Loading /> : error || !data ? <ErrorBox message={error ?? "Dati non disponibili."} onRetry={reload} /> : <Content o={data} days={days} />}
+      {loading && !data ? <Loading /> : error || !data ? <ErrorBox message={error ?? "Dati non disponibili."} onRetry={reload} /> : <Content o={data} days={days} />}
     </div>
   );
 }

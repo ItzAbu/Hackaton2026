@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 
 interface State<T> {
   key: string;
-  data?: T;
+  data?: T; // ultimo dato ricevuto, anche di una chiave precedente
   error?: string;
 }
 
 // Carica dati da una chiamata asincrona. `depKey` descrive i parametri: quando cambia, ricarica.
+// Mentre ricarica restituisce i dati precedenti (non l'errore), con loading = true.
 export function useFetch<T>(depKey: string, load: () => Promise<T>) {
   const [tick, setTick] = useState(0);
   const [state, setState] = useState<State<T>>({ key: "" });
@@ -19,7 +20,7 @@ export function useFetch<T>(depKey: string, load: () => Promise<T>) {
         if (!cancelled) setState({ key, data });
       })
       .catch((err: unknown) => {
-        if (!cancelled) setState({ key, error: err instanceof Error ? err.message : "Errore imprevisto." });
+        if (!cancelled) setState((prev) => ({ key, data: prev.data, error: err instanceof Error ? err.message : "Errore imprevisto." }));
       });
     return () => {
       cancelled = true;
@@ -31,7 +32,7 @@ export function useFetch<T>(depKey: string, load: () => Promise<T>) {
   const ready = state.key === key;
   return {
     loading: !ready,
-    data: ready ? state.data : undefined,
+    data: state.data,
     error: ready ? state.error : undefined,
     reload: () => setTick((t) => t + 1),
   };

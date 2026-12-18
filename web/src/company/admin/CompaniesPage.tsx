@@ -52,7 +52,7 @@ export function CompaniesPage() {
     setSort((s) => (s.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: key === "name" || key === "email" ? 1 : -1 }));
   }
 
-  if (loading)
+  if (loading && !data)
     return (
       <div className="co-stack" aria-busy="true" aria-label="Caricamento">
         <Skeleton h={56} />
@@ -62,7 +62,7 @@ export function CompaniesPage() {
   if (error || !data) return <ErrorBox message={error ?? "Dati non disponibili."} onRetry={reload} />;
 
   return (
-    <div className="co-stack">
+    <div className="co-stack" aria-busy={loading}>
       <div className="co-toolbar">
         <label className="co-field co-grow">
           <span>Cerca per nome o email</span>
@@ -115,14 +115,19 @@ export function CompaniesPage() {
   );
 }
 
-export function CompanyDetailPage({ id, onTitle }: { id: string; onTitle: (t: string) => void }) {
+// key={id}: cambiando azienda il dettaglio si rimonta, così non mostra i dati di un'altra azienda.
+export function CompanyDetailPage(props: { id: string; onTitle: (t: string) => void }) {
+  return <CompanyDetail key={props.id} {...props} />;
+}
+
+function CompanyDetail({ id, onTitle }: { id: string; onTitle: (t: string) => void }) {
   const { data, error, loading, reload } = useFetch(`company-${id}`, async () => {
     const r = await adminApi.company(id);
     onTitle(r.company.name);
     return r;
   });
 
-  if (loading)
+  if (loading && !data)
     return (
       <div className="co-stack" aria-busy="true" aria-label="Caricamento">
         <Skeleton h={120} />
@@ -133,7 +138,7 @@ export function CompanyDetailPage({ id, onTitle }: { id: string; onTitle: (t: st
   const { company: c, series, rooms } = data;
 
   return (
-    <div className="co-stack">
+    <div className="co-stack" aria-busy={loading}>
       <p className="co-banner" role="note">
         I risultati dei singoli candidati restano nell'area dell'azienda; da qui puoi vedere l'elenco dei candidati invitati.
       </p>

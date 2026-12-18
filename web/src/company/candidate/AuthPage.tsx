@@ -7,7 +7,7 @@ import { usePageTitle } from "./title";
 
 function errorText(err: unknown, mode: "login" | "register"): string {
   if (err instanceof ApiError) {
-    if (err.status === 429) return "Troppi tentativi: riprova tra un minuto.";
+    if (err.status === 429) return mode === "login" ? "Troppi tentativi: riprova tra un minuto." : "Troppi tentativi: riprova più tardi.";
     if (err.status === 401) return "Email o password non corretti.";
     if (err.status === 409) return "Questa email è già registrata: prova ad accedere.";
     if (err.status === 400 && mode === "register") return err.message || "Controlla i dati inseriti.";
