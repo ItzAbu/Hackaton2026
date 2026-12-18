@@ -76,7 +76,8 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
   await app.register(adminCompanyRequestRoutes, { prefix: "/api/admin" });
 
   // Sito compilato servito dallo stesso server (un solo indirizzo pubblico)
-  if (serveWeb && webDist) await app.register(fastifyStatic, { root: webDist, wildcard: false });
+  // Niente wildcard: false: fisserebbe l'elenco dei file all'avvio e una ricompilazione darebbe pagina bianca
+  if (serveWeb && webDist) await app.register(fastifyStatic, { root: webDist });
 
   return app;
 }

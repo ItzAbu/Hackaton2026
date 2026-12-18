@@ -291,3 +291,7 @@ File: web/src/company/company.css, docs/stato-backend.md
 ## 2026-12-18 02:02 - be-dashboard
 Nuovo layout del sito pubblico (menu a tutto schermo, hero al tramonto, vetrina inclinata)
 File: web/src/company/landing
+
+## 2026-12-18 02:05 - capo-backend
+pagina bianca dopo la ricompilazione: static senza wildcard false; server pubblico riavviato
+File: server/src/app.ts
