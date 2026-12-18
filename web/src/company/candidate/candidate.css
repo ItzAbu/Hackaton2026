@@ -98,4 +98,8 @@
   .cp-dl { grid-template-columns: 1fr; gap: 2px; }
   .cp-dl dd { margin-bottom: 10px; }
 }
+/* Telefono: voci di menu e schede candidato alte almeno 44px */
+@media (max-width: 720px) {
+  .cp-nav-item, .cp-tablink { min-height: 44px; }
+}
 @media (prefers-reduced-motion: reduce) { .cp-app * { transition: none !important; } }

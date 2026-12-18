@@ -39,3 +39,10 @@
   .co-rep-print table { border-collapse: collapse; width: 100%; font-size: 12px; }
   .co-rep-print th, .co-rep-print td { border: 1px solid #999; padding: 4px 8px; text-align: left; }
 }
+/* Telefono (360-390 px): la tabella scorre dentro la sua scheda; tocco >= 44 px; campi a 16 px (niente zoom iOS). */
+@media (max-width: 720px) {
+  .co-rep { min-width: 0; }
+  .co-rep .co-rep-tablewrap { contain: inline-size; }
+  .co-rep-btn, .co-rep select, .co-rep input:not([type="checkbox"]):not([type="radio"]) { min-height: 44px; }
+  .co-rep select, .co-rep input { font-size: 16px; }
+}

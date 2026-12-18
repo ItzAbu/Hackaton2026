@@ -239,3 +239,19 @@ File: web/src/company/admin
 ## 2026-12-18 01:04 - capo-backend
 Crea account: scheda attiva segnata (Link ora inoltra aria-current) e messaggio 429 corretto
 File: web/src/company/router.tsx, web/src/company/candidate/AuthPage.tsx
+
+## 2026-12-18 01:11 - be-dashboard
+accesso: sfondo tramonto in montagna (AuthBackdrop), animazione solo CSS, target da 44 px
+File: web/src/company
+
+## 2026-12-18 01:11 - be-dashboard
+admin e report: regole per telefono
+File: web/src/company/admin/admin.css, web/src/company/reports/reports.css
+
+## 2026-12-18 01:11 - capo-backend
+log: token di /play/ e codice di verifica mascherati anche sulle pagine del sito servite dal server; alone dello sfondo corretto
+File: server/src/app.ts, web/src/company/AuthBackdrop.tsx
+
+## 2026-12-18 01:15 - capo-backend
+prova online dal PC con tunnel Cloudflare su copia del database; stato aggiornato
+File: docs/stato-backend.md

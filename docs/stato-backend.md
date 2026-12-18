@@ -1,6 +1,8 @@
 # Stato team backend
 
 ## Fatto
+- Crea account: la scheda attiva ora è segnata. Admin: cambiando scheda o filtro i dati restano visibili. Pagine di accesso con sfondo "tramonto in montagna". Regole per telefono su aree aziende, admin e report (18/12; prova visiva a 360 px fatta solo sulle pagine di accesso).
+- Prova online dal PC (18/12): build del web servito dal server (porta 3100) dietro un tunnel Cloudflare temporaneo, con copia del database (server/prisma/public.db), password e JWT_SECRET nuovi. L'indirizzo cambia a ogni riavvio. Test server 261/261 su database temporaneo, test web 99/99.
 - Pagina bianca di /admin corretta (18/12): il redirect al login partiva prima che il router ascoltasse; in più error boundary nelle pagine admin.
 - Pagine Giochi e Report (18/12) su /api/company/games e /api/company/reports (per gioco, senza soluzioni), CSV con ruolo e risultati per stanza. Da provare a mano: filtri, confronto e CSV nei Report.
 - Gioco ELETTRICISTA sul server (18/12): catalogo con soluzioni in server/src/rooms/role-elettricista/ (5 stanze el-*, 47 prove, almeno 1 pratica e 1 teorica per stanza), `Candidate.role` (sviluppatore | elettricista), partita, tempi e sblocco per ruolo, GET /play con `role`, `start` senza linguaggio per l'elettricista, `data.view` al client. Dashboard: scelta del gioco all'invito, colonna e filtro "Gioco", catalogo. Dopo il pull: `npx prisma db push`.
@@ -34,6 +36,7 @@
   - Il test di concorrenza degli eventi (server/src/telemetry/telemetry.test.ts) è scritto ma non ancora eseguito.
 
 ## Richieste all'altro team
+- **Gioco da telefono su http:** web/src/game/telemetry/core.ts:27 usa `crypto.randomUUID()`, che esiste solo su https o localhost. Dall'indirizzo di rete (http://IP) serve un ripiego; col tunnel https non succede.
 - **Elettricista: proposta ACCETTATA e implementata sul branch backend** come in docs/log/decisioni.md (role in GET /play, start senza language, data.view, prop nuove, `role` in POST /candidates). Da riportare insieme su main in docs/api-contract.md e docs/room-schema.md. Dopo il merge provate `/play/<token>` senza `?mock` con un candidato elettricista creato dalla dashboard. Il test dei layout cantiere-* (server/src/rooms/layout.test.ts) va rilanciato quando i layout sono anche su questo branch.
 - **Gioco v2 sul server vero:** appena pubblicato su main, provate il gioco SENZA `?mock` (server su :3000). Il contratto è docs/api-contract.md versione 2, uguale a web/src/types/api.ts; potete togliere i commenti "da allineare quando il backend conferma".
 - **Da confermare (docs/dati.md):** la sezione "Dati del sito" (account candidato, recensioni, admin) e "Aggiunte del gioco versione 2" (linguaggio, pause, enigmi estratti). Il codice inviato non viene salvato.

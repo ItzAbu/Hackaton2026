@@ -23,7 +23,8 @@ import { candidateRoutes } from "./routes/candidates.js";
 
 // Il token d'invito è la credenziale del candidato: mai nei log
 function maskToken(url: string): string {
-  return url.replace(/^\/api\/play\/[^/?]+/, "/api/play/***");
+  // vale per le API e per le pagine del sito servite dallo stesso server
+  return url.replace(/^(\/api)?\/play\/[^/?]+/, "$1/play/***").replace(/([?&]code=)[^&]+/, "$1***");
 }
 
 export async function buildApp(opts: { logger?: boolean } = {}) {

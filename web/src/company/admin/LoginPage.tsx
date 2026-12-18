@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { AuthBackdrop } from "../AuthBackdrop";
 import { BrandLogo } from "../brand/Logo";
 import { PRODUCT_NAME } from "../brand";
 import { Icon } from "../icons";
@@ -33,6 +34,7 @@ export function LoginPage() {
 
   return (
     <div className="co-auth">
+      <AuthBackdrop />
       <main className="co-auth-wrap">
         <div className="co-auth-top">
           <Link to="/" className="co-brand">

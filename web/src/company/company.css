@@ -492,6 +492,20 @@ button.co-danger { background: var(--err); color: #fff; }
 .co-auth-note { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; list-style: none; margin: 0; padding: 0; color: var(--muted); font-size: .85rem; }
 .co-auth-note li { display: inline-flex; align-items: center; gap: 6px; }
 .co-auth-note svg { color: var(--accent); }
+/* Sfondo AuthBackdrop: il movimento e' lento e largo 160 unita' oltre i bordi, cosi' non scopre niente */
+.co-auth-bg { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 45%; z-index: -1; pointer-events: none; }
+.co-auth-range { animation: co-auth-drift 32s ease-in-out infinite alternate; }
+.co-auth-range-2 { animation-duration: 40s; }
+.co-auth-range-3 { animation-duration: 26s; }
+.co-auth-glow { animation: co-auth-glow 36s ease-in-out infinite alternate; }
+@keyframes co-auth-drift { from { transform: translate3d(-2%, 0, 0); } to { transform: translate3d(2%, 0, 0); } }
+@keyframes co-auth-glow { from { opacity: .6; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .co-auth-range, .co-auth-glow { animation: none; } }
+/* Titolo fluido e testi a contrasto AA sopra lo sfondo; target tattili di almeno 44px */
+.co-auth .co-auth-h1 { font-size: clamp(2.2rem, 6vw, 3.2rem); }
+.co-auth-sub, .co-auth-note, .co-auth-top a { color: rgba(255, 255, 255, .78); }
+.co-auth .co-field input { font-size: 16px; }
+.co-auth .co-btn, .co-auth .co-tab, .co-auth-top a { min-height: 44px; }
 
 /* Responsive */
 @media (max-width: 900px) {
@@ -528,6 +542,16 @@ button.co-danger { background: var(--err); color: #fff; }
 /* Puntatore normale del sistema in tutto il sito (global.css del gioco usa una mano disegnata) */
 .co-app { cursor: auto; --cursor-hand: auto; --cursor-hand-active: pointer; }
 .co-app input[type="text"], .co-app input[type="email"], .co-app input[type="password"], .co-app input[type="search"], .co-app input[type="url"], .co-app textarea { cursor: text; }
+
+/* Telefono: tocchi di almeno 44px; testo dei campi 16px (sotto, iOS fa zoom). Desktop invariato. */
+@media (max-width: 720px) {
+  .co-field input:not([type="checkbox"]):not([type="radio"]), .co-field select, .co-field textarea { font-size: 16px; }
+  .co-field input:not([type="checkbox"]):not([type="radio"]), .co-field select { min-height: 44px; }
+  .co-th-btn { display: inline-flex; align-items: center; min-height: 44px; }
+  .co-btn, .co-tab, .co-nav-item { min-height: 44px; }
+  .co-iconbtn, .co-menu-toggle { min-width: 44px; min-height: 44px; }
+  .co-main, .co-topbar { overflow-wrap: anywhere; }
+}
 
 /* Puntatore: normale ovunque, a mano su pulsanti e link. */
 .co-app a[href], .co-app button:not(:disabled), .co-app [role="button"], .co-app summary, .co-app select, .co-app label[for] { cursor: pointer; }
