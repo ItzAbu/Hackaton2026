@@ -557,3 +557,6 @@ button.co-danger { background: var(--err); color: #fff; }
   .co-shell:has(> .co-side:not(.co-side-open)) { grid-template-columns: max-content 1fr; }
   .co-side:not(.co-side-open) :is(.co-nav, .co-brand) { display: none; }
 }
+
+/* Telefono: il titolo non si spezza a metà parola */
+@media (max-width: 560px) { .co-topbar .co-title { font-size: 1.5rem; overflow-wrap: normal; } }

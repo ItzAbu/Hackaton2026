@@ -283,3 +283,7 @@ File: web/src/company/SettingsPage.tsx, web/src/company/api.ts, web/src/company/
 ## 2026-12-18 01:44 - capo-backend
 Barra laterale: si chiude anche su desktop; su telefono con Esc, tocco fuori, voce
 File: web/src/company/useSideNav.ts, web/src/company/Shell.tsx, web/src/company/admin/AdminShell.tsx, web/src/company/company.css
+
+## 2026-12-18 01:50 - capo-backend
+Impostazioni a 390 px: titolo non spezzato; verifica Q1 e stato
+File: web/src/company/company.css, docs/stato-backend.md

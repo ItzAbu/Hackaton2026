@@ -27,8 +27,10 @@
 - Area aziende da prodotto: menu laterale, panoramica con indicatori e grafici, elenco con ricerca e filtri, dettaglio a schede stampabile, catalogo giochi, pagine "Presto disponibile" (crea/modifica gioco, posizioni, report, team, impostazioni), privacy e aiuto. Nome ufficiale "SkillEscape" (SkillEscape S.r.l.) e logo in web/src/company/brand.ts e brand/.
 - Dati demo INVENTATI per la presentazione: da server/ `npx tsx prisma/seed-demo.ts` (8 candidati di Demo Srl con email .test).
 - Dati demo: `npm run db:seed` crea "Demo Srl" (demo@example.com) e un candidato con link d'invito stampato a console.
+- 18/12: caricamenti con il nuovo Loader; barra laterale richiudibile (desktop e telefono, aziende e admin); Impostazioni vere (nome, password: PATCH /api/auth/me e POST /api/auth/password, in docs/api-sito.md); roadmap pubblica /roadmap. Test: server 264/264, web 99/99, controllo nel browser a 1280 e 390 px.
 
 ## In corso
+- Nuovo layout del sito pubblico, sullo spunto di una pagina di riferimento dell'utente.
 - Nessun lavoro aperto nel codice. Da decidere o completare:
   - Hosting pubblico (Render + Neon oppure tunnel Cloudflare): manca la scelta.
   - Pagine Cookie Policy e Termini di servizio: "Presto", in attesa di Iubenda.
@@ -36,6 +38,7 @@
   - Il test di concorrenza degli eventi (server/src/telemetry/telemetry.test.ts) è scritto ma non ancora eseguito.
 
 ## Richieste all'altro team
+- **Modifica a file vostri (18/12):** in web/src/App.tsx e web/src/candidate/CandidateFlow.tsx i "Caricamento..." usano ora `<Loader variant="screen" />` (web/src/company/Loader.tsx). Cambiate solo quelle righe e l'import.
 - **Gioco da telefono su http:** web/src/game/telemetry/core.ts:27 usa `crypto.randomUUID()`, che esiste solo su https o localhost. Dall'indirizzo di rete (http://IP) serve un ripiego; col tunnel https non succede.
 - **Elettricista: proposta ACCETTATA e implementata sul branch backend** come in docs/log/decisioni.md (role in GET /play, start senza language, data.view, prop nuove, `role` in POST /candidates). Da riportare insieme su main in docs/api-contract.md e docs/room-schema.md. Dopo il merge provate `/play/<token>` senza `?mock` con un candidato elettricista creato dalla dashboard. Il test dei layout cantiere-* (server/src/rooms/layout.test.ts) va rilanciato quando i layout sono anche su questo branch.
 - **Gioco v2 sul server vero:** appena pubblicato su main, provate il gioco SENZA `?mock` (server su :3000). Il contratto è docs/api-contract.md versione 2, uguale a web/src/types/api.ts; potete togliere i commenti "da allineare quando il backend conferma".
