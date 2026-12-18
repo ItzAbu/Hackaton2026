@@ -407,3 +407,7 @@ File: server/prisma/schema.prisma, server/src/middleware/rate-limit-store.ts, se
 ## 2026-12-18 07:21 - capo-backend
 Railway: WEB_URL dal dominio Railway se manca, guida aggiornata (branch backend, admin, RAILWAY_RUN_UID)
 File: server/src/config.ts, docs/deploy.md
+
+## 2026-12-18 08:17 - capo-backend
+Server pubblico tramite tunnel Cloudflare temporaneo sulla 3100 (build web, db push su public.db, JWT_SECRET nuovo): richiesta dell'utente, Railway richiede il suo account
+File: docs/stato-backend.md
