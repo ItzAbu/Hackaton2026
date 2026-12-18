@@ -323,3 +323,7 @@ File: server/src/auth/login-routes.ts, server/src/app.ts, server/src/middleware/
 ## 2026-12-18 02:49 - be-dashboard (sonnet)
 pagina di accesso unica /login e reindirizzamento per ruolo
 File: web/src/company
+
+## 2026-12-18 03:02 - capo-backend
+Piano 2 diviso per priorità, difficoltà e modello (Opus/Sonnet/Haiku)
+File: CLAUDE.md

@@ -26,16 +26,84 @@ Stack: web = Vite, React, TypeScript, three.js con @react-three/fiber; server = 
 - Loader in stile al posto di "Caricamento..." (anche in App.tsx e CandidateFlow.tsx, righe del frontend); barra laterale richiudibile; Impostazioni vere (nome, password); roadmap pubblica /roadmap.
 - Home rifatta sullo spunto di ../micro1_ai_dark_mode_landing_page.html; stessa veste in tutte le pagine senza accesso.
 - Pagina bianca dopo una ricompilazione risolta (server/src/app.ts).
+- Accesso unico /login (POST /api/login), i vecchi indirizzi reindirizzano.
 - Test: server 264/264, web 99/99, lint e build ok.
 
 ### Fatto (18/12)
 - Home: tolta "Perché adesso", roadmap con linea di avanzamento, sfondo lungo tutta la pagina. Schede senza barra di scorrimento. Dashboard e admin con la stessa grafica della home; corretta la stampa bianca del dettaglio candidato.
 
 ### Aperto
-- Il branch frontend (elettricista, telefono, VR) non è unito in backend: proposta l'unione, l'utente non ha ancora risposto. Conflitti solo in CLAUDE.md e docs/log/decisioni.md. Per la VR manca sul server il relay (POST /api/play/:token/pad, WebSocket /api/pad).
+- Il branch frontend (elettricista, telefono, VR) non è unito in backend: unione prevista nella Fase 0 del Piano 2. Conflitti solo in CLAUDE.md e docs/log/decisioni.md. Per la VR manca sul server il relay (POST /api/play/:token/pad, WebSocket /api/pad).
 - Eventi di uscita dallo schermo intero: dato nuovo, serve l'accordo di entrambi.
 - Favicon mancante in web/index.html (frontend): richiesta in docs/stato-backend.md.
 - Prova online spenta il 18/12 su richiesta: nessun tunnel Cloudflare. Server locale sulla 3100 (server/prisma/public.db, web/dist) riavviato con il login unico.
+
+### Piano 2 (18/12): login, VR in ogni parte, tutto all'azienda, parti "Presto". IN ATTESA DEL VIA
+Ricerca fatta il 18/12 (fonti nella conversazione):
+- Prodotti simili (HireVue, Criteria, Talent Games): all'azienda danno profilo per competenza, confronto, benchmark e report subito pronti. Le cifre vengono dai produttori, senza verifiche indipendenti.
+- AI Act: selezione del personale ad alto rischio (Allegato III, punto 4); obblighi dal 2/12/2027 (Digital Omnibus, Reg. UE 2026/1744): supervisione umana, candidati informati, registri. Riconoscere le emozioni sul lavoro è vietato (art. 5, da confermare sul testo): resta escluso.
+- GDPR art. 22: il punteggio è solo un supporto e la revisione umana dev'essere vera. Al candidato serve una spiegazione comprensibile (sentenza CJEU C-203/22).
+- VR: i movimenti di testa e mani identificano la persona (dati biometrici). Non si salvano mai: solo la modalità della partita.
+
+Fase 0: unire origin/frontend in backend (conflitti solo in CLAUDE.md e docs/log/decisioni.md, tenere entrambi), npm install, test.
+Fase A, rotte del login:
+- Provare tutte le combinazioni (non collegato, candidato, azienda, proprietario, admin, scaduto, ruolo sbagliato).
+- Dopo l'accesso tornare alla pagina chiesta (?next= solo con percorsi interni); area di un altro ruolo: /login con "Accedi con un altro account".
+- Indietro, ricarica e barra finale senza cicli; il link in web/src/pages/HomePage.tsx va su /login.
+- Togliere i 3 vecchi endpoint di login (tentativi di password: 5 al minuto per email in tutto).
+Fase B, VR:
+- Relay sul server: POST /api/play/:token/pad (codice a 4 cifre emesso dal server, legato alla sessione, con scadenza) e WebSocket /api/pad (formato in web/src/services/padProtocol.ts).
+- Sicurezza del relay: un solo joystick per codice, limite ai codici sbagliati, 256 byte e 60 msg/s, nulla salvato, codice oscurato nei log.
+- Gioco: codice chiesto al server (GameScreen.tsx); pulsante VR anche nelle istruzioni.
+- Dato nuovo: modalità desktop | mobile | vr della partita (in docs/dati.md con l'accordo di entrambi).
+- Azienda: badge, filtro, colonna CSV, confronto a parità di modalità. Admin: partite per modalità. Home, aiuto e privacy parlano della VR; informativa aggiornata con nuova CONSENT_VERSION.
+Fase C, tutto all'azienda:
+- Mostrare i dati già raccolti e non visibili (pause, uscite dalla finestra, incolla, linguaggio, dispositivo, stanza per stanza).
+- Percentile tra candidati con lo stesso gioco, linguaggio e modalità, con un campione minimo.
+- "Perché questo punteggio", per competenza, in linguaggio semplice.
+- Decisione umana registrata (esito, motivo, chi), con il punteggio sempre presentato come supporto.
+- Richiesta di revisione da parte del candidato nel portale.
+- Registro degli accessi, export completo (CSV e PDF), cancellazione su richiesta.
+Fase D, parti "Presto" fuori dal gioco (Crea gioco e Modifica gioco restano escluse):
+- Posizioni: modello Position (titolo, gioco/ruolo, scadenza inviti, stato aperta o chiusa). CRUD /api/company/positions, invito collegato a una posizione, filtro e colonna nell'elenco e nel CSV. Cambia lo schema: Prisma db push.
+- Team: più utenti per azienda (CompanyMember: account del portale, ruolo owner | recruiter | viewer). Invito via email con link firmato, accettazione dal portale, permessi sul server (viewer solo lettura). Dopo /login l'azienda si apre per tutti i membri. Il registro degli accessi (Fase C) registra chi ha visto cosa.
+- Piani e limiti: piano dell'azienda salvato sul server (Starter, Pro, Enterprise, da web/src/company/plans.ts). Il server applica candidati al mese, giochi e VR (solo Pro e Enterprise: il codice joystick risponde 403 con Starter). L'admin assegna il piano; in Impostazioni l'azienda vede piano e consumo.
+- Guadagni (admin): abbonamenti per piano, entrate annue ricorrenti calcolate dai piani assegnati, rinnovi in scadenza. Fatture e pagamenti online NO: servono un fornitore (es. Stripe), le sue chiavi e la decisione dell'utente; fino ad allora solo "pagamento registrato a mano" dall'admin.
+- Cookie Policy e Termini: pagine con struttura e dati veri (titolare SkillEscape S.r.l., cookie tecnici in localStorage, nessun tracciamento) segnate come bozza da far rivedere a un legale o a Iubenda. Niente testi legali spacciati per definitivi.
+- Non si inventano contatti e social: restano fuori finché l'azienda non li fornisce.
+- Pulizia: togliere ReportsPage segnaposto in SoonPages.tsx (c'è quella vera) e i tag "Presto" delle voci fatte.
+Ok necessari per la Fase D: piani e limiti (decisione commerciale), pagamenti online (fornitore e chiavi), testi legali (revisione esterna). Team e Posizioni aggiungono dati personali (email dei colleghi): vanno scritti in docs/dati.md.
+
+Priorità e modelli (18/12). P0 = base o sicurezza, P1 = valore per l'azienda, P2 = parti "Presto", P3 = serve un ok esterno. Difficoltà: A alta, M media, B bassa.
+
+| # | P | Task | Diff. | Modello | Agente | Dipende da / ok |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | P0 | Fase 0: unione origin/frontend, install, test | M | Opus | esperto | — |
+| 2 | P0 | Togliere i 3 vecchi login, limite 5/min per email | B | Sonnet | be-auth | 1 |
+| 3 | P0 | Rotte del login: matrice ruoli, ?next= interno, niente cicli | M | Sonnet | be-auth | 1; HomePage.tsx: ok frontend |
+| 4 | P1 | Relay VR: POST pad + WebSocket, limiti, codice oscurato | A | Opus | esperto | 1; cambio contratto |
+| 5 | P1 | Modalità partita (campo, badge, filtro, confronto, admin) | M | Sonnet | be-db + be-dashboard | 4; dato nuovo |
+| 6 | P1 | Codice VR dal server in GameScreen, pulsante nelle istruzioni | B | Sonnet | be-core | 4; ok frontend |
+| 7 | P1 | Mostrare dati già raccolti (pause, uscite, incolla, ecc.) | M | Sonnet | be-dashboard | 1 |
+| 8 | P1 | "Perché questo punteggio" per competenza | A | Opus | be-scoring | 7 |
+| 9 | P1 | Decisione umana registrata (esito, motivo, chi) | M | Sonnet | be-db + be-dashboard | dato nuovo |
+| 10 | P1 | Percentile a parità di gioco, linguaggio, modalità | M | Sonnet | be-scoring | 5 |
+| 11 | P1 | Richiesta di revisione del candidato | M | Sonnet | be-core | 9; dato nuovo |
+| 12 | P1 | Registro degli accessi | M | Sonnet | be-dati | dato nuovo |
+| 13 | P1 | Export completo CSV (+ colonna modalità) | B | Haiku | be-dashboard | 5 |
+| 14 | P1 | Export PDF del candidato (dalla stampa esistente) | B | Sonnet | be-dashboard | 7 |
+| 15 | P2 | Posizioni: modello, CRUD, invito collegato, filtro, CSV | M | Sonnet | be-db + be-core | 1 |
+| 16 | P2 | Team: CompanyMember, invito firmato, permessi viewer | A | Opus | esperto | 12; dati email colleghi |
+| 17 | P2 | Pulizia: ReportsPage segnaposto, tag "Presto" | B | Haiku | be-dashboard | dopo 15-16 |
+| 18 | P3 | Piani e limiti sul server, VR solo Pro/Enterprise | M | Sonnet | be-auth | decisione commerciale |
+| 19 | P3 | Guadagni admin dai piani, pagamento a mano | M | Sonnet | be-dashboard | 18 |
+| 20 | P3 | Cookie Policy e Termini in bozza | B | Haiku | be-dashboard | revisione legale |
+| 21 | — | docs/dati.md, informativa + CONSENT_VERSION, home/aiuto/privacy VR, log | B | Haiku | be-dati | dopo 5, 9, 11, 12, 16 |
+| 22 | — | Test e revisione prima di ogni merge | M | Sonnet | be-qa, revisore | ogni blocco |
+
+Ondate (max 2 in parallelo, file diversi): [1] → [2+3] → [4 | 7] → [5+6 | 8] → [9 | 12] → [10, 11, 13, 14] → [15 | 16] → [17, 21] → P3 solo con gli ok.
+Ok da chiedere subito, così non bloccano: contratto per relay e modalità; dati nuovi (modalità, decisione, revisione, accessi, email colleghi); file frontend (HomePage.tsx, GameScreen.tsx).
+Ok necessari: modifiche ai file del frontend (HomePage.tsx, GameScreen.tsx); cambio di contratto per relay e modalità; dati nuovi (modalità, decisione, revisione, registro accessi) con l'ok del frontend. Prova su telefoni veri solo con un tunnel HTTPS, su richiesta.
 
 ### Regole di esecuzione
 - Sub-agenti: Opus per grafica e lavori pesanti; il resto Sonnet o Haiku secondo la difficoltà. Controllare che non siano fermi.
