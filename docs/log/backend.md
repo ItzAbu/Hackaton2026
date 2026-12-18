@@ -355,3 +355,7 @@ File: web/src/company
 ## 2026-12-18 05:37 - capo-backend
 Server online in rete locale sulla 3100 (web/dist + public.db); ripiego UUID per il gioco da telefono su http
 File: web/src/game/telemetry/core.ts, docs/stato-backend.md
+
+## 2026-12-18 05:42 - capo-backend
+Home: tolto 'gratis per studenti e lavoratori esterni', resta gratis solo per i candidati
+File: web/src/company/landing/LandingPage.tsx

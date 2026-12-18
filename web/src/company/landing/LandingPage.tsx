@@ -89,7 +89,7 @@ const FAQ: { q: string; a: string }[] = [
   { q: "Chi decide chi assumere?", a: "Una persona. Il punteggio è un supporto alla decisione: non esclude nessun candidato in automatico e va letto insieme al colloquio." },
   { q: "Come funziona la cancellazione dei dati?", a: "I dati dei candidati vengono cancellati in automatico dopo 180 giorni. La cancellazione anticipata è possibile a richiesta; chi ha un account utente può eliminarlo in qualsiasi momento." },
   { q: "Il candidato vede il proprio punteggio?", a: "No: punteggi e metriche li vede l'azienda che l'ha invitato (e il gestore della piattaforma solo in percentuale). Il candidato vede lo stato dei suoi inviti e può sempre rivolgersi all'azienda per chiarimenti." },
-  { q: "Quanto costa?", a: "Per candidati, studenti e lavoratori esterni è completamente gratuito. Per le aziende ci sono tre piani annuali, Starter, Pro ed Enterprise: trovi prezzi e differenze nella sezione Prezzi." },
+  { q: "Quanto costa?", a: "Per i candidati è completamente gratuito. Per le aziende ci sono tre piani annuali, Starter, Pro ed Enterprise: trovi prezzi e differenze nella sezione Prezzi." },
   { q: "Serve un account per giocare?", a: "No. Basta il link d'invito. L'account utente è gratuito e serve a ritrovare tutti gli inviti in un posto solo." },
 ];
 
@@ -252,8 +252,8 @@ export function LandingPage() {
           </ul>
           <Reveal>
             <div className="lp-free">
-              <strong>Per candidati e studenti è gratis</strong>
-              <span>L&apos;utilizzo della piattaforma per candidati, studenti e lavoratori esterni è completamente gratuito.</span>
+              <strong>Per i candidati è gratis</strong>
+              <span>L&apos;utilizzo della piattaforma per i candidati è completamente gratuito.</span>
             </div>
           </Reveal>
         </section>
