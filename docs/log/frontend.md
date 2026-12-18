@@ -283,3 +283,7 @@ File: web/src/game/puzzles/vr
 ## 2026-12-18 02:03 - capo-team
 Interfacce VR (vrState, padProtocol, padLink), pannello 3D montato in RoomScene via overlay3d, ricentratura del giroscopio, mirino 2D nascosto in VR; prova con due telefoni emulati
 File: web/src/game/engine/vr/vrState.ts, web/src/services/padProtocol.ts, web/src/services/padLink.ts, web/src/game/contracts.ts
+
+## 2026-12-18 02:11 - capo-team
+Modalità dev:lan: server di sviluppo in HTTPS autofirmato raggiungibile dalla rete dell'hotspot (porta 5180), serve a giroscopio e VR sui telefoni
+File: web/vite.config.ts, web/package.json, web/package-lock.json

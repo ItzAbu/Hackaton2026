@@ -1,4 +1,5 @@
 import { defineConfig, type Plugin } from "vite";
+import basicSsl from "@vitejs/plugin-basic-ssl";
 import react from "@vitejs/plugin-react";
 import { WebSocket, WebSocketServer } from "ws";
 
@@ -81,8 +82,10 @@ function padRelay(): Plugin {
 }
 
 // Il server Fastify gira sulla 3000; in sviluppo /api passa da qui.
-export default defineConfig({
-  plugins: [react(), padRelay()],
+// `npm run dev:lan`: HTTPS (certificato autofirmato) e raggiungibile dalla rete locale/hotspot,
+// necessario per giroscopio e VR sui telefoni. `npm run dev` resta in http su localhost.
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), padRelay(), ...(mode === "lan" ? [basicSsl()] : [])],
   server: {
     port: 5173,
     proxy: { "/api": "http://localhost:3000" },
@@ -90,4 +93,4 @@ export default defineConfig({
     // il polling controlla i file a intervalli e li ricarica sempre.
     watch: { usePolling: true, interval: 300 },
   },
-});
+}));
