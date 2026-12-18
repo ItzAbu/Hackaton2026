@@ -226,7 +226,7 @@ a:hover > .lp-chev, .co-btn:hover > .lp-chev { transform: translateX(3px); }
 
 /* Roadmap (home #roadmap e /roadmap): linea piena fino alla tappa in corso. Lo stato è scritto in testo, non solo col colore */
 .lp-road-intro { color: var(--muted); font-size: 1.08rem; line-height: 1.6; text-wrap: balance; }
-.lp-road { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 24px; }
+.lp-road { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 24px; }
 .lp-road-step { position: relative; padding-top: 44px; }
 /* Binario (::before) e riempimento (::after): dal pallino di questa tappa a quello della successiva (oltre il gap di 24px) */
 .lp-road-step::before, .lp-road-step::after { content: ""; position: absolute; top: 8px; left: 9px; right: -33px; height: 2px; border-radius: 2px; }

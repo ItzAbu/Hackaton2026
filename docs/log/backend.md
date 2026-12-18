@@ -363,3 +363,7 @@ File: web/src/company/landing/LandingPage.tsx
 ## 2026-12-18 05:44 - capo-backend
 Home: tolto il riquadro 'Per i candidati è gratis' dalla sezione Prezzi
 File: web/src/company/landing/LandingPage.tsx, web/src/company/landing/landing.css
+
+## 2026-12-18 05:46 - capo-backend
+Roadmap: 4 tappe datate (finanziamento Invitalia e S.r.l., MVP, lancio, aziende pilota e break-even), linea a 4 colonne
+File: web/src/company/landing/RoadmapPage.tsx, web/src/company/landing/LandingPage.tsx, web/src/company/landing/landing.css

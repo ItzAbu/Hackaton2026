@@ -255,7 +255,7 @@ export function LandingPage() {
         <section id="roadmap" className="lp-section" aria-labelledby="lp-road-title">
           <Reveal className="lp-head">
             <h2 id="lp-road-title">Roadmap</h2>
-            <p>A che punto siamo e cosa arriva dopo. Lo stato è scritto accanto a ogni tappa.</p>
+            <p>Le tappe principali, con la data prevista. È evidenziata la prossima.</p>
           </Reveal>
           <Reveal>
             <Roadmap />

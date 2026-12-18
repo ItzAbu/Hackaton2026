@@ -1,32 +1,32 @@
-// Roadmap pubblica: cosa c'è già, cosa è in preparazione e cosa viene dopo. Testo per chi visita il sito.
+// Roadmap pubblica: le tappe principali con la data prevista. Testo per chi visita il sito.
 // La rotta "/roadmap" la avvolge in PublicPage (routes.tsx); la home mostra la stessa linea (Roadmap) nella sezione #roadmap.
 
 type Phase = { label: string; items: string[] };
 
 const PHASES: Phase[] = [
   {
-    label: "Fatto",
+    label: "28 dicembre 2026",
     items: [
-      "Accesso per aziende e per candidati, con account facoltativo per il candidato",
-      "Richiesta di accesso aziendale, approvata dall'amministratore del servizio",
-      "Escape room 3D con stanze di difficoltà crescente per i ruoli sviluppatore ed elettricista",
-      "Inviti ai candidati via email, con QR code",
-      "Area aziende: panoramica, elenco candidati, confronto, giochi e report scaricabili in CSV",
-      "Pagine pubbliche con privacy e aiuto",
+      "Invio della richiesta di finanziamento “ON - Oltre Nuove imprese a tasso zero” di Invitalia",
+      "Avvio delle pratiche di costituzione della S.r.l.",
     ],
   },
   {
-    label: "In corso",
-    items: ["Cookie Policy e Termini di servizio"],
+    label: "15 marzo 2027",
+    items: ["Fine dello sviluppo della web app (MVP)", "Primi ambienti 3D e VR", "Test interni"],
   },
   {
-    label: "Prossimo",
-    items: ["Un altro ruolo di gioco, se c'è tempo"],
+    label: "30 aprile 2027",
+    items: ["Lancio ufficiale della piattaforma", "Attivazione dei piani in abbonamento", "Avvio del marketing B2B"],
+  },
+  {
+    label: "1 settembre 2027",
+    items: ["Prime aziende pilota della regione", "Partecipazione a eventi HR", "Raggiungimento del break-even"],
   },
 ];
 
-// Fase in corso: la linea è piena fino a qui.
-const CURRENT = PHASES.findIndex((p) => p.label === "In corso");
+// Prossima tappa: evidenziata, la linea è piena fino a qui. Da spostare avanti quando una tappa è raggiunta.
+const CURRENT = 0;
 
 /** Linea di avanzamento con le tappe (orizzontale, verticale su telefono). Usata nella home e in /roadmap. */
 export function Roadmap({ headingLevel = 3 }: { headingLevel?: 2 | 3 }) {
@@ -58,7 +58,7 @@ export function RoadmapPage() {
   return (
     <>
       <p className="lp-road-intro">
-        Ecco a che punto siamo e cosa arriva dopo. Lo stato è scritto accanto a ogni gruppo di voci.
+        Le tappe principali, con la data prevista. È evidenziata la prossima.
       </p>
       <Roadmap headingLevel={2} />
     </>
