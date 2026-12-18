@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { connectPad, type PadLink, type PadLinkStatus } from "../../services/padLink";
 import { MAX_TEXT, isPadCode, type PadButton, type PadMsg } from "../../services/padProtocol";
 import { Joystick } from "../Joystick";
@@ -129,12 +129,25 @@ function PadConnected({ code }: { code: string }) {
   /** mentre la tastiera è aperta joystick e bottoni non inviano nulla */
   const editing = useRef(false);
   const editId = useRef(0);
+  /** modalità VR finita (messaggio "bye"): collegamento chiuso, nessuna riconnessione, niente più peer */
+  const [ended, setEnded] = useState(false);
+  const endedRef = useRef(false);
+  /** tasto "Esci dalla VR" tenuto premuto: il timer manda il comando dopo 1 s */
+  const [holding, setHolding] = useState(false);
+  const holdTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     const l = connectPad(
       code,
       "pad",
       (m: PadMsg) => {
+        if (endedRef.current) return;
+        if (m.t === "bye") {
+          endedRef.current = true;
+          setEnded(true);
+          linkRef.current?.close();
+          return;
+        }
         if (m.t === "peer") setPeer(m.connected);
         else if (m.t === "state") setPuzzle(m.puzzle);
         else if (m.t === "edit") {
@@ -159,6 +172,7 @@ function PadConnected({ code }: { code: string }) {
     }, STICK_MS);
     return () => {
       window.clearInterval(timer);
+      window.clearTimeout(holdTimer.current);
       linkRef.current = null;
       l.close();
     };
@@ -210,19 +224,66 @@ function PadConnected({ code }: { code: string }) {
     closeEdit();
   };
 
+  // esci dalla VR: serve tenere premuto 1 s, rilasciando prima annulla
+  const holdStart = (e: ReactPointerEvent) => {
+    e.preventDefault();
+    if (holdTimer.current !== undefined || endedRef.current) return;
+    setHolding(true);
+    holdTimer.current = window.setTimeout(() => {
+      holdTimer.current = undefined;
+      linkRef.current?.send({ t: "btn", b: "exitVr" });
+      navigator.vibrate?.(40);
+    }, 1000);
+  };
+  const holdCancel = () => {
+    if (holdTimer.current !== undefined) window.clearTimeout(holdTimer.current);
+    holdTimer.current = undefined;
+    setHolding(false);
+  };
+
   const status =
     link !== "open" ? "Connessione persa, riprovo..." : peer ? "Collegato al gioco" : "In attesa del gioco";
+
+  if (ended) {
+    return (
+      <div style={{ ...full, alignItems: "center", justifyContent: "center", padding: 16, textAlign: "center" }}>
+        <p style={{ margin: 0, fontSize: 22, fontWeight: 700 }}>Modalità VR terminata. Puoi chiudere questa pagina.</p>
+      </div>
+    );
+  }
 
   return (
     <div style={full}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "8px 12px" }}>
-        <div role="status" style={{ fontWeight: 700, fontSize: 16 }}>
-          {status}
-          {peer && puzzle && (
-            <div style={{ fontWeight: 500, fontSize: 14, color: SOFT }}>
-              Enigma aperto: usa il joystick su/giù e Usa per rispondere
-            </div>
-          )}
+        <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+          <button
+            type="button"
+            onPointerDown={holdStart}
+            onPointerUp={holdCancel}
+            onPointerLeave={holdCancel}
+            onPointerCancel={holdCancel}
+            onContextMenu={(e) => e.preventDefault()}
+            style={{ ...pxButtonSecondary, ...press, position: "relative", overflow: "hidden", flexShrink: 0, fontSize: 14, padding: "10px 12px", whiteSpace: "nowrap" }}
+          >
+            <span
+              aria-hidden
+              style={{
+                position: "absolute", left: 0, top: 0, bottom: 0, pointerEvents: "none",
+                width: holding ? "100%" : "0%",
+                background: "rgba(245, 158, 11, 0.6)",
+                transition: holding ? "width 1s linear" : "none",
+              }}
+            />
+            <span style={{ position: "relative" }}>Esci dalla VR</span>
+          </button>
+          <div role="status" style={{ fontWeight: 700, fontSize: 16 }}>
+            {status}
+            {peer && puzzle && (
+              <div style={{ fontWeight: 500, fontSize: 14, color: SOFT }}>
+                Enigma aperto: usa il joystick su/giù e Usa per rispondere
+              </div>
+            )}
+          </div>
         </div>
         {btn("pause", "⏸ Pausa", { fontSize: 16, padding: "10px 14px" }, true)}
       </div>

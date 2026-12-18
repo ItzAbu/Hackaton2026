@@ -307,3 +307,11 @@ File: web/src/game/puzzles/vr
 ## 2026-12-18 03:12 - capo-team
 Risoluzione in VR alzata (fino a 2x con pannello aperto, 1,25x in giro) tramite vrState.panelOpen; pannello ordinato dopo lo sfondo scuro (materiale trasparente); provato a risoluzione 3x
 File: web/src/game/engine/RoomScene.tsx, web/src/game/engine/vr/vrState.ts, web/src/game/puzzles/vr/VrPuzzlePanel.tsx
+
+## 2026-12-18 03:36 - fe-ui
+Pulsante Esci dalla VR sul telefono-joystick (tenuto 1 s) e uscita unica: il gioco torna ai comandi touch, il joystick riceve bye e si scollega, il codice si rigenera
+File: web/src/candidate/vr/usePadGame.ts, web/src/candidate/GameScreen.tsx, web/src/candidate/pad/PadScreen.tsx
+
+## 2026-12-18 03:36 - capo-team
+All'uscita dalla VR il motore non segnala più il mouse perso (apriva la pausa); provato con due telefoni emulati
+File: web/src/game/engine/Player.tsx

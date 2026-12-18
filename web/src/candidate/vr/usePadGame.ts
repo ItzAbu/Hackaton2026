@@ -27,6 +27,8 @@ export interface PadGameOptions {
   onPause: () => void;
   /** il joystick è caduto mentre la VR è attiva: la pausa si apre con l'avviso */
   onPadLost: () => void;
+  /** il telefono-joystick preme "Esci dalla VR" (anche se la VR non è attiva) */
+  onExitVr: () => void;
 }
 
 type Dir = "up" | "down" | "left" | "right";
@@ -47,6 +49,8 @@ export interface PadGame {
   requestEdit: (line: number, text: string) => void;
   /** ultimo testo confermato dal telefono-joystick, null finché non ce n'è uno */
   editResult: PadEditResult | null;
+  /** fine della VR: manda "bye" al telefono-joystick e chiude il collegamento (non riprova) */
+  disconnect: () => void;
 }
 
 /**
@@ -119,6 +123,10 @@ export function usePadGame(o: PadGameOptions): PadGame {
             cur.onPause();
             return;
           }
+          if (m.b === "exitVr") {
+            cur.onExitVr();
+            return;
+          }
           if (vrState.active) pushPress(m.b as PadPress);
         }
       },
@@ -140,5 +148,16 @@ export function usePadGame(o: PadGameOptions): PadGame {
     linkRef.current?.send({ t: "edit", line, text: text.slice(0, MAX_TEXT) });
   }, []);
 
-  return { peer, requestEdit, editResult };
+  // il link si chiude qui e non si riapre: il codice viene azzerato dalla schermata (padCode null)
+  const disconnect = useCallback(() => {
+    const link = linkRef.current;
+    linkRef.current = null;
+    armed.current = { up: false, down: false, left: false, right: false };
+    setPeer(false);
+    if (!link) return;
+    link.send({ t: "bye" });
+    link.close();
+  }, []);
+
+  return { peer, requestEdit, editResult, disconnect };
 }

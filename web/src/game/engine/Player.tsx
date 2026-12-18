@@ -249,7 +249,8 @@ export function Player(props: PlayerProps) {
         s.yaw = s.vrLastYaw;
         s.pitch = 0;
       }
-      p.onLockChange?.(vr || touch);
+      // all'uscita dalla VR non si segnala "mouse perso" (aprirebbe la pausa): i comandi touch riprendono da soli
+      if (vr || touch) p.onLockChange?.(true);
     }
     const g = vr ? gyroQuat() : null;
     let yawMove = s.yaw; // yaw per il movimento: in VR è quello dello sguardo

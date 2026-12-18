@@ -5,6 +5,7 @@ import { TouchControls } from "./TouchControls";
 import { VrSetup } from "./vr/VrSetup";
 import { newPadCode, usePadGame, useVrState } from "./vr/usePadGame";
 import { setVr } from "../game/engine/vr/vrState";
+import { resetTouchInput } from "../game/engine/touchInput";
 import { useTouchMode } from "../game/input/device";
 import { ApiError, type Answer, type AnswerResult, type FinishResult, type Room, type RoomSummary } from "../types/api";
 import { Centered } from "../pages/Centered";
@@ -549,10 +550,21 @@ function GameView({
       openPause();
       setPauseNotice("Joystick scollegato");
     },
+    onExitVr: () => exitVr(),
   });
   function openVrSetup() {
     setPadCode((c) => c ?? newPadCode());
     setVrSetupOpen(true);
+  }
+  // uscita unica dalla VR: menu di pausa e bottone "exitVr" del telefono-joystick.
+  // Prima si spegne la VR (così la caduta del pad non apre la pausa "Joystick scollegato"), poi si scollega il pad.
+  function exitVr() {
+    setVr({ active: false, padConnected: false, panelOpen: false });
+    resetTouchInput();
+    pad.disconnect();
+    setPadCode(null);
+    if (pauseOpenRef.current) continueGame();
+    setVrSetupOpen(false);
   }
   const showTouch = touch && !paused && !ending && !vrNow.active;
   const hintTouch = "Joystick: cammina · Trascina: guarda · Tocca un oggetto o Usa: interagisci";
@@ -697,7 +709,7 @@ function GameView({
           <PauseMenu
             onVr={openVrSetup}
             vrActive={vrNow.active}
-            onExitVr={() => setVr({ active: false })}
+            onExitVr={exitVr}
             mode={pauseMode}
             pauseLeft={pauseLeft}
             confirmExit={confirmExit}
