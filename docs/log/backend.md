@@ -327,3 +327,7 @@ File: web/src/company
 ## 2026-12-18 03:02 - capo-backend
 Piano 2 diviso per priorità, difficoltà e modello (Opus/Sonnet/Haiku)
 File: CLAUDE.md
+
+## 2026-12-18 03:11 - esperto
+Fase 0: unione origin/frontend in backend, conflitti in CLAUDE.md e decisioni.md tenuti entrambi; test server 283/283, web 184/184, lint e build ok
+File: CLAUDE.md, docs/log/decisioni.md

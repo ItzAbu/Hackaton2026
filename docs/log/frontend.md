@@ -151,3 +151,151 @@ File: web/src/services/mock
 ## 2026-12-17 19:24 - fe-rooms
 Revisione editor di codice: 14 bug corretti (indentazione a riga 0, undo/redo con execCommand, selezione dopo Tab multi-riga, caret su righe lunghe, allineamento font, selezione visibile, tasti, Ripristina contato due volte, testo perso in CodeFixLineInput, answer_change a sessioni). Funzioni pure in editing.ts con test. TODOLIST punto 4.
 File: web/src/game/puzzles
+
+## 2026-12-17 21:00 - fe-3d (audio)
+Musica di sottofondo generata con Web Audio: 5 brani originali stile lounge/ascensore con crossfade, volume e muto salvati in localStorage, duck durante gli enigmi. Nessun file audio esterno. TODOLIST punti 2-3.
+File: web/src/game/audio
+
+## 2026-12-17 21:08 - fe-3d
+Portablocco sull'avambraccio tenuto da sopra; animazioni con le mani (pennarello in mano, foglio posato sul portablocco portato al centro, tasto premuto, maniglia, cassetto); sfarfallio dei fogli corretto (z-fighting e texture del testo); settings.ts con sensibilità del mouse; OfficeCorridorBackdrop 3D. TODOLIST punti 1, 3, 4, 7, 8.
+File: web/src/game/engine
+
+## 2026-12-17 21:11 - Claude Sonnet
+Pausa: un solo menu senza velo blu, impostazioni (sensibilità, volume, muto, brano); musica collegata; sfondo 3D corridoio nelle schermate pre-gioco; HUD a targhetta
+File: web/src/candidate/GameScreen.tsx, web/src/candidate/PauseMenu.tsx, web/src/candidate/MusicControls.tsx, web/src/candidate/OfficeShell.tsx, web/src/candidate/CandidateFlow.tsx, web/src/candidate/ConsentScreen.tsx, web/src/candidate/IntroScreen.tsx
+
+## 2026-12-17 21:35 - fe-rooms
+Pannelli a tema dell'oggetto: lavagna, foglio sul portablocco, monitor con finestra stile anni 2000 (nessun marchio), console del rack; contenuto, input e telemetria invariati. TODOLIST punto 4.
+File: web/src/game/puzzles
+
+## 2026-12-17 21:35 - capo-frontend
+PanelTheme e themeForProp in contracts.ts; GameScreen passa il tema in base all'oggetto cliccato.
+File: web/src/game/contracts.ts, web/src/candidate/GameScreen.tsx
+
+## 2026-12-17 21:38 - fe-3d
+Portablocco sopra l'avambraccio come nella foto di riferimento, mano dietro con le dita sul bordo; pennarello preso avvicinandosi alla lavagna e rimesso allontanandosi; animazioni circa due volte più veloci; tolte le etichette sugli oggetti puntati (mirino ad anello). TODOLIST punti 1, 2, 3, 5.
+File: web/src/game/engine
+
+## 2026-12-17 21:43 - capo-frontend
+Il gioco non si apriva: il dev server serviva una versione vecchia di Clipboard.tsx (ARM_TOP non definito) rimasta in cache durante le modifiche; riavviato con cache pulita e verificato in Edge headless. Aggiunto SceneErrorBoundary: se la scena 3D si rompe compare un messaggio con Ricarica invece della pagina vuota.
+File: web/src/candidate/SceneErrorBoundary.tsx, web/src/candidate/GameScreen.tsx
+
+## 2026-12-17 21:57 - capo-frontend
+Proposta al backend: ruolo Elettricista con 5 stanze in uffici in costruzione e campo role nel contratto; codice admin solo sul server finto in sviluppo.
+File: docs/log/decisioni.md
+
+## 2026-12-17 21:59 - capo-frontend
+Correzione: la proposta sul ruolo Elettricista è stata ritirata (lista del team sbagliata). Al suo posto: Ctrl+Q per risolvere l'esercizio nelle prove (solo server finto) e proposta di schermo intero obbligatorio con 30 s per rientrare.
+File: docs/log/decisioni.md
+
+## 2026-12-17 22:01 - fe-api
+devSolve facoltativo in GameApi, implementato solo dal server finto (per Ctrl+Q nelle prove); 104 test verdi; non presente nella build.
+File: web/src/services
+
+## 2026-12-17 22:06 - fe-3d
+Mani rifatte con verifica a screenshot: portablocco piccolo sopra l'avambraccio con le dita collegate alla mano, mano destra con falangi e pollice; tolta l'illuminazione della punta del dito. TODOLIST punti 1-2.
+File: web/src/game/engine/Hand.tsx, web/src/game/engine/Clipboard.tsx
+
+## 2026-12-17 22:08 - fe-ui
+Schermo intero all'avvio (dal clic su Inizia), overlay con 30 s per rientrare e chiusura della prova alla scadenza, messaggio nella schermata finale; Ctrl+Q risolve l'esercizio solo con il server finto. Verificato in Edge headless (2 prove, Ctrl+Q ok). TODOLIST punti 3-4.
+File: web/src/candidate
+
+## 2026-12-17 22:20 - capo-frontend
+Livelli successivi rotti: il dev server serviva di nuovo un modulo vecchio (RoomResultScreen senza import di useFullscreenGuard) perché su Windows il watcher non vedeva alcune scritture; attivato il polling in vite.config.ts e riavviato. Aggiunto aggancio di prova solo sviluppo (window.__escapeTest) per provare porta e portale in Edge headless: percorso completo delle 5 stanze verificato.
+File: web/vite.config.ts, web/src/candidate/GameScreen.tsx
+
+## 2026-12-17 22:47 - fe-3d
+Mani a blocchetti (un cubetto per falange), rack con console estraibile (cassetto, schermo che si alza con testo da terminale, tasto premuto), portablocco dritto in basso a sinistra tenuto da sopra come in armposexample.jpeg. Verificato con screenshot; aggancio di prova del motore solo in sviluppo. TODOLIST punti 1-3.
+File: web/src/game/engine
+
+## 2026-12-17 23:00 - fe-3d
+Rack semplificato su richiesta del team: solo uno schermo incassato sulla facciata che si accende al tocco con il menu verde e si spegne alla chiusura; tolti cassetto, tastiera e gesto della maniglia.
+File: web/src/game/engine/props.tsx, web/src/game/engine/Hand.tsx
+
+## 2026-12-17 23:07 - capo-frontend
+Proposta al backend: gioco per Elettricista (5 stanze in uffici in costruzione, prove pratiche con data.view facoltativo e teoriche), campo role nel contratto.
+File: docs/log/decisioni.md
+
+## 2026-12-17 23:16 - fe-api
+Gioco Elettricista sul server finto (file separati in services/mock/elettricista): 5 stanze, 47 prove (pratiche con data.view e teoriche), almeno 1 pratica e 1 teorica per partita; role in PlayInfo, start senza linguaggio per l'elettricista. Sviluppatore invariato.
+File: web/src/types/api.ts, web/src/services
+
+## 2026-12-17 23:16 - capo-frontend
+CandidateFlow: linguaggio facoltativo nella sessione (l'elettricista non lo usa); temi panel/workbench/blueprint in contracts.ts con cornici provvisorie.
+File: web/src/candidate/CandidateFlow.tsx, web/src/game/contracts.ts, web/src/game/puzzles/frames/index.ts
+
+## 2026-12-17 23:51 - capo-frontend
+Gioco Elettricista (parziale): cantieri 3D e oggetti in engine/cantiere, catalogo in services/mock/elettricista, prop posizionate fuori dai mobili, schermata iniziale senza linguaggio per questo ruolo; provato nel browser. Passaggio di consegne in docs/stato-frontend.md e CLAUDE.md, script di prova in web/scripts/prova-browser.mjs. Interrotto dal limite: mani con forbici e nastro, prove pratiche 2D.
+File: web/src, docs/stato-frontend.md, CLAUDE.md, web/scripts/prova-browser.mjs
+
+## 2026-12-17 23:51 - capo-frontend
+Stato del frontend aggiornato: tolte le righe superate, aggiunto il lavoro col server vero (contratto v2 confermato dal backend), richieste aperte su elettricista e schermo intero.
+File: docs/stato-frontend.md
+
+## 2026-12-18 00:07 - fe-3d
+Mani dell'elettricista: forbici nella destra (scatto delle lame al clic) e nastro isolante nella sinistra al posto del portablocco, scelte da room.role; sviluppatore invariato. Richiesta TODOLIST.txt
+File: web/src/game/engine/cantiere/ToolsInHand.tsx, web/src/game/engine/Hand.tsx, web/src/game/engine/RoomScene.tsx
+
+## 2026-12-18 00:08 - fe-rooms
+Prove pratiche dell'elettricista: viste wiring (fili ai morsetti), panel (interruttori), multimeter (display e tastierino), procedure (cartellini) scelte da data.view, e cornici panel/workbench/blueprint. Answer e telemetria invariati
+File: web/src/game/puzzles/practical.tsx, web/src/game/puzzles/PuzzlePanel.tsx, web/src/game/puzzles/types-components.tsx, web/src/game/puzzles/frames/index.ts, web/src/game/puzzles/frames/PanelFrame.tsx, web/src/game/puzzles/frames/WorkbenchFrame.tsx, web/src/game/puzzles/frames/BlueprintFrame.tsx, web/src/game/puzzles/puzzles.css
+
+## 2026-12-18 00:44 - fe-ui
+Sfondo da cantiere (SiteCorridorBackdrop) per le schermate pre-gioco e tra le stanze del ruolo elettricista; sviluppatore invariato
+File: web/src/game/engine/cantiere/SiteCorridorBackdrop.tsx, web/src/game/engine/index.ts, web/src/candidate/OfficeShell.tsx, web/src/candidate/ConsentScreen.tsx, web/src/candidate/IntroScreen.tsx, web/src/candidate/CandidateFlow.tsx
+
+## 2026-12-18 00:44 - fe-3d
+Forbici a due dita con anelli e posa dedicata; luci spente (RoomLights) che si accendono a stanza completata, solo elettricista; lampade che si spengono
+File: web/src/game/engine/cantiere/ToolsInHand.tsx, web/src/game/engine/cantiere/RoomLights.tsx, web/src/game/engine/cantiere/SiteDecor.tsx, web/src/game/engine/cantiere/SiteShell.tsx, web/src/game/engine/Hand.tsx, web/src/game/engine/RoomScene.tsx
+
+## 2026-12-18 01:02 - capo-team
+Qualità grafica ridotta per entrambi i giochi (richiesta del team: troppo pesante): risoluzione 1x, niente antialiasing, sfondi pre-gioco a 0,75x, anisotropia al massimo 4
+File: web/src/game/engine/RoomScene.tsx, web/src/game/engine/OfficeCorridorBackdrop.tsx, web/src/game/engine/cantiere/SiteCorridorBackdrop.tsx, web/src/game/engine/textures.ts
+
+## 2026-12-18 01:12 - capo-team
+Tolte le particelle (polvere nei cantieri, scintille del portale) e la luce puntuale del portale per alleggerire i giochi
+File: web/src/game/engine/cantiere/SiteShell.tsx, web/src/game/engine/Portal.tsx
+
+## 2026-12-18 01:33 - fe-3d
+Comandi touch nel motore: joystick, sguardo col dito, tocco/Usa per interagire senza pointer lock; DPR 0.75 e nebbia corta su telefono
+File: web/src/game/engine/Player.tsx, web/src/game/engine/RoomScene.tsx, web/src/game/engine/touchInput.ts, web/src/game/engine/touchInput.test.ts, web/src/game/input/device.ts
+
+## 2026-12-18 01:33 - fe-ui
+Interfaccia mobile: controlli sullo schermo (joystick, Usa, Pausa), testi touch, regola senza schermo intero basata sulla visibilità (iPhone), Ruota il telefono, viewport; HUD ridotto in touch
+File: web/index.html, web/src/candidate/TouchControls.tsx, web/src/candidate/RotateHint.tsx, web/src/candidate/GameScreen.tsx, web/src/candidate/IntroScreen.tsx, web/src/candidate/PauseMenu.tsx, web/src/candidate/fullscreen.tsx, web/src/candidate/CandidateFlow.tsx
+
+## 2026-12-18 01:33 - fe-rooms
+Enigmi su schermi piccoli: pannello a tutta altezza con scroll interno e bottoni sempre visibili, input a 16px, bersagli da 44px, editor sopra la tastiera
+File: web/src/game/puzzles/puzzles.css, web/src/game/puzzles/CodeEditor.tsx, web/src/game/puzzles/frames
+
+## 2026-12-18 02:03 - fe-3d
+Modalità VR: vista stereo (StereoCamera), giroscopio con permesso iOS, mirino 3D per occhio, giro a scatti di 30 gradi, mani nascoste in VR
+File: web/src/game/engine/vr, web/src/game/engine/Player.tsx, web/src/game/engine/Hand.tsx, web/src/game/engine/RoomScene.tsx
+
+## 2026-12-18 02:03 - fe-ui
+Secondo telefono come joystick: pagina /pad/:codice, schermata Modalità VR con QR e codice di 4 cifre, collegamento al gioco, relay di sviluppo nel server Vite
+File: web/vite.config.ts, web/package.json, web/src/App.tsx, web/src/candidate/pad, web/src/candidate/vr, web/src/candidate/Joystick.tsx, web/src/candidate/PauseMenu.tsx, web/src/candidate/GameScreen.tsx
+
+## 2026-12-18 02:03 - fe-rooms
+Pannello degli enigmi in 3D per la VR (canvas su un piano davanti agli occhi), navigazione col joystick, stesse risposte e telemetria del pannello 2D
+File: web/src/game/puzzles/vr
+
+## 2026-12-18 02:03 - capo-team
+Interfacce VR (vrState, padProtocol, padLink), pannello 3D montato in RoomScene via overlay3d, ricentratura del giroscopio, mirino 2D nascosto in VR; prova con due telefoni emulati
+File: web/src/game/engine/vr/vrState.ts, web/src/services/padProtocol.ts, web/src/services/padLink.ts, web/src/game/contracts.ts
+
+## 2026-12-18 02:11 - capo-team
+Modalità dev:lan: server di sviluppo in HTTPS autofirmato raggiungibile dalla rete dell'hotspot (porta 5180), serve a giroscopio e VR sui telefoni
+File: web/vite.config.ts, web/package.json, web/package-lock.json
+
+## 2026-12-18 02:50 - fe-rooms
+Enigmi code-fix risolti dentro il pannello VR: scelta della riga col joystick, correzione scritta sul secondo telefono, testo mostrato nel pannello
+File: web/src/game/puzzles/vr
+
+## 2026-12-18 02:50 - fe-ui
+Tastiera sul telefono-joystick per correggere una riga; schermata del QR in due colonne dentro i margini del telefono
+File: web/src/candidate/pad/PadScreen.tsx, web/src/candidate/vr/VrSetup.tsx, web/src/candidate/vr/usePadGame.ts
+
+## 2026-12-18 02:50 - capo-team
+Messaggi edit/text nel protocollo del joystick, collegamento pannello-joystick in GameScreen (righe 1-based nel pannello, 0-based nel protocollo); provato con due telefoni emulati
+File: web/src/services/padProtocol.ts, web/src/services/padProtocol.test.ts, web/src/candidate/GameScreen.tsx

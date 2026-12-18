@@ -1,8 +1,10 @@
 import type { PatternKind } from "./textures";
+import { CANTIERE_DEFS, CANTIERE_PROP_SIZE, isSiteKind, SITE_NO_COLLIDE, SITE_SIZES, type SiteKind, type SiteSpec } from "./cantiere/layouts";
 
 export type Kind =
   | "counter" | "chair" | "plant" | "desk" | "divider" | "cabinet" | "table" | "screen"
-  | "rack" | "bigdesk" | "shelf" | "rug" | "frame" | "window" | "armchair" | "tray";
+  | "rack" | "bigdesk" | "shelf" | "rug" | "frame" | "window" | "armchair" | "tray"
+  | SiteKind;
 
 /** Mobile decorativo non interattivo generato dal motore. ry in radianti (fronte = +z). */
 export interface Item {
@@ -12,6 +14,8 @@ export interface Item {
   ry?: number;
   w?: number;
   d?: number;
+  /** altezza (solo oggetti coperti da telo del cantiere) */
+  h?: number;
   /** quota (solo per oggetti a parete o a soffitto) */
   y?: number;
   /** colore opzionale (tappeti) */
@@ -45,6 +49,10 @@ export interface LayoutDef {
   fixtures: { pos: [number, number][]; size: [number, number]; color: string; housing: string };
   pal: Palette;
   items: Item[];
+  /** nebbia [vicino, lontano]: se manca, quella predefinita */
+  fog?: [number, number];
+  /** ufficio in costruzione (gioco dell'elettricista): muri, soffitto e pavimento da cantiere */
+  site?: SiteSpec;
 }
 
 const P = Math.PI;
@@ -179,6 +187,7 @@ export const LAYOUT_DEFS: Record<string, LayoutDef> = {
   "sala-riunioni": riunioni,
   "sala-server": server,
   "ufficio-direzione": direzione,
+  ...CANTIERE_DEFS,
 };
 
 export function resolveLayout(id: string): { id: string; def: LayoutDef } {
@@ -194,13 +203,16 @@ export const LAYOUTS: Record<string, { width: number; depth: number; height: num
 
 /** Dimensioni predefinite [larghezza, profondità, altezza] per tipo di mobile. */
 export const SIZES: Record<Kind, [number, number, number]> = {
+  ...SITE_SIZES,
   counter: [3.2, 0.8, 1.1], chair: [0.5, 0.5, 0.9], plant: [0.6, 0.6, 1.5], desk: [1.6, 0.8, 0.75],
   divider: [1.8, 0.08, 1.35], cabinet: [0.8, 0.5, 1.4], table: [4, 1.4, 0.76], screen: [3, 0.06, 1.7],
   rack: [0.9, 0.8, 2.2], bigdesk: [2.4, 1.1, 0.78], shelf: [2.4, 0.4, 2.4], rug: [3, 2, 0.02],
   frame: [1.1, 0.05, 0.8], window: [3, 0.05, 1.4], armchair: [0.8, 0.8, 0.9], tray: [1, 0.5, 0.1],
 };
 
-export const NO_COLLIDE: ReadonlySet<Kind> = new Set<Kind>(["rug", "frame", "screen", "window", "tray"]);
+export const NO_COLLIDE: ReadonlySet<Kind> = new Set<Kind>(["rug", "frame", "screen", "window", "tray", ...SITE_NO_COLLIDE]);
+
+export { isSiteKind };
 
 export interface Box { minX: number; maxX: number; minZ: number; maxZ: number }
 
@@ -215,11 +227,12 @@ export function footprint(x: number, z: number, w: number, d: number, ry = 0): B
 
 export function itemSize(it: Item): [number, number, number] {
   const [w, d, h] = SIZES[it.k];
-  return [it.w ?? w, it.d ?? d, h];
+  return [it.w ?? w, it.d ?? d, it.h ?? h];
 }
 
 /** Ingombro delle prop interattive [larghezza, profondità] (la porta sta nel muro: nessun ingombro). */
 export const PROP_SIZE: Record<string, [number, number]> = {
   terminal: [1.7, 0.9], desk: [2.0, 0.9], whiteboard: [2.6, 0.4], "server-rack": [1, 0.85],
   "log-monitor": [1.9, 0.9], cabinet: [0.9, 0.6], plant: [0.6, 0.6],
+  ...CANTIERE_PROP_SIZE,
 };

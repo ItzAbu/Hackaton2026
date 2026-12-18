@@ -1,12 +1,11 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { AdditiveBlending, BufferAttribute, BufferGeometry, DoubleSide, ShaderMaterial, type Points } from "three";
+import { DoubleSide, ShaderMaterial } from "three";
 
 /** id "virtuale" restituito dal mirino quando punta il piano del portale */
 export const PORTAL_ID = "__portal__";
 export const PORTAL_W = 0.9;
 export const PORTAL_H = 2.1;
-const N = 22;
 
 const VERT = `varying vec2 vUv;
 void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
@@ -29,34 +28,15 @@ void main() {
   gl_FragColor = vec4(col, 1.0);
 }`;
 
-function hash(i: number, k: number) {
-  const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
-  return x - Math.floor(x);
-}
-
-/** Portale nel vano: piano con shader a vortice e qualche particella che fluttua verso la stanza.
+/** Portale nel vano: piano con shader a vortice.
  *  Si trova nel sistema locale della porta (fronte verso +z). */
 export function PortalView({ z = -0.04 }: { z?: number }) {
   const matRef = useRef<ShaderMaterial>(null);
   const uniforms = useMemo(() => ({ time: { value: 0 } }), []);
-  const geo = useMemo(() => {
-    const g = new BufferGeometry();
-    g.setAttribute("position", new BufferAttribute(new Float32Array(N * 3), 3));
-    return g;
-  }, []);
-  const pts = useRef<Points>(null);
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
     if (matRef.current) matRef.current.uniforms.time.value = t;
-    const arr = geo.getAttribute("position").array as Float32Array;
-    for (let i = 0; i < N; i++) {
-      const life = (t * (0.18 + hash(i, 1) * 0.15) + hash(i, 2)) % 1;
-      arr[i * 3] = (hash(i, 3) - 0.5) * PORTAL_W * 0.8 + Math.sin(t + i) * 0.04;
-      arr[i * 3 + 1] = 0.2 + hash(i, 4) * (PORTAL_H - 0.4) + Math.sin(t * 1.3 + i * 2) * 0.05;
-      arr[i * 3 + 2] = 0.05 + life * 1.3;
-    }
-    geo.getAttribute("position").needsUpdate = true;
   });
 
   return (
@@ -65,10 +45,6 @@ export function PortalView({ z = -0.04 }: { z?: number }) {
         <planeGeometry args={[PORTAL_W, PORTAL_H]} />
         <shaderMaterial ref={matRef} uniforms={uniforms} vertexShader={VERT} fragmentShader={FRAG} side={DoubleSide} />
       </mesh>
-      <points ref={pts} geometry={geo} raycast={() => null} frustumCulled={false}>
-        <pointsMaterial color="#fff1b0" size={0.05} transparent opacity={0.8} blending={AdditiveBlending} depthWrite={false} />
-      </points>
-      <pointLight position={[0, 1.2, 0.9]} color="#9fd0ff" intensity={1.2} distance={4} />
     </group>
   );
 }

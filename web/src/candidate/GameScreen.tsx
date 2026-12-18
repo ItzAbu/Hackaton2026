@@ -1,15 +1,45 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { GameApi } from "../services";
-import { ApiError, type Answer, type FinishResult, type Room, type RoomSummary } from "../types/api";
+import { FullscreenOverlay, fullscreenSupported, requestFullscreenNow, useFullscreenGuard } from "./fullscreen";
+import { TouchControls } from "./TouchControls";
+import { VrSetup } from "./vr/VrSetup";
+import { newPadCode, usePadGame, useVrState } from "./vr/usePadGame";
+import { setVr } from "../game/engine/vr/vrState";
+import { useTouchMode } from "../game/input/device";
+import { ApiError, type Answer, type AnswerResult, type FinishResult, type Room, type RoomSummary } from "../types/api";
 import { Centered } from "../pages/Centered";
 import { RoomScene, actionForCode, keyLabel, lockPointer } from "../game/engine";
 import { PuzzlePanel } from "../game/puzzles";
+import { VrPuzzlePanel } from "../game/puzzles/vr/VrPuzzlePanel";
+import { themeForProp } from "../game/contracts";
+import { SceneErrorBoundary } from "./SceneErrorBoundary";
 import { useTelemetry } from "../game/telemetry";
 import type { RoomOutcome } from "./RoomResultScreen";
 import { createPauseController, type PauseController } from "./pauseController";
 import { PauseMenu, type PauseMode } from "./PauseMenu";
 import { useBinds } from "./useBinds";
-import { INK, MONO, PAPER, SANS, fmtTime, pxBox, pxButton } from "./pixelStyle";
+import { duckMusic } from "../game/audio";
+import { INK, MONO, PAPER, SANS, SOFT, fmtTime, pxBox, pxButton } from "./pixelStyle";
+
+const ACCENT = "#f29a4a";
+
+function ClockIcon({ color }: { color: string }) {
+  return (
+    <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden style={{ flex: "none" }}>
+      <circle cx="13" cy="13" r="10.5" fill="none" stroke={color} strokeWidth="3" />
+      <path d="M13 6.5 V13 L18 16" fill="none" stroke={color} strokeWidth="3" strokeLinecap="square" />
+    </svg>
+  );
+}
+
+function CheckBox({ done }: { done: boolean }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden style={{ flex: "none" }}>
+      <rect x="1.5" y="1.5" width="13" height="13" fill={done ? ACCENT : "none"} stroke={PAPER} strokeWidth="2" />
+      {done && <path d="M4 8.5 L7 11.5 L12 4.5" fill="none" stroke={INK} strokeWidth="2.5" />}
+    </svg>
+  );
+}
 
 export interface GameScreenProps {
   api: GameApi;
@@ -22,8 +52,11 @@ export interface GameScreenProps {
   rooms: RoomSummary[];
   /** nome del linguaggio scelto, mostrato nell'HUD. */
   languageName?: string;
+  /** regola dello schermo intero attiva (concesso all'avvio). */
+  fullscreenRule: boolean;
   onRoomDone: (outcome: RoomOutcome) => void;
-  onFinished: (result: FinishResult) => void;
+  /** fullscreenClosed: la prova è stata chiusa per l'uscita dallo schermo intero. */
+  onFinished: (result: FinishResult, fullscreenClosed?: boolean) => void;
 }
 
 type Reason = "solved" | "timeout" | "exit";
@@ -126,8 +159,9 @@ export function GameScreen(props: GameScreenProps) {
 }
 
 function GameView({
-  api, token, sessionId, sessionStartMs, roomId, rooms, languageName, onRoomDone, onFinished, initialRoom,
+  api, token, sessionId, sessionStartMs, roomId, rooms, languageName, fullscreenRule, onRoomDone, onFinished, initialRoom,
 }: GameScreenProps & { initialRoom: Room }) {
+  const fsExpiredRef = useRef(false);
   const [room, setRoom] = useState<Room>(initialRoom);
   const [focusedPropId, setFocusedPropId] = useState<string | null>(null);
   const [roomSolved, setRoomSolved] = useState(false);
@@ -142,6 +176,11 @@ function GameView({
   const [exhausted, setExhausted] = useState(false);
   const [pauseLeft, setPauseLeft] = useState(initialRoom.pauseLeftSec);
   const [pauseNotice, setPauseNotice] = useState<string | null>(null);
+  // modalità VR: codice per il telefono-joystick (creato al primo accesso, poi resta per la partita)
+  const [vrSetupOpen, setVrSetupOpen] = useState(false);
+  // in VR un enigma a scrittura libera chiede di togliere il telefono dal visore: si mostra il pannello 2D
+  const [flatPuzzleId, setFlatPuzzleId] = useState<string | null>(null);
+  const [padCode, setPadCode] = useState<string | null>(null);
   const pauseOpenRef = useRef(initialRoom.paused);
   const lockedRef = useRef(false);
   const suppressLockPauseRef = useRef(false);
@@ -208,8 +247,19 @@ function GameView({
     const was = lockedRef.current;
     lockedRef.current = l;
     setLocked(l);
-    // mouse perso mentre si gioca e non per colpa nostra (Esc del browser): si apre la pausa
-    if (!l && was && !suppressLockPauseRef.current && !pauseOpenRef.current) openPause();
+    // mouse perso mentre si gioca e non per colpa nostra (Esc del browser): si apre la pausa,
+    // tranne se Esc ha fatto uscire anche dallo schermo intero: allora c'è l'overlay e il gioco non si ferma.
+    if (!l && was && !suppressLockPauseRef.current && !pauseOpenRef.current) {
+      if (fullscreenRule) {
+        // fullscreenchange e pointerlockchange arrivano in ordine non garantito
+        window.setTimeout(() => {
+          if (!document.fullscreenElement || document.pointerLockElement) return;
+          if (!suppressLockPauseRef.current && !pauseOpenRef.current && !lockedRef.current) openPause();
+        }, 120);
+      } else {
+        openPause();
+      }
+    }
   }
 
   // object_interact: un oggetto con enigma resta "in uso" finché il pannello è aperto.
@@ -228,7 +278,7 @@ function GameView({
     setEnding(true);
     setEndError(null);
     try {
-      onFinished(await api.finish(token));
+      onFinished(await api.finish(token), fsExpiredRef.current || undefined);
     } catch (e) {
       setEndError(errText(e, "Impossibile terminare la partita. Riprova."));
     }
@@ -303,6 +353,24 @@ function GameView({
     bubbleTimer.current = window.setTimeout(() => setBubble(null), BUBBLE_MS);
   }
 
+  // Solo sviluppo: aggancio per le prove automatiche nel browser (il mouse agganciato non è disponibile lì).
+  const testHookRef = useRef<{ clickProp: (id: string) => void; enterPortal: () => void } | null>(null);
+  useEffect(() => {
+    testHookRef.current = {
+      clickProp: (id: string) => onPropClick(id),
+      enterPortal: () => { if (!endedRef.current) void endRoom("solved"); },
+    };
+  });
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    const w = window as unknown as { __escapeTest?: unknown };
+    w.__escapeTest = {
+      clickProp: (id: string) => testHookRef.current?.clickProp(id),
+      enterPortal: () => testHookRef.current?.enterPortal(),
+    };
+    return () => { delete w.__escapeTest; };
+  }, []);
+
   function onPropClick(propId: string) {
     if (endedRef.current) return;
     const prop = room.scene.props.find((p) => p.id === propId);
@@ -359,8 +427,25 @@ function GameView({
     void endRoom("exit");
   }
 
-  async function submit(puzzleId: string, answer: Answer) {
-    const res = await api.answer(token, roomId, puzzleId, answer);
+  // Schermo intero: scaduti i 30 secondi la prova termina come "Termina prova".
+  const touch = useTouchMode();
+  const fs = useFullscreenGuard(fullscreenRule && !ending, () => {
+    if (endedRef.current) return;
+    fsExpiredRef.current = true;
+    pauseOpenRef.current = false;
+    setConfirmExit(false);
+    void (async () => {
+      await ctrlRef.current?.resume();
+      await endRoom("exit");
+    })();
+  });
+
+  function returnToFullscreen() {
+    void requestFullscreenNow(); // sincrono nel clic
+    if (!openPuzzle && !pauseOpenRef.current) lockPointer();
+  }
+
+  function applyResult(puzzleId: string, res: AnswerResult) {
     setRoom((r) => ({
       ...r,
       puzzles: r.puzzles.map((p) =>
@@ -377,6 +462,39 @@ function GameView({
     return res;
   }
 
+  async function submit(puzzleId: string, answer: Answer) {
+    return applyResult(puzzleId, await api.answer(token, roomId, puzzleId, answer));
+  }
+
+  // Ctrl+Q: solo per provare le stanze. Esiste solo se il server finto offre devSolve.
+  const devSolveRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    devSolveRef.current = () => {
+      if (!import.meta.env.DEV || !api.devSolve || endedRef.current || ending) return;
+      const target = openPuzzle ?? room.puzzles.find((p) => !p.solved);
+      if (!target || target.solved) return;
+      api
+        .devSolve(token, roomId, target.id)
+        .then((res) => {
+          applyResult(target.id, res);
+          if (openPuzzle) closePanel();
+          showBubble("Risolto con Ctrl+Q (modalità prova)");
+        })
+        .catch((e) => showBubble(errText(e, "Ctrl+Q non è riuscito.")));
+    };
+  });
+  useEffect(() => {
+    if (!import.meta.env.DEV || !api.devSolve) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.code === "KeyQ") {
+        e.preventDefault();
+        devSolveRef.current();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [api]);
+
   async function hint(puzzleId: string) {
     const res = await api.hint(token, roomId, puzzleId);
     setRoom((r) => ({
@@ -388,6 +506,8 @@ function GameView({
 
   const timerColor = left < 60 ? "#ff8a7a" : left < 120 ? "#ffb255" : PAPER;
   const hud: React.CSSProperties = { ...pxBox, padding: "8px 12px" };
+  const plate: React.CSSProperties = { ...pxBox, padding: 0, overflow: "hidden" };
+  const hudLabel: React.CSSProperties = { fontFamily: MONO, fontSize: 11, fontWeight: 800, letterSpacing: 1.5, textTransform: "uppercase", color: SOFT, marginBottom: 3 };
   const menuOpen = pauseOpen && !openPuzzle && !ending;
   useEffect(() => {
     if (!(pauseOpen && serverPaused)) return;
@@ -413,53 +533,127 @@ function GameView({
         : budgetOut
           ? "nopause"
           : "pending";
-  // velo opaco solo con menu aperto e server davvero in pausa; chiudere il menu lo toglie sempre
+  // nessun velo: la scena resta visibile. "In pausa" compare solo accanto al timer fermo.
   const veil = menuOpen && serverPaused;
   const paused = !!openPuzzle || confirmExit || menuOpen;
-  const showInvite = !locked && !menuOpen && !openPuzzle && !ending;
-  const progress = rooms.map((r) => (r.level < room.level || (r.level === room.level && doorOpen) ? "\u25A3" : "\u25A1")).join("");
+  const showInvite = !locked && !menuOpen && !openPuzzle && !ending && !fs.outside;
+  // controlli a tocco: solo su telefono/tablet, fuori da pausa, enigmi e chiusura
+  // telefono-joystick: in VR il joystick remoto sostituisce i controlli a schermo e l'HUD 2D
+  const vrNow = useVrState();
+  const pad = usePadGame({
+    code: padCode,
+    paused: menuOpen,
+    puzzle: !!openPuzzle,
+    onPause: openPause,
+    onPadLost: () => {
+      openPause();
+      setPauseNotice("Joystick scollegato");
+    },
+  });
+  function openVrSetup() {
+    setPadCode((c) => c ?? newPadCode());
+    setVrSetupOpen(true);
+  }
+  const showTouch = touch && !paused && !ending && !vrNow.active;
+  const hintTouch = "Joystick: cammina · Trascina: guarda · Tocca un oggetto o Usa: interagisci";
+  const hintTouchShort = "Joystick: cammina · Trascina: guarda · Usa: interagisci";
+  const doneRooms = rooms.filter((r) => r.level < room.level || (r.level === room.level && doorOpen)).length;
+
+  // musica: abbassata mentre c'è un pannello enigma aperto
+  const puzzleOpen = !!openPuzzle;
+  useEffect(() => {
+    duckMusic(puzzleOpen);
+    return () => duckMusic(false);
+  }, [puzzleOpen]);
 
   return (
     <div style={{ position: "fixed", inset: 0, background: "#0f172a", fontFamily: SANS }}>
-      <RoomScene
-        room={room}
-        doorState={doorState}
-        onPortalEnter={() => { if (!endedRef.current) void endRoom("solved"); }}
-        paused={paused}
-        onPropClick={onPropClick}
-        onPosition={setPosition}
-        onFps={setFps}
-        onLockChange={onLockChange}
-      />
-
-      {veil && <div style={{ position: "absolute", inset: 0, background: "#0f172a" }} aria-hidden />}
+      <SceneErrorBoundary>
+        <RoomScene
+          room={room}
+          doorState={doorState}
+          onPortalEnter={() => { if (!endedRef.current) void endRoom("solved"); }}
+          paused={paused}
+          onPropClick={onPropClick}
+          onPosition={setPosition}
+          onFps={setFps}
+          onLockChange={onLockChange}
+          overlay3d={vrNow.active && openPuzzle && flatPuzzleId !== openPuzzle.id ? (
+            <VrPuzzlePanel
+              key={openPuzzle.id}
+              puzzle={openPuzzle}
+              submit={(a) => submit(openPuzzle.id, a)}
+              requestHint={() => hint(openPuzzle.id)}
+              onClose={closePanel}
+              track={track}
+              onNeedsFlat={() => setFlatPuzzleId(openPuzzle.id)}
+              // il pannello conta le righe da 1, il protocollo del joystick da 0
+              onEditRequest={(line, text) => pad.requestEdit(line - 1, text)}
+              editResult={pad.editResult ? { ...pad.editResult, line: pad.editResult.line + 1 } : undefined}
+            />
+          ) : null}
+        />
+      </SceneErrorBoundary>
 
       <div style={{ position: "absolute", inset: 0, pointerEvents: "none", padding: 12 }}>
+        {!vrNow.active && (<>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
-          <div style={{ ...hud, minWidth: 240 }}>
-            <div style={{ fontFamily: MONO, fontSize: 14, fontWeight: 700 }}>Livello {room.level} · {room.title}</div>
-            <div style={{ fontSize: 15, margin: "4px 0" }} aria-label="Avanzamento delle stanze">
-              Stanze {progress}
+          <div style={{ ...plate, width: 250, ...(touch ? { transform: "scale(0.72)", transformOrigin: "top left" } : null) }} role="group" aria-label="Stato della stanza">
+            <div style={{ background: PAPER, color: INK, padding: "6px 12px", borderBottom: `3px solid ${ACCENT}` }}>
+              <div style={{ fontFamily: MONO, fontSize: 12, fontWeight: 800, letterSpacing: 2 }}>LIVELLO {room.level}</div>
+              <div style={{ fontSize: 17, fontWeight: 800, lineHeight: 1.2 }}>{room.title}</div>
             </div>
-            {languageName && <div style={{ fontSize: 15 }}>Linguaggio: {languageName}</div>}
-            <div style={{ fontSize: 15 }}>Enigmi {solvedCount}/{room.puzzles.length}</div>
-            <ul style={{ listStyle: "none", margin: "4px 0 0", padding: 0, fontSize: 15 }}>
-              {room.puzzles.map((p) => (
-                <li key={p.id}>
-                  <span aria-hidden>{p.solved ? "\u25A0" : "\u25A1"}</span> {p.title}
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div style={{ ...hud, textAlign: "right" }}>
-            <div
-              aria-label="Tempo rimasto nella stanza"
-              style={{ fontFamily: MONO, fontSize: 30, fontWeight: 700, fontVariantNumeric: "tabular-nums", color: timerColor }}
-            >
-              {fmtTime(left)}
+            <div style={{ padding: "8px 12px", display: "grid", gap: 8 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <ClockIcon color={timerColor} />
+                <span
+                  aria-label="Tempo rimasto nella stanza"
+                  style={{ fontFamily: MONO, fontSize: 30, fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums", color: timerColor }}
+                >
+                  {fmtTime(left)}
+                </span>
+                {veil && (
+                  <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 12, fontWeight: 800, background: ACCENT, color: INK, padding: "2px 6px" }}>
+                    IN PAUSA
+                  </span>
+                )}
+              </div>
+              <div>
+                <div style={hudLabel}>Enigmi {solvedCount}/{room.puzzles.length}</div>
+                <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 3, fontSize: 14 }}>
+                  {room.puzzles.map((p) => (
+                    <li key={p.id} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <CheckBox done={p.solved} />
+                      <span style={{ textDecoration: p.solved ? "line-through" : "none", color: p.solved ? SOFT : PAPER }}>{p.title}</span>
+                      <span className="sr-only" style={{ position: "absolute", left: -9999 }}>{p.solved ? "(risolto)" : "(da risolvere)"}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                <div role="img" aria-label={`Stanze superate: ${doneRooms} su ${rooms.length}`}>
+                  <div style={hudLabel}>Stanze</div>
+                  <div style={{ display: "flex", gap: 3 }}>
+                    {rooms.map((r, i) => (
+                      <span
+                        key={r.id}
+                        aria-hidden
+                        style={{
+                          width: 20, height: 9, border: `2px solid ${PAPER}`, boxSizing: "border-box",
+                          background: i < doneRooms ? ACCENT : "transparent",
+                          outline: r.level === room.level ? `2px solid ${ACCENT}` : "none", outlineOffset: 1,
+                        }}
+                      />
+                    ))}
+                  </div>
+                </div>
+                {languageName && (
+                  <span style={{ fontFamily: MONO, fontSize: 12, fontWeight: 800, border: `2px solid ${PAPER}`, padding: "2px 8px" }}>
+                    {languageName}
+                  </span>
+                )}
+              </div>
             </div>
-            {veil && <div style={{ fontSize: 15, fontWeight: 700 }}>In pausa</div>}
           </div>
         </div>
 
@@ -475,22 +669,35 @@ function GameView({
         )}
 
         <div style={{ position: "absolute", left: 12, bottom: 12, display: "grid", gap: 6, justifyItems: "start" }}>
-          <div style={{ ...hud, padding: "8px 14px", fontSize: 17, fontWeight: 700 }}>
-            Premi <kbd style={{ fontFamily: MONO, background: PAPER, color: INK, padding: "1px 8px", border: "2px solid #000" }}>{legend(binds.pause)}</kbd> per mettere in pausa
-          </div>
-          <div style={{ ...hud, padding: "4px 10px", fontSize: 13, borderWidth: 2, boxShadow: "2px 2px 0 #000" }}>
-            {legend(binds.forward)} {legend(binds.left)} {legend(binds.back)} {legend(binds.right)}: muoviti · Mouse: guarda · Clic: interagisci
-          </div>
+          {touch ? null : (
+            <div style={{ ...plate, padding: "7px 12px", fontSize: 14, fontWeight: 700, borderLeft: `8px solid ${ACCENT}` }}>
+              Premi <kbd style={{ fontFamily: MONO, background: PAPER, color: INK, padding: "1px 8px", border: "2px solid #000" }}>{legend(binds.pause)}</kbd> per la pausa
+              <div style={{ fontSize: 13, fontWeight: 500, color: SOFT, marginTop: 3 }}>
+                {legend(binds.forward)} {legend(binds.left)} {legend(binds.back)} {legend(binds.right)}: muoviti · Mouse: guarda · Clic: interagisci · Esc: esce dallo schermo intero
+              </div>
+            </div>
+          )}
         </div>
 
-        {showInvite && (
-          <div style={{ ...hud, position: "absolute", left: "50%", top: "62%", transform: "translateX(-50%)", padding: "6px 14px", fontSize: 16 }} role="status">
-            Clicca sulla scena per guardarti intorno
+        {touch && (
+          <div style={{ ...plate, position: "absolute", left: "50%", top: 12, transform: "translateX(-50%)", padding: "4px 10px", fontSize: 12, fontWeight: 700, whiteSpace: "nowrap" }}>
+            {hintTouchShort}
           </div>
         )}
 
+        {showInvite && (
+          <div style={{ ...hud, position: "absolute", left: "50%", top: "62%", transform: "translateX(-50%)", padding: "6px 14px", fontSize: 16 }} role="status">
+            {touch ? hintTouch : "Clicca sulla scena per guardarti intorno"}
+          </div>
+        )}
+
+        </>)}
+
         {menuOpen && (
           <PauseMenu
+            onVr={openVrSetup}
+            vrActive={vrNow.active}
+            onExitVr={() => setVr({ active: false })}
             mode={pauseMode}
             pauseLeft={pauseLeft}
             confirmExit={confirmExit}
@@ -503,7 +710,7 @@ function GameView({
           />
         )}
 
-        {openPuzzle && (
+        {openPuzzle && (!vrNow.active || flatPuzzleId === openPuzzle.id) && (
           <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
             <div style={{ pointerEvents: "auto", maxHeight: "90%", overflow: "auto", maxWidth: "95%" }}>
               <PuzzlePanel
@@ -513,11 +720,34 @@ function GameView({
                 requestHint={() => hint(openPuzzle.id)}
                 onClose={closePanel}
                 track={track}
+                theme={themeForProp(focusedProp?.type)}
               />
             </div>
           </div>
         )}
       </div>
+
+      {showTouch && <TouchControls onPause={openPause} />}
+
+      {vrSetupOpen && padCode && (
+        <VrSetup
+          code={padCode}
+          peerConnected={pad.peer}
+          onClose={() => setVrSetupOpen(false)}
+          onEnter={() => {
+            setVrSetupOpen(false);
+            continueGame();
+          }}
+        />
+      )}
+
+      {fs.outside && !ending && (
+        <FullscreenOverlay
+          secondsLeft={fs.secondsLeft}
+          mode={fullscreenSupported() ? "fullscreen" : "visibility"}
+          onReturn={fullscreenSupported() ? returnToFullscreen : fs.dismiss}
+        />
+      )}
 
       {ending && (
         <div style={{ position: "absolute", inset: 0, background: "#0f172a", display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column", gap: 12 }}>

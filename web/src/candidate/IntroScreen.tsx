@@ -3,7 +3,37 @@ import { ApiError, type LanguageId, type PlayInfo, type StartResult } from "../t
 import type { GameApi } from "../services";
 import { OFFICE, OfficeShell, docButton, sectionTitle } from "./OfficeShell";
 import { RoomList } from "./RoomList";
+import { startMusic } from "../game/audio";
 import { MONO } from "./pixelStyle";
+import { fullscreenSupported, requestFullscreenNow } from "./fullscreen";
+import { useTouchMode } from "../game/input/device";
+
+/** Illustrazione dei comandi a tocco: joystick, trascina per guardare, Usa, Pausa. */
+function ControlsTouch() {
+  return (
+    <svg
+      viewBox="0 0 560 170"
+      role="img"
+      aria-label="Comandi touch: joystick in basso a sinistra per camminare, trascina sullo schermo per guardare, tocca un oggetto o il bottone Usa per interagire, Pausa in alto a destra"
+      style={{ width: "100%", maxWidth: 560, display: "block", margin: "8px auto 0", background: OFFICE.cream, border: `2px solid ${OFFICE.ink}` }}
+    >
+      <circle cx={90} cy={72} r={48} fill={OFFICE.paper} stroke={OFFICE.ink} strokeWidth={3} />
+      <circle cx={90} cy={72} r={17} fill={OFFICE.ochre} stroke={OFFICE.ink} strokeWidth={3} />
+      <Caption x={90} a="Joystick" b="cammina" />
+
+      <rect x={185} y={20} width={180} height={104} fill={OFFICE.paper} stroke={OFFICE.ink} strokeWidth={3} strokeDasharray="6 4" />
+      <path d="M240 72 H300 M280 58 L300 72 L280 86" fill="none" stroke={OFFICE.ink} strokeWidth={3} />
+      <Caption x={275} a="Trascina" b="guarda intorno" />
+
+      <rect x={423} y={50} width={60} height={60} fill={OFFICE.ochre} stroke={OFFICE.ink} strokeWidth={3} />
+      <text x={453} y={86} textAnchor="middle" fontSize={16} fontWeight={800} fontFamily="system-ui, sans-serif" fill={OFFICE.ink}>Usa</text>
+      <Caption x={453} a="Usa" b="interagisci" />
+
+      <rect x={438} y={8} width={100} height={28} fill={OFFICE.cream} stroke={OFFICE.ink} strokeWidth={3} />
+      <text x={488} y={27} textAnchor="middle" fontSize={14} fontWeight={700} fontFamily="system-ui, sans-serif" fill={OFFICE.ink}>Pausa</text>
+    </svg>
+  );
+}
 
 function Key({ x, y, label, w = 34 }: { x: number; y: number; label: string; w?: number }) {
   return (
@@ -62,44 +92,78 @@ function Controls() {
 }
 
 export function IntroScreen({ api, token, info, onStarted }: {
-  api: GameApi; token: string; info: PlayInfo; onStarted: (s: StartResult, language: LanguageId) => void;
+  api: GameApi; token: string; info: PlayInfo; onStarted: (s: StartResult, language: LanguageId | undefined, fullscreen: boolean) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [language, setLanguage] = useState<LanguageId | null>(null);
+  const touch = useTouchMode();
+  // senza schermo intero (iPhone) la regola è quella di uscita dall'app o cambio scheda
+  const noFullscreen = !fullscreenSupported();
+
+  // solo i ruoli con esercizi di codice scelgono il linguaggio (l'elettricista no)
+  const needsLanguage = info.role?.usesLanguages ?? info.languages.length > 0;
+  const ready = !needsLanguage || !!language;
 
   async function start() {
-    if (!language) return;
+    if (!ready) return;
+    startMusic(); // gesto utente (anche in ripresa, quando il consenso era già dato)
+    const fs = requestFullscreenNow(); // SINCRONO nel gesto, prima di qualsiasi await
     setBusy(true);
     setError(null);
     try {
-      onStarted(await api.start(token, language), language);
+      const started = await api.start(token, language ?? undefined);
+      // se il browser non lo supporta o lo rifiuta la prova parte senza la regola
+      onStarted(started, language ?? undefined, await fs);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Impossibile avviare la partita. Riprova.");
       setBusy(false);
     }
   }
 
-  const disabled = busy || !language;
+  const disabled = busy || !ready;
 
   return (
-    <OfficeShell kicker="Istruzioni" title="Prima di entrare">
+    <OfficeShell kicker="Istruzioni" title="Prima di entrare" role={info.role?.id}>
       <p style={{ margin: "0 0 16px", fontSize: 18 }}>
         Attraversi {info.rooms.length} stanze di difficoltà crescente. In ognuna risolvi gli enigmi per aprire la porta.
       </p>
       <RoomList rooms={info.rooms} />
 
       <h2 style={sectionTitle}>Comandi</h2>
-      <Controls />
+      {touch ? <ControlsTouch /> : <Controls />}
       <ul style={{ paddingLeft: 22, margin: "14px 0 0" }}>
-        <li>Clicca sulla scena per guardarti intorno, WASD o frecce per camminare.</li>
-        <li>Punta un oggetto con il dito e clicca per usarlo.</li>
-        <li>Tab (o P) apre la pausa: da lì puoi riprendere, rivedere i comandi o terminare la prova.</li>
+        {touch ? (
+          <>
+            <li>Joystick in basso a sinistra per camminare, trascina sullo schermo per guardarti intorno.</li>
+            <li>Tocca un oggetto o il bottone Usa per interagire.</li>
+            <li>Il bottone Pausa in alto a destra apre la pausa: da lì puoi riprendere, rivedere i comandi o terminare la prova.</li>
+          </>
+        ) : (
+          <>
+            <li>Clicca sulla scena per guardarti intorno, WASD o frecce per camminare.</li>
+            <li>Punta un oggetto con il dito e clicca per usarlo.</li>
+            <li>Tab (o P) apre la pausa: da lì puoi riprendere, rivedere i comandi o terminare la prova. Esc esce dallo schermo intero.</li>
+          </>
+        )}
         <li>Ogni stanza ha il suo tempo, che parte quando entri. Lo scadere non chiude la prova: passi alla stanza successiva.</li>
+        {info.role?.id === "elettricista" && (
+          <li>Trovi prove teoriche e prove pratiche: collegare fili, scegliere interruttori, usare il multimetro, ordinare le fasi di lavoro.</li>
+        )}
         <li>I tentativi sono illimitati, ma errori e aiuti richiesti contano nella valutazione.</li>
         <li>Se ricarichi la pagina, la partita riprende dalla stanza in cui eri.</li>
       </ul>
 
+      <p
+        role="note"
+        style={{ margin: "16px 0 0", padding: "10px 14px", fontWeight: 700, background: OFFICE.cream, border: `3px solid ${OFFICE.ink}` }}
+      >
+        {noFullscreen
+          ? "Se esci dall'app o cambi scheda hai 30 secondi per tornare, poi la prova termina."
+          : "La prova si svolge a schermo intero. Se esci dallo schermo intero hai 30 secondi per rientrare, poi la prova termina."}
+      </p>
+
+      {needsLanguage && (<>
       <h2 style={sectionTitle}>Linguaggio</h2>
       <p id="lang-help" style={{ margin: "0 0 10px" }}>Scegli il linguaggio in cui vuoi gli esercizi con codice.</p>
       <div
@@ -129,10 +193,11 @@ export function IntroScreen({ api, token, info, onStarted }: {
           );
         })}
       </div>
+      </>)}
 
       <div style={{ marginTop: 22, paddingTop: 18, borderTop: `2px dashed ${OFFICE.ink}` }}>
         {error && <p role="alert" style={{ color: OFFICE.red, fontWeight: 700, marginTop: 0 }}>{error}</p>}
-        {!language && <p style={{ margin: "0 0 12px", color: OFFICE.soft }}>Scegli il linguaggio per poter iniziare.</p>}
+        {!ready && <p style={{ margin: "0 0 12px", color: OFFICE.soft }}>Scegli il linguaggio per poter iniziare.</p>}
         <button
           style={{ ...docButton, fontSize: 24, padding: "16px 56px", opacity: disabled ? 0.55 : 1, cursor: disabled ? "not-allowed" : "pointer" }}
           onClick={start}

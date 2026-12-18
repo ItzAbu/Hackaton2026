@@ -3,6 +3,7 @@ import { ApiError, type PlayInfo } from "../types/api";
 import type { GameApi } from "../services";
 import { OFFICE, OfficeShell, docButton, sectionTitle } from "./OfficeShell";
 import { RoomList } from "./RoomList";
+import { startMusic } from "../game/audio";
 
 const list = { margin: 0, paddingLeft: 22 } as const;
 const label = { margin: "12px 0 4px", fontWeight: 700 } as const;
@@ -15,6 +16,7 @@ export function ConsentScreen({ api, token, info, onAccepted }: {
   const [error, setError] = useState<string | null>(null);
 
   async function accept() {
+    startMusic(); // il clic è un gesto: l'audio può partire; resta attivo fino alla fine
     setBusy(true);
     setError(null);
     try {
@@ -27,7 +29,7 @@ export function ConsentScreen({ api, token, info, onAccepted }: {
   }
 
   return (
-    <OfficeShell kicker={info.companyName} title={`Ciao ${info.candidateName}`}>
+    <OfficeShell kicker={info.companyName} title={`Ciao ${info.candidateName}`} role={info.role?.id}>
       <p style={{ margin: "0 0 16px", fontSize: 18 }}>
         <strong>{info.companyName}</strong> ti invita a una prova pratica: un'escape room con {info.rooms.length} stanze di difficoltà crescente.
       </p>

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   CanvasTexture,
+  LinearFilter,
+  LinearMipmapLinearFilter,
   NearestFilter,
   RepeatWrapping,
   SRGBColorSpace,
@@ -13,6 +15,23 @@ export function pixelate<T extends Texture>(t: T): T {
   t.magFilter = NearestFilter;
   t.minFilter = NearestFilter;
   t.generateMipmaps = false;
+  t.colorSpace = SRGBColorSpace;
+  t.needsUpdate = true;
+  return t;
+}
+
+let maxAniso = 1;
+/** Anisotropia massima della GPU (la imposta chi ha il renderer). */
+export function setMaxAnisotropy(n: number) {
+  maxAniso = Math.min(4, Math.max(1, n));
+}
+
+/** Per le texture con testo o righe sottili: filtro lineare con mipmap e anisotropia, niente scintillio. Va chiamata una volta, alla creazione. */
+export function crisp<T extends Texture>(t: T): T {
+  t.magFilter = LinearFilter;
+  t.minFilter = LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = maxAniso;
   t.colorSpace = SRGBColorSpace;
   t.needsUpdate = true;
   return t;
@@ -46,7 +65,7 @@ export function useOptionalTexture(name: string, repeatX: number, repeatY: numbe
 }
 
 
-const SZ = 32;
+export const SZ = 32;
 
 function hashSeed(s: string): number {
   let h = 2166136261;
@@ -65,7 +84,7 @@ function rng(seed: number) {
 }
 
 /** Rumore leggero pixel per pixel: punti un po' più scuri e un po' più chiari. */
-function speckle(g: CanvasRenderingContext2D, rnd: () => number, amount: number) {
+export function speckle(g: CanvasRenderingContext2D, rnd: () => number, amount: number) {
   for (let y = 0; y < SZ; y++) {
     for (let x = 0; x < SZ; x++) {
       const v = rnd();
@@ -80,7 +99,7 @@ function speckle(g: CanvasRenderingContext2D, rnd: () => number, amount: number)
   }
 }
 
-function build(key: string, repeatX: number, repeatY: number, draw: (g: CanvasRenderingContext2D, rnd: () => number) => void): CanvasTexture {
+export function build(key: string, repeatX: number, repeatY: number, draw: (g: CanvasRenderingContext2D, rnd: () => number) => void): CanvasTexture {
   const c = document.createElement("canvas");
   c.width = c.height = SZ;
   const g = c.getContext("2d");

@@ -50,15 +50,24 @@ export interface Language {
   name: string;
 }
 
+/** Ruolo del gioco (proposta "gioco per ELETTRICISTA e più ruoli" in docs/log/decisioni.md). */
+export interface RoleInfo {
+  id: string;
+  title: string;
+  /** false: `languages` è vuoto e `start` non richiede `language` */
+  usesLanguages: boolean;
+}
+
 // Proposta multi-stanza e scelta del linguaggio (docs/log/decisioni.md), da allineare al contratto quando il backend conferma.
 export interface PlayInfo {
+  role: RoleInfo;
   candidateName: string;
   companyName: string;
   status: CandidateStatus;
   rooms: RoomSummary[];
   languages: Language[];
   consent: { version: string; text: string };
-  session?: { sessionId: string; currentRoomId: string; language: LanguageId };
+  session?: { sessionId: string; currentRoomId: string; language?: LanguageId };
 }
 
 export interface StartResult {
@@ -88,12 +97,18 @@ export interface Option {
 
 export type PuzzleType = "choice" | "code-fix" | "sequence" | "numeric" | "match" | "priority";
 
+/**
+ * Suggerimento di presentazione (ruoli non informatici), il formato di `answer` NON cambia:
+ * wiring = match con fili e morsetti, panel = choice su un quadro, multimeter = numeric su un multimetro, procedure = sequence con cartellini.
+ */
+export type PuzzleView = "wiring" | "panel" | "multimeter" | "procedure";
+
 /** language: linguaggio del codice mostrato (assente se il codice vale per tutti, es. SQL o log) */
-export interface ChoiceData { code?: string[]; language?: LanguageId; options: Option[] }
+export interface ChoiceData { code?: string[]; language?: LanguageId; options: Option[]; view?: PuzzleView }
 export interface CodeFixData { code: string[]; language?: LanguageId; expects: "line" | "line+text" | "code" }
-export interface SequenceData { items: Option[] }
-export interface NumericData { code?: string[]; language?: LanguageId; unit?: string }
-export interface MatchData { left: Option[]; right: Option[] }
+export interface SequenceData { items: Option[]; view?: PuzzleView }
+export interface NumericData { code?: string[]; language?: LanguageId; unit?: string; view?: PuzzleView }
+export interface MatchData { left: Option[]; right: Option[]; view?: PuzzleView }
 
 interface PuzzleBase {
   id: string;
@@ -124,7 +139,9 @@ export type Answer =
   | { value: number }
   | { pairs: [string, string][] };
 
-export type LayoutId = "reception" | "open-space" | "sala-riunioni" | "sala-server" | "ufficio-direzione" | (string & {});
+export type LayoutId = "reception" | "open-space" | "sala-riunioni" | "sala-server" | "ufficio-direzione"
+  | "cantiere-ingresso" | "cantiere-openspace" | "cantiere-riunioni" | "cantiere-locale-tecnico" | "cantiere-direzione"
+  | (string & {});
 
 export interface Room {
   id: string;

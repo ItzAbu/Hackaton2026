@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { ACTIONS, keyLabel, resetBinds, setBind, type Action } from "../game/engine";
 import { SOFT, fmtTime, pxBox, pxButton, pxButtonSecondary } from "./pixelStyle";
 import { useBinds } from "./useBinds";
+import { SettingsSection } from "./MusicControls";
+import { useTouchMode } from "../game/input/device";
 
 export type PauseMode = "none" | "pending" | "paused" | "nopause" | "exhausted";
 
@@ -23,11 +25,17 @@ export interface PauseMenuProps {
   onAskExit: () => void;
   onConfirmExit: () => void;
   onCancelExit: () => void;
+  /** apre la schermata "Modalità VR" (solo su telefono/tablet) */
+  onVr?: () => void;
+  vrActive?: boolean;
+  onExitVr?: () => void;
 }
 
 export function PauseMenu(p: PauseMenuProps) {
   const [page, setPage] = useState<"main" | "binds" | "commands">("main");
   const binds = useBinds();
+  // su telefono/tablet i comandi sono fissi (joystick e tocco): niente personalizzazione dei tasti
+  const touch = useTouchMode();
   const [capture, setCapture] = useState<{ action: Action; index: number } | null>(null);
 
   useEffect(() => {
@@ -121,16 +129,25 @@ export function PauseMenu(p: PauseMenuProps) {
         {p.notice && <p role="alert" style={{ color: "#ff8a7a" }}>{p.notice}</p>}
         <div style={{ display: "grid", gap: 10 }}>
           <button style={pxButton} onClick={p.onContinue}>Continua</button>
-          <button style={pxButtonSecondary} onClick={() => setPage("binds")}>Tasti</button>
+          {touch && p.onVr && !p.vrActive && <button style={pxButtonSecondary} onClick={p.onVr}>Modalità VR</button>}
+          {p.vrActive && p.onExitVr && <button style={pxButtonSecondary} onClick={p.onExitVr}>Esci dalla VR</button>}
+          {!touch && <button style={pxButtonSecondary} onClick={() => setPage("binds")}>Tasti</button>}
           <button style={pxButtonSecondary} onClick={() => setPage("commands")}>Comandi</button>
           <button style={pxButtonSecondary} onClick={p.onAskExit} disabled={p.ending}>Termina prova</button>
         </div>
+        <SettingsSection />
       </>
     );
   }
 
   return (
-    <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "auto" }}>
+    // unico menu di pausa: scurimento leggero e uniforme dietro, la scena resta visibile
+    <div
+      style={{
+        position: "absolute", inset: 0, zIndex: 20, display: "flex", alignItems: "center", justifyContent: "center",
+        pointerEvents: "auto", background: "rgba(0,0,0,0.35)",
+      }}
+    >
       <div style={box} role="dialog" aria-label="Pausa">{body}</div>
     </div>
   );

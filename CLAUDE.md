@@ -109,3 +109,12 @@ Ok necessari: modifiche ai file del frontend (HomePage.tsx, GameScreen.tsx); cam
 - Sub-agenti: Opus per grafica e lavori pesanti; il resto Sonnet o Haiku secondo la difficoltà. Controllare che non siano fermi.
 - In parallelo al massimo 2 sub-agenti e solo su file diversi.
 - Test del server sempre su un database temporaneo (purgeExpired cancella dati).
+
+## Ripartire da un contesto vuoto (team frontend)
+- Prima di lavorare leggi: TODOLIST.txt e "Hackaton Punti di interesse.txt" alla radice (richieste del team dopo ogni prova della demo, non sono in git), docs/stato-frontend.md (fatto, in corso con i prossimi passi, come verificare) e le ultime voci di docs/log/decisioni.md.
+- Due giochi sullo stesso motore: sviluppatore `/play/demo?mock`, elettricista `/play/demo-elettricista?mock`. Senza `?mock` si usa il server vero.
+- Interfacce interne tra le parti del frontend: web/src/game/contracts.ts.
+- Gioco dell'elettricista: sfondo da cantiere, forbici a due dita e stanze a luci spente valgono SOLO per `room.role === "elettricista"` (sviluppatore invariato). Codice in web/src/game/engine/cantiere/: `SiteCorridorBackdrop.tsx` (sfondo pre-gioco e tra stanze, scelto in candidate/OfficeShell.tsx), `ToolsInHand.tsx` (forbici e nastro), `RoomLights.tsx` (luci spente, accese quando tutti gli enigmi della stanza sono risolti, stanza sempre leggibile).
+- Mobile: con `pointer: coarse` (game/input/device.ts) si gioca coi controlli touch (candidate/TouchControls.tsx → engine/touchInput.ts → Player.tsx); senza schermo intero (iPhone) la regola dei 30 s usa la visibilità della pagina. Prova in emulazione mobile via CDP (Emulation.setTouchEmulationEnabled, 844×390).
+- Modalità VR: telefono nel visore (engine/vr/: stereo + giroscopio, niente WebXR perché iPhone non lo ha) e secondo telefono come joystick su /pad/<codice> via WebSocket `/api/pad` (formato in services/padProtocol.ts; in sviluppo relay in web/vite.config.ts). Pannello enigmi 3D in puzzles/vr/.
+- Un lavoro è finito solo dopo la prova nel browser (web/scripts/prova-browser.mjs), non basta che tsc e i test passino.

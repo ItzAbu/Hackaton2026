@@ -1,11 +1,21 @@
 // Stato condiviso delle animazioni di interazione (fuori da React: si legge dentro useFrame).
 
-const CLOSE_S = 0.35;
+const CLOSE_S = 0.25;
+/** le linee temporali dei gesti sono scritte in "secondi di animazione": scorrono al doppio della velocità reale */
+const TIME_SCALE = 2;
+/** solo prove in sviluppo: rallenta le linee temporali dei gesti (1 = normale) */
+export const devTime = { slow: 1 };
+const easeOutCubic = (x: number) => 1 - (1 - x) * (1 - x) * (1 - x);
+
+/** Pennarello in mano alla destra: id della lavagna a cui è stato preso (scritto dalle mani, letto dalla lavagna). */
+export const markerHeld: { id: string | null } = { id: null };
 
 interface AnimState {
   start: number;
   dur: number;
   end: number;
+  /** tipo di prop: le mani lo usano per scegliere il gesto */
+  kind?: string;
 }
 
 /** Valori letti dalle prop ad ogni frame. */
@@ -31,9 +41,9 @@ export function reducedMotion() {
 }
 
 /** Avvia l'animazione di una prop: entra in durMs, resta attiva holdMs (o finché non si rilascia), poi si richiude. */
-export function startAnim(id: string, durMs: number, holdMs: number) {
+export function startAnim(id: string, durMs: number, holdMs: number, kind?: string) {
   const s = nowS();
-  states.set(id, { start: s, dur: durMs / 1000, end: s + (durMs + holdMs) / 1000 });
+  states.set(id, { start: s, dur: durMs / 1000, end: s + (durMs + holdMs) / 1000, kind });
 }
 
 /** Richiude tutte le animazioni attive (il pannello è stato chiuso). */
@@ -57,7 +67,7 @@ export function readAnim(id: string, out: AnimVal) {
   }
   const n = nowS();
   const p = clamp01((n - s.start) / s.dur);
-  let open = p * p * (3 - 2 * p);
+  let open = easeOutCubic(p);
   let live = 1;
   if (n > s.end) {
     const o = clamp01((n - s.end) / CLOSE_S);
@@ -74,8 +84,40 @@ export function readAnim(id: string, out: AnimVal) {
   }
   out.open = open;
   out.p = p;
-  out.t = Math.max(0, n - s.start);
+  out.t = (Math.max(0, n - s.start) * TIME_SCALE) / devTime.slow;
   out.live = live;
+}
+
+/** Fase 0..1 con easing tra t0 e t1 secondi dall'inizio; scende a 0 nella chiusura. */
+export function phase(a: AnimVal, t0: number, t1: number) {
+  const x = clamp01((a.t - t0) / (t1 - t0));
+  return x * x * (3 - 2 * x) * a.live;
+}
+
+/** Gesto in corso per le mani: tipo di prop, secondi dall'inizio, 1 finché vivo e poi 0 nella chiusura. */
+export interface CueVal {
+  kind: string | null;
+  t: number;
+  live: number;
+}
+export const newCueVal = (): CueVal => ({ kind: null, t: 0, live: 0 });
+
+export function readCue(out: CueVal) {
+  const n = nowS();
+  let best: AnimState | null = null;
+  for (const s of states.values()) {
+    if (!s.kind || n > s.end + CLOSE_S) continue;
+    if (!best || s.start > best.start) best = s;
+  }
+  if (!best) {
+    out.kind = null;
+    out.t = 0;
+    out.live = 0;
+    return;
+  }
+  out.kind = best.kind ?? null;
+  out.t = (Math.max(0, n - best.start) * TIME_SCALE) / devTime.slow;
+  out.live = n > best.end ? 1 - clamp01((n - best.end) / CLOSE_S) : 1;
 }
 
 /** Fogli in arrivo sul clipboard: il volo parte a `start` (secondi). */
@@ -86,6 +128,7 @@ export interface SheetJob {
 export const sheetQueue: SheetJob[] = [];
 
 export function queueSheet(title: string, delayS: number) {
+  sheetQueue.length = 0; // un solo foglio alla volta: quelli non consumati si scartano
   sheetQueue.push({ start: nowS() + delayS, title });
 }
 

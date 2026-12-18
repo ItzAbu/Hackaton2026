@@ -1,4 +1,5 @@
-import type { CSSProperties, ReactNode } from "react";
+import { Component, useMemo, type CSSProperties, type ReactNode } from "react";
+import { OfficeCorridorBackdrop, SiteCorridorBackdrop } from "../game/engine";
 import { SANS } from "./pixelStyle";
 
 // Palette "ufficio anni 90": crema, ocra, marrone caldo. Testo #2b2118 su carta #fffaf0 = circa 15:1 (AA).
@@ -85,6 +86,46 @@ function Corridor() {
   );
 }
 
+function hasWebGL(): boolean {
+  try {
+    const c = document.createElement("canvas");
+    return !!(c.getContext("webgl2") || c.getContext("webgl"));
+  } catch {
+    return false;
+  }
+}
+
+/** Se il rendering 3D fallisce a runtime si ripiega sul corridoio SVG. */
+class BackdropBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? <Corridor /> : this.props.children;
+  }
+}
+
+/** Sfondo delle schermate pre-gioco: corridoio 3D con vignetta (cantiere per l'elettricista); senza WebGL, corridoio SVG. */
+export function OfficeBackdrop({ role }: { role?: string }) {
+  const webgl = useMemo(() => hasWebGL(), []);
+  if (!webgl) return <Corridor />;
+  const site = role === "elettricista";
+  return (
+    <div aria-hidden style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none", background: site ? "#a59d8c" : "#cdb98f" }}>
+      <BackdropBoundary>
+        {site ? <SiteCorridorBackdrop /> : <OfficeCorridorBackdrop />}
+      </BackdropBoundary>
+      <div
+        style={{
+          position: "absolute", inset: 0,
+          background: "radial-gradient(ellipse at center, rgba(0,0,0,0) 45%, rgba(20,12,4,0.55) 100%)",
+        }}
+      />
+    </div>
+  );
+}
+
 const cardStyle: CSSProperties = {
   position: "relative",
   zIndex: 1,
@@ -100,10 +141,10 @@ const cardStyle: CSSProperties = {
 };
 
 /** Sfondo corridoio + card "documento" in carta con intestazione. */
-export function OfficeShell({ kicker, title, children }: { kicker: string; title: string; children: ReactNode }) {
+export function OfficeShell({ kicker, title, role, children }: { kicker: string; title: string; role?: string; children: ReactNode }) {
   return (
     <div style={{ position: "relative", minHeight: "100%", display: "flex", justifyContent: "center", padding: "20px 16px 40px", background: OFFICE.cream }}>
-      <Corridor />
+      <OfficeBackdrop role={role} />
       <article style={cardStyle}>
         <header
           style={{

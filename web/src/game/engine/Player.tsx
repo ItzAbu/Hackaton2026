@@ -1,12 +1,18 @@
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Raycaster, Vector2, type Group, type Object3D } from "three";
+import { Quaternion, Raycaster, Vector2, Vector3, type Camera, type Group, type Object3D } from "three";
 import type { Box } from "./layouts";
 import { getBinds, onBindsChange } from "./keybinds";
 import { setActiveCanvas } from "./pointerLock";
+import { getSettings, onSettingsChange } from "./settings";
 import { PORTAL_ID, PORTAL_W } from "./Portal";
+import { touchInput } from "./touchInput";
+import { takePresses, vrState } from "./vr/vrState";
+import { gyroQuat } from "./vr/gyro";
 
 const SPEED = 3; // m/s
+const TURN = (30 * Math.PI) / 180; // giro a scatti col secondo telefono
+const UP = new Vector3(0, 1, 0);
 const EYE = 1.6;
 const RADIUS = 0.3;
 const REACH = 2.5;
@@ -58,6 +64,15 @@ function findPropId(o: Object3D | null): string | null {
   return null;
 }
 
+/** Oggetto (prop o portale) colpito dal raggio che parte da ndc: null se nulla. */
+function pickId(root: Group, ray: Raycaster, ndc: Vector2, camera: Camera): string | null {
+  camera.updateMatrixWorld();
+  ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObjects(root.children, true)[0];
+  if (!hit) return null;
+  return (hit.object.userData as { portal?: boolean }).portal ? PORTAL_ID : findPropId(hit.object);
+}
+
 /** Prima persona: pointer lock, WASD/frecce, collisioni e mirino. Tasti e mouse servono solo a muovere la camera. */
 export function Player(props: PlayerProps) {
   const { width, depth, resetKey, paused } = props;
@@ -70,11 +85,16 @@ export function Player(props: PlayerProps) {
     return r;
   }, []);
   const centre = useMemo(() => new Vector2(0, 0), []);
+  const ndc = useMemo(() => new Vector2(), []);
+  const vrTmp = useMemo(() => ({ yawQ: new Quaternion(), fwd: new Vector3() }), []);
   const st = useRef({
-    yaw: 0, pitch: 0, x: 0, z: 0, locked: false, moving: false,
+    yaw: 0, pitch: 0, x: 0, z: 0, locked: false, moving: false, touchOn: false,
+    vrOn: false, vrYaw: 0, vrCal: false, vrLastYaw: 0, // VR: giro extra attorno a Y (secondo telefono) sopra al giroscopio
+
     hover: null as string | null, tPos: 0, tRay: 0, lastPos: 0,
     keys: new Set<string>(),
     binds: getBinds(),
+    sens: getSettings().sensitivity,
   });
 
   // posizione iniziale: vicino alla parete opposta alla porta (sud), sguardo verso la porta (nord, -z)
@@ -84,6 +104,7 @@ export function Player(props: PlayerProps) {
     s.z = depth / 2 - 1.2;
     s.yaw = 0;
     s.pitch = 0;
+    s.vrYaw = 0;
     const camera = get().camera;
     camera.rotation.order = "YXZ";
     camera.position.set(s.x, EYE, s.z);
@@ -102,7 +123,11 @@ export function Player(props: PlayerProps) {
       s.binds = getBinds();
       s.keys.clear();
     });
-    const isMoveKey = (code: string) => {
+    s.sens = getSettings().sensitivity;
+    const offSettings = onSettingsChange(() => {
+      s.sens = getSettings().sensitivity;
+    });
+    const isMoveKey =(code: string) => {
       const b = s.binds;
       return [b.forward, b.back, b.left, b.right].some((l) => l.includes(code));
     };
@@ -114,11 +139,13 @@ export function Player(props: PlayerProps) {
     };
     const onMove = (e: MouseEvent) => {
       if (!s.locked || latest.current.paused) return;
-      s.yaw -= e.movementX * SENS;
-      s.pitch = Math.max(-PITCH_MAX, Math.min(PITCH_MAX, s.pitch - e.movementY * SENS));
+      const k = SENS * s.sens;
+      s.yaw -= e.movementX * k;
+      s.pitch = Math.max(-PITCH_MAX, Math.min(PITCH_MAX, s.pitch - e.movementY * k));
     };
     const onDown = (e: MouseEvent) => {
       if (e.button !== 0 || latest.current.paused) return;
+      if (touchInput.active || vrState.active) return; // a tocco o in VR niente pointer lock: ci pensano tap, bottone "Usa" o il secondo telefono
       if (document.pointerLockElement !== el) {
         try {
           void Promise.resolve(el.requestPointerLock()).catch(() => {});
@@ -149,6 +176,7 @@ export function Player(props: PlayerProps) {
     window.addEventListener("blur", onBlur);
     return () => {
       offBinds();
+      offSettings();
       document.removeEventListener("pointerlockchange", onLock);
       document.removeEventListener("mousemove", onMove);
       el.removeEventListener("mousedown", onDown);
@@ -159,6 +187,24 @@ export function Player(props: PlayerProps) {
       if (document.pointerLockElement === el) document.exitPointerLock();
     };
   }, [gl, latest]);
+
+  // solo in sviluppo: le prove automatiche posano il giocatore (x, z, yaw, pitch) senza mouse
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    const w = window as unknown as { __escapeEngineTest?: Record<string, unknown> };
+    const t = (w.__escapeEngineTest ??= {});
+    t.setPose = (x: number, z: number, yaw: number, pitch = 0) => {
+      const s = st.current;
+      s.x = x;
+      s.z = z;
+      s.yaw = yaw;
+      s.pitch = pitch;
+      get().camera.position.set(x, EYE, z);
+    };
+    return () => {
+      delete t.setPose;
+    };
+  }, [get]);
 
   // in pausa: niente movimento e pointer lock rilasciato
   useEffect(() => {
@@ -178,18 +224,70 @@ export function Player(props: PlayerProps) {
     const p = latest.current;
     const dt = Math.min(delta, 0.1);
     const camera = get().camera;
-    camera.rotation.set(s.pitch, s.yaw, 0);
+
+    // controlli a tocco: "agganciato" senza pointer lock
+    const touch = touchInput.active;
+    if (touch && !s.touchOn) p.onLockChange?.(true);
+    s.touchOn = touch;
+    if (touch) {
+      if (!p.paused) {
+        const k = SENS * s.sens * 2.5;
+        s.yaw -= touchInput.lookDX * k;
+        s.pitch = Math.max(-PITCH_MAX, Math.min(PITCH_MAX, s.pitch - touchInput.lookDY * k));
+      }
+      touchInput.lookDX = 0;
+      touchInput.lookDY = 0;
+    }
+
+    // VR: vista dal giroscopio (con il giro extra del secondo telefono); senza dati si usa il mouse come prima
+    const vr = vrState.active;
+    if (vr !== s.vrOn) {
+      s.vrOn = vr;
+      s.vrCal = false;
+      // uscita dalla VR: si continua a guardare dove si guardava nel visore
+      if (!vr) {
+        s.yaw = s.vrLastYaw;
+        s.pitch = 0;
+      }
+      p.onLockChange?.(vr || touch);
+    }
+    const g = vr ? gyroQuat() : null;
+    let yawMove = s.yaw; // yaw per il movimento: in VR è quello dello sguardo
+    if (g) {
+      // ricentratura all'ingresso: la direzione attuale del telefono diventa quella in cui guardava il giocatore
+      if (!s.vrCal) {
+        vrTmp.fwd.set(0, 0, -1).applyQuaternion(g);
+        s.vrYaw = s.yaw - Math.atan2(-vrTmp.fwd.x, -vrTmp.fwd.z);
+        s.vrCal = true;
+      }
+      vrTmp.yawQ.setFromAxisAngle(UP, s.vrYaw);
+      camera.quaternion.multiplyQuaternions(vrTmp.yawQ, g);
+      camera.getWorldDirection(vrTmp.fwd);
+      yawMove = Math.atan2(-vrTmp.fwd.x, -vrTmp.fwd.z);
+      s.vrLastYaw = yawMove;
+    } else {
+      camera.rotation.set(s.pitch, s.yaw, 0);
+    }
 
     let moved = false;
-    if (!p.paused && s.keys.size) {
-      const has = (codes: string[]) => codes.some((c) => s.keys.has(c));
-      const b = s.binds;
-      const f = (has(b.forward) ? 1 : 0) - (has(b.back) ? 1 : 0);
-      const r = (has(b.right) ? 1 : 0) - (has(b.left) ? 1 : 0);
+    if (!p.paused) {
+      // joystick (touch o secondo telefono) se in uso, altrimenti tasti WASD/frecce
+      let f = 0;
+      let r = 0;
+      if ((touch || vr) && (touchInput.moveX || touchInput.moveY)) {
+        f = touchInput.moveY;
+        r = touchInput.moveX;
+      } else if (s.keys.size) {
+        const has = (codes: string[]) => codes.some((c) => s.keys.has(c));
+        const b = s.binds;
+        f = (has(b.forward) ? 1 : 0) - (has(b.back) ? 1 : 0);
+        r = (has(b.right) ? 1 : 0) - (has(b.left) ? 1 : 0);
+      }
       if (f || r) {
-        const len = Math.hypot(f, r);
-        const sin = Math.sin(s.yaw);
-        const cos = Math.cos(s.yaw);
+        // con i tasti la lunghezza è 1 o √2 (diagonale normalizzata); il joystick parziale cammina piano
+        const len = Math.max(1, Math.hypot(f, r));
+        const sin = Math.sin(yawMove);
+        const cos = Math.cos(yawMove);
         const k = (SPEED * dt) / len;
         const vx = (-sin * f + cos * r) * k;
         const vz = (-cos * f - sin * r) * k;
@@ -206,6 +304,39 @@ export function Player(props: PlayerProps) {
           s.z = nz;
         }
         camera.position.set(s.x, EYE, s.z);
+      }
+    }
+
+    // tocco: bottone "Usa" e tocco breve sulla scena (solo prop o portale)
+    if (touchInput.use) {
+      touchInput.use = false;
+      if (!p.paused) {
+        if (s.hover === PORTAL_ID) p.onPortal();
+        else if (s.hover) p.onPropClick(s.hover);
+      }
+    }
+    if (touchInput.tap) {
+      const t = touchInput.tap;
+      touchInput.tap = null;
+      const root = p.occluders.current;
+      if (root && !p.paused) {
+        const rect = gl.domElement.getBoundingClientRect();
+        ndc.set(((t.x - rect.left) / rect.width) * 2 - 1, -((t.y - rect.top) / rect.height) * 2 + 1);
+        const id = pickId(root, ray, ndc, camera);
+        if (id === PORTAL_ID) p.onPortal();
+        else if (id) p.onPropClick(id);
+      }
+    }
+
+    // VR: tasti del secondo telefono ("Usa" come il tocco su ciò che si punta, giro a scatti di 30 gradi)
+    if (vr && !p.paused) {
+      for (const k of takePresses((k) => k === "use" || k === "turnLeft" || k === "turnRight")) {
+        if (k === "use") {
+          if (s.hover === PORTAL_ID) p.onPortal();
+          else if (s.hover) p.onPropClick(s.hover);
+        } else {
+          s.vrYaw += k === "turnLeft" ? TURN : -TURN;
+        }
       }
     }
 
@@ -236,12 +367,7 @@ export function Player(props: PlayerProps) {
       s.tRay = 0;
       let id: string | null = null;
       const root = p.occluders.current;
-      if (root && s.locked && !p.paused) {
-        camera.updateMatrixWorld();
-        ray.setFromCamera(centre, camera);
-        const hit = ray.intersectObjects(root.children, true)[0];
-        if (hit) id = (hit.object.userData as { portal?: boolean }).portal ? PORTAL_ID : findPropId(hit.object);
-      }
+      if (root && (s.locked || touch || vr) && !p.paused) id = pickId(root, ray, centre, camera);
       if (id !== s.hover) {
         s.hover = id;
         p.onHover(id);

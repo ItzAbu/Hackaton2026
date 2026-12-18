@@ -1,5 +1,6 @@
 // Interfacce interne tra le parti del frontend (non il contratto con il server).
 // engine/ (fe-3d), puzzles/ (fe-rooms), telemetry/ (fe-telemetria), candidate/ (fe-ui).
+import type { ReactNode } from "react";
 import type { Answer, AnswerResult, EventDataMap, GameEventType, HintResult, Puzzle, Room } from "../types/api";
 
 /** Props del componente <RoomScene> esportato da game/engine/index.ts.
@@ -22,6 +23,8 @@ export interface RoomSceneProps {
   onFps?: (avgFps: number) => void;
   /** il giocatore ha agganciato/rilasciato il mouse (per mostrare "clicca per giocare"). */
   onLockChange?: (locked: boolean) => void;
+  /** elementi 3D extra da disegnare dentro la scena (es. il pannello degli enigmi in modalità VR). */
+  overlay3d?: ReactNode;
 }
 
 /** Funzione per emettere un evento: id e t li aggiunge la telemetria. */
@@ -40,4 +43,27 @@ export interface PuzzlePanelProps {
   requestHint: () => Promise<HintResult>;
   onClose: () => void;
   track: Track;
+  /** aspetto del pannello in base all'oggetto cliccato (TODOLIST: lavagna, foglio sul portablocco, monitor). */
+  theme?: PanelTheme;
+}
+
+/** whiteboard = lavagna; paper = foglio sul portablocco (schedario, scrivania); monitor = schermo del pc con finestra
+ *  in stile sistema operativo anni 2000 (terminal, log-monitor); console = console del rack (server-rack). */
+export type PanelTheme =
+  | "whiteboard" | "paper" | "monitor" | "console" | "default"
+  // elettricista: quadro elettrico (lamiera grigia, interruttori), banco da lavoro (legno e attrezzi), progetto (carta blu)
+  | "panel" | "workbench" | "blueprint";
+
+/** Tema del pannello per tipo di prop. */
+export function themeForProp(type: string | undefined): PanelTheme {
+  switch (type) {
+    case "whiteboard": return "whiteboard";
+    case "cabinet": case "desk": return "paper";
+    case "terminal": case "log-monitor": return "monitor";
+    case "server-rack": return "console";
+    case "electrical-panel": case "junction-box": return "panel";
+    case "workbench": case "cable-reel": return "workbench";
+    case "blueprint-table": return "blueprint";
+    default: return "default";
+  }
 }

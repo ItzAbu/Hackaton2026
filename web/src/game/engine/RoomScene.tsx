@@ -2,22 +2,28 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import type { Group } from "three";
 import type { RoomSceneProps } from "../contracts";
-import { clearAnims, genericSheetTitle, queueSheet, reducedMotion, releaseAnims, startAnim } from "./anim";
+import { clearAnims, devTime, genericSheetTitle, markerHeld, queueSheet, reducedMotion, releaseAnims, startAnim } from "./anim";
 import { Decor } from "./Decor";
 import { Hands, HandOverlay } from "./Hand";
 import { footprint, itemSize, NO_COLLIDE, PROP_SIZE, resolveLayout, type Box } from "./layouts";
+import { RoomLights } from "./cantiere/RoomLights";
+import { isTouch } from "../input/device";
 import { Player } from "./Player";
-import { PORTAL_ID } from "./Portal";
 import { PropView } from "./PropView";
 import { Shell } from "./Shell";
+import { onVrChange, vrState } from "./vr/vrState";
+import { startGyro, stopGyro } from "./vr/gyro";
+import { VrRenderer } from "./vr/VrRenderer";
+import { VrReticle } from "./vr/VrReticle";
 
 
 /** pixel reali dello schermo, al massimo 1.5 per tenere leggero il rendering */
-const DPR = Math.min(typeof window === "undefined" ? 1 : window.devicePixelRatio || 1, 1.5);
+const DPR = isTouch() ? 0.75 : 1; // qualità ridotta: un pixel dello schermo per pixel disegnato (telefoni e tablet meno)
 
 /** durata dell'animazione prima di aprire il pannello (la porta gestisce già i suoi stati) */
 const ANIM_MS: Record<string, number> = {
-  terminal: 500, "log-monitor": 500, whiteboard: 450, "server-rack": 600, cabinet: 700, desk: 450, plant: 400,
+  terminal: 400, "log-monitor": 400, whiteboard: 300, "server-rack": 450, cabinet: 450, desk: 350, plant: 250,
+  "electrical-panel": 450, "junction-box": 400, workbench: 400, "blueprint-table": 450, "cable-reel": 450,
 };
 
 function FpsMeter({ onFps }: { onFps?: (n: number) => void }) {
@@ -39,10 +45,13 @@ function FpsMeter({ onFps }: { onFps?: (n: number) => void }) {
   return null;
 }
 
-export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused, onPosition, onFps, onLockChange }: RoomSceneProps) {
-  const { id: layoutId, def } = resolveLayout(room.scene.layout);
+export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused, onPosition, onFps, onLockChange, overlay3d }: RoomSceneProps) {
+  // solo in sviluppo: previewLayout(id) forza un altro layout nella scena corrente
+  const [preview, setPreview] = useState<string | null>(null);
+  const { id: layoutId, def } = resolveLayout(preview ?? room.scene.layout);
   const props = room.scene.props;
   const solved = new Set(room.puzzles.filter((p) => p.solved).map((p) => p.id));
+  const lit = room.puzzles.every((p) => p.solved);
 
 
   const occluders = useRef<Group>(null);
@@ -65,13 +74,12 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
     return out;
   }, [def, props]);
 
-  const hovered = hoverId ? props.find((p) => p.id === hoverId) : undefined;
-  const label =
-    hoverId === PORTAL_ID
-      ? "Portale: stanza successiva"
-      : hovered
-        ? (hovered.label ?? (hovered.type === "door" ? "porta" : hovered.type))
-        : null;
+  // niente etichette testuali: il mirino cambia e il dito si illumina quando si punta qualcosa di interattivo
+  const pointing = hoverId !== null;
+  const boards = useMemo(
+    () => props.filter((p) => p.type === "whiteboard").map((p) => ({ id: p.id, x: p.position[0], z: p.position[2] })),
+    [props],
+  );
 
   // portale: trigger unico per stanza, con dissolvenza a bianco di 400 ms prima di chiamare onPortalEnter
   const door = props.find((p) => p.type === "door");
@@ -105,15 +113,16 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
     const r = roomRef.current;
     const prop = r.scene.props.find((p) => p.id === id);
     if (!prop) return;
-    const dur = ANIM_MS[prop.type];
+    // lavagna: il gesto di scrittura c'è solo se il pennarello è già in mano (preso avvicinandosi)
+    const dur = prop.type === "whiteboard" && markerHeld.id !== id ? undefined : ANIM_MS[prop.type];
     const isCabinet = prop.type === "cabinet";
     const puzzle = prop.puzzleId ? r.puzzles.find((q) => q.id === prop.puzzleId) : undefined;
-    if (isCabinet) queueSheet(puzzle ? puzzle.title : genericSheetTitle(), reducedMotion() ? 0 : 0.2);
+    if (isCabinet) queueSheet(puzzle ? puzzle.title : genericSheetTitle(), 0);
     if (!dur || reducedMotion()) {
       clickCb.current(id);
       return;
     }
-    startAnim(id, dur, puzzle && !puzzle.solved ? 30000 : 3000);
+    startAnim(id, dur, puzzle && !puzzle.solved ? 30000 : 3000, prop.type);
     busy.current = window.setTimeout(() => {
       busy.current = null;
       clickCb.current(id);
@@ -132,6 +141,49 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
     [room.id],
   );
 
+  // solo in sviluppo: permette alle prove automatiche di avviare l'animazione di una prop senza il clic (il pointer lock non c'è)
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    const w = window as unknown as { __escapeEngineTest?: Record<string, unknown> };
+    const t = (w.__escapeEngineTest ??= {});
+    Object.assign(t, {
+      playAnim: (propId: string) => {
+        const p = roomRef.current.scene.props.find((q) => q.id === propId);
+        if (p) startAnim(propId, ANIM_MS[p.type] ?? 400, 30000, p.type);
+      },
+      release: () => releaseAnims(),
+      previewLayout: (id: string | null) => setPreview(id),
+      slow: (n: number) => {
+        devTime.slow = n;
+      },
+      propIds: () => roomRef.current.scene.props.map((q) => q.id + ":" + q.type + "@" + q.position.join(",") + "/" + (q.rotationY ?? 0)),
+    });
+    return () => {
+      delete t.playAnim;
+      delete t.release;
+      delete t.previewLayout;
+      delete t.slow;
+      devTime.slow = 1;
+      delete t.propIds;
+    };
+  }, []);
+
+  // VR: il giroscopio del telefono nel visore gira la testa solo mentre la modalità è attiva
+  const [vr, setVrOn] = useState(vrState.active);
+  useEffect(() => {
+    const sync = () => {
+      setVrOn(vrState.active);
+      if (vrState.active) startGyro();
+      else stopGyro();
+    };
+    sync();
+    const off = onVrChange(sync);
+    return () => {
+      off();
+      stopGyro();
+    };
+  }, []);
+
   const handleLock = (l: boolean) => {
     if (!l) {
       setHoverId(null);
@@ -140,21 +192,30 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
     onLockChange?.(l);
   };
 
+  const fogK = isTouch() ? 0.7 : 1; // su telefono la nebbia si vede prima: meno geometria visibile
+
   return (
     <div style={{ width: "100%", height: "100%", position: "relative" }}>
       <Canvas
         dpr={DPR}
-        gl={{ antialias: true, powerPreference: "low-power" }}
+        gl={{ antialias: false, powerPreference: "low-power" }}
         camera={{ position: [0, 1.6, def.depth / 2 - 1.2], fov: 75, near: 0.1, far: 60 }}
       >
-        <color attach="background" args={[def.bg]} />
-        <fog attach="fog" args={[def.bg, 10, 42]} />
-        <ambientLight intensity={def.amb[1]} color={def.amb[0]} />
-        <hemisphereLight args={[def.hemi[0], def.hemi[1], def.hemi[2]]} />
-        <directionalLight position={[0, 8, 1]} intensity={def.dir[1] * 0.5} color={def.dir[0]} />
+        {room.role === "elettricista" ? (
+          // cantiere: luci spente finché la stanza non è completata
+          <RoomLights key={room.id} def={def} lit={lit} />
+        ) : (
+          <>
+            <color attach="background" args={[def.bg]} />
+            <fog attach="fog" args={[def.bg, (def.fog?.[0] ?? 10) * fogK, (def.fog?.[1] ?? 42) * fogK]} />
+            <ambientLight intensity={def.amb[1]} color={def.amb[0]} />
+            <hemisphereLight args={[def.hemi[0], def.hemi[1], def.hemi[2]]} />
+            <directionalLight position={[0, 8, 1]} intensity={def.dir[1] * 0.5} color={def.dir[0]} />
+          </>
+        )}
         <Shell def={def} />
         <group ref={occluders}>
-          <Decor items={def.items} pal={def.pal} />
+          <Decor items={def.items} pal={def.pal} height={def.height} />
           {props.map((p) => (
             <PropView key={p.id} prop={p} doorState={doorState} pending={!!p.puzzleId && !solved.has(p.puzzleId)} />
           ))}
@@ -174,10 +235,14 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
           onHover={setHoverId}
           onMoving={setMoving}
         />
-        <Hands moving={moving && !paused} aiming={label !== null && !paused} />
+        <Hands moving={moving && !paused} aiming={pointing && !paused} boards={boards} paused={paused} role={room.role} />
+        <VrRenderer />
+        <VrReticle />
         <FpsMeter onFps={onFps} />
+        {overlay3d}
       </Canvas>
-      <HandOverlay label={label} />
+      {/* in VR il mirino è quello 3D di VrReticle, uno per occhio */}
+      {!vr && <HandOverlay aiming={pointing && !paused} />}
       {fadeRoom === room.id && (
         <div
           aria-hidden

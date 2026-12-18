@@ -1,7 +1,8 @@
-import { useRef, type ReactNode, type RefObject } from "react";
+import { useEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
-import type { Group, Mesh, MeshBasicMaterial } from "three";
-import type { AnimVal } from "./anim";
+import { CanvasTexture, type Group, type Mesh, type MeshBasicMaterial } from "three";
+import { markerHeld, phase, type AnimVal } from "./anim";
+import { crisp } from "./textures";
 
 type Anim = { anim: RefObject<AnimVal> };
 
@@ -35,7 +36,7 @@ export function B({ p, s, c, e, ei = 1, r }: Box) {
 }
 
 /** Schermo che si accende: lampo, bagliore e scanline che scorre. La camera non si muove. */
-function ScreenFx({ anim, p, w, h }: Anim & { p: V3; w: number; h: number }) {
+function ScreenFx({ anim, p, w, h, delay = 0 }: Anim & { p: V3; w: number; h: number; delay?: number }) {
   const flash = useRef<Mesh>(null);
   const line = useRef<Mesh>(null);
   useFrame(() => {
@@ -43,11 +44,13 @@ function ScreenFx({ anim, p, w, h }: Anim & { p: V3; w: number; h: number }) {
     const f = flash.current;
     const l = line.current;
     if (!f || !l) return;
-    f.visible = l.visible = a.live > 0;
-    if (a.live <= 0) return;
-    (f.material as MeshBasicMaterial).opacity = (Math.max(0, 1 - a.p * 2.2) * 0.7 + 0.1) * a.live;
+    // lo schermo si accende dopo che la mano ha premuto il tasto (delay)
+    const q = a.t - delay;
+    f.visible = l.visible = a.live > 0 && q > 0;
+    if (!f.visible) return;
+    (f.material as MeshBasicMaterial).opacity = (Math.max(0, 1 - q * 4.4) * 0.7 + 0.1) * a.live;
     (l.material as MeshBasicMaterial).opacity = 0.4 * a.live;
-    l.position.y = h / 2 - ((a.t * 1.6) % 1) * h;
+    l.position.y = h / 2 - ((q * 1.6) % 1) * h;
   });
   return (
     <group position={p}>
@@ -90,7 +93,7 @@ export function Terminal({ anim }: Anim) {
       <B p={[-0.2, 1.12, -0.38]} s={[0.5, 0.42, 0.3]} c={C.ivory} />
       <B p={[-0.2, 1.19, 0.26]} s={[0.62, 0.46, 0.02]} c="#2b3a2f" e={C.screen} ei={0.8} />
       <B p={[-0.2, 1.19, 0.275]} s={[0.5, 0.34, 0.01]} c={C.screen} e={C.screen} ei={1} />
-      <ScreenFx anim={anim} p={[-0.2, 1.19, 0.285]} w={0.5} h={0.34} />
+      <ScreenFx anim={anim} p={[-0.2, 1.19, 0.285]} w={0.5} h={0.34} delay={0.42} />
       <B p={[0.1, 0.9, 0.26]} s={[0.04, 0.04, 0.02]} c={C.green} e={C.green} />
       {/* tastiera */}
       <B p={[-0.2, 0.8, 0.28]} s={[0.6, 0.03, 0.18]} c={C.greyLight} />
@@ -102,7 +105,7 @@ export function Terminal({ anim }: Anim) {
 export function Desk({ anim }: Anim) {
   const drawer = useRef<Group>(null);
   useFrame(() => {
-    if (drawer.current) drawer.current.position.z = 0.41 + anim.current.open * 0.32;
+    if (drawer.current) drawer.current.position.z = 0.41 + phase(anim.current, 0.4, 0.7) * 0.32;
   });
   return (
     <group>
@@ -125,7 +128,7 @@ export function Desk({ anim }: Anim) {
       )}
       {/* fogli */}
       <B p={[-0.2, 0.8, 0.1]} s={[0.4, 0.015, 0.3]} c={C.white} r={[0, 0.2, 0]} />
-      <B p={[0, 0.815, 0.05]} s={[0.4, 0.015, 0.3]} c="#f6f1d8" r={[0, -0.15, 0]} />
+      <B p={[0, 0.822, 0.05]} s={[0.4, 0.015, 0.3]} c="#f6f1d8" r={[0, -0.15, 0]} />
       {/* lampada */}
       <B p={[-0.7, 0.81, -0.2]} s={[0.22, 0.04, 0.22]} c={C.dark} />
       <B p={[-0.7, 1.05, -0.2]} s={[0.04, 0.5, 0.04]} c={C.dark} />
@@ -136,16 +139,15 @@ export function Desk({ anim }: Anim) {
 }
 
 /** Lavagna bianca con cornice in alluminio, su cavalletto. */
-export function Whiteboard({ anim }: Anim) {
+export function Whiteboard({ anim, id }: Anim & { id: string }) {
   const sway = useRef<Group>(null);
   const marker = useRef<Group>(null);
   useFrame(() => {
     const a = anim.current;
-    if (sway.current) sway.current.rotation.z = a.live > 0 ? Math.sin(a.t * 16) * 0.022 * Math.exp(-a.t * 3.5) : 0;
-    if (marker.current) {
-      marker.current.position.y = a.open * 0.14;
-      marker.current.rotation.z = a.open * 0.5;
-    }
+    const tt = Math.max(0, a.t - 0.2); // il pennarello (in mano) tocca la lavagna
+    if (sway.current) sway.current.rotation.z = a.live > 0 && tt > 0 ? Math.sin(tt * 16) * 0.012 * Math.exp(-tt * 3.5) : 0;
+    // il pennarello lo prende la mano destra quando ci si avvicina e lo rimette a posto allontanandosi
+    if (marker.current) marker.current.visible = markerHeld.id !== id;
   });
   return (
     <group ref={sway}>
@@ -167,58 +169,94 @@ export function Whiteboard({ anim }: Anim) {
   );
 }
 
-/** Armadio server: lo sportello frontale ruota sul lato sinistro e scopre le lucine, che lampeggiano veloci. */
+/** Testo verde del terminale del rack: texture creata una sola volta (testo, quindi filtro lineare come le altre). */
+function consoleTexture() {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 72;
+  const g = c.getContext("2d");
+  if (g) {
+    g.fillStyle = "#04140a";
+    g.fillRect(0, 0, 256, 72);
+    g.fillStyle = "#4dff88";
+    g.font = "bold 15px 'Courier New', Courier, monospace";
+    g.textBaseline = "top";
+    ["SRV-01  menu", "1 stato   2 log   3 rete", "> scegli: _"].forEach((l, i) => g.fillText(l, 8, 6 + i * 22));
+    g.fillStyle = "rgba(0,0,0,0.25)";
+    for (let y = 0; y < 72; y += 4) g.fillRect(0, y, 256, 1);
+  }
+  return crisp(new CanvasTexture(c));
+}
+
+const smoothstep = (x: number) => {
+  const c = x < 0 ? 0 : x > 1 ? 1 : x;
+  return c * c * (3 - 2 * c);
+};
+
+/** Pannelli frontali del rack (y del centro, altezza); tra 1.26 e 1.54 c'è lo schermo incassato. */
+const RACK_PANELS: [number, number][] = [[0.2, 0.28], [0.5, 0.28], [0.8, 0.28], [1.1, 0.28], [1.7, 0.28]];
+const SCREEN_Y = 1.4;
+
+/** Armadio server con un piccolo schermo piatto incassato sulla fronte (a circa 1.4 m): spento a riposo, al clic
+ *  si accende con il menu in testo verde e le lucine lampeggiano; alla chiusura si spegne. */
 export function ServerRack({ active, anim }: { active: boolean } & Anim) {
-  const rows = [0.35, 0.75, 1.15, 1.55];
-  const door = useRef<Group>(null);
-  const inner = useRef<Group>(null);
   const leds = useRef<(Mesh | null)[]>([]);
+  const face = useRef<MeshBasicMaterial>(null);
+  const tex = useMemo(() => consoleTexture(), []);
+  useEffect(() => () => tex.dispose(), [tex]);
   useFrame(() => {
     const a = anim.current;
-    if (door.current) door.current.rotation.y = -a.open * 1.7;
-    if (inner.current) inner.current.visible = a.open > 0.02;
-    if (a.open > 0.02) {
-      leds.current.forEach((m, i) => {
-        if (m) m.visible = Math.sin(a.t * 26 + i * 2.3) > -0.2;
-      });
+    if (face.current) {
+      const on = smoothstep((a.t - 0.42) / 0.12) * smoothstep(a.live * 2);
+      face.current.color.setScalar(on * (0.9 + 0.1 * Math.sin(a.t * 30)));
     }
+    const blink = a.live > 0 && a.t > 0.3;
+    leds.current.forEach((m, i) => {
+      if (m) m.visible = blink && Math.sin(a.t * 26 + i * 2.3) > -0.2;
+    });
   });
   return (
     <group>
       <B p={[0, 1, 0]} s={[1, 2, 0.8]} c={C.grey} />
-      <group ref={inner} visible={false}>
-        <B p={[0, 1.05, 0.403]} s={[0.88, 1.8, 0.004]} c="#15181b" />
-        {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-          <mesh
-            key={i}
-            ref={(m) => {
-              leds.current[i] = m;
-            }}
-            position={[-0.3 + (i % 2) * 0.6, 0.35 + Math.floor(i / 2) * 0.4, 0.408]}
-          >
-            <boxGeometry args={[0.08, 0.05, 0.01]} />
-            <meshBasicMaterial color={i % 3 ? C.green : C.amber} />
-          </mesh>
-        ))}
-      </group>
-      {/* sportello: cardine a sinistra (x = -0.44) */}
-      <group ref={door} position={[-0.44, 0, 0]}>
-        <group position={[0.44, 0, 0]}>
-          {rows.map((y, i) => (
-            <group key={y}>
-              <B p={[0, y + 0.1, 0.41]} s={[0.88, 0.34, 0.03]} c={C.greyLight} />
-              <B p={[0, y + 0.18, 0.44]} s={[0.3, 0.04, 0.03]} c={C.dark} />
-              <B
-                p={[0.34, y + 0.02, 0.44]}
-                s={[0.06, 0.06, 0.02]}
-                c={active ? (i % 2 ? C.green : C.amber) : "#3a3f45"}
-                e={active ? (i % 2 ? C.green : C.amber) : undefined}
-                ei={1.2}
-              />
-            </group>
+      {RACK_PANELS.map(([y, h], i) => (
+        <group key={y}>
+          <B p={[0, y, 0.41]} s={[0.88, h, 0.03]} c={C.greyLight} />
+          <B p={[0, y + 0.07, 0.435]} s={[0.3, 0.04, 0.02]} c={C.dark} />
+          {[0.34, 0.26].map((x, k) => (
+            <B
+              key={x}
+              p={[x, y - 0.06, 0.435]}
+              s={[0.05, 0.05, 0.02]}
+              c={active ? (i % 2 ? C.green : C.amber) : "#3a3f45"}
+              e={active ? (i % 2 ? C.green : C.amber) : undefined}
+              ei={k ? 0.6 : 1.2}
+            />
+          ))}
+          {[0.34, 0.26].map((x, k) => (
+            <mesh
+              key={x}
+              ref={(m) => {
+                leds.current[i * 2 + k] = m;
+              }}
+              position={[x, y - 0.06, 0.449]}
+              visible={false}
+            >
+              <boxGeometry args={[0.05, 0.05, 0.01]} />
+              <meshBasicMaterial color={(i + k) % 3 ? C.green : C.amber} />
+            </mesh>
           ))}
         </group>
-      </group>
+      ))}
+      {/* schermo incassato: fondo scuro, cornice in rilievo, vetro leggermente arretrato */}
+      <B p={[0, SCREEN_Y, 0.405]} s={[0.88, 0.28, 0.02]} c="#15181b" />
+      <B p={[0, SCREEN_Y + 0.13, 0.425]} s={[0.88, 0.04, 0.03]} c={C.greyDark} />
+      <B p={[0, SCREEN_Y - 0.13, 0.425]} s={[0.88, 0.04, 0.03]} c={C.greyDark} />
+      <B p={[-0.42, SCREEN_Y, 0.425]} s={[0.04, 0.22, 0.03]} c={C.greyDark} />
+      <B p={[0.42, SCREEN_Y, 0.425]} s={[0.04, 0.22, 0.03]} c={C.greyDark} />
+      <mesh position={[0, SCREEN_Y, 0.416]}>
+        <planeGeometry args={[0.8, 0.22]} />
+        <meshBasicMaterial ref={face} map={tex} color="#000000" />
+      </mesh>
       <B p={[0, 2.02, 0]} s={[1.04, 0.05, 0.84]} c={C.greyDark} />
     </group>
   );
@@ -240,7 +278,7 @@ export function LogMonitor({ anim }: Anim) {
         <B key={y} p={[-0.3 + i * 0.04, 1.57 + y, 0.44]} s={[0.9 - i * 0.12, 0.05, 0.01]} c="#d8ffe4" e="#d8ffe4" ei={0.9} />
       ))}
       <B p={[0.8, 1.04, 0.41]} s={[0.05, 0.05, 0.02]} c={C.green} e={C.green} />
-      <ScreenFx anim={anim} p={[0, 1.57, 0.45]} w={1.5} h={0.9} />
+      <ScreenFx anim={anim} p={[0, 1.57, 0.45]} w={1.5} h={0.9} delay={0.42} />
     </group>
   );
 }
@@ -249,7 +287,7 @@ export function LogMonitor({ anim }: Anim) {
 export function Cabinet({ anim }: Anim) {
   const drawer = useRef<Group>(null);
   useFrame(() => {
-    if (drawer.current) drawer.current.position.z = 0.31 + anim.current.open * 0.36;
+    if (drawer.current) drawer.current.position.z = 0.31 + phase(anim.current, 0, 0.3) * 0.36;
   });
   return (
     <group>

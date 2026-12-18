@@ -102,3 +102,47 @@ Richiesta del team (TODOLIST.txt): negli esercizi col codice il candidato modifi
 - Il logo è un'immagine fornita dall'azienda (non generata né presa dal web): ritagliata e ridotta in web/src/company/brand/. Eccezione voluta alla regola "loghi in SVG".
 - Palette del sito dai colori del logo (blu navy, blu, azzurro). Piani annuali Starter, Pro, Enterprise mostrati nel sito; i pagamenti non ci sono ancora.
 - Puntatore del mouse normale in tutto il sito (/, /company, /candidate, /admin). La mano disegnata resta solo nel gioco (/play, frontend): se la volete togliere anche lì, va cambiato web/src/styles/global.css.
+## 2026-12-17 - frontend: scorciatoia Ctrl+Q per provare le stanze (solo sviluppo)
+- Richiesta del team (TODOLIST.txt): Ctrl+Q risolve subito l'esercizio aperto, per provare le stanze in fretta.
+- Esiste SOLO con il server finto in sviluppo (`?mock`): il server finto conosce le soluzioni e risolve l'enigma. Non è nella build di produzione e il server vero non lo offre: le soluzioni restano solo sul server e nessun candidato può usarlo.
+
+## 2026-12-17 - proposta frontend: schermo intero obbligatorio (DA CONFERMARE dal backend)
+- Richiesta del team (TODOLIST.txt): la prova si gioca a schermo intero; se il candidato esce dallo schermo intero parte un conto alla rovescia di 30 secondi e, se non rientra, la prova termina (contro le copiature).
+- Nuovi eventi proposti per docs/dati.md: `fullscreen_exit` e `fullscreen_enter` con `{ msAway }`. Scopo: correttezza della prova, come `focus_lost`. Fino all'accordo il client usa i soli `focus_lost`/`focus_gained` già previsti e non invia tipi nuovi.
+- La chiusura per uscita dallo schermo intero usa `room_exit` con `reason: "exit"`; proposta di un motivo dedicato `"fullscreen"` così l'azienda lo distingue da un abbandono volontario.
+- Equità: avviso chiaro prima di iniziare, 30 secondi per rientrare con un bottone ben visibile, e l'azienda vede il motivo della chiusura: decide una persona, non l'automatismo (docs/dati.md).
+
+## 2026-12-17 - proposta frontend: gioco per ELETTRICISTA e più ruoli (DA CONFERMARE dal backend)
+Richiesta del team (TODOLIST.txt): un gioco con lo stesso stile per il ruolo di elettricista, con prove pratiche e teoriche, ambientato in un ufficio in costruzione dove l'elettricista esegue i lavori; in mano tiene forbici da elettricista e nastro isolante. Va nella direzione del bando (premia i settori non informatici).
+
+**Contratto (candidato):**
+- `GET /play/:token` aggiunge `role: { id, title, usesLanguages }`. Per `elettricista` `usesLanguages` è false e `languages` è vuoto: `start` non richiede `language`.
+- `Room.role` (già nello schema) vale `elettricista`: il client sceglie mani, oggetti e aspetto in base al ruolo.
+- Nuovo campo FACOLTATIVO `data.view` negli enigmi: solo un suggerimento di presentazione per il client, il formato di `answer` NON cambia:
+  - `"wiring"` su un `match`: collegare i fili ai morsetti trascinando (es. fase/neutro/terra);
+  - `"panel"` su un `choice`: scegliere l'interruttore giusto su un quadro disegnato;
+  - `"multimeter"` su un `numeric`: leggere/calcolare il valore su un multimetro disegnato;
+  - `"procedure"` su un `sequence`: mettere in ordine le fasi di lavoro con cartellini da cantiere.
+  Senza `view` l'enigma si mostra come oggi.
+
+**Stanze del ruolo `elettricista` (uffici in costruzione):**
+| Livello | id | Titolo | `scene.layout` | Dimensioni | Tempo | Enigmi per partita | Pool minimo |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | `el-apprendista` | Apprendista | `cantiere-ingresso` | 10x8 | 6 min | 3 | 6 |
+| 2 | `el-aiuto` | Aiuto elettricista | `cantiere-openspace` | 14x10 | 8 min | 3 | 6 |
+| 3 | `el-qualificato` | Elettricista qualificato | `cantiere-riunioni` | 10x8 | 10 min | 4 | 8 |
+| 4 | `el-specializzato` | Elettricista specializzato | `cantiere-locale-tecnico` | 12x10 | 12 min | 4 | 8 |
+| 5 | `el-responsabile` | Responsabile tecnico | `cantiere-direzione` | 10x10 | 14 min | 4 | 8 |
+- Ogni partita estrae almeno 1 prova pratica (con `view`) e almeno 1 teorica per stanza.
+- Competenze: `sicurezza`, `circuiti`, `normativa`, `diagnosi`, `calcolo`, `logica`. Riferimento: norma CEI 64-8 e DM 37/08. I contenuti vanno fatti ricontrollare da un elettricista prima dell'uso con candidati veri.
+- Nuovi tipi di prop (solo aspetto): `electrical-panel` (quadro), `junction-box` (scatola di derivazione), `cable-reel` (bobina), `workbench` (banco con multimetro), `blueprint-table` (tavolo con i progetti), `ladder` (scala), `work-light` (faro da cantiere).
+- Aziende: alla creazione del candidato si sceglie il ruolo (`POST /candidates` con `role`), da definire dal backend.
+- Frontend nel frattempo: tutto sul server finto (`/play/demo-elettricista?mock`).
+
+## 2026-12-18 - proposta frontend: modalità VR con secondo telefono come joystick (DA CONFERMARE dal backend)
+- Scopo: bonus "Immersive Tech" del bando. Il candidato mette il telefono in un visore tipo Cardboard (vista stereo + giroscopio, funziona anche su iPhone perché non usa WebXR) e usa un SECONDO telefono come joystick, abbinato con QR + codice di 4 cifre. Modalità facoltativa.
+- Canale richiesto al server (nessun servizio esterno):
+  - `POST /api/play/:token/pad` → `{ code, expiresAt }`: codice di 4 cifre, uno per sessione, scade a fine sessione.
+  - WebSocket `/api/pad?code=XXXX&role=game|pad`: il server inoltra i messaggi testo (≤256 byte) tra i due lati, al massimo un `game` e un `pad` per codice, avvisa con `{"t":"peer","connected":bool}`, limita a 60 messaggi/s, NON salva nulla. Formato dei messaggi: web/src/services/padProtocol.ts.
+- Dati: nessun dato nuovo in docs/dati.md: gli ingressi del joystick non si conservano.
+- Frontend nel frattempo: relay solo di sviluppo nel server Vite (web/vite.config.ts) con le stesse rotte; codice generato nel browser.

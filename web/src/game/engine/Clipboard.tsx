@@ -1,19 +1,18 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
-import {
-  CanvasTexture, DoubleSide, Group, Mesh, MeshLambertMaterial, Quaternion, SRGBColorSpace, Vector3, type Texture,
-} from "three";
+import { CanvasTexture, DoubleSide, Group, Mesh, MeshLambertMaterial, Quaternion, Vector3, type Texture } from "three";
 import { nowSeconds, reducedMotion, sheetQueue } from "./anim";
-import { pixelate } from "./textures";
+import { crisp, pixelate } from "./textures";
 
-const W = 0.17;
-const H = 0.23;
-const SHEET_W = 0.145;
-const SHEET_H = 0.2;
+const W = 0.14;
+const H = 0.19;
+const SHEET_W = 0.122;
+const SHEET_H = 0.168;
 const MAX_STACK = 5;
-const FLIGHT_S = 0.5;
-const SLOT_Z0 = 0.0075;
-const SLOT_DZ = 0.0022;
+// distanze reali tra i piani (>= 2 mm): niente z-fighting tra tavoletta, foglio di base e fogli impilati
+const PAPER_Z = 0.0085;
+const SLOT_Z0 = 0.0115;
+const SLOT_DZ = 0.0025;
 const slotZ = (i: number) => SLOT_Z0 + i * SLOT_DZ;
 const TYPEWRITER = "'Courier New', Courier, monospace";
 
@@ -21,8 +20,21 @@ const TYPEWRITER = "'Courier New', Courier, monospace";
 export interface ClipState {
   landed: Texture[];
   version: number;
+  /** avanzamento del trasporto del foglio (scritto dalle mani): -1 nessuno, 0..1 in volo, 1 posato */
+  carry: number;
+  /** posizione del foglio in volo (spazio della scena delle mani) */
+  sheetPos: Vector3;
+  /** 0..1: quanto il foglio è vicino al portablocco (serve per l'orientamento) */
+  sheetE: number;
 }
-export const newClipState = (): ClipState => ({ landed: [], version: 0 });
+export const newClipState = (): ClipState => ({ landed: [], version: 0, carry: -1, sheetPos: new Vector3(), sheetE: 0 });
+
+/** Centro (mondo) del prossimo posto libero sulla pila di fogli. */
+export function slotTarget(state: ClipState, g: Group, out: Vector3) {
+  g.updateWorldMatrix(true, false);
+  const idx = Math.min(state.landed.length, MAX_STACK - 1);
+  return g.localToWorld(out.set(0, -0.002, slotZ(idx) + 0.001));
+}
 
 function canvas(w: number, h: number) {
   const c = document.createElement("canvas");
@@ -56,15 +68,15 @@ function woodTexture() {
 
 /** Foglio con righe, senza testo (il foglio di base sulla tavoletta). */
 function ruledTexture() {
-  const c = canvas(32, 40);
+  const c = canvas(128, 160);
   const g = c.getContext("2d");
   if (g) {
     g.fillStyle = "#f2efe2";
-    g.fillRect(0, 0, 32, 40);
+    g.fillRect(0, 0, 128, 160);
     g.fillStyle = "#b9c4d6";
-    for (let y = 8; y < 40; y += 4) g.fillRect(2, y, 28, 1);
+    for (let y = 32; y < 160; y += 16) g.fillRect(8, y, 112, 2);
   }
-  return pixelate(new CanvasTexture(c));
+  return crisp(new CanvasTexture(c));
 }
 
 function wrap(g: CanvasRenderingContext2D, text: string, maxW: number) {
@@ -83,29 +95,40 @@ function wrap(g: CanvasRenderingContext2D, text: string, maxW: number) {
 
 /** Foglio con righe e titolo a macchina da scrivere in alto. */
 export function makeSheetTexture(title: string) {
-  const c = canvas(128, 160);
+  const c = canvas(256, 320);
   const g = c.getContext("2d");
   if (g) {
     g.fillStyle = "#f4f1e4";
-    g.fillRect(0, 0, 128, 160);
+    g.fillRect(0, 0, 256, 320);
     g.fillStyle = "#b9c4d6";
-    for (let y = 52; y < 156; y += 10) g.fillRect(8, y, 112, 1);
+    for (let y = 104; y < 312; y += 20) g.fillRect(16, y, 224, 2);
     g.fillStyle = "#d9a0a0";
-    g.fillRect(18, 0, 1, 160);
+    g.fillRect(36, 0, 2, 320);
     g.fillStyle = "#23221f";
-    g.font = `bold 13px ${TYPEWRITER}`;
+    g.font = `bold 26px ${TYPEWRITER}`;
     g.textBaseline = "top";
-    wrap(g, title.toUpperCase(), 108).forEach((l, i) => g.fillText(l, 12, 10 + i * 15));
+    wrap(g, title.toUpperCase(), 216).forEach((l, i) => g.fillText(l, 24, 20 + i * 30));
     g.fillStyle = "#6b6a63";
-    g.fillRect(12, 46, 60, 1);
+    g.fillRect(24, 92, 120, 2);
   }
-  const t = new CanvasTexture(c);
-  t.colorSpace = SRGBColorSpace;
-  return t;
+  // creata una volta sola e mai più aggiornata: niente needsUpdate nel ciclo di rendering
+  return crisp(new CanvasTexture(c));
 }
 
-/** Modello del portablocco (figlio del gruppo della mano sinistra): tavoletta, molla, fogli. */
-export function ClipboardModel({ state, groupRef }: { state: ClipState; groupRef: RefObject<Group | null> }) {
+/** Portablocco in piedi (origine = centro della tavoletta, z verso chi guarda) con la mano sinistra che lo tiene da sopra. */
+export function ClipboardModel({
+  state,
+  groupRef,
+  skin,
+  sleeve,
+  cuff,
+}: {
+  state: ClipState;
+  groupRef: RefObject<Group | null>;
+  skin: MeshLambertMaterial;
+  sleeve: MeshLambertMaterial;
+  cuff: MeshLambertMaterial;
+}) {
   const slots = useRef<(Mesh | null)[]>([]);
   const applied = useRef(-1);
   const res = useMemo(() => {
@@ -115,9 +138,15 @@ export function ClipboardModel({ state, groupRef }: { state: ClipState; groupRef
       wood,
       ruled,
       board: new MeshLambertMaterial({ map: wood }),
-      paper: new MeshLambertMaterial({ map: ruled }),
-      metal: new MeshLambertMaterial({ color: "#aeb4ba" }),
-      slotMats: Array.from({ length: MAX_STACK }, () => new MeshLambertMaterial({ color: "#f4f1e4" })),
+      paper: new MeshLambertMaterial({ map: ruled, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+      // ogni foglio ha un offset di profondità proprio, crescente con la posizione nella pila
+      slotMats: Array.from(
+        { length: MAX_STACK },
+        (_, i) =>
+          new MeshLambertMaterial({
+            color: "#f4f1e4", polygonOffset: true, polygonOffsetFactor: -(i + 2), polygonOffsetUnits: -(i + 2),
+          }),
+      ),
     };
   }, []);
   useEffect(
@@ -126,7 +155,6 @@ export function ClipboardModel({ state, groupRef }: { state: ClipState; groupRef
       res.ruled.dispose();
       res.board.dispose();
       res.paper.dispose();
-      res.metal.dispose();
       res.slotMats.forEach((m) => m.dispose());
     },
     [res],
@@ -149,36 +177,90 @@ export function ClipboardModel({ state, groupRef }: { state: ClipState; groupRef
   });
 
   return (
-    // inclinato verso la camera: la parte alta si allontana, il lato destro si gira verso chi guarda
-    <group ref={groupRef} position={[0.02, 0.1, -0.14]} rotation={[-0.3, 0.5, 0.02]}>
-      <mesh material={res.board}>
-        <boxGeometry args={[W, H, 0.012]} />
-      </mesh>
-      <mesh position={[0, 0, 0.0065]} material={res.paper}>
-        <planeGeometry args={[SHEET_W, SHEET_H]} />
-      </mesh>
-      {Array.from({ length: MAX_STACK }, (_, i) => (
-        <mesh
-          key={i}
-          ref={(m) => {
-            slots.current[i] = m;
-          }}
-          position={[(i - 2) * 0.002, -0.002, slotZ(i)]}
-          rotation={[0, 0, (i - 2) * 0.012]}
-          material={res.slotMats[i]}
-          visible={false}
-        >
-          <planeGeometry args={[SHEET_W - 0.006, SHEET_H - 0.012]} />
+    <>
+      <group ref={groupRef}>
+        <mesh material={res.board}>
+          <boxGeometry args={[W, H, 0.012]} />
         </mesh>
+        <mesh position={[0, 0, PAPER_Z]} material={res.paper} renderOrder={1}>
+          <planeGeometry args={[SHEET_W, SHEET_H]} />
+        </mesh>
+        {Array.from({ length: MAX_STACK }, (_, i) => (
+          <mesh
+            key={i}
+            ref={(m) => {
+              slots.current[i] = m;
+            }}
+            position={[(i - 2) * 0.002, -0.002, slotZ(i)]}
+            rotation={[0, 0, (i - 2) * 0.012]}
+            material={res.slotMats[i]}
+            renderOrder={i + 2}
+            visible={false}
+          >
+            <planeGeometry args={[SHEET_W - 0.006, SHEET_H - 0.012]} />
+          </mesh>
+        ))}
+      </group>
+      <ClipHand skin={skin} sleeve={sleeve} cuff={cuff} />
+    </>
+  );
+}
+
+const SK = 0.0175;
+/** Mano sinistra a blocchi: palmo dietro la tavoletta, dita che salgono oltre il bordo superiore e si piegano davanti
+ *  (3 blocchi per dito, uno per falange), pollice di 2 blocchi dietro; avambraccio (manica e polsino) che scende a sinistra, dietro. */
+function ClipHand({ skin, sleeve, cuff }: { skin: MeshLambertMaterial; sleeve: MeshLambertMaterial; cuff: MeshLambertMaterial }) {
+  const palmTop = H / 2 - 0.012;
+  const PZ = -0.034;
+  // x, lunghezza delle tre falangi
+  const fingers: [number, number, number, number][] = [
+    [-0.027, 0.03, 0.04, 0.028],
+    [-0.009, 0.032, 0.042, 0.03],
+    [0.009, 0.03, 0.04, 0.028],
+    [0.027, 0.026, 0.034, 0.024],
+  ];
+  return (
+    <>
+      <mesh position={[0, palmTop - 0.035, PZ]} material={skin}>
+        <boxGeometry args={[0.075, 0.07, 0.028]} />
+      </mesh>
+      {fingers.map(([x, l1, l2, l3]) => (
+        <group key={x} position={[x, palmTop, PZ]}>
+          <mesh position={[0, l1 / 2, 0]} material={skin}>
+            <boxGeometry args={[SK, l1, SK]} />
+          </mesh>
+          <group position={[0, l1, 0]} rotation={[1.5, 0, 0]}>
+            <mesh position={[0, l2 / 2, 0]} material={skin}>
+              <boxGeometry args={[SK, l2, SK]} />
+            </mesh>
+            <group position={[0, l2, 0]} rotation={[1.1, 0, 0]}>
+              <mesh position={[0, l3 / 2, 0]} material={skin}>
+                <boxGeometry args={[SK * 0.9, l3, SK * 0.9]} />
+              </mesh>
+            </group>
+          </group>
+        </group>
       ))}
-      {/* molla */}
-      <mesh position={[0, H / 2 - 0.012, 0.012]} material={res.metal}>
-        <boxGeometry args={[0.09, 0.03, 0.016]} />
-      </mesh>
-      <mesh position={[0, H / 2 + 0.012, 0.012]} material={res.metal}>
-        <boxGeometry args={[0.03, 0.016, 0.01]} />
-      </mesh>
-    </group>
+      <group position={[0.046, palmTop - 0.05, PZ]} rotation={[0, 0, -0.5]}>
+        <mesh position={[0, 0.019, 0]} material={skin}>
+          <boxGeometry args={[0.02, 0.038, 0.02]} />
+        </mesh>
+        <group position={[0, 0.038, 0]} rotation={[0, 0, -0.2]}>
+          <mesh position={[0, 0.015, 0]} material={skin}>
+            <boxGeometry args={[0.018, 0.03, 0.018]} />
+          </mesh>
+        </group>
+      </group>
+      {/* avambraccio dietro la tavoletta, verso il basso a sinistra */}
+      <group position={[0, palmTop - 0.07, PZ]} rotation={[0, 0, -0.55]}>
+        <mesh position={[0, -0.015, 0]} material={cuff}>
+          <boxGeometry args={[0.08, 0.03, 0.05]} />
+        </mesh>
+        <mesh position={[0, -0.255, 0]} material={sleeve}>
+          <boxGeometry args={[0.074, 0.45, 0.05]} />
+        </mesh>
+      </group>
+    </>
   );
 }
 
@@ -188,16 +270,11 @@ function pushLanded(state: ClipState, tex: Texture) {
   state.version++;
 }
 
-interface Flight {
-  t0: number;
-  tex: CanvasTexture;
-}
-
-/** Il foglio che esce dal cassetto, vola fino al clipboard e si posa in cima alla pila. Va nella scena delle mani. */
+/** Il foglio preso dalla mano destra: segue il punto di pinza (scritto da Hands) fino al portablocco, poi si posa in cima alla pila. Va nella scena delle mani. */
 export function SheetFlight({ state, clip }: { state: ClipState; clip: RefObject<Group | null> }) {
   const mesh = useRef<Mesh>(null);
-  const cur = useRef<Flight | null>(null);
-  const tmpRef = useRef({ a: new Vector3(), b: new Vector3(), q0: new Quaternion(), q1: new Quaternion() });
+  const cur = useRef<Texture | null>(null);
+  const tmpRef = useRef({ a: new Vector3(), q0: new Quaternion(), q1: new Quaternion() });
   const [reduced] = useState(() => reducedMotion());
 
   useEffect(() => {
@@ -208,51 +285,64 @@ export function SheetFlight({ state, clip }: { state: ClipState; clip: RefObject
       s.landed.forEach((t) => t.dispose());
       s.landed.length = 0;
       s.version++;
-      cur.current?.tex.dispose();
+      cur.current?.dispose();
+      cur.current = null;
     };
   }, [state]);
 
-
   useFrame(() => {
+    const m = mesh.current;
+    const g = clip.current;
+    if (!m || !g) return;
     const now = nowSeconds();
-    if (!cur.current && sheetQueue.length && sheetQueue[0].start <= now) {
+    const ready = sheetQueue.length > 0 && sheetQueue[0].start <= now;
+    // senza animazioni il foglio si posa subito
+    if (reduced) {
+      if (ready) {
+        const job = sheetQueue.shift();
+        if (job) pushLanded(state, makeSheetTexture(job.title));
+      }
+      m.visible = false;
+      return;
+    }
+    const cp = state.carry;
+    if (!cur.current && cp >= 0 && ready) {
       const job = sheetQueue.shift();
       if (job) {
-        cur.current = { t0: now, tex: makeSheetTexture(job.title) };
-        const mm = mesh.current?.material as MeshLambertMaterial | undefined;
-        if (mm) {
-          mm.map = cur.current.tex;
+        const tex = makeSheetTexture(job.title);
+        if (cp >= 1) pushLanded(state, tex);
+        else {
+          cur.current = tex;
+          const mm = m.material as MeshLambertMaterial;
+          mm.map = tex;
           mm.needsUpdate = true;
         }
       }
     }
-    const tmp = tmpRef.current;
-    const f = cur.current;
-    const m = mesh.current;
-    const g = clip.current;
-    if (!f || !m || !g) return;
-    const p = reduced ? 1 : Math.min(1, (now - f.t0) / FLIGHT_S);
-    if (p >= 1) {
-      pushLanded(state, f.tex);
+    const tex = cur.current;
+    if (!tex) {
+      m.visible = false;
+      return;
+    }
+    if (cp >= 1 || cp < 0) {
+      // arrivato (o gesto interrotto): il foglio resta sulla pila
+      pushLanded(state, tex);
       cur.current = null;
       m.visible = false;
       return;
     }
-    const e = p * p * (3 - 2 * p);
-    const idx = Math.min(state.landed.length, MAX_STACK - 1);
-    g.localToWorld(tmp.b.set(0, -0.002, slotZ(idx) + 0.001));
-    tmp.a.set(0, 0.0, -0.5).lerp(tmp.b, e);
-    tmp.a.y += Math.sin(Math.PI * e) * 0.07; // curva
-    m.position.copy(tmp.a);
-    tmp.q0.setFromAxisAngle(tmp.b.set(1, 0, 0), -0.25);
+    const tmp = tmpRef.current;
+    const e = state.sheetE;
+    m.position.copy(state.sheetPos);
+    tmp.q0.setFromAxisAngle(tmp.a.set(1, 0, 0), -0.25);
     g.getWorldQuaternion(tmp.q1);
     m.quaternion.copy(tmp.q0).slerp(tmp.q1, e);
-    m.scale.setScalar(0.35 + 0.65 * e);
+    m.scale.setScalar(0.55 + 0.45 * e);
     m.visible = true;
   });
 
   return (
-    <mesh ref={mesh} visible={false}>
+    <mesh ref={mesh} visible={false} renderOrder={MAX_STACK + 3}>
       <planeGeometry args={[SHEET_W - 0.006, SHEET_H - 0.012]} />
       <meshLambertMaterial color="#f4f1e4" side={DoubleSide} />
     </mesh>

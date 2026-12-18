@@ -5,7 +5,7 @@ import { CodeEditor } from "./CodeEditor";
 import { CodeBlock, Highlighted, LangLabel, languageOf } from "./highlight";
 
 /** Istruzioni operative numerate, sempre visibili sopra l'input. */
-function Steps({ items }: { items: string[] }) {
+export function Steps({ items }: { items: string[] }) {
   return (
     <section className="pz-steps" aria-label="Istruzioni">
       <h3 className="pz-steps-title"><span aria-hidden="true">ℹ</span> Istruzioni</h3>
@@ -185,7 +185,7 @@ function CodeFixLineInput({ data, disabled, onAnswer, onPaste }: TypeProps<CodeF
   );
 }
 
-export function SequenceInput({ data, disabled, onAnswer }: TypeProps<SequenceData>) {
+export function SequenceInput({ data, disabled, onAnswer, tags = false }: TypeProps<SequenceData> & { tags?: boolean }) {
   const [items, setItems] = useState(data.items);
   const [drag, setDrag] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
@@ -214,7 +214,7 @@ export function SequenceInput({ data, disabled, onAnswer }: TypeProps<SequenceDa
         "Il numero a sinistra è la posizione: 1 = si fa per primo.",
         "Premi Invia.",
       ]} />
-      <ol className="pz-seq" aria-label="Passi da ordinare">
+      <ol className={`pz-seq${tags ? " pz-tags" : ""}`} aria-label="Passi da ordinare">
         {items.map((it, i) => (
           <li key={it.id} draggable={!disabled}
             className={`${drag === i ? "pz-drag" : ""} ${over === i && drag !== i ? "pz-over" : ""}`}
