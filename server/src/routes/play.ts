@@ -40,6 +40,7 @@ import {
   sortRooms,
 } from "../services/game.js";
 import { candidateStatus, closeIfTimedOut, durationSec, loadInvite, type LoadedInvite } from "../services/session.js";
+import { DEMO_COMPANY_NAME, DEMO_DOMAIN } from "./demo.js";
 
 const consentBody = z.object({ accepted: z.literal(true), version: z.string() });
 const startBody = z.object({ language: z.string().max(40).optional() });
@@ -131,7 +132,7 @@ export async function playRoutes(app: FastifyInstance) {
     const status = candidateStatus(candidate, session);
     return {
       candidateName: candidate.name,
-      companyName: candidate.company.name,
+      companyName: candidate.email.endsWith(DEMO_DOMAIN) ? DEMO_COMPANY_NAME : candidate.company.name,
       status,
       role: ROLES[roleOf(candidate)],
       rooms: roomSummaries(ctx.rooms, roleOf(candidate)),

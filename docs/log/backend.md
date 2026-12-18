@@ -375,3 +375,7 @@ File: server/src/routes/demo.ts, server/src/routes/demo.test.ts, server/src/app.
 ## 2026-12-18 06:09 - capo-backend
 Pagina /demo con i due giochi e link da home, menu e footer; unione di origin/frontend
 File: web/src/company/landing/DemoPage.tsx, web/src/company/routes.tsx, web/src/company/landing/parts.tsx, web/src/company/landing/LandingPage.tsx, web/src/company/landing/landing.css, docs/stato-backend.md
+
+## 2026-12-18 06:19 - capo-backend
+Demo: il gioco si presenta come offerto da SkillEscape; negli inviti veri resta il nome dell'azienda che invita
+File: server/src/routes/play.ts, server/src/routes/demo.ts, server/src/routes/demo.test.ts

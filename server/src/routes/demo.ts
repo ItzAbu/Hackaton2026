@@ -10,7 +10,9 @@ import { demoLimit } from "../middleware/rate-limit.js";
 import { isRoleId } from "../rooms/catalog.js";
 
 const MAX_DEMO_CANDIDATES = 500;
-const DEMO_DOMAIN = "@demo.invalid";
+export const DEMO_DOMAIN = "@demo.invalid";
+// Nella demo il gioco si presenta come offerto dalla piattaforma, non dall'azienda che la ospita
+export const DEMO_COMPANY_NAME = "SkillEscape";
 
 const body = z.object({ role: z.string().max(40).optional() });
 

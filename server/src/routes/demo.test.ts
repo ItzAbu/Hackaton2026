@@ -32,6 +32,7 @@ describe("POST /api/demo", () => {
     const play = await get(app, `/api/play/${res.json().token}`);
     expect(play.statusCode).toBe(200);
     expect(play.json().status).toBe("invited");
+    expect(play.json().companyName).toBe("SkillEscape");
   });
 
   it("ruolo elettricista", async () => {
