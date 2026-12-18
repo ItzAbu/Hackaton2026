@@ -4,7 +4,6 @@ import { Link, navigate } from "../router";
 import { AdminShell } from "./AdminShell";
 import { CandidatesPage } from "./CandidatesPage";
 import { CompaniesPage, CompanyDetailPage } from "./CompaniesPage";
-import { LoginPage } from "./LoginPage";
 import { OverviewPage } from "./OverviewPage";
 import { RequestsPage } from "./RequestsPage";
 import { RevenuePage } from "./RevenuePage";
@@ -51,15 +50,12 @@ function Routed({ path }: { path: string }) {
 }
 
 export function AdminApp({ path }: { path: string }) {
-  const isLogin = path === "/admin/login";
   const hasToken = !!getAdminToken();
 
   useEffect(() => {
-    if (!hasToken && !isLogin) navigate("/admin/login", true);
-    else if (hasToken && isLogin) navigate("/admin", true);
-  }, [hasToken, isLogin]);
+    if (!hasToken) navigate("/login", true);
+  }, [hasToken]);
 
-  if (isLogin) return hasToken ? null : <LoginPage />;
   if (!hasToken) return null;
   return <Routed path={path} />;
 }

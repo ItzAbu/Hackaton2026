@@ -70,7 +70,7 @@ function Protected({ path, children }: { path: string; children: (account: Accou
 
   useEffect(() => {
     if (!token) {
-      navigate(path === "/candidate/company" ? "/candidate/login?next=company" : "/candidate/login", true);
+      navigate(path === "/candidate/company" ? "/login?next=company" : "/login", true);
       return;
     }
     let alive = true;
@@ -105,7 +105,6 @@ function Protected({ path, children }: { path: string; children: (account: Accou
 }
 
 export function CandidateApp({ path }: { path: string }) {
-  if (path === "/candidate/login") return <AuthPage mode="login" />;
   if (path === "/candidate/register") return <AuthPage mode="register" />;
   if (path === "/candidate/verify") return <VerifyPage />;
   if (path === "/candidate") return <Protected path={path}>{(a) => <InboxPage account={a} />}</Protected>;

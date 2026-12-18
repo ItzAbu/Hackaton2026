@@ -23,6 +23,16 @@ Chiavi di localStorage separate: `companyToken`, `candidateToken`, `adminToken`.
 - Senza SMTP, fuori produzione, il contenuto dell'email (con il link) viene scritto nel log del server: serve per provare in locale.
   In produzione senza SMTP l'email non parte e la risposta lo dice (`emailSent: false`).
 
+## Login unico — `POST /api/login`
+
+Una sola pagina di accesso per tutti. Body `{ "email", "password" }` (email senza spazi e in minuscolo, password 1-200).
+200 → solo i token validi: `{ "admin"?: "...", "company"?: "...", "candidate"?: "..." }`.
+- Se email e password sono di un amministratore: solo `admin` (4 ore).
+- Altrimenti `candidate` se la password è quella dell'account utente; `company` se è quella dell'azienda con quella email, oppure se l'account autenticato possiede un'azienda. Le due password possono differire.
+- 401 unauthorized "Email o password non corretti" · 429 (5 al minuto per email).
+
+Gli endpoint di login per ruolo restano.
+
 ## 3. Portale candidato — `/api/candidate`
 
 L'account è facoltativo: si può sempre giocare col solo link. Un invito compare nel portale se:

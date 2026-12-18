@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { clearAllTokens, destination, login, saveTokens, storedTokens } from "../access";
 import { PublicLayout } from "../landing/PublicPage";
 import { Link, navigate } from "../router";
 import { ApiError, candidateApi, getToken, setToken } from "./api";
@@ -16,8 +17,9 @@ function errorText(err: unknown, mode: "login" | "register"): string {
 }
 
 export function AuthPage({ mode }: { mode: "login" | "register" }) {
-  usePageTitle(mode === "login" ? "Accedi · Area utente" : "Crea account · Area utente");
-  const toCompany = new URLSearchParams(location.search).get("next") === "company";
+  usePageTitle(mode === "login" ? "Accedi" : "Crea account · Area utente");
+  const next = new URLSearchParams(location.search).get("next");
+  const toCompany = next === "company";
   const after = toCompany ? "/candidate/company" : "/candidate";
   const suffix = toCompany ? "?next=company" : "";
   const [name, setName] = useState("");
@@ -27,20 +29,26 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (getToken()) navigate(after, true);
-  }, [after]);
+    // Chi è già collegato va alla sua area.
+    const to = mode === "login" ? destination(storedTokens(), next) : getToken() ? after : null;
+    if (to) navigate(to, true);
+  }, [mode, next, after]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
     setBusy(true);
     try {
-      const res =
-        mode === "login"
-          ? await candidateApi.login(email, password)
-          : await candidateApi.register(name, email, password);
-      setToken(res.token);
-      navigate(after, true);
+      if (mode === "login") {
+        const tokens = await login(email, password);
+        saveTokens(tokens);
+        location.assign(destination(tokens, next) ?? "/");
+      } else {
+        const res = await candidateApi.register(name, email, password);
+        clearAllTokens();
+        setToken(res.token);
+        navigate(after, true);
+      }
     } catch (err) {
       setError(errorText(err, mode));
     } finally {
@@ -50,16 +58,18 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
 
   return (
     <PublicLayout
-      title={mode === "login" ? "Area utente" : "Crea il tuo account"}
+      title={mode === "login" ? "Accedi" : "Crea il tuo account"}
       sub={
-        "Con un solo account ricevi gli inviti delle aziende come candidato e puoi chiedere l'accesso per la " +
-        "tua azienda. L'account resta facoltativo per giocare: il link ricevuto funziona sempre."
+        mode === "login"
+          ? "Un solo accesso per candidati e aziende: ti portiamo nella tua area."
+          : "Con un solo account ricevi gli inviti delle aziende come candidato e puoi chiedere l'accesso per la " +
+            "tua azienda. L'account resta facoltativo per giocare: il link ricevuto funziona sempre."
       }
       auth
     >
         <div className="co-auth-box">
           <div className="co-tabs">
-            <Link to={`/candidate/login${suffix}`} className="co-tab cp-tablink" aria-current={mode === "login" ? "page" : undefined}>
+            <Link to={`/login${suffix}`} className="co-tab cp-tablink" aria-current={mode === "login" ? "page" : undefined}>
               Accedi
             </Link>
             <Link to={`/candidate/register${suffix}`} className="co-tab cp-tablink" aria-current={mode === "register" ? "page" : undefined}>

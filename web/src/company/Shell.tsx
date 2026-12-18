@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { BrandLogo } from "./brand/Logo";
 import { PRODUCT_NAME } from "./brand";
-import { api, clearToken } from "./api";
+import { clearAllTokens } from "./access";
+import { api } from "./api";
 import { Icon } from "./icons";
 import { NAV, describePath } from "./nav";
 import { usePageTitle } from "./pagetitle";
@@ -38,8 +39,8 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
   const hasUser = !!localStorage.getItem("candidateToken");
 
   function logout() {
-    clearToken();
-    navigate("/company/login");
+    clearAllTokens();
+    navigate("/login");
   }
 
   return (

@@ -85,6 +85,7 @@ const emailKey = (prefix: string) => (req: FastifyRequest) => {
 export const candidateRegisterLimit = { hook: "preHandler" as const, max: 5, timeWindow: "1 hour", keyGenerator: emailKey("cand-register") };
 export const candidateLoginLimit = { hook: "preHandler" as const, max: 5, timeWindow: "1 minute", keyGenerator: emailKey("cand-login") };
 export const adminLoginLimit = { hook: "preHandler" as const, max: 5, timeWindow: "1 minute", keyGenerator: emailKey("admin-login") };
+export const singleLoginLimit = { hook: "preHandler" as const, max: 5, timeWindow: "1 minute", keyGenerator: emailKey("single-login") };
 // Reinvio verifica: 3/ora per account (chiave dall'hash dell'header Authorization)
 export const verifyResendLimit = {
   max: 3,

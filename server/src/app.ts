@@ -13,6 +13,7 @@ import { authRoutes } from "./auth/routes.js";
 import { playRoutes } from "./routes/play.js";
 import { candidateAuthRoutes } from "./auth/candidate-routes.js";
 import { adminAuthRoutes } from "./auth/admin-routes.js";
+import { loginRoutes } from "./auth/login-routes.js";
 import { portalRoutes } from "./routes/portal.js";
 import { companyReviewRoutes } from "./routes/company-review.js";
 import { companyGamesRoutes } from "./routes/company-games.js";
@@ -62,6 +63,7 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
   await registerAuth(app);
 
   app.get("/api/health", async () => ({ ok: true }));
+  await app.register(loginRoutes, { prefix: "/api" });
   await app.register(authRoutes, { prefix: "/api/auth" });
   await app.register(playRoutes, { prefix: "/api/play" });
   await app.register(candidateRoutes, { prefix: "/api/candidates" });

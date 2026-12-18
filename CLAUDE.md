@@ -35,7 +35,7 @@ Stack: web = Vite, React, TypeScript, three.js con @react-three/fiber; server = 
 - Il branch frontend (elettricista, telefono, VR) non è unito in backend: proposta l'unione, l'utente non ha ancora risposto. Conflitti solo in CLAUDE.md e docs/log/decisioni.md. Per la VR manca sul server il relay (POST /api/play/:token/pad, WebSocket /api/pad).
 - Eventi di uscita dallo schermo intero: dato nuovo, serve l'accordo di entrambi.
 - Favicon mancante in web/index.html (frontend): richiesta in docs/stato-backend.md.
-- Prova online: server sulla 3100 con server/prisma/public.db e web/dist, dietro tunnel Cloudflare temporaneo (indirizzo: http://127.0.0.1:20241/quicktunnel).
+- Prova online spenta il 18/12 su richiesta: nessun tunnel Cloudflare. Il server locale sulla 3100 ha ancora il codice vecchio: riavviarlo prima di ricompilare web/dist.
 
 ### Regole di esecuzione
 - Sub-agenti: Opus per grafica e lavori pesanti; il resto Sonnet o Haiku secondo la difficoltà. Controllare che non siano fermi.

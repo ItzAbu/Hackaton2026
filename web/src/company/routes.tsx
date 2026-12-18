@@ -1,6 +1,5 @@
 import { useEffect, type ReactNode } from "react";
 import "./company.css";
-import { AuthPage } from "./AuthPage";
 import { ComparePage } from "./ComparePage";
 import { DetailPage } from "./DetailPage";
 import { GameDetailPage } from "./GameDetailPage";
@@ -18,10 +17,10 @@ import { CreateGamePage, EditGamePage, PositionsPage, TeamPage } from "./SoonPag
 import { SettingsPage } from "./SettingsPage";
 import { ReportsPage } from "./reports/ReportsPage";
 import { ReviewPage } from "./ReviewPage";
-import { PRODUCT_NAME } from "./brand";
 import markUrl from "./brand/skillescape-mark.png";
 import { getToken, setUnauthorizedHandler } from "./api";
 import { navigate, usePathname } from "./router";
+import { AuthPage } from "./candidate/AuthPage";
 import { CandidateApp } from "./candidate/CandidateApp";
 import { AdminApp } from "./admin/AdminApp";
 
@@ -57,6 +56,17 @@ function isPublic(path: string): boolean {
 // portale candidato ("/candidate") e amministrazione del servizio ("/admin"). Il gioco è "/play" (frontend).
 export default function CompanyRoutes() {
   const path = usePathname().replace(/\/+$/, "") || "/";
+  const oldLogin = path === "/company/login" || path === "/candidate/login" || path === "/admin/login";
+
+  // I vecchi indirizzi di accesso portano a quello unico, conservando ?next.
+  useEffect(() => {
+    if (!oldLogin) return;
+    const register = path === "/company/login" && new URLSearchParams(location.search).get("tab") === "register";
+    navigate(register ? "/candidate/register?next=company" : `/login${location.search}`, true);
+  }, [oldLogin, path]);
+
+  if (oldLogin) return null;
+  if (path === "/login") return <div className="co-app"><AuthPage mode="login" /></div>;
   if (path === "/candidate" || path.startsWith("/candidate/")) return <div className="co-app"><CandidateApp path={path} /></div>;
   if (path === "/admin" || path.startsWith("/admin/")) return <div className="co-app"><AdminApp path={path} /></div>;
   return <CompanyArea path={path} />;
@@ -78,28 +88,23 @@ function CompanyArea({ path }: { path: string }) {
   }, []);
 
   useEffect(() => {
-    setUnauthorizedHandler(() => navigate("/company/login", true));
+    setUnauthorizedHandler(() => navigate("/login?next=company", true));
   }, []);
 
+  // Pagine protette senza token: all'accesso unico.
+  const needsLogin = !token && !isPublic(path);
   useEffect(() => {
-    if (path === "/company/login" && token) navigate("/company", true);
-  }, [path, token]);
-
-  useEffect(() => {
-    // Le pagine con Shell impostano il titolo da sole.
-    // La landing e le pagine pubbliche impostano il titolo da sole.
-    if (!token && (path === "/company/login" || !isPublic(path))) document.title = `Accesso · ${PRODUCT_NAME}`;
-  }, [path, token]);
+    if (needsLogin) navigate(path.startsWith("/company") ? "/login?next=company" : "/login", true);
+  }, [needsLogin, path]);
 
   let content: ReactNode;
-  if (path === "/company/login") content = token ? null : <AuthPage />;
-  else if (path === "/") content = <LandingPage />;
+  if (path === "/") content = <LandingPage />;
   else if (path === "/privacy") content = <PublicPage title="Privacy e dati"><PrivacyPage /></PublicPage>;
   else if (path === "/help") content = <PublicPage title="Aiuto"><HelpPage /></PublicPage>;
   else if (path === "/roadmap") content = <PublicPage title="Roadmap"><RoadmapPage /></PublicPage>;
   else if (!token && path === "/company/privacy") content = <PublicPage title="Privacy e dati"><PrivacyPage /></PublicPage>;
   else if (!token && path === "/company/help") content = <PublicPage title="Aiuto"><HelpPage /></PublicPage>;
-  else if (!token) content = <AuthPage />;
+  else if (!token) content = null;
   else content = <Shell path={path}>{pageFor(path)}</Shell>;
   return <div className="co-app">{content}</div>;
 }

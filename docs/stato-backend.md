@@ -31,6 +31,8 @@
 
 - 18/12: home senza "Perché adesso", con roadmap e sfondo su tutta la pagina; schede senza barra di scorrimento; dashboard e admin con la grafica della home; stampa del dettaglio candidato non più bianca. tsc, lint, test e build web ok.
 
+- 18/12: accesso unico /login (POST /api/login) per candidati, aziende e admin; i vecchi indirizzi reindirizzano. Tunnel Cloudflare spento.
+
 ## In corso
 - 18/12: nuovo layout del sito pubblico, esteso a tutte le pagine senza accesso (privacy, aiuto, roadmap, accessi e registrazione). Niente più pagina bianca dopo una ricompilazione (server/src/app.ts).
 - Nessun lavoro aperto nel codice. Da decidere o completare:

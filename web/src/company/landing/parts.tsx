@@ -149,9 +149,9 @@ export function LandingNav({ home = "" }: { home?: string }) {
             <li><Link to="/help">Aiuto</Link></li>
             <li><Link to="/privacy">Privacy</Link></li>
             {user && <li><Link to="/candidate">Area utente</Link></li>}
-            {!user && !company && <li><Link to="/candidate/login">Accedi</Link></li>}
+            {!user && !company && <li><Link to="/login">Accedi</Link></li>}
             {!user && !company && <li><Link to="/candidate/register">Registrati</Link></li>}
-            <li><Link to={company ? "/company" : "/company/login"}>Area aziende</Link></li>
+            <li><Link to={company ? "/company" : "/login?next=company"}>Area aziende</Link></li>
           </ul>
         </nav>
       </div>
@@ -177,8 +177,8 @@ export function LandingFooter() {
             <li><a href="/#prezzi">Prezzi</a></li>
             <li><a href="/#chi-siamo">Chi siamo</a></li>
             <li><Link to="/roadmap">Roadmap</Link></li>
-            <li><Link to="/candidate/login">Area utente</Link></li>
-            <li><Link to="/company/login">Area aziende</Link></li>
+            <li><Link to={hasCandidateToken() ? "/candidate" : "/login"}>Area utente</Link></li>
+            <li><Link to={getToken() ? "/company" : "/login?next=company"}>Area aziende</Link></li>
           </ul>
         </div>
         <div>

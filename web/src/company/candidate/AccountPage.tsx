@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { clearAllTokens } from "../access";
 import { navigate } from "../router";
-import { candidateApi, clearToken, type Account } from "./api";
+import { candidateApi, type Account } from "./api";
 import { usePageTitle } from "./title";
 
 export function AccountPage({ account }: { account: Account }) {
@@ -14,8 +15,8 @@ export function AccountPage({ account }: { account: Account }) {
     setError(null);
     try {
       await candidateApi.deleteMe();
-      clearToken();
-      navigate("/candidate/login", true);
+      clearAllTokens();
+      navigate("/login", true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Errore imprevisto.");
       setBusy(false);

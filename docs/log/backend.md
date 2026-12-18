@@ -315,3 +315,11 @@ File: web/src/company/landing
 ## 2026-12-18 02:39 - be-dashboard (opus)
 stessa grafica della home in dashboard e admin; corretta la stampa bianca del dettaglio e le schede spezzate su telefono
 File: web/src/company/company.css, web/src/company/reports/reports.css
+
+## 2026-12-18 02:49 - be-auth (sonnet)
+login unico POST /api/login con test
+File: server/src/auth/login-routes.ts, server/src/app.ts, server/src/middleware/rate-limit.ts, docs/api-sito.md
+
+## 2026-12-18 02:49 - be-dashboard (sonnet)
+pagina di accesso unica /login e reindirizzamento per ruolo
+File: web/src/company

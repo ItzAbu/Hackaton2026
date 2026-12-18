@@ -4,7 +4,8 @@ import { PRODUCT_NAME } from "../brand";
 import { Icon, type IconName } from "../icons";
 import { Link, navigate } from "../router";
 import { useSideNav } from "../useSideNav";
-import { adminApi, clearAdminToken } from "./api";
+import { clearAllTokens } from "../access";
+import { adminApi } from "./api";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { REQUESTS_CHANGED } from "./RequestsPage";
 
@@ -67,8 +68,8 @@ export function AdminShell({
   }, [title]);
 
   function logout() {
-    clearAdminToken();
-    navigate("/admin/login");
+    clearAllTokens();
+    navigate("/login");
   }
 
   const trail = crumbs ?? [{ label: title }];

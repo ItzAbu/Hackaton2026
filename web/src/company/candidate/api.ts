@@ -1,4 +1,5 @@
 // Client dell'area utente (ex portale candidato) (/api/candidate). Separato da ../api.ts (area aziende).
+import { clearAllTokens } from "../access";
 import { navigate } from "../router";
 
 const TOKEN_KEY = "candidateToken";
@@ -72,8 +73,8 @@ export class ApiError extends Error {
 }
 
 export function logout(): void {
-  clearToken();
-  navigate("/candidate/login", true);
+  clearAllTokens();
+  navigate("/login", true);
 }
 
 async function request<T>(method: string, path: string, body?: unknown, auth = true): Promise<T> {
@@ -101,7 +102,10 @@ async function request<T>(method: string, path: string, body?: unknown, auth = t
   if (!res.ok) {
     const d = (data ?? {}) as { error?: string; message?: string };
     // 401 con token salvato: sessione scaduta. Sul login un 401 è solo "credenziali errate".
-    if (res.status === 401 && auth && token) logout();
+    if (res.status === 401 && auth && token) {
+      clearToken();
+      navigate("/login", true);
+    }
     throw new ApiError(res.status, d.error ?? "error", d.message ?? `Errore ${res.status}`);
   }
   return data as T;
@@ -110,8 +114,6 @@ async function request<T>(method: string, path: string, body?: unknown, auth = t
 export const candidateApi = {
   register: (name: string, email: string, password: string) =>
     request<{ token: string; account: Account; emailSent: boolean }>("POST", "/register", { name, email, password }, false),
-  login: (email: string, password: string) =>
-    request<{ token: string; account: Account }>("POST", "/login", { email, password }, false),
   me: () => request<{ account: Account }>("GET", "/me"),
   verify: (code: string) => request<{ verified: boolean }>("POST", "/verify", { code }, false),
   resend: () => request<{ emailSent: boolean }>("POST", "/verify/resend"),

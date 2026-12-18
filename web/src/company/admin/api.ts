@@ -134,7 +134,7 @@ async function request<T>(method: string, path: string, body?: unknown, auth = t
     const d = (data ?? {}) as { error?: string; message?: string };
     if (res.status === 401 && auth) {
       clearAdminToken();
-      navigate("/admin/login");
+      navigate("/login");
     }
     throw new AdminApiError(res.status, d.error ?? "error", d.message ?? `Errore ${res.status}`);
   }
@@ -142,8 +142,6 @@ async function request<T>(method: string, path: string, body?: unknown, auth = t
 }
 
 export const adminApi = {
-  login: (email: string, password: string) =>
-    request<{ token: string; admin: { id: string; email: string } }>("POST", "/login", { email, password }, false),
   me: () => request<{ admin: { id: string; email: string } }>("GET", "/me"),
   overview: (days: number) => request<Overview>("GET", `/overview?days=${days}`),
   companies: (q: string, sort: string) =>

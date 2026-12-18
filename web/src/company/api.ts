@@ -100,8 +100,6 @@ export const api = {
     request<{ review: CompanyReview }>("PUT", "/company/review", { rating, comment }),
   register: (company: string, email: string, password: string) =>
     request<AuthResponse>("POST", "/auth/register", { company, email, password }, false),
-  login: (email: string, password: string) =>
-    request<AuthResponse>("POST", "/auth/login", { email, password }, false),
   me: () => request<{ company: Company }>("GET", "/auth/me"),
   updateName: (name: string) => request<{ company: Company }>("PATCH", "/auth/me", { name }),
   changePassword: (currentPassword: string, newPassword: string) =>
