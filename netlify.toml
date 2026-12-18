@@ -1,20 +1,28 @@
-# Netlify: il sito è in web/ (alla radice non c'è package.json). Questo file vale più delle impostazioni nell'interfaccia.
+# Netlify: sito (web/) e server (Netlify Functions in server/functions, codice in server/src). Guida: docs/deploy-netlify.md
+# Questo file vale più delle impostazioni nell'interfaccia.
 [build]
-  base = "web"
-  command = "npm run build"
-  publish = "dist"
+  base = ""
+  command = "sh server/netlify-build.sh"
+  publish = "web/dist"
+  # Dentro server/: le funzioni trovano i moduli in server/node_modules (da netlify/functions non li troverebbero)
+  functions = "server/functions"
 
 [build.environment]
   # Vite richiede Node 20.19+ o 22.12+
   NODE_VERSION = "22"
+  # Node 22 anche per le funzioni: @fastify/static usa content-disposition solo ESM (require di ESM da Node 22.12)
+  AWS_LAMBDA_JS_RUNTIME = "nodejs22.x"
 
-# shortcut: qui c'è solo il sito; le /api vanno al server (Railway, docs/deploy.md). Quando c'è l'indirizzo pubblico, scommentare:
-# [[redirects]]
-#   from = "/api/*"
-#   to = "https://<nome>.up.railway.app/api/:splat"
-#   status = 200
+[functions]
+  # Le funzioni v2 si impacchettano sempre con nft (node_bundler non conta). Il motore di Prisma
+  # si carica a runtime e nft non lo vede: va aggiunto a mano quello di AWS Lambda.
+  included_files = [
+    "server/node_modules/.prisma/client/libquery_engine-rhel-openssl-3.0.x.so.node",
+    "server/node_modules/.prisma/client/schema.prisma",
+  ]
 
-# Le pagine (/login, /demo, /play/...) sono gestite da React: tutto torna a index.html
+# Le pagine (/login, /demo, /play/...) sono gestite da React: tutto torna a index.html.
+# Le /api/* vanno alla funzione api (config.path), che ha la precedenza su questa regola.
 [[redirects]]
   from = "/*"
   to = "/index.html"

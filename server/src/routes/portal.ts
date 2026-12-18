@@ -77,7 +77,7 @@ export async function portalRoutes(app: FastifyInstance) {
     if (account.emailVerifiedAt) {
       // Confronto in minuscolo anche lato DB (le email dei candidati possono avere maiuscole)
       const ids = await prisma.$queryRaw<Array<{ id: string }>>`
-        SELECT id FROM "Candidate" WHERE lower(email) = ${account.email.toLowerCase()} AND accountId IS NULL`;
+        SELECT id FROM "Candidate" WHERE lower(email) = ${account.email.toLowerCase()} AND "accountId" IS NULL`;
       if (ids.length > 0) {
         byEmail = await prisma.candidate.findMany({ where: { id: { in: ids.map((r) => r.id) } }, include });
       }

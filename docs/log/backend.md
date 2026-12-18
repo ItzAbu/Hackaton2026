@@ -391,3 +391,11 @@ File: web/src/candidate/Steps.tsx, docs/stato-backend.md
 ## 2026-12-18 06:42 - capo-backend
 netlify.toml: build da web/ (alla radice manca package.json), Node 22, ritorno a index.html per le pagine; /api da collegare al server pubblico
 File: netlify.toml
+
+## 2026-12-18 07:07 - NF-1
+Sito e server su Netlify: funzioni in server/functions (api con app.inject, retention giornaliera), build server/netlify-build.sh con schema Postgres generato per Netlify DB; query di portal.ts con "accountId" tra virgolette (Postgres).
+File: netlify.toml, server/netlify-build.sh, server/scripts/pg-schema.mjs, server/functions/api.mts, server/functions/retention.mts, server/src/routes/portal.ts, server/tsconfig.json, .gitignore, docs/deploy-netlify.md
+
+## 2026-12-18 07:09 - capo-backend
+Demo: l'azienda che ospita le partite si crea da sola se manca (il deploy Netlify la cancella)
+File: server/src/routes/demo.ts, server/src/routes/demo.test.ts, docs/deploy-netlify.md

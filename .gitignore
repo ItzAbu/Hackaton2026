@@ -5,3 +5,7 @@ build/
 .env.*
 *.db
 avvia-*.cmd
+
+# Schema Postgres generato da server/scripts/pg-schema.mjs (build Netlify)
+server/prisma/pg/
+.netlify/

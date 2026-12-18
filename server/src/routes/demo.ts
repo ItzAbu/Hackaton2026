@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { newInviteToken, inviteExpiry } from "../auth/invite.js";
 import { config } from "../config.js";
+import { hashPassword } from "../auth/password.js";
 import { prisma } from "../db/client.js";
 import { AppError, parse } from "../middleware/errors.js";
 import { demoLimit } from "../middleware/rate-limit.js";
@@ -20,8 +21,13 @@ export async function demoRoutes(app: FastifyInstance) {
   app.post("/", { config: { rateLimit: demoLimit } }, async (request, reply) => {
     const role = parse(body, request.body ?? {}).role ?? "sviluppatore";
     if (!isRoleId(role)) throw new AppError(400, "validation_error", "Campo non valido: role (ruolo non disponibile)");
-    const company = await prisma.company.findUnique({ where: { email: config.demoCompanyEmail } });
-    if (!company) throw new AppError(503, "unavailable", "Demo non disponibile");
+    // L'azienda che ospita le demo si crea da sola se manca (il deploy su Netlify la cancella con remove-demo).
+    // Password casuale mai comunicata: nessuno può entrare con questo account.
+    const company = await prisma.company.upsert({
+      where: { email: config.demoCompanyEmail },
+      update: {},
+      create: { email: config.demoCompanyEmail, name: DEMO_COMPANY_NAME, passwordHash: await hashPassword(randomBytes(24).toString("hex")) },
+    });
     const total = await prisma.candidate.count({
       where: { companyId: company.id, email: { endsWith: DEMO_DOMAIN } },
     });

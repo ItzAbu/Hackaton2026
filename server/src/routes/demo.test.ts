@@ -47,10 +47,13 @@ describe("POST /api/demo", () => {
     expect(res.json().error).toBe("validation_error");
   });
 
-  it("azienda demo mancante: 503", async () => {
-    config.demoCompanyEmail = "non-esiste@example.com";
+  it("azienda demo mancante: si crea da sola", async () => {
+    const email = `test-demo-host-${Date.now()}@example.com`;
+    config.demoCompanyEmail = email;
     const res = await post(app, "/api/demo", {});
     config.demoCompanyEmail = demoEmail;
-    expect(res.statusCode).toBe(503);
+    expect(res.statusCode).toBe(201);
+    expect(await prisma.company.count({ where: { email } })).toBe(1);
+    await prisma.company.deleteMany({ where: { email } });
   });
 });
