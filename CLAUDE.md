@@ -28,14 +28,8 @@ Stack: web = Vite, React, TypeScript, three.js con @react-three/fiber; server = 
 - Pagina bianca dopo una ricompilazione risolta (server/src/app.ts).
 - Test: server 264/264, web 99/99, lint e build ok.
 
-### Da fare: piano in attesa del via dell'utente
-1. Home: togliere la sezione "Perché adesso" (con STATS e gli stili inutilizzati).
-2. Roadmap dentro la home: linea di avanzamento riempita fino a dove siamo, tappe con stato scritto (Fatto, In corso, Prossimo), verticale su telefono, niente percentuali o date inventate. La voce del menu porta alla sezione; /roadmap resta con la stessa linea.
-3. "Crea account": barra di scorrimento accanto alle schede (../errore crea account.png). Causa: .co-tabs ha overflow-x: auto e le schede sporgono di 1 px. Correggere il CSS comune e controllare tutte le schede.
-4. Home: "la grafica si ferma e rimane blu". Riprodurre nel browser: se sono sezioni che non compaiono allo scorrimento, correggere; altrimenti portare lo sfondo (aloni, montagne, stacchi) lungo tutta la pagina.
-5. Stessa grafica anche in dashboard aziende, area candidato e admin, senza testata grande; restano barra laterale e tabelle. /play è del frontend: non toccarlo.
-
-Verifica: tsc, lint, test, build; screenshot a 1280 e 390 px; link pubblico; poi commit e push.
+### Fatto (18/12)
+- Home: tolta "Perché adesso", roadmap con linea di avanzamento, sfondo lungo tutta la pagina. Schede senza barra di scorrimento. Dashboard e admin con la stessa grafica della home; corretta la stampa bianca del dettaglio candidato.
 
 ### Aperto
 - Il branch frontend (elettricista, telefono, VR) non è unito in backend: proposta l'unione, l'utente non ha ancora risposto. Conflitti solo in CLAUDE.md e docs/log/decisioni.md. Per la VR manca sul server il relay (POST /api/play/:token/pad, WebSocket /api/pad).
@@ -44,6 +38,6 @@ Verifica: tsc, lint, test, build; screenshot a 1280 e 390 px; link pubblico; poi
 - Prova online: server sulla 3100 con server/prisma/public.db e web/dist, dietro tunnel Cloudflare temporaneo (indirizzo: http://127.0.0.1:20241/quicktunnel).
 
 ### Regole di esecuzione
-- Grafica (layout, stile): sub-agenti con Opus. Il resto Haiku; Sonnet solo se Haiku si blocca. Controllare attivamente che non siano fermi.
+- Sub-agenti: Opus per grafica e lavori pesanti; il resto Sonnet o Haiku secondo la difficoltà. Controllare che non siano fermi.
 - In parallelo al massimo 2 sub-agenti e solo su file diversi.
 - Test del server sempre su un database temporaneo (purgeExpired cancella dati).

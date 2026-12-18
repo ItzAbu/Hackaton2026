@@ -1,5 +1,5 @@
 // Roadmap pubblica: cosa c'è già, cosa è in preparazione e cosa viene dopo. Testo per chi visita il sito.
-// La rotta "/roadmap" la avvolge in PublicPage (routes.tsx).
+// La rotta "/roadmap" la avvolge in PublicPage (routes.tsx); la home mostra la stessa linea (Roadmap) nella sezione #roadmap.
 
 type Phase = { label: string; items: string[] };
 
@@ -25,24 +25,42 @@ const PHASES: Phase[] = [
   },
 ];
 
-export function RoadmapPage() {
+// Fase in corso: la linea è piena fino a qui.
+const CURRENT = PHASES.findIndex((p) => p.label === "In corso");
+
+/** Linea di avanzamento con le tappe (orizzontale, verticale su telefono). Usata nella home e in /roadmap. */
+export function Roadmap({ headingLevel = 3 }: { headingLevel?: 2 | 3 }) {
+  const H = headingLevel === 2 ? "h2" : "h3";
   return (
-    <div className="lp-road">
-      <p className="lp-road-intro">
-        Ecco a che punto siamo e cosa arriva dopo. Lo stato è scritto accanto a ogni gruppo di voci.
-      </p>
-      {PHASES.map((phase) => (
-        <section key={phase.label} className="lp-road-sec" aria-labelledby={`road-${phase.label}`}>
-          <h2 id={`road-${phase.label}`}>
+    <ol className="lp-road">
+      {PHASES.map((phase, i) => (
+        <li
+          key={phase.label}
+          className={`lp-road-step ${i < CURRENT ? "is-done" : i === CURRENT ? "is-current" : "is-next"}`}
+          aria-current={i === CURRENT ? "step" : undefined}
+        >
+          <span className="lp-road-dot" aria-hidden="true" />
+          <H className="lp-road-h">
             <span className="lp-road-tag">{phase.label}</span>
-          </h2>
+          </H>
           <ul className="lp-road-list">
             {phase.items.map((item) => (
               <li key={item}>{item}</li>
             ))}
           </ul>
-        </section>
+        </li>
       ))}
-    </div>
+    </ol>
+  );
+}
+
+export function RoadmapPage() {
+  return (
+    <>
+      <p className="lp-road-intro">
+        Ecco a che punto siamo e cosa arriva dopo. Lo stato è scritto accanto a ogni gruppo di voci.
+      </p>
+      <Roadmap headingLevel={2} />
+    </>
   );
 }

@@ -6,6 +6,7 @@ import { Icon, type IconName } from "../icons";
 import { Link } from "../router";
 import { AuthBackdrop } from "../AuthBackdrop";
 import { Chevron, LandingFooter, LandingNav, Reveal } from "./parts";
+import { Roadmap } from "./RoadmapPage";
 
 const DEMO_LINK = "/candidate/register?next=company";
 
@@ -63,14 +64,6 @@ const PLANS: { name: string; price: string; target: string; rows: [string, boole
   },
 ];
 
-// bar: stesso valore di n, usato per la barra di confronto (scala sul massimo).
-const STATS: { n: string; bar: number; title: string; text: string }[] = [
-  { n: "+8,1%", bar: 8.1, title: "Recruitment software, mondo", text: "CAGR: da 3,77 mld USD (2026) a 5,3 mld USD (2030)." },
-  { n: "+7,6%", bar: 7.6, title: "Recruitment software, Italia", text: "CAGR: da 92,4 mln USD (2026) a 122,2 mln USD (2030)." },
-  { n: "+25,24%", bar: 25.24, title: "Gamification, mondo", text: "CAGR: da 36,46 mld USD (2026) a 112,32 mld USD (2031)." },
-];
-const STATS_MAX = 25.24;
-
 const TEAM: { name: string; role: string }[] = [
   { name: "Abu Shahid Islam", role: "Full-stack Developer" },
   { name: "Nikita Simakov", role: "Front-end Developer" },
@@ -103,10 +96,12 @@ const FAQ: { q: string; a: string }[] = [
 export function LandingPage() {
   useEffect(() => {
     document.title = `${PRODUCT_NAME} · ${TAGLINE}`;
+    // Arrivando da un'altra pagina con "/#sezione" il browser non scorre (la sezione nasce dopo il caricamento): lo fa qui.
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
   }, []);
 
   return (
-    <div className="lp">
+    <div className="lp lp-home">
       <LandingNav />
       <main>
         <section className="lp-hero" aria-labelledby="lp-h1">
@@ -263,24 +258,14 @@ export function LandingPage() {
           </Reveal>
         </section>
 
-        <section id="mercato" className="lp-section" aria-labelledby="lp-now">
+        <section id="roadmap" className="lp-section" aria-labelledby="lp-road-title">
           <Reveal className="lp-head">
-            <h2 id="lp-now">Perché adesso</h2>
-            <p>Il recruiting digitale e la gamification crescono: è il momento di cambiare il modo di selezionare.</p>
+            <h2 id="lp-road-title">Roadmap</h2>
+            <p>A che punto siamo e cosa arriva dopo. Lo stato è scritto accanto a ogni tappa.</p>
           </Reveal>
-          <ul className="lp-stats">
-            {STATS.map((s, i) => (
-              <li key={s.title}>
-                <Reveal delay={i * 80} className="lp-stat">
-                  <span className="lp-stat-n">{s.n}</span>
-                  <span className="lp-track lp-stat-bar" aria-hidden="true"><i style={{ width: `${(s.bar / STATS_MAX) * 100}%` }} /></span>
-                  <h3>{s.title}</h3>
-                  <p>{s.text}</p>
-                </Reveal>
-              </li>
-            ))}
-          </ul>
-          <p className="lp-note">Stime di mercato 2026-2031</p>
+          <Reveal>
+            <Roadmap />
+          </Reveal>
         </section>
 
         <section id="chi-siamo" className="lp-section" aria-labelledby="lp-team">
@@ -342,6 +327,8 @@ export function LandingPage() {
           </Reveal>
         </section>
 
+        {/* Chiusura della pagina: di nuovo tramonto e montagne, come nella testata */}
+        <div className="lp-finale">
         <section id="faq" className="lp-section lp-faq-sec" aria-labelledby="lp-faq">
           <Reveal className="lp-head">
             <h2 id="lp-faq">Domande frequenti</h2>
@@ -356,6 +343,8 @@ export function LandingPage() {
             ))}
           </Reveal>
         </section>
+        <AuthBackdrop />
+        </div>
       </main>
       <LandingFooter />
     </div>

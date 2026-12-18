@@ -52,6 +52,7 @@ const SECTIONS: [string, string][] = [
   ["Come funziona", "#come-funziona"],
   ["Prezzi", "#prezzi"],
   ["Chi siamo", "#chi-siamo"],
+  ["Roadmap", "#roadmap"],
   ["FAQ", "#faq"],
 ];
 
@@ -143,7 +144,6 @@ export function LandingNav({ home = "" }: { home?: string }) {
             {SECTIONS.map(([label, href]) => (
               <li key={label}><a href={`${home}${href}`}>{label}</a></li>
             ))}
-            <li><Link to="/roadmap">Roadmap</Link></li>
           </ul>
           <ul className="lp-menu-sub">
             <li><Link to="/help">Aiuto</Link></li>

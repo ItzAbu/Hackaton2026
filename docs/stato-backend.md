@@ -29,6 +29,8 @@
 - Dati demo: `npm run db:seed` crea "Demo Srl" (demo@example.com) e un candidato con link d'invito stampato a console.
 - 18/12: caricamenti con il nuovo Loader; barra laterale richiudibile (desktop e telefono, aziende e admin); Impostazioni vere (nome, password: PATCH /api/auth/me e POST /api/auth/password, in docs/api-sito.md); roadmap pubblica /roadmap. Test: server 264/264, web 99/99, controllo nel browser a 1280 e 390 px.
 
+- 18/12: home senza "Perché adesso", con roadmap e sfondo su tutta la pagina; schede senza barra di scorrimento; dashboard e admin con la grafica della home; stampa del dettaglio candidato non più bianca. tsc, lint, test e build web ok.
+
 ## In corso
 - 18/12: nuovo layout del sito pubblico, esteso a tutte le pagine senza accesso (privacy, aiuto, roadmap, accessi e registrazione). Niente più pagina bianca dopo una ricompilazione (server/src/app.ts).
 - Nessun lavoro aperto nel codice. Da decidere o completare:

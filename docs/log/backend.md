@@ -303,3 +303,15 @@ File: web/src/company
 ## 2026-12-18 02:24 - capo-backend
 CLAUDE.md: stato e nuovo piano (home, roadmap, Crea account, grafica uguale ovunque)
 File: CLAUDE.md
+
+## 2026-12-18 02:35 - be-dashboard (haiku)
+schede: tolta la barra di scorrimento verticale in Crea account
+File: web/src/company/company.css
+
+## 2026-12-18 02:35 - be-dashboard (opus)
+home: roadmap con linea di avanzamento al posto di Perche adesso, sfondo lungo tutta la pagina
+File: web/src/company/landing
+
+## 2026-12-18 02:39 - be-dashboard (opus)
+stessa grafica della home in dashboard e admin; corretta la stampa bianca del dettaglio e le schede spezzate su telefono
+File: web/src/company/company.css, web/src/company/reports/reports.css
