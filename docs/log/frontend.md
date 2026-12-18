@@ -255,3 +255,15 @@ File: web/src/game/engine/RoomScene.tsx, web/src/game/engine/OfficeCorridorBackd
 ## 2026-12-18 01:12 - capo-team
 Tolte le particelle (polvere nei cantieri, scintille del portale) e la luce puntuale del portale per alleggerire i giochi
 File: web/src/game/engine/cantiere/SiteShell.tsx, web/src/game/engine/Portal.tsx
+
+## 2026-12-18 01:33 - fe-3d
+Comandi touch nel motore: joystick, sguardo col dito, tocco/Usa per interagire senza pointer lock; DPR 0.75 e nebbia corta su telefono
+File: web/src/game/engine/Player.tsx, web/src/game/engine/RoomScene.tsx, web/src/game/engine/touchInput.ts, web/src/game/engine/touchInput.test.ts, web/src/game/input/device.ts
+
+## 2026-12-18 01:33 - fe-ui
+Interfaccia mobile: controlli sullo schermo (joystick, Usa, Pausa), testi touch, regola senza schermo intero basata sulla visibilità (iPhone), Ruota il telefono, viewport; HUD ridotto in touch
+File: web/index.html, web/src/candidate/TouchControls.tsx, web/src/candidate/RotateHint.tsx, web/src/candidate/GameScreen.tsx, web/src/candidate/IntroScreen.tsx, web/src/candidate/PauseMenu.tsx, web/src/candidate/fullscreen.tsx, web/src/candidate/CandidateFlow.tsx
+
+## 2026-12-18 01:33 - fe-rooms
+Enigmi su schermi piccoli: pannello a tutta altezza con scroll interno e bottoni sempre visibili, input a 16px, bersagli da 44px, editor sopra la tastiera
+File: web/src/game/puzzles/puzzles.css, web/src/game/puzzles/CodeEditor.tsx, web/src/game/puzzles/frames

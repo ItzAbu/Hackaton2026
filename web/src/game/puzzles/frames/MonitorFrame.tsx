@@ -29,8 +29,8 @@ export function MonitorFrame({ level, title, solvedTag, onClose, children, foote
             <div className="pzf-scroll">
               <Header level={level} title={title} solvedTag={solvedTag} showTitle={false} />
               <div className="pz-body">{children}</div>
-              <footer className="pz-footer">{footer}</footer>
             </div>
+            <footer className="pz-footer">{footer}</footer>
           </div>
         </div>
         <div className="pzf-taskbar" aria-hidden="true">

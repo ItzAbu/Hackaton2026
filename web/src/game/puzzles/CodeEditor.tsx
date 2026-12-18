@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Highlighted } from "./highlight";
 import {
   MAX_BYTES, MAX_LINES, applyEdit, byteLength, changedLines, enterWithIndent, indentSelection, indentUnit,
@@ -42,6 +42,34 @@ export function CodeEditor({ original, language, disabled, onChange, onPaste }: 
     const s = pendingSel.current;
     if (s && taRef.current) { taRef.current.setSelectionRange(s[0], s[1]); pendingSel.current = null; }
   });
+
+  /** Con la tastiera del telefono aperta limita il pannello all'area visibile (visualViewport),
+   *  così il campo e i bottoni restano sopra la tastiera. Senza tastiera non cambia nulla. */
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const overlay = taRef.current?.closest<HTMLElement>(".pz-overlay");
+    if (!vv || !overlay) return;
+    const reset = () => {
+      overlay.style.removeProperty("--pz-vh");
+      overlay.style.removeProperty("top");
+      overlay.style.removeProperty("height");
+    };
+    const fit = () => {
+      const keyboardOpen = window.innerHeight - vv.height > 80;
+      if (!keyboardOpen) { reset(); return; }
+      overlay.style.setProperty("--pz-vh", `${vv.height}px`);
+      overlay.style.top = `${vv.offsetTop}px`;
+      overlay.style.height = `${vv.height}px`;
+    };
+    fit();
+    vv.addEventListener("resize", fit);
+    vv.addEventListener("scroll", fit);
+    return () => {
+      vv.removeEventListener("resize", fit);
+      vv.removeEventListener("scroll", fit);
+      reset();
+    };
+  }, []);
 
   /** Unico punto in cui il contenuto cambia (digitazione, incolla, annulla, tasti speciali). */
   const update = (next: string, sel?: [number, number]) => {

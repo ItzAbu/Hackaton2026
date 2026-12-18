@@ -16,6 +16,10 @@
 - Telemetria: tutti e solo gli eventi di docs/dati.md, invio a gruppi ogni 5 s con nuovi tentativi, coda salvata in sessionStorage, nulla prima del consenso.
 
 ## In corso
+**Gioco su mobile (telefoni e tablet, in orizzontale), entrambi i giochi.**
+- Fatto: comandi touch (joystick in basso a sinistra, trascinare per guardare, tocco su un oggetto o bottone Usa, bottone Pausa) in candidate/TouchControls.tsx ↔ engine/touchInput.ts ↔ Player.tsx; rilevamento in game/input/device.ts (pointer: coarse). Dove lo schermo intero non esiste (iPhone) la regola dei 30 s scatta quando si esce dall'app o si cambia scheda (visibilità), senza eventi nuovi. Schermo "Ruota il telefono" in verticale. Enigmi a tutta altezza con bottoni sempre visibili, input a 16 px. DPR 0,75 e nebbia corta su telefono. Provato in emulazione 844×390 (Edge headless): entrambi i giochi, joystick, sguardo, enigma aperto, nessun errore. tsc, lint e 153 test verdi.
+- Da fare: prova su telefoni veri (Android e iPhone) con `npx vite --host` e l'indirizzo del PC; il bottone della musica copre il testo dell'intestazione nelle schermate pre-gioco su telefono; le righe cliccabili degli esercizi code-fix sono basse (~24 px) per il dito.
+
 **Gioco dello sviluppatore col server vero.** Il backend ha portato su main il contratto versione 2 con le nostre proposte (5 stanze, enigmi a caso, linguaggi, pausa, codice libero, rotationY/label).
 - Da fare: fare merge di main, provare il gioco SENZA `?mock` (server su :3000) e togliere da web/src/services/httpApi.ts il commento "da allineare quando il backend conferma".
 - Da fare: confermare con il backend le aggiunte a docs/dati.md ("Dati del sito" e "Aggiunte del gioco versione 2": linguaggio, pause, enigmi estratti).

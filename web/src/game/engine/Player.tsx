@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Raycaster, Vector2, type Group, type Object3D } from "three";
+import { Raycaster, Vector2, type Camera, type Group, type Object3D } from "three";
 import type { Box } from "./layouts";
 import { getBinds, onBindsChange } from "./keybinds";
 import { setActiveCanvas } from "./pointerLock";
 import { getSettings, onSettingsChange } from "./settings";
 import { PORTAL_ID, PORTAL_W } from "./Portal";
+import { touchInput } from "./touchInput";
 
 const SPEED = 3; // m/s
 const EYE = 1.6;
@@ -59,6 +60,15 @@ function findPropId(o: Object3D | null): string | null {
   return null;
 }
 
+/** Oggetto (prop o portale) colpito dal raggio che parte da ndc: null se nulla. */
+function pickId(root: Group, ray: Raycaster, ndc: Vector2, camera: Camera): string | null {
+  camera.updateMatrixWorld();
+  ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObjects(root.children, true)[0];
+  if (!hit) return null;
+  return (hit.object.userData as { portal?: boolean }).portal ? PORTAL_ID : findPropId(hit.object);
+}
+
 /** Prima persona: pointer lock, WASD/frecce, collisioni e mirino. Tasti e mouse servono solo a muovere la camera. */
 export function Player(props: PlayerProps) {
   const { width, depth, resetKey, paused } = props;
@@ -71,8 +81,9 @@ export function Player(props: PlayerProps) {
     return r;
   }, []);
   const centre = useMemo(() => new Vector2(0, 0), []);
+  const ndc = useMemo(() => new Vector2(), []);
   const st = useRef({
-    yaw: 0, pitch: 0, x: 0, z: 0, locked: false, moving: false,
+    yaw: 0, pitch: 0, x: 0, z: 0, locked: false, moving: false, touchOn: false,
     hover: null as string | null, tPos: 0, tRay: 0, lastPos: 0,
     keys: new Set<string>(),
     binds: getBinds(),
@@ -126,6 +137,7 @@ export function Player(props: PlayerProps) {
     };
     const onDown = (e: MouseEvent) => {
       if (e.button !== 0 || latest.current.paused) return;
+      if (touchInput.active) return; // a tocco niente pointer lock: ci pensano tap e bottone "Usa"
       if (document.pointerLockElement !== el) {
         try {
           void Promise.resolve(el.requestPointerLock()).catch(() => {});
@@ -204,16 +216,40 @@ export function Player(props: PlayerProps) {
     const p = latest.current;
     const dt = Math.min(delta, 0.1);
     const camera = get().camera;
+
+    // controlli a tocco: "agganciato" senza pointer lock
+    const touch = touchInput.active;
+    if (touch && !s.touchOn) p.onLockChange?.(true);
+    s.touchOn = touch;
+    if (touch) {
+      if (!p.paused) {
+        const k = SENS * s.sens * 2.5;
+        s.yaw -= touchInput.lookDX * k;
+        s.pitch = Math.max(-PITCH_MAX, Math.min(PITCH_MAX, s.pitch - touchInput.lookDY * k));
+      }
+      touchInput.lookDX = 0;
+      touchInput.lookDY = 0;
+    }
+
     camera.rotation.set(s.pitch, s.yaw, 0);
 
     let moved = false;
-    if (!p.paused && s.keys.size) {
-      const has = (codes: string[]) => codes.some((c) => s.keys.has(c));
-      const b = s.binds;
-      const f = (has(b.forward) ? 1 : 0) - (has(b.back) ? 1 : 0);
-      const r = (has(b.right) ? 1 : 0) - (has(b.left) ? 1 : 0);
+    if (!p.paused) {
+      // joystick se in uso, altrimenti tasti WASD/frecce
+      let f = 0;
+      let r = 0;
+      if (touch && (touchInput.moveX || touchInput.moveY)) {
+        f = touchInput.moveY;
+        r = touchInput.moveX;
+      } else if (s.keys.size) {
+        const has = (codes: string[]) => codes.some((c) => s.keys.has(c));
+        const b = s.binds;
+        f = (has(b.forward) ? 1 : 0) - (has(b.back) ? 1 : 0);
+        r = (has(b.right) ? 1 : 0) - (has(b.left) ? 1 : 0);
+      }
       if (f || r) {
-        const len = Math.hypot(f, r);
+        // con i tasti la lunghezza è 1 o √2 (diagonale normalizzata); il joystick parziale cammina piano
+        const len = Math.max(1, Math.hypot(f, r));
         const sin = Math.sin(s.yaw);
         const cos = Math.cos(s.yaw);
         const k = (SPEED * dt) / len;
@@ -232,6 +268,27 @@ export function Player(props: PlayerProps) {
           s.z = nz;
         }
         camera.position.set(s.x, EYE, s.z);
+      }
+    }
+
+    // tocco: bottone "Usa" e tocco breve sulla scena (solo prop o portale)
+    if (touchInput.use) {
+      touchInput.use = false;
+      if (!p.paused) {
+        if (s.hover === PORTAL_ID) p.onPortal();
+        else if (s.hover) p.onPropClick(s.hover);
+      }
+    }
+    if (touchInput.tap) {
+      const t = touchInput.tap;
+      touchInput.tap = null;
+      const root = p.occluders.current;
+      if (root && !p.paused) {
+        const rect = gl.domElement.getBoundingClientRect();
+        ndc.set(((t.x - rect.left) / rect.width) * 2 - 1, -((t.y - rect.top) / rect.height) * 2 + 1);
+        const id = pickId(root, ray, ndc, camera);
+        if (id === PORTAL_ID) p.onPortal();
+        else if (id) p.onPropClick(id);
       }
     }
 
@@ -262,12 +319,7 @@ export function Player(props: PlayerProps) {
       s.tRay = 0;
       let id: string | null = null;
       const root = p.occluders.current;
-      if (root && s.locked && !p.paused) {
-        camera.updateMatrixWorld();
-        ray.setFromCamera(centre, camera);
-        const hit = ray.intersectObjects(root.children, true)[0];
-        if (hit) id = (hit.object.userData as { portal?: boolean }).portal ? PORTAL_ID : findPropId(hit.object);
-      }
+      if (root && (s.locked || touch) && !p.paused) id = pickId(root, ray, centre, camera);
       if (id !== s.hover) {
         s.hover = id;
         p.onHover(id);

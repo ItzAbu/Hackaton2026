@@ -7,13 +7,14 @@ import { Decor } from "./Decor";
 import { Hands, HandOverlay } from "./Hand";
 import { footprint, itemSize, NO_COLLIDE, PROP_SIZE, resolveLayout, type Box } from "./layouts";
 import { RoomLights } from "./cantiere/RoomLights";
+import { isTouch } from "../input/device";
 import { Player } from "./Player";
 import { PropView } from "./PropView";
 import { Shell } from "./Shell";
 
 
 /** pixel reali dello schermo, al massimo 1.5 per tenere leggero il rendering */
-const DPR = 1; // qualità ridotta: un pixel dello schermo per pixel disegnato
+const DPR = isTouch() ? 0.75 : 1; // qualità ridotta: un pixel dello schermo per pixel disegnato (telefoni e tablet meno)
 
 /** durata dell'animazione prima di aprire il pannello (la porta gestisce già i suoi stati) */
 const ANIM_MS: Record<string, number> = {
@@ -171,6 +172,8 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
     onLockChange?.(l);
   };
 
+  const fogK = isTouch() ? 0.7 : 1; // su telefono la nebbia si vede prima: meno geometria visibile
+
   return (
     <div style={{ width: "100%", height: "100%", position: "relative" }}>
       <Canvas
@@ -184,7 +187,7 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
         ) : (
           <>
             <color attach="background" args={[def.bg]} />
-            <fog attach="fog" args={[def.bg, def.fog?.[0] ?? 10, def.fog?.[1] ?? 42]} />
+            <fog attach="fog" args={[def.bg, (def.fog?.[0] ?? 10) * fogK, (def.fog?.[1] ?? 42) * fogK]} />
             <ambientLight intensity={def.amb[1]} color={def.amb[0]} />
             <hemisphereLight args={[def.hemi[0], def.hemi[1], def.hemi[2]]} />
             <directionalLight position={[0, 8, 1]} intensity={def.dir[1] * 0.5} color={def.dir[0]} />

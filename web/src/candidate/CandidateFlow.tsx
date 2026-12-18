@@ -11,6 +11,8 @@ import { Steps } from "./Steps";
 import { MusicToggle } from "./MusicControls";
 import { OfficeBackdrop } from "./OfficeShell";
 import { fullscreenSupported } from "./fullscreen";
+import { RotateHint } from "./RotateHint";
+import { isTouch } from "../game/input/device";
 
 type State =
   | { name: "loading" }
@@ -64,7 +66,8 @@ export function CandidateFlow({ token }: { token: string }) {
           setState({ name: "error", title: "Partita già conclusa", text: "La partita per questo invito è già terminata. Grazie per aver partecipato." });
         } else if (i.status === "playing" && i.session) {
           setSession({ sessionId: i.session.sessionId, startMs: Date.now(), language: i.session.language });
-          setFsRule(fullscreenSupported());
+          // telefoni senza schermo intero (iPhone): la regola vale lo stesso (uscita dall'app)
+          setFsRule(fullscreenSupported() || isTouch());
           setState({ name: "room", roomId: i.session.currentRoomId });
         } else if (i.status === "consented" || i.status === "playing") {
           setState({ name: "intro" });
@@ -97,7 +100,7 @@ export function CandidateFlow({ token }: { token: string }) {
           token={token}
           info={info}
           onStarted={(s, language, fullscreen) => {
-            setFsRule(fullscreen);
+            setFsRule(fullscreen || (!fullscreenSupported() && isTouch()));
             const t = Date.parse(s.startedAt);
             setSession({ sessionId: s.sessionId, startMs: Number.isNaN(t) ? Date.now() : t, language });
             setState({ name: "room", roomId: s.currentRoomId });
@@ -145,6 +148,7 @@ export function CandidateFlow({ token }: { token: string }) {
   const plain = state.name === "roomResult" || state.name === "end";
   return (
     <div style={{ height: "100%", paddingTop: 44, overflow: "auto" }}>
+      <RotateHint />
       <Steps current={stepOf[state.name]} />
       <MusicToggle />
       {plain ? (

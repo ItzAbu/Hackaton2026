@@ -55,6 +55,8 @@
   font: inherit; font-size: 16px; color: var(--pz-ink); background: #fff;
   border: 3px solid var(--pz-ink); border-radius: 0; padding: 8px 10px; min-width: 0; max-width: 100%;
 }
+/* almeno 16px: iOS non ingrandisce il campo quando ci si clicca sopra */
+.pz-root input[type="text"], .pz-root input[type="number"], .pz-root textarea, .pz-root select { font-size: 16px; }
 .pz-root input::placeholder { color: #5e5a4e; opacity: 1; }
 .pz-field { display: grid; gap: 4px; font-weight: 700; }
 .pz-field input { width: 100%; }
@@ -164,7 +166,7 @@ button.pz-line:hover:not(:disabled) { background: #3a3a48; }
 .pz-ed:focus-within { outline: 3px solid var(--pz-yellow); outline-offset: 2px; }
 .pz-ed-scroll { display: flex; min-width: max-content; padding: 8px 0; }
 .pz-ed-gutter, .pz-ed-pre, .pz-ed-ta {
-  font: 15px/24px ui-monospace, Consolas, "Courier New", monospace; letter-spacing: 0; word-spacing: 0;
+  font: 16px/24px ui-monospace, Consolas, "Courier New", monospace; letter-spacing: 0; word-spacing: 0;
   tab-size: 4; -moz-tab-size: 4; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; font-kerning: none;
   text-transform: none; text-indent: 0;
 }
@@ -393,3 +395,61 @@ button.pz-line:hover:not(:disabled) { background: #3a3a48; }
 .pz-seq.pz-tags li.pz-drag { background: #c9a62b; }
 .pz-seq.pz-tags .pz-pos { background: #14181f; color: #ffd23f; border-radius: 50%; }
 .pz-seq.pz-tags .pz-grip { color: #14181f; }
+
+/* ================= Dispositivi touch (dito) ================= */
+/* bersagli di almeno 44px: il dito è meno preciso del mouse */
+@media (pointer: coarse) {
+  .pz-root button.pz-btn, .pz-root button.pz-btn.pz-small { min-height: 44px; }
+  .pz-option { min-height: 44px; }
+  .pz-root button.pz-wire, .pz-root button.pz-breaker, .pz-root button.pz-key { min-height: 44px; }
+  .pz-root button.pz-gap, .pz-root button.pz-gap:hover:not(:disabled), .pz-root button.pz-gap.pz-sel { height: 24px; }
+}
+
+/* ================= Telefono in orizzontale (es. 844x390) e tablet piccoli =================
+   Pannello a tutta altezza: intestazione e bottoni sempre visibili, scroll solo nel corpo.
+   --pz-vh è impostato da CodeEditor con visualViewport quando la tastiera è aperta. */
+@media (max-height: 500px), (max-width: 700px) {
+  .pz-overlay { padding: 0; }
+  .pz-root.pz-theme-default { display: flex; flex-direction: column; overflow: hidden; max-height: var(--pz-vh, 100dvh);
+    padding: 12px 14px; gap: 10px; border-width: 2px; box-shadow: 3px 3px 0 #000; }
+  .pz-overlay .pz-root[class*="pz-theme-"]:not(.pz-theme-default),
+  .pzf-wb, .pzf-clip, .pzf-crt, .pzf-rack, .pzf-qe, .pzf-wbn, .pzf-bp {
+    max-height: var(--pz-vh, 100dvh);
+  }
+  .pzf-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .pz-root .pz-title { font-size: 20px; }
+  .pz-root .pz-prompt { font-size: 15px; }
+  .pz-root .pz-level { font-size: 13px; }
+  .pz-root .pz-steps ol { padding: 6px 10px 6px 34px; font-size: 15px; }
+  .pz-root .pz-steps-title { font-size: 13px; padding: 4px 10px; }
+  .pz-root .pz-banner { font-size: 16px; padding: 6px 10px; }
+  .pz-root .pz-banner .pz-icon { width: 28px; height: 28px; font-size: 18px; }
+  .pz-root .pz-footer { gap: 6px; }
+  .pz-root .pz-ed { max-height: min(440px, calc(var(--pz-vh, 100dvh) * .4)); }
+  .pz-root .pz-wiring { gap: 14px; padding: 8px; }
+  .pz-root .pz-hints { padding: 6px 10px; }
+  .pzf-wb { border-width: 6px; }
+  .pzf-wb-surface { padding: 12px 14px; }
+  .pzf-wb-tray { padding: 6px 10px; }
+  .pzf-clip { padding: 22px 10px 10px; }
+  .pzf-sheet { margin-top: 4px; padding: 20px 14px 12px 34px; }
+  .pzf-sheet::before { left: 24px; }
+  .pzf-crt { padding: 10px 10px 4px; }
+  .pzf-crt-screen { border-width: 6px; }
+  .pzf-desk { padding: 6px; }
+  .pzf-crt-chin { padding: 4px 10px 2px; }
+  .pzf-menu, .pzf-taskbar { display: none; }
+  .pzf-win .pzf-scroll { padding: 8px 10px; }
+  .pzf-rack { padding: 12px 14px; }
+  .pzf-term { padding: 8px 10px; }
+  .pzf-prompt-line { font-size: 13px; }
+  .pzf-qe { padding: 16px 12px 8px; }
+  .pzf-qe-rail { left: 14px; right: 14px; }
+  .pzf-qe-surface { padding: 10px 12px; }
+  .pzf-wbn { padding: 8px 10px 6px; }
+  .pzf-wbn-tools { display: none; }
+  .pzf-wbn-sheet { padding: 12px 14px; }
+  .pzf-bp { padding: 8px 10px; }
+  .pzf-bp-ruler { margin-bottom: 6px; }
+  .pzf-bp-sheet { padding: 12px 14px; }
+}

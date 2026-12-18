@@ -10,8 +10,8 @@ export function ConsoleFrame({ level, title, solvedTag, children, footer }: Fram
           <p className="pzf-prompt-line" aria-hidden="true">rack-01:~$ ./enigma --livello {level}</p>
           <Header level={level} title={title} solvedTag={solvedTag} />
           <div className="pz-body">{children}</div>
-          <footer className="pz-footer">{footer}</footer>
         </div>
+        <footer className="pz-footer">{footer}</footer>
       </div>
     </div>
   );

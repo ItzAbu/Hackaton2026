@@ -21,7 +21,13 @@ export function requestFullscreenNow(): Promise<boolean> {
     // se il browser non risponde entro 3 s la prova parte senza la regola
     const timeout = new Promise<boolean>((r) => window.setTimeout(() => r(isFullscreen()), 3000));
     return Promise.race([
-      Promise.resolve(document.documentElement.requestFullscreen()).then(() => true, () => false),
+      Promise.resolve(document.documentElement.requestFullscreen()).then(
+        () => {
+          tryLandscape();
+          return true;
+        },
+        () => false,
+      ),
       timeout,
     ]);
   } catch {
@@ -29,12 +35,23 @@ export function requestFullscreenNow(): Promise<boolean> {
   }
 }
 
+/** Dopo lo schermo intero prova a bloccare l'orientamento orizzontale; dove non si può, va ignorato. */
+function tryLandscape(): void {
+  try {
+    const o = screen.orientation as unknown as { lock?: (t: string) => Promise<void> } | undefined;
+    o?.lock?.call(screen.orientation, "landscape")?.catch?.(() => {});
+  } catch {
+    /* non supportato */
+  }
+}
+
 /**
  * Guardia dello schermo intero. Se `enabled` e il candidato esce dallo schermo intero parte il conto
  * alla rovescia (scadenza assoluta con Date.now(): continua anche senza focus). Alla scadenza chiama onExpire una volta.
+ * Dove lo schermo intero non è supportato (iPhone) "fuori" vuol dire pagina nascosta (app in background, altra scheda).
  */
 export function useFullscreenGuard(enabled: boolean, onExpire: () => void) {
-  const [outside, setOutside] = useState(() => enabled && !isFullscreen());
+  const [outside, setOutside] = useState(() => enabled && (fullscreenSupported() ? !isFullscreen() : document.visibilityState === "hidden"));
   const [secondsLeft, setSecondsLeft] = useState(FULLSCREEN_GRACE_SEC);
   const deadline = useRef<number | null>(null);
   const expired = useRef(false);
@@ -48,8 +65,9 @@ export function useFullscreenGuard(enabled: boolean, onExpire: () => void) {
       deadline.current = null;
       return;
     }
+    const isOut = () => (fullscreenSupported() ? !isFullscreen() : document.visibilityState === "hidden");
     const sync = () => {
-      if (isFullscreen()) {
+      if (!isOut()) {
         deadline.current = null;
         setOutside(false);
         setSecondsLeft(FULLSCREEN_GRACE_SEC);
@@ -70,20 +88,33 @@ export function useFullscreenGuard(enabled: boolean, onExpire: () => void) {
     sync();
     tick();
     const id = window.setInterval(tick, 250);
+    const onVisibility = () => {
+      sync();
+      tick();
+    };
     document.addEventListener("fullscreenchange", sync);
-    document.addEventListener("visibilitychange", tick);
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
       window.clearInterval(id);
       document.removeEventListener("fullscreenchange", sync);
-      document.removeEventListener("visibilitychange", tick);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [enabled]);
 
-  return { outside: enabled && outside, secondsLeft };
+  /** Chiude solo l'overlay (modalità visibilità): se la pagina è ancora nascosta, torna al prossimo cambio. */
+  const dismiss = () => setOutside(false);
+
+  return { outside: enabled && outside, secondsLeft, dismiss };
 }
 
-/** Pannello opaco, grande e ad alto contrasto. Il clic su "Torna a schermo intero" chiede lo schermo intero in modo sincrono. */
-export function FullscreenOverlay({ secondsLeft, onReturn }: { secondsLeft: number; onReturn: () => void }) {
+/**
+ * Pannello opaco, grande e ad alto contrasto. In modalità "fullscreen" il clic su "Torna a schermo intero"
+ * chiede lo schermo intero in modo sincrono; in modalità "visibility" (niente schermo intero) "Riprendi" chiude solo l'overlay.
+ */
+export function FullscreenOverlay({
+  secondsLeft, onReturn, mode = "fullscreen",
+}: { secondsLeft: number; onReturn: () => void; mode?: "fullscreen" | "visibility" }) {
+  const visibility = mode === "visibility";
   return (
     <div
       role="alertdialog"
@@ -100,9 +131,13 @@ export function FullscreenOverlay({ secondsLeft, onReturn }: { secondsLeft: numb
           padding: "32px 40px", maxWidth: 640, width: "90%", textAlign: "center",
         }}
       >
-        <h1 id="fs-title" style={{ margin: "0 0 12px", fontSize: 34, fontWeight: 800 }}>Sei uscito dallo schermo intero</h1>
+        <h1 id="fs-title" style={{ margin: "0 0 12px", fontSize: 34, fontWeight: 800 }}>
+          {visibility ? "Sei uscito dalla prova" : "Sei uscito dallo schermo intero"}
+        </h1>
         <p style={{ margin: "0 0 16px", fontSize: 20 }}>
-          Rientra entro il tempo indicato, altrimenti la prova termina.
+          {visibility
+            ? "Torna nella pagina entro il tempo indicato, altrimenti la prova termina."
+            : "Rientra entro il tempo indicato, altrimenti la prova termina."}
         </p>
         <div
           role="timer"
@@ -115,7 +150,7 @@ export function FullscreenOverlay({ secondsLeft, onReturn }: { secondsLeft: numb
           {secondsLeft}
         </div>
         <button style={{ ...pxButton, fontSize: 24, padding: "16px 36px" }} onClick={onReturn} autoFocus>
-          Torna a schermo intero
+          {visibility ? "Riprendi" : "Torna a schermo intero"}
         </button>
       </div>
     </div>

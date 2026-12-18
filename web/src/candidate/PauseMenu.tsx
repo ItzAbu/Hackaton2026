@@ -3,6 +3,7 @@ import { ACTIONS, keyLabel, resetBinds, setBind, type Action } from "../game/eng
 import { SOFT, fmtTime, pxBox, pxButton, pxButtonSecondary } from "./pixelStyle";
 import { useBinds } from "./useBinds";
 import { SettingsSection } from "./MusicControls";
+import { useTouchMode } from "../game/input/device";
 
 export type PauseMode = "none" | "pending" | "paused" | "nopause" | "exhausted";
 
@@ -29,6 +30,8 @@ export interface PauseMenuProps {
 export function PauseMenu(p: PauseMenuProps) {
   const [page, setPage] = useState<"main" | "binds" | "commands">("main");
   const binds = useBinds();
+  // su telefono/tablet i comandi sono fissi (joystick e tocco): niente personalizzazione dei tasti
+  const touch = useTouchMode();
   const [capture, setCapture] = useState<{ action: Action; index: number } | null>(null);
 
   useEffect(() => {
@@ -122,7 +125,7 @@ export function PauseMenu(p: PauseMenuProps) {
         {p.notice && <p role="alert" style={{ color: "#ff8a7a" }}>{p.notice}</p>}
         <div style={{ display: "grid", gap: 10 }}>
           <button style={pxButton} onClick={p.onContinue}>Continua</button>
-          <button style={pxButtonSecondary} onClick={() => setPage("binds")}>Tasti</button>
+          {!touch && <button style={pxButtonSecondary} onClick={() => setPage("binds")}>Tasti</button>}
           <button style={pxButtonSecondary} onClick={() => setPage("commands")}>Comandi</button>
           <button style={pxButtonSecondary} onClick={p.onAskExit} disabled={p.ending}>Termina prova</button>
         </div>

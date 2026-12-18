@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { GameApi } from "../services";
-import { FullscreenOverlay, requestFullscreenNow, useFullscreenGuard } from "./fullscreen";
+import { FullscreenOverlay, fullscreenSupported, requestFullscreenNow, useFullscreenGuard } from "./fullscreen";
+import { TouchControls } from "./TouchControls";
+import { useTouchMode } from "../game/input/device";
 import { ApiError, type Answer, type AnswerResult, type FinishResult, type Room, type RoomSummary } from "../types/api";
 import { Centered } from "../pages/Centered";
 import { RoomScene, actionForCode, keyLabel, lockPointer } from "../game/engine";
@@ -417,6 +419,7 @@ function GameView({
   }
 
   // Schermo intero: scaduti i 30 secondi la prova termina come "Termina prova".
+  const touch = useTouchMode();
   const fs = useFullscreenGuard(fullscreenRule && !ending, () => {
     if (endedRef.current) return;
     fsExpiredRef.current = true;
@@ -525,6 +528,10 @@ function GameView({
   const veil = menuOpen && serverPaused;
   const paused = !!openPuzzle || confirmExit || menuOpen;
   const showInvite = !locked && !menuOpen && !openPuzzle && !ending && !fs.outside;
+  // controlli a tocco: solo su telefono/tablet, fuori da pausa, enigmi e chiusura
+  const showTouch = touch && !paused && !ending;
+  const hintTouch = "Joystick: cammina · Trascina: guarda · Tocca un oggetto o Usa: interagisci";
+  const hintTouchShort = "Joystick: cammina · Trascina: guarda · Usa: interagisci";
   const doneRooms = rooms.filter((r) => r.level < room.level || (r.level === room.level && doorOpen)).length;
 
   // musica: abbassata mentre c'è un pannello enigma aperto
@@ -551,7 +558,7 @@ function GameView({
 
       <div style={{ position: "absolute", inset: 0, pointerEvents: "none", padding: 12 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
-          <div style={{ ...plate, width: 250 }} role="group" aria-label="Stato della stanza">
+          <div style={{ ...plate, width: 250, ...(touch ? { transform: "scale(0.72)", transformOrigin: "top left" } : null) }} role="group" aria-label="Stato della stanza">
             <div style={{ background: PAPER, color: INK, padding: "6px 12px", borderBottom: `3px solid ${ACCENT}` }}>
               <div style={{ fontFamily: MONO, fontSize: 12, fontWeight: 800, letterSpacing: 2 }}>LIVELLO {room.level}</div>
               <div style={{ fontSize: 17, fontWeight: 800, lineHeight: 1.2 }}>{room.title}</div>
@@ -622,17 +629,25 @@ function GameView({
         )}
 
         <div style={{ position: "absolute", left: 12, bottom: 12, display: "grid", gap: 6, justifyItems: "start" }}>
-          <div style={{ ...plate, padding: "7px 12px", fontSize: 14, fontWeight: 700, borderLeft: `8px solid ${ACCENT}` }}>
-            Premi <kbd style={{ fontFamily: MONO, background: PAPER, color: INK, padding: "1px 8px", border: "2px solid #000" }}>{legend(binds.pause)}</kbd> per la pausa
-            <div style={{ fontSize: 13, fontWeight: 500, color: SOFT, marginTop: 3 }}>
-              {legend(binds.forward)} {legend(binds.left)} {legend(binds.back)} {legend(binds.right)}: muoviti · Mouse: guarda · Clic: interagisci · Esc: esce dallo schermo intero
+          {touch ? null : (
+            <div style={{ ...plate, padding: "7px 12px", fontSize: 14, fontWeight: 700, borderLeft: `8px solid ${ACCENT}` }}>
+              Premi <kbd style={{ fontFamily: MONO, background: PAPER, color: INK, padding: "1px 8px", border: "2px solid #000" }}>{legend(binds.pause)}</kbd> per la pausa
+              <div style={{ fontSize: 13, fontWeight: 500, color: SOFT, marginTop: 3 }}>
+                {legend(binds.forward)} {legend(binds.left)} {legend(binds.back)} {legend(binds.right)}: muoviti · Mouse: guarda · Clic: interagisci · Esc: esce dallo schermo intero
+              </div>
             </div>
-          </div>
+          )}
         </div>
+
+        {touch && (
+          <div style={{ ...plate, position: "absolute", left: "50%", top: 12, transform: "translateX(-50%)", padding: "4px 10px", fontSize: 12, fontWeight: 700, whiteSpace: "nowrap" }}>
+            {hintTouchShort}
+          </div>
+        )}
 
         {showInvite && (
           <div style={{ ...hud, position: "absolute", left: "50%", top: "62%", transform: "translateX(-50%)", padding: "6px 14px", fontSize: 16 }} role="status">
-            Clicca sulla scena per guardarti intorno
+            {touch ? hintTouch : "Clicca sulla scena per guardarti intorno"}
           </div>
         )}
 
@@ -667,7 +682,15 @@ function GameView({
         )}
       </div>
 
-      {fs.outside && !ending && <FullscreenOverlay secondsLeft={fs.secondsLeft} onReturn={returnToFullscreen} />}
+      {showTouch && <TouchControls onPause={openPause} />}
+
+      {fs.outside && !ending && (
+        <FullscreenOverlay
+          secondsLeft={fs.secondsLeft}
+          mode={fullscreenSupported() ? "fullscreen" : "visibility"}
+          onReturn={fullscreenSupported() ? returnToFullscreen : fs.dismiss}
+        />
+      )}
 
       {ending && (
         <div style={{ position: "absolute", inset: 0, background: "#0f172a", display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column", gap: 12 }}>

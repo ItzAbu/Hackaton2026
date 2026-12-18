@@ -5,7 +5,9 @@ export function DefaultFrame({ level, title, solvedTag, children, footer }: Fram
   return (
     <>
       <Header level={level} title={title} solvedTag={solvedTag} />
-      {children}
+      <div className="pzf-scroll">
+        <div className="pz-body">{children}</div>
+      </div>
       <footer className="pz-footer">{footer}</footer>
     </>
   );
