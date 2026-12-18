@@ -103,6 +103,9 @@ export const api = {
   login: (email: string, password: string) =>
     request<AuthResponse>("POST", "/auth/login", { email, password }, false),
   me: () => request<{ company: Company }>("GET", "/auth/me"),
+  updateName: (name: string) => request<{ company: Company }>("PATCH", "/auth/me", { name }),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    request<void>("POST", "/auth/password", { currentPassword, newPassword }),
   createCandidate: (name: string, email: string, role: string = "sviluppatore") =>
     request<CreatedCandidate>("POST", "/candidates", { name, email, role }),
   listCandidates: () => request<{ candidates: CandidateListItem[] }>("GET", "/candidates"),

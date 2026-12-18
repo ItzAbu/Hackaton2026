@@ -3,6 +3,7 @@ import { BrandLogo } from "../brand/Logo";
 import { PRODUCT_NAME } from "../brand";
 import { Icon, type IconName } from "../icons";
 import { Link, navigate } from "../router";
+import { useSideNav } from "../useSideNav";
 import { adminApi, clearAdminToken } from "./api";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { REQUESTS_CHANGED } from "./RequestsPage";
@@ -38,13 +39,7 @@ export function AdminShell({
   crumbs?: { label: string; to?: string }[];
   children: ReactNode;
 }) {
-  const [navOpen, setNavOpen] = useState(false);
-
-  useEffect(() => {
-    // Chiude il menu a ogni cambio di pagina.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setNavOpen(false);
-  }, [path]);
+  const { navOpen, sideRef, toggleNav, closeIfNarrow } = useSideNav(path);
 
   const [pending, setPending] = useState(0);
   useEffect(() => {
@@ -81,7 +76,7 @@ export function AdminShell({
   return (
     <div className="co-shell">
       <a href="#ad-main" className="co-skip">Vai al contenuto</a>
-      <aside className={`co-side${navOpen ? " co-side-open" : ""}`}>
+      <aside ref={sideRef} className={`co-side${navOpen ? " co-side-open" : ""}`}>
         <div className="co-side-top">
           <Link to="/admin" className="co-brand ad-brand">
             <BrandLogo height={32} />
@@ -95,12 +90,12 @@ export function AdminShell({
             aria-label={navOpen ? "Chiudi il menu" : "Apri il menu"}
             aria-expanded={navOpen}
             aria-controls="ad-nav"
-            onClick={() => setNavOpen((v) => !v)}
+            onClick={toggleNav}
           >
             <Icon name={navOpen ? "close" : "menu"} />
           </button>
         </div>
-        <nav id="ad-nav" className="co-nav" aria-label="Menu amministrazione">
+        <nav id="ad-nav" className="co-nav" onClick={closeIfNarrow} aria-label="Menu amministrazione">
           {NAV.map((n) => (
             <Link
               key={n.to}

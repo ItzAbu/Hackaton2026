@@ -6,11 +6,12 @@ import { Icon } from "./icons";
 import { NAV, describePath } from "./nav";
 import { usePageTitle } from "./pagetitle";
 import { Link, navigate } from "./router";
+import { useSideNav } from "./useSideNav";
 import type { Company } from "./types";
 
 export function Shell({ path, children }: { path: string; children: ReactNode }) {
   const [company, setCompany] = useState<Company | null>(null);
-  const [navOpen, setNavOpen] = useState(false);
+  const { navOpen, sideRef, toggleNav, closeIfNarrow } = useSideNav(path);
   const [userOpen, setUserOpen] = useState(false);
   const base = describePath(path);
   const custom = usePageTitle(path);
@@ -18,12 +19,15 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
 
   useEffect(() => {
     api.me().then((r) => setCompany(r.company)).catch(() => {});
+    // Impostazioni dispatcha "company-name" dopo il salvataggio del nome.
+    const onName = (e: Event) => setCompany((c) => (c ? { ...c, name: (e as CustomEvent<string>).detail } : c));
+    window.addEventListener("company-name", onName);
+    return () => window.removeEventListener("company-name", onName);
   }, []);
 
   useEffect(() => {
     // Chiude i menu a ogni cambio di pagina.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setNavOpen(false);
     setUserOpen(false);
   }, [path]);
 
@@ -41,7 +45,7 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
   return (
     <div className="co-shell">
       <a href="#co-main" className="co-skip">Vai al contenuto</a>
-      <aside className={`co-side${navOpen ? " co-side-open" : ""}`}>
+      <aside ref={sideRef} className={`co-side${navOpen ? " co-side-open" : ""}`}>
         <div className="co-side-top">
           <Link to="/company" className="co-brand">
             <BrandLogo height={34} />
@@ -52,12 +56,12 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
             aria-label={navOpen ? "Chiudi il menu" : "Apri il menu"}
             aria-expanded={navOpen}
             aria-controls="co-nav"
-            onClick={() => setNavOpen((v) => !v)}
+            onClick={toggleNav}
           >
             <Icon name={navOpen ? "close" : "menu"} />
           </button>
         </div>
-        <nav id="co-nav" className="co-nav" aria-label="Menu principale">
+        <nav id="co-nav" className="co-nav" onClick={closeIfNarrow} aria-label="Menu principale">
           {NAV.map((n) => (
             <Link
               key={n.to}

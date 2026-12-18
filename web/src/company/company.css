@@ -551,3 +551,9 @@ button.co-danger { background: var(--err); color: #fff; }
 .co-app a[href], .co-app button:not(:disabled), .co-app [role="button"], .co-app summary, .co-app select, .co-app label[for] { cursor: pointer; }
 .co-app button:disabled { cursor: not-allowed; }
 .co-brand-logo { display: inline-flex; align-items: center; padding: 0; }
+
+/* Barra laterale chiusa su desktop: resta la colonna stretta con le 3 linee */
+@media screen and (min-width: 901px) {
+  .co-shell:has(> .co-side:not(.co-side-open)) { grid-template-columns: max-content 1fr; }
+  .co-side:not(.co-side-open) :is(.co-nav, .co-brand) { display: none; }
+}

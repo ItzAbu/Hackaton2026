@@ -275,3 +275,11 @@ File: web/src/company/landing/RoadmapPage.tsx, web/src/company/landing/parts.tsx
 ## 2026-12-18 01:40 - capo-backend
 Loader separato in Loader.tsx e usato anche in App.tsx e CandidateFlow.tsx (righe del frontend)
 File: web/src/company/Loader.tsx, web/src/App.tsx, web/src/candidate/CandidateFlow.tsx
+
+## 2026-12-18 01:44 - be-dashboard
+Pagina Impostazioni vera: nome, password, piano; tolto Presto
+File: web/src/company/SettingsPage.tsx, web/src/company/api.ts, web/src/company/nav.ts
+
+## 2026-12-18 01:44 - capo-backend
+Barra laterale: si chiude anche su desktop; su telefono con Esc, tocco fuori, voce
+File: web/src/company/useSideNav.ts, web/src/company/Shell.tsx, web/src/company/admin/AdminShell.tsx, web/src/company/company.css
