@@ -287,3 +287,7 @@ File: web/src/company/useSideNav.ts, web/src/company/Shell.tsx, web/src/company/
 ## 2026-12-18 01:50 - capo-backend
 Impostazioni a 390 px: titolo non spezzato; verifica Q1 e stato
 File: web/src/company/company.css, docs/stato-backend.md
+
+## 2026-12-18 02:02 - be-dashboard
+Nuovo layout del sito pubblico (menu a tutto schermo, hero al tramonto, vetrina inclinata)
+File: web/src/company/landing

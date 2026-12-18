@@ -4,9 +4,22 @@ import { COMPANY_LEGAL_NAME, PRODUCT_NAME, TAGLINE } from "../brand";
 import { BrandLogo } from "../brand/Logo";
 import { Icon, type IconName } from "../icons";
 import { Link } from "../router";
+import { AuthBackdrop } from "../AuthBackdrop";
 import { Chevron, LandingFooter, LandingNav, Reveal } from "./parts";
 
 const DEMO_LINK = "/candidate/register?next=company";
+
+// Report di esempio per la vetrina: dati fittizi, sempre etichettati "Esempio" in pagina.
+const EXAMPLE_ROWS: { name: string; score: number }[] = [
+  { name: "Candidato A", score: 82 },
+  { name: "Candidato B", score: 67 },
+  { name: "Candidato C", score: 54 },
+];
+const EXAMPLE_SKILLS: { label: string; value: number }[] = [
+  { label: "Problem solving", value: 78 },
+  { label: "Precisione", value: 64 },
+  { label: "Uso degli aiuti", value: 41 },
+];
 
 const COMPANY_STEPS: { t: string; d: string }[] = [
   { t: "Crea l'account e chiedi l'accesso", d: "Ti registri come utente e chiedi l'accesso per la tua azienda: lo approva l'amministratore." },
@@ -50,11 +63,13 @@ const PLANS: { name: string; price: string; target: string; rows: [string, boole
   },
 ];
 
-const STATS: { n: string; title: string; text: string }[] = [
-  { n: "+8,1%", title: "Recruitment software, mondo", text: "CAGR: da 3,77 mld USD (2026) a 5,3 mld USD (2030)." },
-  { n: "+7,6%", title: "Recruitment software, Italia", text: "CAGR: da 92,4 mln USD (2026) a 122,2 mln USD (2030)." },
-  { n: "+25,24%", title: "Gamification, mondo", text: "CAGR: da 36,46 mld USD (2026) a 112,32 mld USD (2031)." },
+// bar: stesso valore di n, usato per la barra di confronto (scala sul massimo).
+const STATS: { n: string; bar: number; title: string; text: string }[] = [
+  { n: "+8,1%", bar: 8.1, title: "Recruitment software, mondo", text: "CAGR: da 3,77 mld USD (2026) a 5,3 mld USD (2030)." },
+  { n: "+7,6%", bar: 7.6, title: "Recruitment software, Italia", text: "CAGR: da 92,4 mln USD (2026) a 122,2 mln USD (2030)." },
+  { n: "+25,24%", bar: 25.24, title: "Gamification, mondo", text: "CAGR: da 36,46 mld USD (2026) a 112,32 mld USD (2031)." },
 ];
+const STATS_MAX = 25.24;
 
 const TEAM: { name: string; role: string }[] = [
   { name: "Abu Shahid Islam", role: "Full-stack Developer" },
@@ -95,6 +110,8 @@ export function LandingPage() {
       <LandingNav />
       <main>
         <section className="lp-hero" aria-labelledby="lp-h1">
+          <AuthBackdrop />
+          <div className="lp-hero-shade" aria-hidden="true" />
           <div className="lp-hero-inner">
             <Reveal>
               <div className="lp-hero-logo"><BrandLogo height={110} /></div>
@@ -110,6 +127,55 @@ export function LandingPage() {
               </div>
             </Reveal>
           </div>
+        </section>
+
+        <section className="lp-intro" aria-labelledby="lp-intro-h">
+          <Reveal>
+            <h2 id="lp-intro-h">Un&apos;escape room per ogni ruolo</h2>
+            <p>
+              Recruiting gamificato con escape room 3D, sfide pratiche e realtà virtuale. Per ogni ruolo stanze di difficoltà crescente, giocabili dal browser: conta quello che il candidato sa fare, non solo il CV.
+            </p>
+          </Reveal>
+        </section>
+
+        <section className="lp-section lp-showcase" aria-labelledby="lp-show">
+          <Reveal className="lp-head">
+            <h2 id="lp-show">Il report per il team HR</h2>
+            <p>Un esempio di come si presentano i risultati: dati fittizi, a scopo illustrativo.</p>
+          </Reveal>
+          <Reveal className="lp-tilt-stage">
+            <div className="lp-tilt">
+              <div className="lp-card lp-card-main">
+                <div className="lp-card-head">
+                  <span>Report di esempio</span>
+                  <span className="lp-tag">Esempio</span>
+                </div>
+                <ul className="lp-rows">
+                  {EXAMPLE_ROWS.map((r) => (
+                    <li key={r.name}>
+                      <div className="lp-row-top"><span>{r.name}</span><span>{r.score}%</span></div>
+                      <div className="lp-track"><i style={{ width: `${r.score}%` }} /></div>
+                    </li>
+                  ))}
+                </ul>
+                <p className="lp-card-foot">Punteggi fittizi. Il punteggio supporta la decisione, non la sostituisce.</p>
+              </div>
+              <div className="lp-card lp-card-float">
+                <div className="lp-card-head">
+                  <span>Competenze</span>
+                  <span className="lp-tag">Esempio</span>
+                </div>
+                <ul className="lp-rows">
+                  {EXAMPLE_SKILLS.map((s) => (
+                    <li key={s.label}>
+                      <div className="lp-row-top"><span>{s.label}</span><span>{s.value}%</span></div>
+                      <div className="lp-track"><i style={{ width: `${s.value}%` }} /></div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </Reveal>
         </section>
 
         <section id="come-funziona" className="lp-section" aria-labelledby="lp-steps">
@@ -143,21 +209,23 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section id="perche" className="lp-section" aria-labelledby="lp-why">
-          <Reveal className="lp-head">
-            <h2 id="lp-why">Perché scegliere {PRODUCT_NAME}</h2>
-          </Reveal>
-          <ul className="lp-trust">
-            {BENEFITS.map((t, i) => (
-              <li key={t.title}>
-                <Reveal delay={i * 70} className="lp-trust-card">
-                  <span className="lp-step-icon"><Icon name={t.icon} size={22} /></span>
-                  <h3>{t.title}</h3>
-                  <p>{t.text}</p>
-                </Reveal>
-              </li>
-            ))}
-          </ul>
+        <section id="perche" className="lp-band" aria-labelledby="lp-why">
+          <div className="lp-band-in">
+            <Reveal className="lp-head">
+              <h2 id="lp-why">Perché scegliere {PRODUCT_NAME}</h2>
+            </Reveal>
+            <ul className="lp-trust">
+              {BENEFITS.map((t, i) => (
+                <li key={t.title}>
+                  <Reveal delay={i * 70} className="lp-trust-card">
+                    <span className="lp-step-icon"><Icon name={t.icon} size={22} /></span>
+                    <h3>{t.title}</h3>
+                    <p>{t.text}</p>
+                  </Reveal>
+                </li>
+              ))}
+            </ul>
+          </div>
         </section>
 
         <section id="prezzi" className="lp-section" aria-labelledby="lp-price">
@@ -205,6 +273,7 @@ export function LandingPage() {
               <li key={s.title}>
                 <Reveal delay={i * 80} className="lp-stat">
                   <span className="lp-stat-n">{s.n}</span>
+                  <span className="lp-track lp-stat-bar" aria-hidden="true"><i style={{ width: `${(s.bar / STATS_MAX) * 100}%` }} /></span>
                   <h3>{s.title}</h3>
                   <p>{s.text}</p>
                 </Reveal>
@@ -217,7 +286,7 @@ export function LandingPage() {
         <section id="chi-siamo" className="lp-section" aria-labelledby="lp-team">
           <Reveal className="lp-head">
             <h2 id="lp-team">Chi siamo</h2>
-            <p>Il team di {COMPANY_LEGAL_NAME}.</p>
+            <p>Il team di {COMPANY_LEGAL_NAME}</p>
           </Reveal>
           <ul className="lp-team">
             {TEAM.map((m, i) => (

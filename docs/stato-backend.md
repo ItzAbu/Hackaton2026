@@ -30,7 +30,7 @@
 - 18/12: caricamenti con il nuovo Loader; barra laterale richiudibile (desktop e telefono, aziende e admin); Impostazioni vere (nome, password: PATCH /api/auth/me e POST /api/auth/password, in docs/api-sito.md); roadmap pubblica /roadmap. Test: server 264/264, web 99/99, controllo nel browser a 1280 e 390 px.
 
 ## In corso
-- Nuovo layout del sito pubblico, sullo spunto di una pagina di riferimento dell'utente.
+- 18/12: nuovo layout del sito pubblico fatto (web/src/company/landing).
 - Nessun lavoro aperto nel codice. Da decidere o completare:
   - Hosting pubblico (Render + Neon oppure tunnel Cloudflare): manca la scelta.
   - Pagine Cookie Policy e Termini di servizio: "Presto", in attesa di Iubenda.
