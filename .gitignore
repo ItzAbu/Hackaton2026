@@ -9,3 +9,25 @@ avvia-*.cmd
 # Schema Postgres generato da server/scripts/pg-schema.mjs (build Netlify)
 server/prisma/pg/
 .netlify/
+
+# Dati sensibili: mai su git
+!.env.example
+*.db-journal
+*.db.bak*
+*.bak
+*.sqlite
+*.sqlite3
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.log
+.claude/settings.local.json
+cloudflared*
+.cloudflared/
+
+# File locali e personali
+.team/
+graphify-out/
+guida_configurazione_kimi_e_ccr.md
