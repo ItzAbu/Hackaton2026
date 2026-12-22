@@ -105,6 +105,9 @@ Percorsi: `company/` = web/src/company/, `server/` = server/src/, `game/` e `can
 - **R3, P1, Opus:** gioco Contabile. Poi R4 Assistenza clienti e R5 Project manager.
 - **R6:** sito acceso in rete privata; in pubblico solo dopo la conferma dell'utente.
 
+- **R7, P2:** TRUST_PROXY su Railway: trovare un modo sicuro di riconoscere i visitatori, altrimenti i limiti per IP valgono per tutto il sito (serve la prova online).
+- **R8, P2:** enigmi solo per la demo, separati da quelli delle selezioni vere (chi gioca la demo li vede in anticipo).
+
 ## Prossima ondata
 
 Dieci task, file tutti diversi. Regole comuni a ogni brief: repository C:\Users\compu\Desktop\Hackaton-2027\Progetto-GitHub, branch main; italiano per commenti e testi, inglese per i nomi; niente commit, niente ruflo/npx per orchestrare, niente dipendenze nuove; non toccare file fuori da quelli elencati; il punteggio è solo un supporto, niente giudizi sulla persona; registrare la modifica con `node tools/log.mjs`. Le verifiche web si fanno con `cd web && npm run typecheck && npm run lint && npm test`; test pesanti uno alla volta.

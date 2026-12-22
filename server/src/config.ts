@@ -18,8 +18,19 @@ if (isProduction) {
   if (!process.env.WEB_URL) throw new Error("WEB_URL obbligatoria in produzione (indirizzo pubblico del sito)");
 }
 
+// Proxy di cui fidarsi per l'IP del client. Mai "tutti": chiunque potrebbe inventarsi l'IP con X-Forwarded-For
+export function parseTrustProxy(value: string | undefined): string | false {
+  const list = value?.trim();
+  if (!list) return false;
+  if (list.split(",").some((p) => /^(true|\d+|\*)$|\/0+$/i.test(p.trim()))) {
+    throw new Error("TRUST_PROXY: indicare gli indirizzi dei proxy (IP o CIDR), non tutti né un numero di passaggi");
+  }
+  return list;
+}
+
 export const config = {
   isProduction,
+  trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
   port: Number(process.env.PORT ?? 3000),
   jwtSecret: required("JWT_SECRET"),
   webUrl: process.env.WEB_URL ?? "http://localhost:5173",

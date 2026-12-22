@@ -62,3 +62,7 @@ File: web/src/company
 ## 2026-12-22 11:40 - be-dati
 B-V3: eventi v3, questionario, modalità, metriche, nuova informativa; pulizia demo dopo 24 h e richieste rifiutate dopo 180 giorni. Serve prisma db push (tabella Feedback)
 File: server/prisma/schema.prisma, server/src/telemetry, server/src/services, server/src/routes
+
+## 2026-12-22 11:40 - esperto
+SEC-3: IP solo in memoria, limiti per IP al login, log senza ricerche, intestazioni di sicurezza su Netlify
+File: server/src/middleware, server/src/auth/login-routes.ts, server/src/app.ts, netlify.toml

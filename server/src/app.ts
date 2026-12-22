@@ -23,19 +23,20 @@ import { adminRoutes } from "./admin/routes.js";
 import { candidateRoutes } from "./routes/candidates.js";
 import { demoRoutes } from "./routes/demo.js";
 
-// Il token d'invito è la credenziale del candidato: mai nei log
-function maskToken(url: string): string {
-  // vale per le API e per le pagine del sito servite dallo stesso server
-  return url.replace(/^(\/api)?\/play\/[^/?]+/, "$1/play/***").replace(/([?&]code=)[^&]+/, "$1***");
+// Nei log solo il percorso: la query può avere nomi ed email cercati dall'admin o codici.
+// Il token d'invito è la credenziale del candidato: mascherato nelle API e nelle pagine del sito
+export function logPath(url: string): string {
+  return url.split("?")[0].replace(/^(\/api)?\/play\/[^/]+/, "$1/play/***");
 }
 
 export async function buildApp(opts: { logger?: boolean } = {}) {
   // Nessun log di IP né del nome macchina (docs/dati.md)
   const app = Fastify({
-    logger: opts.logger === false ? false : { level: "info", base: null, serializers: { req: (req) => ({ method: req.method, url: maskToken(req.url) }) } },
+    trustProxy: config.trustProxy,
+    logger: opts.logger === false ? false : { level: "info", base: null, serializers: { req: (req) => ({ method: req.method, url: logPath(req.url) }) } },
   });
   await app.register(cors, { origin: config.webUrl });
-  // Header di sicurezza: CSP compatibile con il sito (Vite, React, three.js), niente iframe, niente Referer
+  // Header di sicurezza (gli stessi per le pagine su Netlify: netlify.toml): CSP compatibile con il sito (Vite, React, three.js), niente iframe, niente Referer
   await app.register(helmet, {
     contentSecurityPolicy: {
       useDefaults: false,
@@ -56,6 +57,10 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
     referrerPolicy: { policy: "no-referrer" },
     crossOriginEmbedderPolicy: false,
     hsts: config.isProduction ? { maxAge: 15552000 } : false,
+  });
+  // Visore VR (WebXR) e schermo intero solo per il nostro sito; webcam, microfono e posizione mai (docs/dati.md)
+  app.addHook("onRequest", async (_request, reply) => {
+    reply.header("Permissions-Policy", "xr-spatial-tracking=(self), fullscreen=(self), camera=(), microphone=(), geolocation=()");
   });
   const webDist = config.webDist ? path.resolve(config.webDist) : undefined;
   const serveWeb = !!webDist && existsSync(path.join(webDist, "index.html"));

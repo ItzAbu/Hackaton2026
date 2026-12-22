@@ -1,0 +1,105 @@
+// IP mai nel database, limiti per IP in memoria, log senza query, proxy fidati, header uguali su Netlify
+import { readFileSync } from "node:fs";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { buildApp, logPath } from "../app.js";
+import { config, parseTrustProxy } from "../config.js";
+import { prisma } from "../db/client.js";
+import { ipLimit } from "./rate-limit.js";
+
+const demoEmail = `test-sec-${Date.now()}@example.com`;
+const original = { demo: config.demoCompanyEmail, proxy: config.trustProxy };
+type App = Awaited<ReturnType<typeof buildApp>>;
+let app: App;
+const demo = (remoteAddress: string, a: App = app, headers = {}) =>
+  a.inject({ method: "POST", url: "/api/demo", payload: { role: "pirata" }, remoteAddress, headers });
+
+beforeAll(async () => {
+  config.demoCompanyEmail = demoEmail;
+  app = await buildApp({ logger: false });
+});
+afterEach(() => prisma.rateLimitHit.deleteMany());
+afterAll(async () => {
+  config.demoCompanyEmail = original.demo;
+  config.trustProxy = original.proxy;
+  await prisma.company.deleteMany({ where: { email: demoEmail } });
+  await app.close();
+  await prisma.$disconnect();
+});
+
+describe("limiti per IP", () => {
+  it("conta per IP, raggruppa IPv6 per /64 e riparte dopo la finestra", async () => {
+    const check = ipLimit(2, 100);
+    const hit = (ip: string) => () => check({ ip } as any);
+    hit("2001:db8::1")();
+    hit("2001:db8::2")();
+    expect(hit("2001:db8::3")).toThrow(expect.objectContaining({ status: 429 }));
+    expect(hit("10.0.0.1")).not.toThrow();
+    await new Promise((r) => setTimeout(r, 130));
+    expect(hit("2001:db8::3")).not.toThrow();
+  });
+
+  it("demo: 60 per IP, poi 429 solo per quell'IP; nel database una sola riga senza IP", async () => {
+    for (let i = 0; i < 60; i++) expect((await demo("203.0.113.7")).statusCode).toBe(400);
+    const blocked = await demo("203.0.113.7");
+    expect(blocked.statusCode).toBe(429);
+    expect(Number(blocked.headers["retry-after"])).toBeGreaterThan(0);
+    expect((await demo("203.0.113.8")).statusCode).toBe(400);
+    const rows = await prisma.rateLimitHit.findMany();
+    expect(rows).toHaveLength(1);
+    expect(rows[0].count).toBe(61); // la richiesta bloccata non arriva al database
+  }, 60_000);
+
+  it("demo: tetto complessivo di 200 all'ora anche da IP diversi", async () => {
+    await demo("198.51.100.1");
+    await prisma.rateLimitHit.updateMany({ data: { count: 200 } });
+    expect((await demo("198.51.100.2")).statusCode).toBe(429);
+  });
+
+  it("token inventati: oltre 6000 richieste al minuto l'IP si ferma prima del database", async () => {
+    const url = "/api/play/token-inventato";
+    // Rotta senza database per consumare il limite in fretta
+    for (let i = 0; i < 6000; i++) await app.inject({ url: "/api/health", remoteAddress: "192.0.2.1" });
+    expect((await app.inject({ url, remoteAddress: "192.0.2.1" })).statusCode).toBe(429);
+    // Percorso codificato: stessa rotta, stesso limite
+    expect((await app.inject({ url: "/%61pi/play/token-inventato", remoteAddress: "192.0.2.1" })).statusCode).toBe(429);
+    expect(await prisma.rateLimitHit.count()).toBe(0);
+    expect((await app.inject({ url, remoteAddress: "192.0.2.2" })).statusCode).toBe(404);
+  }, 60_000);
+});
+
+describe("log e proxy", () => {
+  it("nel log solo il percorso, con il token mascherato", () => {
+    expect(logPath("/api/admin/candidates?q=mario@example.com&page=2")).toBe("/api/admin/candidates");
+    expect(logPath("/api/play/abc123/events?x=1")).toBe("/api/play/***/events");
+    expect(logPath("/play/abc123?code=9")).toBe("/play/***");
+  });
+
+  it("TRUST_PROXY: spento per default, mai tutti", () => {
+    expect(parseTrustProxy(undefined)).toBe(false);
+    expect(parseTrustProxy(" ")).toBe(false);
+    expect(parseTrustProxy("loopback, 10.0.0.0/8")).toBe("loopback, 10.0.0.0/8");
+    for (const v of ["true", "TRUE", "1", "*", "0.0.0.0/0", "loopback,::/0"]) expect(() => parseTrustProxy(v)).toThrow(/TRUST_PROXY/);
+  });
+
+  it("X-Forwarded-For vale solo se arriva dal proxy indicato", async () => {
+    config.trustProxy = "10.0.0.1";
+    const proxied = await buildApp({ logger: false });
+    proxied.get("/ip", async (req) => req.ip);
+    const ip = async (a: App, remoteAddress: string) =>
+      (await a.inject({ url: "/ip", remoteAddress, headers: { "x-forwarded-for": "203.0.113.50" } })).body;
+    expect(await ip(proxied, "10.0.0.1")).toBe("203.0.113.50");
+    expect(await ip(proxied, "10.0.0.2")).toBe("10.0.0.2");
+    await proxied.close();
+  });
+});
+
+it("netlify.toml ha gli stessi header di sicurezza del server", async () => {
+  const toml = readFileSync(new URL("../../../netlify.toml", import.meta.url), "utf8").split("[headers.values]")[1];
+  const pages = Object.fromEntries([...toml.matchAll(/^\s*([A-Za-z-]+) = "(.*)"\r?$/gm)].map((m) => [m[1].toLowerCase(), m[2]]));
+  const { headers } = await app.inject("/api/health");
+  const own = ["vary", "content-type", "content-length", "date", "connection", "access-control-allow-origin"];
+  const server = Object.fromEntries(Object.entries(headers).filter(([k]) => !own.includes(k)));
+  // HSTS sul server c'è solo in produzione
+  expect(pages).toEqual({ ...server, "strict-transport-security": "max-age=15552000; includeSubDomains" });
+  expect(pages["permissions-policy"]).toContain("xr-spatial-tracking=(self)");
+});

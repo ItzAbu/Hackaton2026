@@ -1,5 +1,6 @@
 import Fastify from "fastify";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import bcrypt from "bcryptjs";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { prisma } from "../db/client.js";
 import { registerErrorHandler } from "../middleware/errors.js";
 import { registerRateLimit } from "../middleware/rate-limit.js";
@@ -76,4 +77,40 @@ describe("login unico", () => {
     for (let i = 0; i < 5; i++) expect((await login(mail("limite"), "sbagliata")).statusCode).toBe(401);
     expect((await login(mail("limite"), "sbagliata")).statusCode).toBe(429);
   });
+
+  it("oltre 100 tentativi al minuto dallo stesso IP: 429, uguale per email esistenti o no", async () => {
+    const from = (email: string, remoteAddress: string) =>
+      app.inject({ method: "POST", url: "/api/login", payload: { email, password: "x" }, remoteAddress });
+    // Email non valide: consumano il limite senza confronti di password
+    for (let i = 0; i < 100; i++) expect((await from(`non-valida-${i}`, "203.0.113.9")).statusCode).toBe(400);
+    const [known, unknown] = [await from(mail("company"), "203.0.113.9"), await from(mail("mai-vista"), "203.0.113.9")];
+    expect([known.statusCode, unknown.statusCode]).toEqual([429, 429]);
+    expect(known.body).toBe(unknown.body);
+    expect((await from(mail("mai-vista"), "203.0.113.10")).statusCode).toBe(401);
+  }, 60_000);
+
+  it("al massimo tre confronti insieme, gli altri login aspettano; oltre 100 in coda 429", async () => {
+    let now = 0;
+    let peak = 0;
+    const spy = vi.spyOn(bcrypt, "compare").mockImplementation(async () => {
+      peak = Math.max(peak, ++now);
+      await new Promise((r) => setTimeout(r, 20));
+      now--;
+      return false;
+    });
+    try {
+      const codes = await Promise.all(
+        Array.from({ length: 110 }, (_, i) =>
+          app.inject({ method: "POST", url: "/api/login", payload: { email: mail(`coda${i}`), password: "x" }, remoteAddress: `198.51.100.${i % 5}` }),
+        ),
+      ).then((all) => all.map((r) => r.statusCode));
+      expect(peak).toBe(3);
+      expect(codes.filter((c) => c === 401).length).toBeGreaterThanOrEqual(100);
+      expect(codes.every((c) => c === 401 || c === 429)).toBe(true);
+    } finally {
+      spy.mockRestore();
+    }
+    // La coda si svuota: il login torna a funzionare
+    expect((await login(mail("cand"), password)).statusCode).toBe(200);
+  }, 60_000);
 });

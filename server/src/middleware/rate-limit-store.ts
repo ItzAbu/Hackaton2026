@@ -1,11 +1,13 @@
 // Store di @fastify/rate-limit sul database: i contatori valgono per tutte le istanze (Netlify Functions).
-import { createHash } from "node:crypto";
+import { createHmac } from "node:crypto";
+import { config } from "../config.js";
 import { prisma } from "../db/client.js";
 
-// Chiave salvata = hash SHA-256 (con il prefisso del limite, es. "login"): mai email o IP in chiaro
+// Chiave salvata = HMAC-SHA256 con il segreto del server: senza segreto non si risale all'email provandole tutte.
+// Gli IP non arrivano mai qui, nemmeno in hash: vedi ipLimit in rate-limit.ts
 export function hashKey(key: string): string {
   const prefix = key.split(":")[0].slice(0, 32);
-  return `${prefix}:${createHash("sha256").update(key).digest("hex")}`;
+  return `${prefix}:${createHmac("sha256", config.jwtSecret).update(`rate-limit:${key}`).digest("hex")}`;
 }
 
 // Cancella le righe scadute ogni tanto (circa una richiesta su 200)

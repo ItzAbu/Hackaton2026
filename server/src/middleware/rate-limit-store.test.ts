@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import Fastify from "fastify";
 import { afterAll, describe, expect, it } from "vitest";
 import { prisma } from "../db/client.js";
@@ -22,6 +23,8 @@ describe("DbRateLimitStore", () => {
     const rows = await prisma.rateLimitHit.findMany({ where: { key: hashKey(key) } });
     expect(rows).toHaveLength(1);
     expect(rows[0].key).not.toContain("mario");
+    // Senza il segreto del server l'hash non si ricostruisce
+    expect(rows[0].key).not.toContain(createHash("sha256").update(key).digest("hex"));
     await new Promise((r) => setTimeout(r, 200));
     expect((await incr(store, key, 150)).current).toBe(1);
   });

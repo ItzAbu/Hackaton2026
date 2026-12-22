@@ -14,6 +14,19 @@ const loginBody = z.object({
 // Hash fittizio: le righe mancanti costano quanto quelle reali
 const dummyHash = hashPassword("password-fittizia-non-valida");
 
+// bcryptjs occupa l'unico thread: un login alla volta (tre confronti insieme), gli altri aspettano il turno.
+// Oltre MAX_WAITING si rifiuta prima di guardare l'email, quindi la risposta non dice se esiste
+const MAX_WAITING = 100;
+let waiting = 0;
+let turn: Promise<unknown> = Promise.resolve();
+function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  if (waiting >= MAX_WAITING) throw new AppError(429, "rate_limited", "Troppe richieste, riprova tra poco", { "Retry-After": "10" });
+  waiting++;
+  const run = turn.then(work).finally(() => waiting--);
+  turn = run.catch(() => {});
+  return run;
+}
+
 // Login unico del sito: risponde con i token di tutti i ruoli che la password apre
 export async function loginRoutes(app: FastifyInstance) {
   app.post("/login", { config: { rateLimit: singleLoginLimit } }, async (request) => {
@@ -24,8 +37,8 @@ export async function loginRoutes(app: FastifyInstance) {
       prisma.company.findUnique({ where: { email } }),
     ]);
     // Sempre tre verifiche: il tempo di risposta non rivela quali account esistono
-    const [adminOk, candidateOk, companyOk] = await Promise.all(
-      rows.map(async (row) => (await verifyPassword(password, row ? row.passwordHash : await dummyHash)) && !!row),
+    const [adminOk, candidateOk, companyOk] = await inTurn(() =>
+      Promise.all(rows.map(async (row) => (await verifyPassword(password, row ? row.passwordHash : await dummyHash)) && !!row)),
     );
     const [admin, account, company] = rows;
     if (adminOk) return { admin: signToken(app, admin!.id, "admin") };

@@ -1,11 +1,52 @@
-// Rate limit senza IP (docs/dati.md): chiavi basate su email o token
+// Rate limit: nel database solo chiavi da email o token; gli IP restano in memoria (docs/dati.md)
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { createHash } from "node:crypto";
-import rateLimit from "@fastify/rate-limit";
+import rateLimit, { normalizeIP } from "@fastify/rate-limit";
 import { AppError } from "./errors.js";
 import { DbRateLimitStore } from "./rate-limit-store.js";
 
+// Limite per IP a finestra fissa, solo in memoria. IPv6 contato per rete /64.
+// shortcut: su Netlify ogni istanza ha i suoi contatori, da spostare su un servizio condiviso se non basta
+export function ipLimit(max: number, windowMs: number) {
+  let start = 0;
+  const hits = new Map<string, number>();
+  return (req: FastifyRequest) => {
+    const now = Date.now();
+    // Il tetto alla mappa evita che riempia la memoria
+    if (now - start >= windowMs || hits.size >= 50_000) {
+      start = now;
+      hits.clear();
+    }
+    const ip = normalizeIP(req.ip);
+    const count = (hits.get(ip) ?? 0) + 1;
+    hits.set(ip, count);
+    if (count > max) {
+      const retry = Math.max(1, Math.ceil((start + windowMs - now) / 1000));
+      throw new AppError(429, "rate_limited", "Troppe richieste, riprova tra poco", { "Retry-After": String(retry) });
+    }
+  };
+}
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+// Valori larghi: una scuola intera può stare dietro un solo IP
+const API_PER_IP = 6000; // al minuto: 100 candidati, ognuno al massimo di playLimit
+const loginPerIp = ipLimit(100, MINUTE);
+const verifyPerIp = ipLimit(300, HOUR);
+const demoPerIp = ipLimit(60, HOUR);
+
+// Controlla l'IP prima di calcolare la chiave: oltre il limite lo store non viene toccato
+const afterIp = (check: (req: FastifyRequest) => void, key: (req: FastifyRequest) => string) => (req: FastifyRequest) => {
+  check(req);
+  return key(req);
+};
+
 export async function registerRateLimit(app: FastifyInstance) {
+  const apiPerIp = ipLimit(API_PER_IP, MINUTE);
+  // Prima dello store: token inventati non creano righe senza fine. Si guarda la rotta e non l'URL, che può essere codificato
+  app.addHook("onRequest", async (req) => {
+    if (req.routeOptions.url?.startsWith("/api")) apiPerIp(req);
+  });
   await app.register(rateLimit, {
     global: false,
     store: DbRateLimitStore,
@@ -80,7 +121,7 @@ const emailKey = (prefix: string) => (req: FastifyRequest) => {
   return typeof email === "string" ? `${prefix}:${email.trim().toLowerCase()}` : `${prefix}:anon`;
 };
 export const candidateRegisterLimit = { hook: "preHandler" as const, max: 5, timeWindow: "1 hour", keyGenerator: emailKey("cand-register") };
-export const singleLoginLimit = { hook: "preHandler" as const, max: 5, timeWindow: "1 minute", keyGenerator: emailKey("single-login") };
+export const singleLoginLimit = { hook: "preHandler" as const, max: 5, timeWindow: "1 minute", keyGenerator: afterIp(loginPerIp, emailKey("single-login")) };
 // Reinvio verifica: 3/ora per account (preHandler: dopo authenticateCandidate)
 export const verifyResendLimit = {
   hook: "preHandler" as const,
@@ -88,17 +129,19 @@ export const verifyResendLimit = {
   timeWindow: "1 hour",
   keyGenerator: (req: FastifyRequest) => `cand-resend:${req.candidateAccountId}`,
 };
-// Verifica codice: senza IP, chiave dall'hash del codice (così nessuno blocca la verifica degli altri)
+// Verifica codice: chiave dall'hash del codice (così nessuno blocca la verifica degli altri), più il limite per IP in memoria
 export const verifyCodeLimit = {
   hook: "preHandler" as const,
   max: 30,
   timeWindow: "1 hour",
-  keyGenerator: (req: FastifyRequest) =>
-    "cand-verify:" + createHash("sha256").update(String((req.body as any)?.code ?? "")).digest("hex"),
+  keyGenerator: afterIp(
+    verifyPerIp,
+    (req) => "cand-verify:" + createHash("sha256").update(String((req.body as any)?.code ?? "")).digest("hex"),
+  ),
 };
 
-// Demo pubblica: 10 all'ora per IP (solo in memoria, non viene salvato)
-export const demoLimit = { max: 10, timeWindow: "1 hour", keyGenerator: (req: FastifyRequest) => `demo:${req.ip}` };
+// Demo pubblica: 60 avvii all'ora per IP in memoria, più un tetto di 200 all'ora per tutto il sito nel database (senza IP)
+export const demoLimit = { max: 200, timeWindow: "1 hour", keyGenerator: afterIp(demoPerIp, () => "demo:all") };
 
 export const playLimit = { max: 60, timeWindow: "1 minute", keyGenerator: tokenKey("play") };
 export const eventsLimit = { max: 2, timeWindow: "1 second", keyGenerator: tokenKey("events") };
