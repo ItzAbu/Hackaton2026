@@ -112,7 +112,7 @@ Ok necessari: modifiche ai file del frontend (HomePage.tsx, GameScreen.tsx); cam
 
 ### Regole di esecuzione
 - Sub-agenti: Opus per grafica e lavori pesanti; il resto Sonnet o Haiku secondo la difficoltà. Controllare che non siano fermi.
-- In parallelo al massimo 2 operatori in tutto (1 per team se lavorano entrambi) e solo su file diversi. I capi team non contano.
+- Fino a 10-12 agenti insieme in tutto il progetto (richiesta dell'utente, 22/12), sempre su file diversi. Il PC ha 4 processori e 8 GB: gli agenti lanciano solo i test dei propri file; suite completa, build e browser li lancia uno solo per volta (cervello o qa).
 - Test del server sempre su un database temporaneo (purgeExpired cancella dati).
 
 ## Ripartire da un contesto vuoto (team frontend)
