@@ -6,14 +6,9 @@ import {
   JD01, JD02, JD03, JD03_FIX, JD04, LANGUAGES, MD01, MD02, MD03, MD04, MD04_ACCEPT, MD04_FIX, SD01, SD02, SD03, SD03_ACCEPT,
   SD03_FIX, ST01, ST02, ST03, ST04, ST04_FIX, TL01, TL02, TL02_ACCEPT, TL02_FIX, build, type Snippets,
 } from "./code.js";
+import { shuffledChoice, shuffledMatch, shuffledSequence } from "../shuffle.js";
 
 const norm = (s: string) => s.replace(/\s+/g, "").replace(/;$/, "").replace(/"/g, "'");
-const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
-// Rimescolamento deterministico delle opzioni (così l'ordine mostrato non rivela la soluzione).
-function scramble<T>(xs: T[]): T[] {
-  const step = [3, 5, 7].find((k) => gcd(k, xs.length) === 1) ?? 1;
-  return xs.map((_, i) => xs[(i * step) % xs.length]);
-}
 
 type Head = { id: string; level: number; skill: string; title: string; prompt: string; hints: [string, string] };
 const EXPECTED_SEC = [60, 90, 120, 150, 180];
@@ -28,19 +23,18 @@ function perLanguage<T>(f: (lang: LanguageId) => T): Record<LanguageId, T> {
 }
 
 function choice(h: Head, options: string[], correct: number, code?: string[]): Puzzle {
-  const ids = options.map((_, i) => String.fromCharCode(97 + i));
-  return { ...head(h), type: "choice", data: { code, options: options.map((text, i) => ({ id: ids[i], text })) }, solution: { optionId: ids[correct] } };
+  const c = shuffledChoice(h.id, options, correct);
+  return { ...head(h), type: "choice", data: { code, options: c.options }, solution: c.solution };
 }
 
 /** choice con codice diverso per linguaggio; le opzioni e la risposta restano uguali */
 function choiceV(h: Head, options: string[], correct: number, snippets: Snippets): Puzzle {
-  const ids = options.map((_, i) => String.fromCharCode(97 + i));
-  const opts = options.map((text, i) => ({ id: ids[i], text }));
+  const c = shuffledChoice(h.id, options, correct);
   const variants = perLanguage<Variant>((language) => ({
-    data: { code: build(language, snippets[language]), language, options: opts },
-    solution: { optionId: ids[correct] },
+    data: { code: build(language, snippets[language]), language, options: c.options },
+    solution: c.solution,
   }));
-  return { ...head(h), type: "choice", data: variants.python.data, solution: { optionId: ids[correct] }, variants };
+  return { ...head(h), type: "choice", data: variants.python.data, solution: c.solution, variants };
 }
 
 function numericV(h: Head, value: number, snippets: Snippets): Puzzle {
@@ -77,8 +71,8 @@ function codeFixV(
 }
 
 function sequence(h: Head, steps: string[]): Puzzle {
-  const items = steps.map((text, i) => ({ id: `s${i + 1}`, text }));
-  return { ...head(h), type: "sequence", data: { items: scramble(items) }, solution: { order: items.map((i) => i.id) } };
+  const { items, solution } = shuffledSequence(h.id, steps);
+  return { ...head(h), type: "sequence", data: { items }, solution };
 }
 
 function numeric(h: Head, value: number, code?: string[], unit?: string): Puzzle {
@@ -86,10 +80,8 @@ function numeric(h: Head, value: number, code?: string[], unit?: string): Puzzle
 }
 
 function match(h: Head, pairs: [string, string][]): Puzzle {
-  const left = pairs.map(([text], i) => ({ id: `l${i + 1}`, text }));
-  const right = pairs.map(([, text], i) => ({ id: `r${i + 1}`, text }));
-  const good = left.map((l, i) => [l.id, right[i].id] as [string, string]);
-  return { ...head(h), type: "match", data: { left, right: scramble(right) }, solution: { pairs: good } };
+  const { left, right, solution } = shuffledMatch(h.id, pairs);
+  return { ...head(h), type: "match", data: { left, right }, solution };
 }
 
 /** jd-03: forme equivalenti della riga corretta (`i < n` o `i <= n - 1`, `i++` o `i += 1` o `i = i + 1`) */

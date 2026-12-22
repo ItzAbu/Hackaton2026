@@ -50,3 +50,7 @@ File: web/src/company/benchmark.ts, web/src/company/HelpPage.tsx, web/src/compan
 ## 2026-12-22 11:24 - be-dashboard
 N06: CSV dei report con email, date, durata e stanze superate
 File: web/src/company/reports
+
+## 2026-12-22 11:26 - be-scoring
+SEC-1: id e ordine degli enigmi sequence, match e choice non rivelano più la soluzione. Riavviare il server senza partite in corso
+File: server/src/rooms

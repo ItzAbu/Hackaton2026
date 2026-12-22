@@ -271,3 +271,59 @@ describe("ruolo elettricista", () => {
     }
   });
 });
+
+describe("id e ordine mostrato non rivelano la soluzione", () => {
+  const roleRooms = ALL_ROOMS.filter((r) => !r.legacy);
+  const all = roleRooms.flatMap((r) => r.puzzles);
+  /** quello che riceve il client, passando da toPublicRoom */
+  const publicData = (p: Puzzle): any => {
+    const room = roleRooms.find((r) => r.puzzles.includes(p))!;
+    const pub = toPublicRoom(room, { puzzleIds: [p.id], language: null, remainingSec: 1, paused: false, pauseLeftSec: 0, states: [] });
+    for (const key of ["solution", "accepted", "lineCheck", "variants"]) expect(JSON.stringify(pub)).not.toContain(`"${key}"`);
+    return pub.puzzles[0].data;
+  };
+  const ids = (xs: { id: string }[]) => xs.map((x) => x.id);
+
+  for (const p of all.filter((x) => x.type === "sequence")) {
+    it(`${p.id}: né l'ordine mostrato né gli id danno la sequenza`, () => {
+      const shown = ids(publicData(p).items);
+      expect(checkAnswer(p.id, { order: shown })).toBe(false);
+      expect(checkAnswer(p.id, { order: [...shown].sort() })).toBe(false);
+      expect(checkAnswer(p.id, p.solution)).toBe(true);
+    });
+  }
+
+  for (const p of all.filter((x) => x.type === "match")) {
+    it(`${p.id}: né le righe affiancate né gli id danno le coppie`, () => {
+      const { left, right } = publicData(p);
+      const zip = (l: string[], r: string[]) => ({ pairs: l.map((id, i) => [id, r[i]]) });
+      expect(checkAnswer(p.id, zip(ids(left), ids(right)))).toBe(false);
+      expect(checkAnswer(p.id, zip(ids(left).sort(), ids(right).sort()))).toBe(false);
+      expect(checkAnswer(p.id, p.solution)).toBe(true);
+    });
+  }
+
+  it("la soluzione segue i testi giusti dopo il mescolamento", () => {
+    const text = (xs: any, id: string) => xs.find((x: any) => x.id === id).text;
+    const get = (id: string) => PUZZLES_BY_ID.get(id)! as any;
+    const texts = (id: string) => get(id).solution.order.map((x: string) => text(get(id).data.items, x));
+    const pairs = (id: string) => Object.fromEntries(get(id).solution.pairs.map(([l, r]: string[]) => [text(get(id).data.left, l), text(get(id).data.right, r)]));
+    const right = (id: string) => text(get(id).data.options, get(id).solution.optionId);
+    expect(texts("lg-1-3")).toEqual(["Anna", "Bruno", "Carla", "Dario"]);
+    expect(texts("el-1-04")[0]).toBe("Togli tensione dall'interruttore del quadro");
+    expect(pairs("lg-3-1")).toEqual({ Anna: "Python", Bruno: "Java", Carla: "Go" });
+    expect(pairs("el-1-01")).toEqual({ "Filo blu": "Neutro (N)", "Filo giallo-verde": "Protezione di terra (PE)", "Filo marrone": "Fase (L)" });
+    expect(right("st-01")).toBe("14");
+    expect(right("md-05")).toBe("O(log n)");
+    expect(right("el-1-02")).toBe("Magnetotermico 10 A - Luci corridoio");
+  });
+
+  it("choice: nessuna posizione è quella giusta in più di metà degli enigmi di un ruolo", () => {
+    for (const role of ["sviluppatore", "elettricista"]) {
+      const choices = roleRooms.filter((r) => r.role === role).flatMap((r) => r.puzzles).filter((p) => p.type === "choice");
+      const count = [0, 0, 0, 0];
+      for (const p of choices) count[(p.data.options as any[]).findIndex((o) => o.id === (p.solution as any).optionId)]++;
+      expect(Math.max(...count), `${role}: ${count}`).toBeLessThanOrEqual(choices.length / 2);
+    }
+  });
+});

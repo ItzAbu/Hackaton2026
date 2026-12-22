@@ -2,13 +2,7 @@
 // Riferimenti: CEI 64-8, DM 37/08, CEI EN 50110. I contenuti vanno ricontrollati da un elettricista prima dell'uso con candidati veri.
 // Le soluzioni e gli aiuti stanno SOLO qui: toPublicRoom (catalog.ts) non li copia mai nella vista del candidato.
 import type { Puzzle, PuzzleView, Room, SceneProp } from "../types.js";
-
-const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
-// Rimescolamento deterministico (l'ordine mostrato non rivela la soluzione).
-function scramble<T>(xs: T[]): T[] {
-  const step = [3, 5, 7].find((k) => gcd(k, xs.length) === 1) ?? 1;
-  return xs.map((_, i) => xs[(i * step) % xs.length]);
-}
+import { shuffledChoice, shuffledMatch, shuffledSequence } from "../shuffle.js";
 
 type Head = { id: string; level: number; skill: string; title: string; prompt: string; hints: [string, string] };
 const EXPECTED_SEC = [60, 90, 120, 150, 180];
@@ -22,11 +16,8 @@ const H = (id: string, level: number, skill: string, title: string, prompt: stri
 
 /** Per i `panel` gli id delle opzioni sono q1, q2... (interruttori del quadro). */
 function choice(h: Head, options: string[], correct: number, view?: PuzzleView): Puzzle {
-  const ids = options.map((_, i) => (view === "panel" ? `q${i + 1}` : String.fromCharCode(97 + i)));
-  return {
-    ...head(h), type: "choice", solution: { optionId: ids[correct] },
-    data: { options: options.map((text, i) => ({ id: ids[i], text })), ...(view && { view }) },
-  };
+  const c = shuffledChoice(h.id, options, correct, view === "panel" ? (i) => `q${i + 1}` : undefined);
+  return { ...head(h), type: "choice", solution: c.solution, data: { options: c.options, ...(view && { view }) } };
 }
 
 function numeric(h: Head, value: number, unit?: string, view?: PuzzleView): Puzzle {
@@ -34,17 +25,13 @@ function numeric(h: Head, value: number, unit?: string, view?: PuzzleView): Puzz
 }
 
 function sequence(h: Head, steps: string[], view?: PuzzleView): Puzzle {
-  const items = steps.map((text, i) => ({ id: `s${i + 1}`, text }));
-  return { ...head(h), type: "sequence", solution: { order: items.map((i) => i.id) }, data: { items: scramble(items), ...(view && { view }) } };
+  const { items, solution } = shuffledSequence(h.id, steps);
+  return { ...head(h), type: "sequence", solution, data: { items, ...(view && { view }) } };
 }
 
 function match(h: Head, pairs: [string, string][], view?: PuzzleView): Puzzle {
-  const left = pairs.map(([text], i) => ({ id: `l${i + 1}`, text }));
-  const right = pairs.map(([, text], i) => ({ id: `r${i + 1}`, text }));
-  return {
-    ...head(h), type: "match", solution: { pairs: left.map((l, i) => [l.id, right[i].id] as [string, string]) },
-    data: { left, right: scramble(right), ...(view && { view }) },
-  };
+  const { left, right, solution } = shuffledMatch(h.id, pairs);
+  return { ...head(h), type: "match", solution, data: { left, right, ...(view && { view }) } };
 }
 
 type CatalogProp = SceneProp;
