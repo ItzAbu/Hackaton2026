@@ -1,6 +1,6 @@
 # SkillEscape
 
-Piattaforma web con cui le aziende valutano i candidati tramite giochi: per ogni ruolo (sviluppatore, elettricista) c'è un'escape room 3D con stanze di difficoltà crescente. L'azienda invita il candidato con un link, il candidato gioca dal browser (PC, telefono o visore VR con telefono), il server calcola il punteggio per competenza e l'azienda lo vede nella sua dashboard.
+Piattaforma web con cui le aziende valutano i candidati tramite giochi: per ogni ruolo (sviluppatore, elettricista) c'è un'escape room 3D con stanze di difficoltà crescente. L'azienda invita il candidato con un link, il candidato gioca dal browser (PC, telefono o Meta Quest 3), il server calcola il punteggio per competenza e l'azienda lo vede nella sua dashboard.
 
 Dettagli del prodotto in `docs/prodotto.md`, piano in `docs/roadmap.md`.
 
@@ -98,13 +98,13 @@ server/                 API: Node, Fastify, Prisma, SQLite
 web/                    sito: Vite, React, TypeScript, three.js con @react-three/fiber
   src/App.tsx           rotte del sito
   src/pages/            home, login, roadmap, pagine pubbliche
-  src/candidate/        percorso del candidato: consenso, istruzioni, gioco, risultato, touch, VR, joystick
-  src/game/engine/      motore 3D (scena, giocatore, stanze; cantiere/ per l'elettricista, vr/ per la VR)
+  src/candidate/        percorso del candidato: consenso, istruzioni, gioco, risultato, touch
+  src/game/engine/      motore 3D (scena, giocatore, stanze; cantiere/ per l'elettricista, xr/ per il visore)
   src/game/puzzles/     enigmi e le loro cornici grafiche
   src/game/telemetry/   raccolta degli eventi e invio al server a gruppi
   src/game/contracts.ts interfacce interne tra le parti del frontend
   src/company/          dashboard dell'azienda, area candidato (candidate/) e admin (admin/)
-  src/services/         client API (httpApi), versione finta (mock/) e protocollo del joystick
+  src/services/         client API (httpApi), versione finta (mock/)
 
 docs/                   contratto API, schema delle stanze, dati, stato dei team, decisioni (log/)
 tools/                  log.mjs (storico delle modifiche), genera_asset.mjs (grafiche)

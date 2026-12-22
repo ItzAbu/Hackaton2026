@@ -98,3 +98,7 @@ File: web/src/company/landing, docs/design.md
 ## 2026-12-22 12:25 - cervello
 Recupero password: link firmato via email, vale un'ora e una volta sola; risposta uguale per email registrate e no
 File: server/src/auth/reset-routes.ts, web/src/company/candidate/ResetPage.tsx
+
+## 2026-12-22 12:38 - cervello
+Pagina /admin/developer: tecnologie, avvio, struttura, regole, prove, pubblicazione e limiti noti; README senza la vecchia VR
+File: server/src/admin/content/developer.json, web/src/company/admin

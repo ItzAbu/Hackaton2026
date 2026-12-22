@@ -45,6 +45,7 @@ function Routed({ path }: { path: string }) {
   if (path === "/admin/business-plan") {
     return <AdminShell path={path} title="Business plan"><ContentPage slug="business-plan" /></AdminShell>;
   }
+  if (path === "/admin/developer") return <AdminShell path={path} title="Developer"><ContentPage slug="developer" /></AdminShell>;
   if (path === "/admin/updates") return <AdminShell path={path} title="Aggiornamenti"><ContentPage slug="updates" /></AdminShell>;
   return (
     <AdminShell path={path} title="Pagina non trovata">

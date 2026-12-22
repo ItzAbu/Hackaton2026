@@ -5,7 +5,7 @@ import { prisma } from "../db/client.js";
 import { contentSchema } from "./content.js";
 
 const suffix = `${Date.now()}cnt`;
-const IDS = ["market", "business-plan", "updates"];
+const IDS = ["market", "business-plan", "updates", "developer"];
 let app: Awaited<ReturnType<typeof buildApp>>;
 let adminAuth: Record<string, string> = {};
 let wrongRoles: Record<string, string>[] = [];
@@ -49,7 +49,7 @@ describe("contenuti admin", () => {
     }
   });
 
-  it("i tre contenuti hanno la forma concordata e non si mettono in cache", async () => {
+  it("i contenuti hanno la forma concordata e non si mettono in cache", async () => {
     for (const id of IDS) {
       const res = await get(id, adminAuth);
       expect(res.statusCode).toBe(200);

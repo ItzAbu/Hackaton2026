@@ -108,7 +108,7 @@ export interface ReviewsResponse {
   reviews: AdminReview[];
   summary: { count: number; avg: number | null; distribution: Record<string, number> };
 }
-export type ContentSlug = "market" | "business-plan" | "updates";
+export type ContentSlug = "market" | "business-plan" | "updates" | "developer";
 export interface ContentFigure {
   label: string;
   value: number | null;

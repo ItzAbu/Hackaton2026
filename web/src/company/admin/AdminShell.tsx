@@ -26,6 +26,7 @@ const NAV: NavItem[] = [
   { to: "/admin/market", label: "Mercato", icon: "compare" },
   { to: "/admin/business-plan", label: "Business plan", icon: "info" },
   { to: "/admin/updates", label: "Aggiornamenti", icon: "clock" },
+  { to: "/admin/developer", label: "Developer", icon: "help" },
 ];
 
 function isActive(path: string, to: string): boolean {

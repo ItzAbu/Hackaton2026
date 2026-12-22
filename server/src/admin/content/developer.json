@@ -1,0 +1,658 @@
+{
+  "updatedAt": "2026-12-22",
+  "summary": "Tutto quello che serve per lavorare su SkillEscape: tecnologie, avvio, struttura, regole da non rompere, prove e pubblicazione. I dettagli stanno nei file indicati, dentro il repository.",
+  "sections": [
+    {
+      "id": "prodotto",
+      "title": "Com'è fatto il prodotto",
+      "text": "Un'azienda invita un candidato con un link. Il candidato accetta l'informativa, gioca cinque stanze 3D dal browser e il server calcola il punteggio per competenza. L'azienda legge il risultato e decide: il punteggio è solo un supporto.",
+      "figures": [],
+      "table": {
+        "columns": [
+          "Parte del sito",
+          "Indirizzo",
+          "Codice"
+        ],
+        "rows": [
+          [
+            "Sito pubblico e accessi",
+            "/, /demo, /roadmap, /login, /reset",
+            "web/src/company/landing, web/src/company/candidate"
+          ],
+          [
+            "Gioco",
+            "/play/<codice invito>",
+            "web/src/candidate, web/src/game"
+          ],
+          [
+            "Area azienda",
+            "/company",
+            "web/src/company"
+          ],
+          [
+            "Area utente",
+            "/candidate",
+            "web/src/company/candidate"
+          ],
+          [
+            "Amministrazione",
+            "/admin",
+            "web/src/company/admin"
+          ],
+          [
+            "API",
+            "/api",
+            "server/src"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "tecnologie",
+      "title": "Tecnologie usate",
+      "text": "Le versioni esatte sono nei package.json e nei package-lock.json di web e server.",
+      "figures": [],
+      "table": {
+        "columns": [
+          "Dove",
+          "Tecnologia",
+          "A cosa serve"
+        ],
+        "rows": [
+          [
+            "Web",
+            "React 19, TypeScript",
+            "interfaccia"
+          ],
+          [
+            "Web",
+            "Vite 8",
+            "sviluppo e compilazione"
+          ],
+          [
+            "Web",
+            "three.js, @react-three/fiber, @react-three/drei",
+            "stanze 3D"
+          ],
+          [
+            "Web",
+            "WebXR del browser",
+            "gioco con Meta Quest 3, senza librerie in più"
+          ],
+          [
+            "Server",
+            "Node, Fastify 5",
+            "API"
+          ],
+          [
+            "Server",
+            "Prisma 6",
+            "accesso al database"
+          ],
+          [
+            "Server",
+            "SQLite in locale, Postgres su Netlify",
+            "database"
+          ],
+          [
+            "Server",
+            "zod",
+            "controllo dei dati in arrivo"
+          ],
+          [
+            "Server",
+            "@fastify/jwt, bcryptjs",
+            "accessi e password"
+          ],
+          [
+            "Server",
+            "@fastify/helmet, @fastify/rate-limit",
+            "intestazioni di sicurezza e limiti"
+          ],
+          [
+            "Server",
+            "nodemailer, qrcode",
+            "email e QR degli inviti"
+          ],
+          [
+            "Tutti e due",
+            "vitest, eslint (web), tsc",
+            "test, stile e tipi"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "avvio",
+      "title": "Avviare il progetto",
+      "text": "Serve Node 24, o almeno 22. Il primo avvio completo, con i dati di prova, è spiegato nel README.",
+      "figures": [],
+      "table": {
+        "columns": [
+          "Passo",
+          "Cartella",
+          "Comando"
+        ],
+        "rows": [
+          [
+            "Installare",
+            "server e web",
+            "npm install"
+          ],
+          [
+            "Configurare",
+            "server",
+            "copiare .env.example in .env e cambiare JWT_SECRET"
+          ],
+          [
+            "Creare il database",
+            "server",
+            "npx prisma db push"
+          ],
+          [
+            "Dati di prova",
+            "server",
+            "npm run db:seed"
+          ],
+          [
+            "Creare l'amministratore",
+            "server",
+            "ADMIN_EMAIL e ADMIN_PASSWORD in .env, poi npm run admin:create"
+          ],
+          [
+            "Server API, porta 3000",
+            "server",
+            "npm run dev"
+          ],
+          [
+            "Sito, porta 5173",
+            "web",
+            "npm run dev"
+          ],
+          [
+            "Gioco senza server",
+            "web",
+            "/play/demo?mock e /play/demo-elettricista?mock"
+          ],
+          [
+            "Sito in HTTPS per telefono e visore, porta 5180",
+            "web",
+            "npm run dev:lan"
+          ],
+          [
+            "Sito e API insieme",
+            "server",
+            "npm run build in web, poi npm start con WEB_DIST=../web/dist"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "variabili",
+      "title": "Variabili d'ambiente",
+      "text": "Stanno in server/.env, che git ignora. Mai chiavi o password nel codice, nei documenti o in questa pagina.",
+      "figures": [],
+      "table": {
+        "columns": [
+          "Nome",
+          "A cosa serve"
+        ],
+        "rows": [
+          [
+            "DATABASE_URL",
+            "indirizzo del database"
+          ],
+          [
+            "JWT_SECRET",
+            "firma degli accessi; almeno 32 caratteri in produzione. Se cambia, tutti devono rifare l'accesso"
+          ],
+          [
+            "PORT",
+            "porta del server"
+          ],
+          [
+            "WEB_URL",
+            "indirizzo del sito: finisce nei link di inviti, verifiche e recupero password"
+          ],
+          [
+            "WEB_DIST",
+            "cartella del sito compilato, se lo serve il server"
+          ],
+          [
+            "SMTP_URL, MAIL_FROM",
+            "invio email. Senza, in sviluppo le email si leggono nel log e in produzione non partono"
+          ],
+          [
+            "ADMIN_EMAIL, ADMIN_PASSWORD",
+            "usate solo per creare l'amministratore"
+          ],
+          [
+            "DEMO_COMPANY_EMAIL",
+            "azienda a cui sono legate le partite della demo"
+          ],
+          [
+            "TRUST_PROXY",
+            "proxy fidati davanti al server, per i limiti per IP"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "struttura-server",
+      "title": "Struttura del server",
+      "text": "server/src/app.ts registra plugin e rotte; server/src/index.ts avvia.",
+      "figures": [],
+      "table": {
+        "columns": [
+          "Cartella in server/src",
+          "Contenuto"
+        ],
+        "rows": [
+          [
+            "auth",
+            "login unico, recupero password, account, permessi per ruolo"
+          ],
+          [
+            "routes",
+            "partita (play.ts), candidati, giochi e report dell'azienda, portale, demo"
+          ],
+          [
+            "rooms",
+            "catalogo dei giochi con le soluzioni; registry.ts è l'elenco dei ruoli, public.ts toglie le soluzioni"
+          ],
+          [
+            "scoring",
+            "controllo delle risposte e punteggio"
+          ],
+          [
+            "services",
+            "sessione, tempi, consenso, risultati"
+          ],
+          [
+            "telemetry",
+            "eventi di gioco, metriche, cancellazione dei dati scaduti"
+          ],
+          [
+            "middleware",
+            "errori e limiti di richieste"
+          ],
+          [
+            "admin",
+            "API di questa area; content contiene i testi di Mercato, Business plan, Aggiornamenti e Developer"
+          ],
+          [
+            "mail",
+            "invio delle email"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "struttura-web",
+      "title": "Struttura del web",
+      "text": "Il gioco 3D si scarica solo sulle pagine /play: non importare three.js dalle pagine del sito.",
+      "figures": [],
+      "table": {
+        "columns": [
+          "Cartella in web/src",
+          "Contenuto"
+        ],
+        "rows": [
+          [
+            "candidate",
+            "consenso, istruzioni, schermata di gioco, pausa, fine, comandi touch"
+          ],
+          [
+            "game/engine",
+            "scena, movimento, stanze; cantiere per l'elettricista, xr per il visore"
+          ],
+          [
+            "game/puzzles",
+            "enigmi; vr contiene il pannello 3D per il visore"
+          ],
+          [
+            "game/telemetry",
+            "coda e invio degli eventi di gioco"
+          ],
+          [
+            "game/contracts.ts",
+            "interfacce interne tra le parti del gioco"
+          ],
+          [
+            "services",
+            "chiamate alle API e finto server per lo sviluppo (mock)"
+          ],
+          [
+            "company",
+            "sito pubblico, area azienda, area utente e admin"
+          ],
+          [
+            "styles",
+            "token della grafica; le regole sono in docs/design.md"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "dati",
+      "title": "Database",
+      "text": "Lo schema è server/prisma/schema.prisma. Non ci sono migrazioni: si applica con prisma db push, quindi prima di modificare un database con dati veri va fatta una copia. Su Netlify lo schema per Postgres si genera da questo.",
+      "figures": [],
+      "table": {
+        "columns": [
+          "Modello",
+          "Contenuto"
+        ],
+        "rows": [
+          [
+            "Company",
+            "azienda cliente"
+          ],
+          [
+            "CandidateAccount",
+            "account utente, che può possedere un'azienda"
+          ],
+          [
+            "CompanyRequest",
+            "richiesta di accesso come azienda, approvata dall'admin"
+          ],
+          [
+            "Candidate",
+            "persona invitata: nome ed email stanno solo qui"
+          ],
+          [
+            "Session, RoomState, PuzzleState",
+            "partita, stanze ed enigmi estratti"
+          ],
+          [
+            "Answer, HintUse",
+            "esito dei tentativi e aiuti usati"
+          ],
+          [
+            "Event",
+            "eventi di gioco grezzi, mai mostrati all'azienda"
+          ],
+          [
+            "Feedback",
+            "questionario finale facoltativo, mai mostrato all'azienda"
+          ],
+          [
+            "Review",
+            "recensioni"
+          ],
+          [
+            "DeletedInvite",
+            "inviti cancellati, per rispondere correttamente ai vecchi link"
+          ],
+          [
+            "Admin, RateLimitHit",
+            "amministratori e contatori dei limiti"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "regole",
+      "title": "Regole da non rompere",
+      "text": "Sono scelte di sicurezza, privacy e correttezza verso i candidati.",
+      "figures": [],
+      "table": {
+        "columns": [
+          "Regola",
+          "Perché"
+        ],
+        "rows": [
+          [
+            "Le soluzioni stanno solo sul server",
+            "il browser è controllabile da chi gioca"
+          ],
+          [
+            "Il punteggio lo calcola solo il server e il candidato non lo vede",
+            "evita manomissioni; la spiegazione la dà l'azienda"
+          ],
+          [
+            "Si raccolgono solo i dati di docs/dati.md",
+            "ogni dato nuovo richiede accordo, scopo, conservazione e nuova versione del consenso"
+          ],
+          [
+            "Mai salvare movimenti di testa, mani e controller, emozioni, webcam, microfono o IP",
+            "privacy; i movimenti possono identificare una persona"
+          ],
+          [
+            "Decide sempre una persona",
+            "il punteggio non esclude nessuno in automatico"
+          ],
+          [
+            "Test solo su un database temporaneo",
+            "all'avvio il server cancella i dati scaduti"
+          ],
+          [
+            "Il contratto docs/api-contract.md si aggiorna insieme alle API",
+            "web e server restano allineati"
+          ],
+          [
+            "Commenti e testi in italiano, nomi nel codice in inglese",
+            "convenzione del progetto"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "punteggio",
+      "title": "Come si calcola il punteggio",
+      "text": "Ogni enigma risolto parte dal suo massimo, perde il 10% per ogni risposta errata e il 20% per ogni aiuto, ma non scende sotto il 30%. Un enigma non risolto vale 0. Tempi, modalità, uscite dallo schermo e problemi tecnici non entrano nel punteggio. Codice: server/src/scoring/score.ts.",
+      "figures": [],
+      "table": null
+    },
+    {
+      "id": "nuovo-gioco",
+      "title": "Aggiungere un gioco",
+      "text": "I giochi pronti sono Sviluppatore ed Elettricista. Contabile è sul server ma spento finché mancano stanze 3D e controllo dei contenuti.",
+      "figures": [],
+      "table": {
+        "columns": [
+          "Passo",
+          "Dove"
+        ],
+        "rows": [
+          [
+            "1. Scrivere stanze, enigmi e soluzioni, usando shuffle.ts per non rivelare le risposte",
+            "server/src/rooms/role-<nome>/rooms.ts"
+          ],
+          [
+            "2. Registrare il ruolo con available: false",
+            "server/src/rooms/registry.ts"
+          ],
+          [
+            "3. Descrivere stanze e oggetti",
+            "docs/room-schema.md"
+          ],
+          [
+            "4. Disegnare le stanze e gli oggetti nuovi",
+            "web/src/game/engine"
+          ],
+          [
+            "5. Aggiungere etichette, competenze e domande di colloquio",
+            "web/src/company/format.ts, rooms.ts, interview.ts"
+          ],
+          [
+            "6. Aggiungere una versione finta con enigmi diversi",
+            "web/src/services/mock"
+          ],
+          [
+            "7. Far controllare i contenuti a una persona del mestiere",
+            "prima di usarli con candidati veri"
+          ],
+          [
+            "8. Giocarlo tutto nel browser, poi mettere available: true",
+            "server/src/rooms/registry.ts"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "prove",
+      "title": "Prima di salvare una modifica",
+      "text": "Un lavoro è finito quando passano i controlli e lo si è provato nel browser.",
+      "figures": [],
+      "table": {
+        "columns": [
+          "Cartella",
+          "Comando",
+          "Controlla"
+        ],
+        "rows": [
+          [
+            "server",
+            "npm run typecheck",
+            "tipi"
+          ],
+          [
+            "server",
+            "npm test, con DATABASE_URL verso un file temporaneo creato con prisma db push",
+            "API, punteggio, sicurezza"
+          ],
+          [
+            "web",
+            "npm run typecheck, npm run lint",
+            "tipi e stile"
+          ],
+          [
+            "web",
+            "npm test",
+            "logica del sito e del gioco"
+          ],
+          [
+            "web",
+            "npm run build",
+            "compilazione"
+          ],
+          [
+            "web",
+            "scripts/prova-browser.mjs",
+            "partita completa nel browser"
+          ],
+          [
+            "web",
+            "scripts/prova-xr.mjs",
+            "partita con visore simulato"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "lavoro",
+      "title": "Come si lavora",
+      "text": "Repository GitHub ItzAbu/Hackaton2026, ramo main. Commit piccoli, con messaggio in italiano. Ogni modifica si registra con tools/log.mjs.",
+      "figures": [],
+      "table": {
+        "columns": [
+          "File",
+          "Cosa contiene"
+        ],
+        "rows": [
+          [
+            "README.md",
+            "avvio e comandi"
+          ],
+          [
+            "CLAUDE.md",
+            "regole del progetto e organizzazione degli agenti"
+          ],
+          [
+            "docs/api-contract.md, docs/api-sito.md",
+            "API del gioco e del sito"
+          ],
+          [
+            "docs/room-schema.md",
+            "formato delle stanze"
+          ],
+          [
+            "docs/dati.md",
+            "dati raccolti, scopo e conservazione"
+          ],
+          [
+            "docs/design.md",
+            "regole della grafica"
+          ],
+          [
+            "docs/backlog.md",
+            "lavori da fare, in ordine"
+          ],
+          [
+            "docs/log",
+            "storico delle modifiche e decisioni"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "pubblicazione",
+      "title": "Pubblicazione",
+      "text": "Il sito va online solo dopo la conferma del team. Un push su main può aggiornare Netlify o Railway, se sono collegati al repository.",
+      "figures": [],
+      "table": {
+        "columns": [
+          "Dove",
+          "Come",
+          "Nota"
+        ],
+        "rows": [
+          [
+            "Rete locale",
+            "server con WEB_DIST e porta 3100",
+            "il visore richiede HTTPS: usare npm run dev:lan"
+          ],
+          [
+            "Netlify",
+            "docs/deploy-netlify.md",
+            "database Postgres"
+          ],
+          [
+            "Railway",
+            "docs/deploy.md, con Dockerfile",
+            "da verificare i limiti per IP dietro il proxy"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "limiti",
+      "title": "Limiti noti",
+      "text": "Da sapere prima di promettere qualcosa a un cliente.",
+      "figures": [],
+      "table": {
+        "columns": [
+          "Argomento",
+          "Situazione"
+        ],
+        "rows": [
+          [
+            "Meta Quest 3",
+            "provato solo con un visore simulato"
+          ],
+          [
+            "Email",
+            "serve collegare un servizio SMTP; senza, inviti, verifiche e recupero password non arrivano"
+          ],
+          [
+            "Demo pubblica",
+            "usa gli stessi enigmi delle selezioni vere"
+          ],
+          [
+            "Cambio password",
+            "le sessioni già aperte restano valide fino a 12 ore"
+          ],
+          [
+            "Pagamenti e limiti dei piani",
+            "non ancora applicati dal server"
+          ],
+          [
+            "Testi legali",
+            "Cookie Policy e Termini mancano e vanno rivisti da un legale"
+          ]
+        ]
+      }
+    }
+  ]
+}

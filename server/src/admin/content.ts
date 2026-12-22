@@ -1,7 +1,8 @@
-// Contenuti riservati all'amministratore (mercato, business plan, aggiornamenti): JSON accanto al codice.
+// Contenuti riservati all'amministratore (mercato, business plan, aggiornamenti, guida per sviluppatori): JSON accanto al codice.
 import { z } from "zod";
 // Import statici: così i file finiscono anche nel pacchetto della funzione Netlify
 import businessPlan from "./content/business-plan.json" with { type: "json" };
+import developer from "./content/developer.json" with { type: "json" };
 import market from "./content/market.json" with { type: "json" };
 import updates from "./content/updates.json" with { type: "json" };
 
@@ -34,4 +35,5 @@ export const contents = new Map<string, unknown>([
   ["market", market],
   ["business-plan", businessPlan],
   ["updates", updates],
+  ["developer", developer],
 ]);

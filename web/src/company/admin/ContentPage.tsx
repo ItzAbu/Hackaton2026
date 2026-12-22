@@ -1,4 +1,4 @@
-// Pagina unica per Mercato, Business plan e Aggiornamenti. I contenuti arrivano solo dall'API: il sito è pubblico.
+// Pagina unica per Mercato, Business plan, Aggiornamenti e Developer. I contenuti arrivano solo dall'API: il sito è pubblico.
 import { ErrorBox, Loader } from "../ui";
 import { adminApi, type ContentFigure, type ContentSection, type ContentSlug } from "./api";
 import { fFigure, fSourceDate, isHttps } from "./fmt";
