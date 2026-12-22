@@ -202,3 +202,7 @@ File: server/src/middleware/rate-limit.ts, server/src/routes/invite-link.test.ts
 ## 2026-12-22 22:51 - general-purpose (Opus), cervello
 Crea stanza, tappa 5: le aziende creano stanze e attività, le provano, le pubblicano e le mettono nei giochi; ambienti magazzino e negozio; bozze non salvate legate all'azienda
 File: web/src/company/RoomEditorPage.tsx, web/src/company/RoomsPage.tsx, web/src/game/engine/ufficio/commercio.ts, server/src/rooms/custom/environments.ts
+
+## 2026-12-22 22:53 - cervello
+Crea stanza, tappa 6: tre stanze create da zero e giocate nel browser dai pannelli, 10 enigmi su 10
+File: server/scripts/prova-partita.ts, server/scripts/stanze-di-prova.json

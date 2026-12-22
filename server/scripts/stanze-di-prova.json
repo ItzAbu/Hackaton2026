@@ -1,0 +1,242 @@
+[
+ {
+  "title": "Turno in magazzino",
+  "environment": "magazzino",
+  "timeLimitMin": 10,
+  "items": [
+   {
+    "point": "sinistra-fondo",
+    "prop": "shipping-desk",
+    "activity": {
+     "title": "Peso della spedizione",
+     "kind": "calculator",
+     "prompt": "Devi spedire 12 pacchi da 4,5 kg l'uno. Quanto pesano in tutto?",
+     "skill": "controllo",
+     "level": 2,
+     "hints": [
+      "Rileggi con calma."
+     ],
+     "value": 54,
+     "tolerance": 0,
+     "unit": "kg"
+    }
+   },
+   {
+    "point": "sinistra-vicino",
+    "prop": "pallet",
+    "activity": {
+     "title": "Pacchi e corsie",
+     "kind": "ledger",
+     "prompt": "Abbina ogni pacco alla sua corsia.",
+     "skill": "controllo",
+     "level": 2,
+     "hints": [
+      "Rileggi con calma."
+     ],
+     "pairs": [
+      {
+       "left": "Vernici",
+       "right": "Corsia infiammabili"
+      },
+      {
+       "left": "Bicchieri",
+       "right": "Corsia fragili"
+      },
+      {
+       "left": "Viti",
+       "right": "Corsia ferramenta"
+      }
+     ]
+    }
+   },
+   {
+    "point": "destra-fondo",
+    "prop": "terminal",
+    "activity": {
+     "title": "Documento giusto",
+     "kind": "documents",
+     "prompt": "Arriva un bancale con due colli in meno. Quale documento controlli per primo?",
+     "skill": "controllo",
+     "level": 2,
+     "hints": [
+      "Rileggi con calma."
+     ],
+     "options": [
+      "Il listino prezzi",
+      "Il documento di trasporto",
+      "Il catalogo"
+     ],
+     "correct": 1
+    }
+   },
+   {
+    "point": "destra-vicino",
+    "prop": "whiteboard",
+    "activity": {
+     "title": "Carico del muletto",
+     "kind": "procedure",
+     "prompt": "Metti in ordine i passi per spostare un bancale.",
+     "skill": "controllo",
+     "level": 2,
+     "hints": [
+      "Rileggi con calma."
+     ],
+     "steps": [
+      "Controllo il carico",
+      "Infilo le forche",
+      "Sollevo poco da terra",
+      "Mi sposto piano"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "title": "Apertura del negozio",
+  "environment": "negozio",
+  "timeLimitMin": 10,
+  "items": [
+   {
+    "point": "sinistra-fondo",
+    "prop": "checkout",
+    "activity": {
+     "title": "Resto alla cassa",
+     "kind": "calculator",
+     "prompt": "Il cliente spende 37,40 euro e paga con 50 euro. Quanto gli dai di resto?",
+     "skill": "controllo",
+     "level": 2,
+     "hints": [
+      "Rileggi con calma."
+     ],
+     "value": 12.6,
+     "tolerance": 0,
+     "unit": "euro"
+    }
+   },
+   {
+    "point": "sinistra-vicino",
+    "prop": "display-stand",
+    "activity": {
+     "title": "Prezzi in vetrina",
+     "kind": "ledger",
+     "prompt": "Abbina ogni prodotto al suo cartellino.",
+     "skill": "controllo",
+     "level": 2,
+     "hints": [
+      "Rileggi con calma."
+     ],
+     "pairs": [
+      {
+       "left": "Maglietta",
+       "right": "15 euro"
+      },
+      {
+       "left": "Giacca",
+       "right": "89 euro"
+      },
+      {
+       "left": "Calze",
+       "right": "5 euro"
+      }
+     ]
+    }
+   },
+   {
+    "point": "destra-fondo",
+    "prop": "safe",
+    "activity": {
+     "title": "Fondo cassa",
+     "kind": "choice",
+     "prompt": "Il fondo cassa non torna di 10 euro. Che cosa fai?",
+     "skill": "controllo",
+     "level": 2,
+     "hints": [
+      "Rileggi con calma."
+     ],
+     "options": [
+      "Metto i soldi di tasca mia",
+      "Non dico niente",
+      "Riconto e lo segnalo"
+     ],
+     "correct": 2
+    }
+   },
+   {
+    "point": "destra-vicino",
+    "prop": "plant"
+   }
+  ]
+ },
+ {
+  "title": "Impianto in cantiere",
+  "environment": "cantiere",
+  "timeLimitMin": 10,
+  "items": [
+   {
+    "point": "sinistra-fondo",
+    "prop": "electrical-panel",
+    "activity": {
+     "title": "Quale interruttore",
+     "kind": "panel",
+     "prompt": "Devi lavorare sulle prese. Quale interruttore abbassi?",
+     "skill": "controllo",
+     "level": 2,
+     "hints": [
+      "Rileggi con calma."
+     ],
+     "options": [
+      "Prese",
+      "Luci",
+      "Forno"
+     ],
+     "correct": 0
+    }
+   },
+   {
+    "point": "sinistra-vicino",
+    "prop": "junction-box",
+    "activity": {
+     "title": "Fili nella scatola",
+     "kind": "wiring",
+     "prompt": "Collega ogni filo al suo morsetto.",
+     "skill": "controllo",
+     "level": 2,
+     "hints": [
+      "Rileggi con calma."
+     ],
+     "pairs": [
+      {
+       "left": "Filo marrone",
+       "right": "Fase"
+      },
+      {
+       "left": "Filo blu",
+       "right": "Neutro"
+      },
+      {
+       "left": "Filo giallo-verde",
+       "right": "Terra"
+      }
+     ]
+    }
+   },
+   {
+    "point": "fondo-destra",
+    "prop": "workbench",
+    "activity": {
+     "title": "Misura alla presa",
+     "kind": "multimeter",
+     "prompt": "Quale tensione ti aspetti tra fase e neutro in una casa?",
+     "skill": "controllo",
+     "level": 2,
+     "hints": [
+      "Rileggi con calma."
+     ],
+     "value": 230,
+     "tolerance": 10,
+     "unit": "V"
+    }
+   }
+  ]
+ }
+]

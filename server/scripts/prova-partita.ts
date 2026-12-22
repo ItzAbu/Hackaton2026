@@ -3,10 +3,12 @@
 // Uso, da server/: API=http://127.0.0.1:3000/api WEB=http://127.0.0.1:5173 npx tsx scripts/prova-partita.ts elettricista <cartella-uscita>
 // Con DEMO=1 gioca la demo pubblica del ruolo (2 stanze, senza report azienda).
 // Con ROOMS=stanza,stanza compone un gioco dell'azienda con quelle stanze, in quell'ordine.
+// Con OWN=1 (ruolo personalizzato) crea e pubblica le stanze di stanze-di-prova.json, ne fa un gioco e lo gioca: serve lo stesso DATABASE_URL del server.
 // Con LOST=1 la conferma di ogni risposta si perde: il server la registra, il gioco riceve un errore di rete.
 // Il ruolo dev'essere acceso nel registro. Lo sviluppatore gioca in Python.
 import { spawn } from "node:child_process";
 import fs from "node:fs";
+import { loadCompanyRooms } from "../src/rooms/company-rooms.js";
 import { findPuzzle } from "../src/rooms/registry.js";
 const [role, out] = process.argv.slice(2);
 const WEB = process.env.WEB ?? "http://127.0.0.1:5173", API = process.env.API ?? "http://127.0.0.1:3000/api", PORT = Number(process.env.DEBUG_PORT ?? 9422);
@@ -17,7 +19,16 @@ const call = async (m: string, p: string, body?: unknown, t?: string) => {
 };
 const company = (await call("POST", "/login", { email: "demo@example.com", password: "demo-password-123" })).company;
 const demo = process.env.DEMO ? await call("POST", "/demo", { role }) : null;
-const game = process.env.ROOMS ? await call("POST", "/company/custom-games", { name: "Gioco di prova", role, roomIds: process.env.ROOMS.split(",") }, company) : null;
+let roomIds = process.env.ROOMS?.split(",");
+if (process.env.OWN) {
+  roomIds = [];
+  for (const draft of JSON.parse(fs.readFileSync(new URL("./stanze-di-prova.json", import.meta.url), "utf8"))) {
+    const { id } = await call("POST", "/company/custom-rooms", { draft }, company);
+    await call("POST", `/company/custom-rooms/${id}/publish`, { confirmed: true }, company); roomIds.push(id);
+  }
+  await loadCompanyRooms({ error: (d, m) => console.log("stanze:", m, d) });
+}
+const game = roomIds ? await call("POST", "/company/custom-games", { name: "Gioco di prova", role, roomIds }, company) : null;
 const c = demo ? { inviteUrl: "/play/" + demo.token, id: "" } : await call("POST", "/candidates", { name: "Prova Vera", email: `prova-${role}@example.test`, role, ...(game ? { customGameId: game.id } : {}) }, company);
 const url: string = c.inviteUrl ?? c.candidate?.inviteUrl; const token = url.split("/play/")[1]; const cid = c.id ?? c.candidate?.id;
 const edge = spawn("C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", ["--headless=new", `--remote-debugging-port=${PORT}`, `--user-data-dir=${out}/edge-vera-${role}`, "--no-first-run", "--window-size=1280,800", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "about:blank"], { stdio: "ignore" });

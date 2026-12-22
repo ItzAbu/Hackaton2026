@@ -143,7 +143,7 @@ Ordine: 1, 2, poi 3 e 4 (file diversi), poi 5. Per una demo rapida, nelle tappe 
 | 3 | Anteprima 3D giocabile dell'azienda (web/src/company/room-preview/) | FATTA |
 | 4 | Tabella, indice delle stanze pubblicate, rotte | FATTA |
 | 5 | Collegamento editor e rotte, stanze proprie dentro "Crea gioco", avviso nel report | fatto |
-| 6 | Partita intera col server vero, telefono, visore | in corso |
+| 6 | Partita intera col server vero, telefono, visore | partita intera nel browser fatta (3 stanze, 8 attività, 10 su 10); restano telefono e visore veri |
 
 **Bozza (`RoomDraft`)**, uguale su server e web:
 ```ts
