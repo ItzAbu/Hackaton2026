@@ -18,6 +18,7 @@ export function ReportsPage() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const [exportError, setExportError] = useState<string | null>(null);
   // Il risultato vale solo per i filtri con cui è stato chiesto: così i dati vecchi non restano a schermo.
   const [res, setRes] = useState<{ key: string; report: Report | null; error: string | null } | null>(null);
 
@@ -40,8 +41,16 @@ export function ReportsPage() {
   const ranked = report ? [...report.rows].sort((a, b) => (b.score ?? -1) - (a.score ?? -1)) : [];
   const stamp = new Date().toISOString().slice(0, 10);
 
-  const exportCsv = () => {
-    if (report) downloadCsv(`risultati-${report.role}-${stamp}.csv`, toCsv(reportTable(report)));
+  const exportCsv = async () => {
+    if (!report) return;
+    setExportError(null);
+    try {
+      // Email e tempi vengono dalla lista candidati, uniti per id.
+      const { candidates } = await api.listCandidates();
+      downloadCsv(`risultati-${report.role}-${stamp}.csv`, toCsv(reportTable(report, candidates)));
+    } catch (e: unknown) {
+      setExportError(e instanceof Error ? e.message : "Impossibile preparare il CSV.");
+    }
   };
 
   return (
@@ -80,6 +89,7 @@ export function ReportsPage() {
           <button className="co-rep-btn" type="button" disabled={!report} onClick={exportCsv}>
             Esporta CSV
           </button>
+          {exportError && <span className="co-rep-error" role="alert">{exportError}</span>}
         </div>
         {!report && !error && <Loader />}
         {error && (

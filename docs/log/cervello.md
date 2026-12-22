@@ -46,3 +46,7 @@ File: docs/backlog.md
 ## 2026-12-22 11:24 - be-dashboard
 N01: posizione e percentile solo tra candidati dello stesso gioco; N07: aiuto e inviti dicono il vero su pausa, link ed elettricista
 File: web/src/company/benchmark.ts, web/src/company/HelpPage.tsx, web/src/company/invite.ts, web/src/company/InvitePanel.tsx
+
+## 2026-12-22 11:24 - be-dashboard
+N06: CSV dei report con email, date, durata e stanze superate
+File: web/src/company/reports

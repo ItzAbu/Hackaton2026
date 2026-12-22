@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatCell, reportTable, toCsv } from "./csv";
-import type { Report } from "../types";
+import type { CandidateListItem, Report } from "../types";
 
 describe("formatCell", () => {
   it("usa la virgola decimale per i numeri", () => {
@@ -52,8 +52,35 @@ describe("reportTable", () => {
       ],
     };
     expect(toCsv(reportTable(report))).toBe(
-      "\uFEFFRuolo;Nome;Stato;Punteggio (%);Apprendista - punteggio (%);Apprendista - stato;Aiuto - punteggio (%);Aiuto - stato\r\n" +
-        "Elettricista;Mario Rossi;completato;80;75,5;risolta;;\r\n",
+      "\uFEFFRuolo;Nome;Email;Stato;Invitato il;Concluso il;Durata (min);Punteggio (%);Stanze superate;Apprendista - punteggio (%);Apprendista - stato;Aiuto - punteggio (%);Aiuto - stato\r\n" +
+        "Elettricista;Mario Rossi;;completato;;;;80;1;75,5;risolta;;\r\n",
+    );
+  });
+
+  it("unisce email, date e durata dalla lista candidati per id", () => {
+    const report: Report = {
+      role: "sviluppatore",
+      candidates: 2,
+      completionRate: 0.5,
+      avgScore: 60,
+      bySkill: [],
+      byRoom: [{ roomId: "r1", title: "Stanza 1", avgScore: 60, completionRate: 0.5 }],
+      rows: [
+        { candidateId: "c1", name: "=Mario", status: "finished", score: 60, rooms: [{ roomId: "r1", score: 60, status: "solved" }] },
+        { candidateId: "c2", name: "Anna", status: "invited", score: null, rooms: [{ roomId: "r1", score: 0, status: "locked" }] },
+      ],
+    };
+    const candidates = [
+      {
+        id: "c1", name: "=Mario", email: "mario@example.com", status: "finished", createdAt: new Date(2026, 11, 5, 9, 30).toISOString(),
+        startedAt: null, finishedAt: new Date(2026, 11, 5, 10, 0).toISOString(), durationSec: 1830,
+        solvedCount: 1, totalPuzzles: 3, score: null,
+      },
+    ] as CandidateListItem[];
+    expect(toCsv(reportTable(report, candidates))).toBe(
+      "\uFEFFRuolo;Nome;Email;Stato;Invitato il;Concluso il;Durata (min);Punteggio (%);Stanze superate;Stanza 1 - punteggio (%);Stanza 1 - stato\r\n" +
+        "Sviluppatore;'=Mario;mario@example.com;completato;05/12/2026 09:30;05/12/2026 10:00;30,5;60;1;60;risolta\r\n" +
+        "Sviluppatore;Anna;;invitato;;;;;0;0;bloccata\r\n",
     );
   });
 });

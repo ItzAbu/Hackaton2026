@@ -1,7 +1,7 @@
 // Costruzione e download di CSV per Excel in italiano: separatore ";", BOM UTF-8, virgola decimale.
 import { ROLE_LABEL, STATUS_LABEL } from "../format";
 import { ROOM_STATUS_LABEL } from "../rooms";
-import type { Report } from "../types";
+import type { CandidateListItem, Report } from "../types";
 
 export type Cell = string | number | boolean | null | undefined;
 
@@ -46,20 +46,41 @@ export function downloadCsv(filename: string, csv: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** Un candidato per riga: ruolo, esito e, per ogni stanza del gioco, punteggio (%) e stato. */
-export function reportTable(report: Report): CsvTable {
+/** Data e ora locali in formato italiano (gg/mm/aaaa hh:mm); vuoto se manca o non è valida. */
+function formatDate(iso: string | null | undefined): string | undefined {
+  if (!iso) return undefined;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return undefined;
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/** Un candidato per riga: ruolo, esito, dati di contatto e tempi (dalla lista candidati, uniti per id) e, per ogni stanza, punteggio (%) e stato. */
+export function reportTable(report: Report, candidates: CandidateListItem[] = []): CsvTable {
   const roomHeaders = report.byRoom.flatMap((r) => [`${r.title} - punteggio (%)`, `${r.title} - stato`]);
+  const byId = new Map(candidates.map((c) => [c.id, c]));
   return {
-    headers: ["Ruolo", "Nome", "Stato", "Punteggio (%)", ...roomHeaders],
-    rows: report.rows.map((row) => [
-      ROLE_LABEL[report.role],
-      row.name,
-      STATUS_LABEL[row.status],
-      row.score,
-      ...report.byRoom.flatMap((r) => {
-        const x = row.rooms.find((y) => y.roomId === r.roomId);
-        return [x?.score, x ? ROOM_STATUS_LABEL[x.status] : undefined];
-      }),
-    ]),
+    headers: [
+      "Ruolo", "Nome", "Email", "Stato", "Invitato il", "Concluso il", "Durata (min)",
+      "Punteggio (%)", "Stanze superate", ...roomHeaders,
+    ],
+    rows: report.rows.map((row) => {
+      const c = byId.get(row.candidateId);
+      return [
+        ROLE_LABEL[report.role],
+        row.name,
+        c?.email,
+        STATUS_LABEL[row.status],
+        formatDate(c?.createdAt),
+        formatDate(c?.finishedAt),
+        c?.durationSec == null ? undefined : Math.round(c.durationSec / 6) / 10,
+        row.score,
+        row.rooms.filter((x) => x.status === "solved").length,
+        ...report.byRoom.flatMap((r) => {
+          const x = row.rooms.find((y) => y.roomId === r.roomId);
+          return [x?.score, x ? ROOM_STATUS_LABEL[x.status] : undefined];
+        }),
+      ];
+    }),
   };
 }
