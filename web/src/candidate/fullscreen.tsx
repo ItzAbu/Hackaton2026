@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { INK, PAPER, SANS, MONO, pxButton, pxButtonSecondary } from "./pixelStyle";
 import { onXrChange, xrState } from "../game/engine/xr/xrState";
 
 export const FULLSCREEN_GRACE_SEC = 30;
@@ -132,48 +131,20 @@ export function FullscreenOverlay({
 }: { secondsLeft: number; onReturn: () => void; mode?: "fullscreen" | "visibility"; onVr?: () => void }) {
   const visibility = mode === "visibility";
   return (
-    <div
-      role="alertdialog"
-      aria-modal="true"
-      aria-labelledby="fs-title"
-      style={{
-        position: "fixed", inset: 0, zIndex: 1000, background: "#000", display: "flex", alignItems: "center",
-        justifyContent: "center", fontFamily: SANS, pointerEvents: "auto",
-      }}
-    >
-      <div
-        style={{
-          background: INK, color: PAPER, border: `6px solid ${PAPER}`, boxShadow: "8px 8px 0 #f29a4a",
-          padding: "32px 40px", maxWidth: 640, width: "90%", textAlign: "center",
-        }}
-      >
-        <h1 id="fs-title" style={{ margin: "0 0 12px", fontSize: 34, fontWeight: 800 }}>
-          {visibility ? "Sei uscito dalla prova" : "Sei uscito dallo schermo intero"}
-        </h1>
-        <p style={{ margin: "0 0 16px", fontSize: 20 }}>
-          {visibility
-            ? "Torna nella pagina entro il tempo indicato, altrimenti la prova termina."
-            : "Rientra entro il tempo indicato, altrimenti la prova termina."}
-        </p>
-        <div
-          role="timer"
-          aria-label={`Secondi rimasti: ${secondsLeft}`}
-          style={{
-            fontFamily: MONO, fontSize: 96, fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums",
-            color: secondsLeft <= 10 ? "#ff8a7a" : "#ffb255", margin: "8px 0 24px",
-          }}
-        >
-          {secondsLeft}
-        </div>
-        <button style={{ ...pxButton, fontSize: 24, padding: "16px 36px" }} onClick={onReturn} autoFocus>
-          {visibility ? "Riprendi" : "Torna a schermo intero"}
-        </button>
-        {onVr && (
-          <button style={{ ...pxButtonSecondary, fontSize: 18, padding: "12px 24px", marginTop: 14 }} onClick={onVr}>
-            Rientra in VR con il visore
-          </button>
-        )}
+    <div role="alertdialog" aria-modal="true" aria-labelledby="fs-title" className="gm-alert">
+      <h1 id="fs-title">{visibility ? "Sei uscito dalla prova" : "Sei uscito dallo schermo intero"}</h1>
+      <p>
+        {visibility
+          ? "Torna nella pagina entro il tempo indicato, altrimenti la prova termina."
+          : "Rientra entro il tempo indicato, altrimenti la prova termina."}
+      </p>
+      <div role="timer" aria-label={`Secondi rimasti: ${secondsLeft}`} className={`gm-count${secondsLeft <= 10 ? " is-low" : ""}`}>
+        {secondsLeft}
       </div>
+      <button className="gm-btn gm-primary" onClick={onReturn} autoFocus>
+        {visibility ? "Riprendi" : "Torna a schermo intero"}
+      </button>
+      {onVr && <button className="gm-btn" onClick={onVr}>Rientra in VR con il visore</button>}
     </div>
   );
 }

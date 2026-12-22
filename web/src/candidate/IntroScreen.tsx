@@ -1,95 +1,53 @@
 import { useState } from "react";
 import { ApiError, type LanguageId, type PlayInfo, type StartResult } from "../types/api";
 import type { GameApi } from "../services";
-import { OFFICE, OfficeShell, docButton, sectionTitle } from "./OfficeShell";
+import { OfficeShell } from "./OfficeShell";
 import { RoomList } from "./RoomList";
 import { startMusic } from "../game/audio";
-import { MONO } from "./pixelStyle";
 import { fullscreenSupported, requestFullscreenNow } from "./fullscreen";
 import { useTouchMode } from "../game/input/device";
 import { endXr, requestXr, useXrSupported } from "../game/engine/xr/xrState";
 import { XR_HELP } from "./xrText";
 
-/** Illustrazione dei comandi a tocco: joystick, trascina per guardare, Usa, Pausa. */
+/** I comandi a tocco, disegnati come appaiono in gioco. */
 function ControlsTouch() {
   return (
-    <svg
-      viewBox="0 0 560 170"
-      role="img"
-      aria-label="Comandi touch: joystick in basso a sinistra per camminare, trascina sullo schermo per guardare, tocca un oggetto o il bottone Usa per interagire, Pausa in alto a destra"
-      style={{ width: "100%", maxWidth: 560, display: "block", margin: "8px auto 0", background: OFFICE.cream, border: `2px solid ${OFFICE.ink}` }}
-    >
-      <circle cx={90} cy={72} r={48} fill={OFFICE.paper} stroke={OFFICE.ink} strokeWidth={3} />
-      <circle cx={90} cy={72} r={17} fill={OFFICE.ochre} stroke={OFFICE.ink} strokeWidth={3} />
-      <Caption x={90} a="Joystick" b="cammina" />
-
-      <rect x={185} y={20} width={180} height={104} fill={OFFICE.paper} stroke={OFFICE.ink} strokeWidth={3} strokeDasharray="6 4" />
-      <path d="M240 72 H300 M280 58 L300 72 L280 86" fill="none" stroke={OFFICE.ink} strokeWidth={3} />
-      <Caption x={275} a="Trascina" b="guarda intorno" />
-
-      <rect x={423} y={50} width={60} height={60} fill={OFFICE.ochre} stroke={OFFICE.ink} strokeWidth={3} />
-      <text x={453} y={86} textAnchor="middle" fontSize={16} fontWeight={800} fontFamily="system-ui, sans-serif" fill={OFFICE.ink}>Usa</text>
-      <Caption x={453} a="Usa" b="interagisci" />
-
-      <rect x={438} y={8} width={100} height={28} fill={OFFICE.cream} stroke={OFFICE.ink} strokeWidth={3} />
-      <text x={488} y={27} textAnchor="middle" fontSize={14} fontWeight={700} fontFamily="system-ui, sans-serif" fill={OFFICE.ink}>Pausa</text>
-    </svg>
+    <ul className="gm-controls">
+      <li>
+        <svg width="80" height="80" viewBox="0 0 80 80" aria-hidden><circle cx="40" cy="40" r="38" fill="var(--se-cabinet)" stroke="var(--se-edge)" strokeWidth="2" /><circle cx="40" cy="30" r="16" fill="var(--se-ink)" /></svg>
+        <span><b>Joystick</b>cammina</span>
+      </li>
+      <li>
+        <svg width="80" height="60" viewBox="0 0 80 60" aria-hidden fill="none" stroke="var(--se-ink)" strokeWidth="3"><rect x="2" y="2" width="76" height="56" rx="4" stroke="var(--se-edge)" strokeWidth="2" /><path d="M18 30 H62 M52 20 L62 30 L52 40 M28 20 L18 30 L28 40" /></svg>
+        <span><b>Trascina</b>guarda intorno</span>
+      </li>
+      <li>
+        <svg width="72" height="72" viewBox="0 0 72 72" aria-hidden><circle cx="36" cy="36" r="35" fill="var(--se-blue)" /><text x="36" y="42" textAnchor="middle" fontSize="18" fontWeight="600" fill="#fff">Usa</text></svg>
+        <span><b>Usa, o tocca l'oggetto</b>interagisci</span>
+      </li>
+      <li><kbd className="gm-key">Pausa</kbd><span><b>In alto a destra</b>pausa</span></li>
+    </ul>
   );
 }
 
-function Key({ x, y, label, w = 34 }: { x: number; y: number; label: string; w?: number }) {
-  return (
-    <g>
-      <rect x={x + 3} y={y + 4} width={w} height={34} fill={OFFICE.ink} />
-      <rect x={x} y={y} width={w} height={34} fill={OFFICE.cream} stroke={OFFICE.ink} strokeWidth={3} />
-      <text x={x + w / 2} y={y + 23} textAnchor="middle" fontSize={15} fontWeight={700} fontFamily="monospace" fill={OFFICE.ink}>{label}</text>
-    </g>
-  );
-}
-
-function Caption({ x, a, b }: { x: number; a: string; b: string }) {
-  return (
-    <>
-      <text x={x} y={142} textAnchor="middle" fontSize={13} fontWeight={700} fontFamily="system-ui, sans-serif" fill={OFFICE.ink}>{a}</text>
-      <text x={x} y={158} textAnchor="middle" fontSize={13} fontFamily="system-ui, sans-serif" fill={OFFICE.soft}>{b}</text>
-    </>
-  );
-}
-
-/** Illustrazione dei comandi: tasti WASD, mouse, mano che indica, tasto Tab. */
+/** I comandi da computer: tasti, mouse, clic e pausa. */
 function Controls() {
   return (
-    <svg
-      viewBox="0 0 560 170"
-      role="img"
-      aria-label="Comandi: WASD o frecce per camminare, mouse per guardare, clic per interagire, Tab per la pausa"
-      style={{ width: "100%", maxWidth: 560, display: "block", margin: "8px auto 0", background: OFFICE.cream, border: `2px solid ${OFFICE.ink}` }}
-    >
-      <Key x={73} y={18} label="W" />
-      <Key x={33} y={58} label="A" />
-      <Key x={73} y={58} label="S" />
-      <Key x={113} y={58} label="D" />
-      <Caption x={90} a="WASD / frecce" b="cammina" />
-
-      <g transform="translate(205 14)" stroke={OFFICE.ink} strokeWidth={3}>
-        <rect x={0} y={0} width={52} height={80} rx={22} fill={OFFICE.paper} />
-        <path d="M0 40 H52 M26 0 V40" fill="none" />
-        <path d="M0 22 A22 22 0 0 1 26 0 V40 H0 Z" fill={OFFICE.ochre} />
-        <path d="M26 -14 V-4" strokeDasharray="3 3" />
-      </g>
-      <Caption x={231} a="Mouse" b="guarda intorno" />
-
-      <g transform="translate(325 14)" stroke={OFFICE.ink} strokeWidth={3} strokeLinejoin="round">
-        <rect x={16} y={0} width={14} height={44} fill="#f0c9a0" />
-        <rect x={6} y={38} width={44} height={40} fill="#f0c9a0" />
-        <rect x={-2} y={48} width={10} height={20} fill="#f0c9a0" />
-        <rect x={10} y={78} width={34} height={10} fill={OFFICE.ochre} />
-      </g>
-      <Caption x={355} a="Clic" b="usa l'oggetto" />
-
-      <Key x={437} y={34} label="Tab" w={64} />
-      <Caption x={469} a="Tab o P" b="pausa" />
-    </svg>
+    <ul className="gm-controls">
+      <li>
+        <span className="gm-wasd" aria-hidden>{["W", "A", "S", "D"].map((k) => <kbd key={k} className="gm-key">{k}</kbd>)}</span>
+        <span><b>WASD o frecce</b>cammina</span>
+      </li>
+      <li>
+        <svg width="50" height="78" viewBox="0 0 50 78" aria-hidden fill="none" stroke="var(--se-ink)" strokeWidth="2.5"><rect x="2" y="2" width="46" height="74" rx="22" /><path d="M25 16 V28" /></svg>
+        <span><b>Mouse</b>guarda intorno</span>
+      </li>
+      <li>
+        <svg width="50" height="78" viewBox="0 0 50 78" aria-hidden fill="none" stroke="var(--se-ink)" strokeWidth="2.5"><path d="M2 32 V24 A22 22 0 0 1 25 2 V32 Z" fill="var(--se-blue)" /><rect x="2" y="2" width="46" height="74" rx="22" /><path d="M2 32 H48 M25 2 V32" /></svg>
+        <span><b>Clic</b>usa l'oggetto</span>
+      </li>
+      <li><span aria-hidden><kbd className="gm-key">Tab</kbd> <kbd className="gm-key">P</kbd></span><span><b>Tab o P</b>pausa</span></li>
+    </ul>
   );
 }
 
@@ -148,15 +106,15 @@ export function IntroScreen({ api, token, info, onStarted }: {
   const disabled = busy || !ready;
 
   return (
-    <OfficeShell kicker="Istruzioni" title="Prima di entrare" role={info.role?.id}>
-      <p style={{ margin: "0 0 16px", fontSize: 18 }}>
+    <OfficeShell title="Prima di entrare" role={info.role?.id}>
+      <p className="gm-lead">
         Attraversi {info.rooms.length} stanze di difficoltà crescente. In ognuna risolvi gli enigmi per aprire la porta.
       </p>
       <RoomList rooms={info.rooms} />
 
-      <h2 style={sectionTitle}>Comandi</h2>
+      <h2>Comandi</h2>
       {touch ? <ControlsTouch /> : <Controls />}
-      <ul style={{ paddingLeft: 22, margin: "14px 0 0" }}>
+      <ul className="gm-list">
         {touch ? (
           <>
             <li>Joystick in basso a sinistra per camminare, trascina sullo schermo per guardarti intorno.</li>
@@ -181,70 +139,37 @@ export function IntroScreen({ api, token, info, onStarted }: {
         <li>Se ricarichi la pagina, la partita riprende dalla stanza in cui eri.</li>
       </ul>
 
-      <p
-        role="note"
-        style={{ margin: "16px 0 0", padding: "10px 14px", fontWeight: 700, background: OFFICE.cream, border: `3px solid ${OFFICE.ink}` }}
-      >
+      <p role="note" className="gm-warn" style={{ marginTop: 22 }}>
         {noFullscreen
           ? "Se esci dall'app o cambi scheda hai 30 secondi per tornare, poi la prova termina."
           : "La prova si svolge a schermo intero. Se esci dallo schermo intero hai 30 secondi per rientrare, poi la prova termina."}
       </p>
 
       {needsLanguage && (<>
-      <h2 style={sectionTitle}>Linguaggio</h2>
-      <p id="lang-help" style={{ margin: "0 0 10px" }}>Scegli il linguaggio in cui vuoi gli esercizi con codice.</p>
-      <div
-        role="radiogroup"
-        aria-labelledby="lang-help"
-        style={{ display: "grid", gap: 10, gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", marginBottom: 8 }}
-      >
+      <h2>Linguaggio</h2>
+      <p id="lang-help">Scegli il linguaggio in cui vuoi gli esercizi con codice.</p>
+      <div role="radiogroup" aria-labelledby="lang-help" className="gm-langs">
         {info.languages.map((l) => {
           const on = language === l.id;
           return (
-            <button
-              key={l.id}
-              role="radio"
-              aria-checked={on}
-              onClick={() => setLanguage(l.id)}
-              disabled={busy}
-              style={{
-                fontFamily: MONO, fontSize: 16, fontWeight: 800, padding: "14px 8px", borderRadius: 0, cursor: "pointer",
-                background: on ? OFFICE.ochre : OFFICE.cream, color: OFFICE.ink,
-                border: `3px solid ${OFFICE.ink}`,
-                boxShadow: on ? `inset 0 0 0 3px ${OFFICE.paper}, inset 0 0 0 6px ${OFFICE.ink}` : `4px 4px 0 ${OFFICE.ink}`,
-                transform: on ? "translate(3px, 3px)" : "none",
-              }}
-            >
-              {on ? "\u2713 " : ""}{l.name}
+            <button key={l.id} role="radio" aria-checked={on} className="gm-lang" onClick={() => setLanguage(l.id)} disabled={busy}>
+              <span className={`gm-node${on ? " is-now" : ""}`} aria-hidden />
+              {l.name}
             </button>
           );
         })}
       </div>
       </>)}
 
-      <div style={{ marginTop: 22, paddingTop: 18, borderTop: `2px dashed ${OFFICE.ink}` }}>
-        {error && <p role="alert" style={{ color: OFFICE.red, fontWeight: 700, marginTop: 0 }}>{error}</p>}
-        {!ready && <p style={{ margin: "0 0 12px", color: OFFICE.soft }}>Scegli il linguaggio per poter iniziare.</p>}
-        <button
-          style={{ ...docButton, fontSize: 24, padding: "16px 56px", opacity: disabled ? 0.55 : 1, cursor: disabled ? "not-allowed" : "pointer" }}
-          onClick={start}
-          disabled={disabled}
-        >
+      <div className="gm-actions">
+        <button className="gm-btn gm-primary" onClick={start} disabled={disabled}>
           {busy ? "Avvio..." : "Inizia"}
         </button>
-        {xr && (
-          <>
-            <button
-              style={{ ...docButton, fontSize: 20, padding: "16px 28px", marginLeft: 12, marginTop: 8, opacity: disabled ? 0.55 : 1, cursor: disabled ? "not-allowed" : "pointer" }}
-              onClick={startXr}
-              disabled={disabled}
-            >
-              Entra in VR con il visore
-            </button>
-            <p style={{ margin: "12px 0 0", color: OFFICE.soft }}>{XR_HELP}</p>
-          </>
-        )}
+        {xr && <button className="gm-btn" onClick={startXr} disabled={disabled}>Entra in VR con il visore</button>}
       </div>
+      {error && <p role="alert" className="gm-err">{error}</p>}
+      {!ready && <p className="gm-soft">Scegli il linguaggio per poter iniziare.</p>}
+      {xr && <p className="gm-soft">{XR_HELP}</p>}
     </OfficeShell>
   );
 }

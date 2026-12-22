@@ -1,42 +1,43 @@
-import type { FinishResult } from "../types/api";
-import { Centered } from "../pages/Centered";
+import type { FinishResult, PlayInfo } from "../types/api";
 import type { GameApi } from "../services";
 import { FeedbackForm } from "./FeedbackForm";
-import { pxTitle } from "./pixelStyle";
+import { OfficeShell } from "./OfficeShell";
+import { fmtTime } from "./fmtTime";
 
-function mmss(sec: number) {
-  const m = Math.floor(sec / 60);
-  const s = Math.floor(sec % 60);
-  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+/** Demo pubblica: il server usa sempre questi due nomi (server/src/routes/demo.ts). */
+export function isDemo(info: Pick<PlayInfo, "companyName" | "candidateName">): boolean {
+  return info.companyName === "SkillEscape" && info.candidateName === "Candidato demo";
 }
 
 // Mai il punteggio: il candidato vede solo enigmi, stanze e durata.
-export function EndScreen({ api, token, result, languageName, fullscreenClosed }: {
-  api: GameApi; token: string; result: FinishResult; languageName?: string; fullscreenClosed?: boolean;
+export function EndScreen({ api, token, info, result, languageName, fullscreenClosed }: {
+  api: GameApi; token: string; info: PlayInfo; result: FinishResult; languageName?: string; fullscreenClosed?: boolean;
 }) {
+  const demo = isDemo(info);
   return (
-    <Centered>
-      <h1 style={pxTitle}>Grazie per aver partecipato</h1>
+    <OfficeShell title="Grazie per aver partecipato" role={info.role?.id}>
       {fullscreenClosed && (
-        <p role="status" style={{ fontWeight: 700, border: "3px solid currentColor", padding: "8px 12px" }}>
-          La prova si è chiusa perché sei rimasto fuori dallo schermo intero.
-        </p>
+        <p role="status" className="gm-warn">La prova si è chiusa perché sei rimasto fuori dallo schermo intero.</p>
       )}
-      <p style={{ marginTop: 0 }}>{result.message}</p>
-      <ul style={{ paddingLeft: 20 }}>
-        <li>Stanze superate: <strong>{result.roomsSolved} su {result.roomsTotal}</strong></li>
-        <li>Enigmi risolti: <strong>{result.solvedCount} su {result.totalPuzzles}</strong></li>
-        <li>Durata: <strong>{mmss(result.durationSec)}</strong></li>
-        {languageName && <li>Linguaggio: <strong>{languageName}</strong></li>}
-      </ul>
-      <h2 style={{ fontSize: 16, margin: "16px 0 6px" }}>Cosa succede adesso</h2>
-      <ul style={{ paddingLeft: 20, margin: 0 }}>
-        <li>L'azienda valuta la tua prova e ti contatterà.</li>
-        <li>Puoi chiedere all'azienda spiegazioni sul risultato e una revisione fatta da una persona.</li>
+      <p className="gm-lead">{demo ? "Questa era una prova dimostrativa: nessuna azienda la valuta." : result.message}</p>
+      <dl className="gm-facts">
+        <div><dt>Stanze superate</dt><dd>{result.roomsSolved} su {result.roomsTotal}</dd></div>
+        <div><dt>Enigmi risolti</dt><dd>{result.solvedCount} su {result.totalPuzzles}</dd></div>
+        <div><dt>Durata</dt><dd>{fmtTime(Math.floor(result.durationSec))}</dd></div>
+        {languageName && <div><dt>Linguaggio</dt><dd>{languageName}</dd></div>}
+      </dl>
+      <h2>Cosa succede adesso</h2>
+      <ul className="gm-list">
+        {demo ? <li>Nessuno ti contatterà per questa prova.</li> : (
+          <>
+            <li>L'azienda valuta la tua prova e ti contatterà.</li>
+            <li>Puoi chiedere all'azienda spiegazioni sul risultato e una revisione fatta da una persona.</li>
+          </>
+        )}
         <li>Puoi chiedere la cancellazione dei tuoi dati in qualsiasi momento; altrimenti vengono cancellati dopo 180 giorni.</li>
       </ul>
       <FeedbackForm api={api} token={token} />
-      <p style={{ color: "var(--muted)", marginBottom: 0 }}>Puoi chiudere questa pagina.</p>
-    </Centered>
+      <p className="gm-soft" style={{ marginTop: 24 }}>Puoi chiudere questa pagina.</p>
+    </OfficeShell>
   );
 }

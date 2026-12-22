@@ -25,7 +25,7 @@ const PHASES: Phase[] = [
   },
 ];
 
-// Prossima tappa: con la spia accesa. Da spostare avanti quando una tappa è raggiunta.
+// Prossima tappa: con il segno giallo. Da spostare avanti quando una tappa è raggiunta.
 const CURRENT = 0;
 
 /** Registro delle tappe, una riga per data. Usata nella home e in /roadmap. */
@@ -56,7 +56,7 @@ export function RoadmapPage() {
   return (
     <>
       <p className="lp-road-intro">
-        Le tappe principali, con la data prevista. La spia gialla segna la prossima.
+        Le tappe principali, con la data prevista. Il segno giallo indica la prossima.
       </p>
       <Roadmap headingLevel={2} />
     </>

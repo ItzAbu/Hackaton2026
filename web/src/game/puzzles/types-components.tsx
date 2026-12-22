@@ -5,15 +5,15 @@ import { parseNumber, plainNumber } from "./number";
 import { CodeEditor } from "./CodeEditor";
 import { CodeBlock, Highlighted, LangLabel, languageOf } from "./highlight";
 
-/** Istruzioni operative numerate, sempre visibili sopra l'input. */
+/** Istruzioni operative: chiuse sotto la domanda, si aprono con un clic. */
 export function Steps({ items }: { items: string[] }) {
   return (
-    <section className="pz-steps" aria-label="Istruzioni">
-      <h3 className="pz-steps-title"><span aria-hidden="true">ℹ</span> Istruzioni</h3>
+    <details className="pz-steps">
+      <summary>Come si risponde</summary>
       <ol>
         {items.map((t, i) => <li key={i}>{t}</li>)}
       </ol>
-    </section>
+    </details>
   );
 }
 
@@ -21,19 +21,21 @@ export function Steps({ items }: { items: string[] }) {
 export function ChoiceInput({ data, disabled, onAnswer, documents = false }: TypeProps<ChoiceData> & { documents?: boolean }) {
   const [sel, setSel] = useState<string | null>(null);
   return (
-    <div style={{ display: "grid", gap: 12 }}>
+    <div className="pz-tool">
       <Steps items={documents
         ? ["Leggi la domanda e confronta i fogli.", "Scegli il foglio giusto.", "Premi Invia."]
         : ["Leggi la domanda (e il codice, se c'è).", "Scegli una risposta.", "Premi Invia."]} />
-      {data.code && <CodeBlock code={data.code} language={languageOf(data)} />}
-      <div role="radiogroup" aria-label={documents ? "Fogli" : "Opzioni"} className={`pz-options${documents ? " pz-docs" : ""}`}>
-        {data.options.map((o) => (
-          <label key={o.id} className={`pz-option${sel === o.id ? " pz-on" : ""}`}>
-            <input type="radio" name="choice" value={o.id} checked={sel === o.id} disabled={disabled}
-              onChange={() => { setSel(o.id); onAnswer({ optionId: o.id }); }} />
-            <span>{o.text}</span>
-          </label>
-        ))}
+      <div className="pz-use">
+        {data.code && <CodeBlock code={data.code} language={languageOf(data)} />}
+        <div role="radiogroup" aria-label={documents ? "Fogli" : "Opzioni"} className={`pz-options${documents ? " pz-docs" : ""}`}>
+          {data.options.map((o) => (
+            <label key={o.id} className={`pz-option${sel === o.id ? " pz-on" : ""}`}>
+              <input type="radio" className="gm-radio" name="choice" value={o.id} checked={sel === o.id} disabled={disabled}
+                onChange={() => { setSel(o.id); onAnswer({ optionId: o.id }); }} />
+              <span>{o.text}</span>
+            </label>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -48,16 +50,18 @@ export function CodeFixInput(props: TypeProps<CodeFixData>) {
 function CodeFixEditor({ data, disabled, onAnswer, onPaste }: TypeProps<CodeFixData>) {
   const lang = languageOf(data);
   return (
-    <div style={{ display: "grid", gap: 12 }}>
+    <div className="pz-tool">
       <Steps items={[
         "Leggi il codice e trova il problema.",
         "Correggilo direttamente nell'editor (puoi modificare, aggiungere o togliere righe).",
         "Premi Invia (o Ctrl+Invio).",
       ]} />
-      <LangLabel language={lang} />
-      <CodeEditor original={data.code} language={lang} disabled={disabled}
-        onChange={(lines, counted) => onAnswer(lines ? { code: lines } : null, counted)}
-        onPaste={(n) => onPaste(n, "code-editor")} />
+      <div className="pz-use">
+        <LangLabel language={lang} />
+        <CodeEditor original={data.code} language={lang} disabled={disabled}
+          onChange={(lines, counted) => onAnswer(lines ? { code: lines } : null, counted)}
+          onPaste={(n) => onPaste(n, "code-editor")} />
+      </div>
     </div>
   );
 }
@@ -127,69 +131,71 @@ function CodeFixLineInput({ data, disabled, onAnswer, onPaste }: TypeProps<CodeF
       ];
 
   return (
-    <div style={{ display: "grid", gap: 12 }}>
+    <div className="pz-tool">
       <Steps items={steps} />
-      <LangLabel language={lang} />
-      <div className="pz-code" role="group" aria-label="Codice: scegli la riga">
-        {data.code.map((l, i) => {
-          const n = i + 1;
-          const on = sel?.kind === "edit" && sel.n === n;
-          return (
-            <div key={n}>
-              {gap(n)}
-              <button type="button" className={`pz-line${on ? " pz-sel" : ""}`} disabled={disabled} aria-pressed={on}
-                onClick={() => chooseEdit(n)}>
-                <span className="pz-no">{n}</span>
-                <span className="pz-src"><Highlighted text={l} language={lang} /></span>
-                {on && <span className="pz-badge">riga {n} selezionata</span>}
-              </button>
-            </div>
-          );
-        })}
-        {gap(total + 1)}
-      </div>
-      <p className="pz-hint-text">
-        {sel === null && "Passa il mouse tra due righe per vedere '+ inserisci qui'. "}
-        Per inserire una riga DOPO la riga k, clicca lo spazio sotto la k: la nuova riga diventa la k+1.
-      </p>
-      {sel && (
-        <div className="pz-banner pz-note" role="status">
-          {sel.kind === "edit" ? `Correggi la riga ${sel.n}` : `Inserisci una nuova riga in posizione ${sel.at}`}
-        </div>
-      )}
-      {withText && sel && (
-        <label className="pz-field">
-          {sel.kind === "edit" ? `Come deve diventare la riga ${sel.n}` : `Testo della nuova riga ${sel.at}`}
-          <input ref={inputRef} type="text" value={text} disabled={disabled} autoComplete="off" spellCheck={false}
-            placeholder={sel.kind === "insert" ? "scrivi qui la riga da aggiungere" : undefined}
-            onChange={(e) => {
-              const now = performance.now();
-              const counted = now - lastTyped.current > 2000;
-              lastTyped.current = now;
-              setText(e.target.value); emit(sel, e.target.value, counted);
-            }}
-            onPaste={(e) => onPaste(e.clipboardData.getData("text").length)} />
-        </label>
-      )}
-      {preview && (
-        <div>
-          <p className="pz-preview-title">Il tuo codice diventa:</p>
-          <div className="pz-code" role="group" aria-label="Anteprima del codice risultante">
-            {preview.map((r, i) => (
-              <div key={i} className={`pz-line${r.hot ? " pz-new" : ""}`}>
-                <span className="pz-no">{i + 1}</span>
-                <span className="pz-src"><Highlighted text={r.text} language={lang} /></span>
-                {r.hot && <span className="pz-badge">{sel?.kind === "insert" ? "nuova" : "modificata"}</span>}
+      <div className="pz-use">
+        <LangLabel language={lang} />
+        <div className="pz-code" role="group" aria-label="Codice: scegli la riga">
+          {data.code.map((l, i) => {
+            const n = i + 1;
+            const on = sel?.kind === "edit" && sel.n === n;
+            return (
+              <div key={n}>
+                {gap(n)}
+                <button type="button" className={`pz-line${on ? " pz-sel" : ""}`} disabled={disabled} aria-pressed={on}
+                  onClick={() => chooseEdit(n)}>
+                  <span className="pz-no">{n}</span>
+                  <span className="pz-src"><Highlighted text={l} language={lang} /></span>
+                  {on && <span className="pz-badge">riga {n} selezionata</span>}
+                </button>
               </div>
-            ))}
-          </div>
+            );
+          })}
+          {gap(total + 1)}
         </div>
-      )}
+        <p className="pz-hint-text">
+          {sel === null && "Passa il mouse tra due righe per vedere '+ inserisci qui'. "}
+          Per inserire una riga DOPO la riga k, clicca lo spazio sotto la k: la nuova riga diventa la k+1.
+        </p>
+        {sel && (
+          <div className="pz-banner pz-note" role="status">
+            {sel.kind === "edit" ? `Correggi la riga ${sel.n}` : `Inserisci una nuova riga in posizione ${sel.at}`}
+          </div>
+        )}
+        {withText && sel && (
+          <label className="pz-field">
+            {sel.kind === "edit" ? `Come deve diventare la riga ${sel.n}` : `Testo della nuova riga ${sel.at}`}
+            <input ref={inputRef} type="text" value={text} disabled={disabled} autoComplete="off" spellCheck={false}
+              placeholder={sel.kind === "insert" ? "scrivi qui la riga da aggiungere" : undefined}
+              onChange={(e) => {
+                const now = performance.now();
+                const counted = now - lastTyped.current > 2000;
+                lastTyped.current = now;
+                setText(e.target.value); emit(sel, e.target.value, counted);
+              }}
+              onPaste={(e) => onPaste(e.clipboardData.getData("text").length)} />
+          </label>
+        )}
+        {preview && (
+          <div>
+            <p className="pz-preview-title">Il tuo codice diventa:</p>
+            <div className="pz-code" role="group" aria-label="Anteprima del codice risultante">
+              {preview.map((r, i) => (
+                <div key={i} className={`pz-line${r.hot ? " pz-new" : ""}`}>
+                  <span className="pz-no">{i + 1}</span>
+                  <span className="pz-src"><Highlighted text={r.text} language={lang} /></span>
+                  {r.hot && <span className="pz-badge">{sel?.kind === "insert" ? "nuova" : "modificata"}</span>}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
 
-export function SequenceInput({ data, disabled, onAnswer, tags = false }: TypeProps<SequenceData> & { tags?: boolean }) {
+export function SequenceInput({ data, disabled, onAnswer }: TypeProps<SequenceData>) {
   const [items, setItems] = useState(data.items);
   const [drag, setDrag] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
@@ -212,30 +218,31 @@ export function SequenceInput({ data, disabled, onAnswer, tags = false }: TypePr
     setDrag(null); setOver(null);
   };
   return (
-    <div style={{ display: "grid", gap: 12 }}>
+    <div className="pz-tool">
       <Steps items={[
         "Riordina i passi con le frecce ▲▼ (o trascinandoli) dal primo all'ultimo.",
         "Il numero a sinistra è la posizione: 1 = si fa per primo.",
         "Premi Invia.",
       ]} />
-      <ol className={`pz-seq${tags ? " pz-tags" : ""}`} aria-label="Passi da ordinare">
-        {items.map((it, i) => (
-          <li key={it.id} draggable={!disabled}
-            className={`${drag === i ? "pz-drag" : ""} ${over === i && drag !== i ? "pz-over" : ""}`}
-            onDragStart={(e) => { setDrag(i); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", it.id); }}
-            onDragOver={(e) => { if (drag !== null) { e.preventDefault(); setOver(i); } }}
-            onDrop={(e) => { e.preventDefault(); dropOn(i); }}
-            onDragEnd={() => { setDrag(null); setOver(null); }}>
-            <span className="pz-pos" aria-label={`Posizione ${i + 1}`}>{i + 1}</span>
-            <span className="pz-grip" aria-hidden="true">⠿</span>
-            <span className="pz-txt">{it.text}</span>
-            <button type="button" className="pz-btn pz-small pz-secondary" disabled={disabled || i === 0}
-              aria-label={`Sposta su: ${it.text}`} onClick={() => move(i, -1)}>▲</button>
-            <button type="button" className="pz-btn pz-small pz-secondary" disabled={disabled || i === items.length - 1}
-              aria-label={`Sposta giù: ${it.text}`} onClick={() => move(i, 1)}>▼</button>
-          </li>
-        ))}
-      </ol>
+      <div className="pz-use">
+        <ol className="pz-seq" aria-label="Passi da ordinare">
+          {items.map((it, i) => (
+            <li key={it.id} draggable={!disabled}
+              className={`${drag === i ? "pz-drag" : ""} ${over === i && drag !== i ? "pz-over" : ""}`}
+              onDragStart={(e) => { setDrag(i); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", it.id); }}
+              onDragOver={(e) => { if (drag !== null) { e.preventDefault(); setOver(i); } }}
+              onDrop={(e) => { e.preventDefault(); dropOn(i); }}
+              onDragEnd={() => { setDrag(null); setOver(null); }}>
+              <span className="pz-pos" aria-label={`Posizione ${i + 1}`}>{i + 1}</span>
+              <span className="pz-txt">{it.text}</span>
+              <button type="button" className="gm-btn gm-small" disabled={disabled || i === 0}
+                aria-label={`Sposta su: ${it.text}`} onClick={() => move(i, -1)}>▲</button>
+              <button type="button" className="gm-btn gm-small" disabled={disabled || i === items.length - 1}
+                aria-label={`Sposta giù: ${it.text}`} onClick={() => move(i, 1)}>▼</button>
+            </li>
+          ))}
+        </ol>
+      </div>
     </div>
   );
 }
@@ -259,22 +266,24 @@ export function NumericInput({ data, disabled, onAnswer, onPaste }: TypeProps<Nu
     onAnswer(n === null ? null : { value: n });
   };
   return (
-    <div style={{ display: "grid", gap: 12 }}>
+    <div className="pz-tool">
       <Steps items={[
         "Calcola il valore (leggi il codice, se c'è, riga per riga).",
         "Scrivilo qui sotto: solo il numero" + (data.unit ? `, senza "${data.unit}"` : "") + ".",
         "Premi Invia (o Invio sulla tastiera).",
       ]} />
-      {data.code && <CodeBlock code={data.code} language={languageOf(data)} />}
-      <label className="pz-inline">
-        Risposta
-        <input type="text" inputMode="decimal" value={raw} disabled={disabled} autoComplete="off"
-          placeholder="es. 42" style={{ width: 160 }}
-          onChange={(e) => change(e.target.value)}
-          onPaste={(e) => onPaste(e.clipboardData.getData("text").length)} />
-        {data.unit && <span>{data.unit}</span>}
-      </label>
-      <ReadValue raw={raw} unit={data.unit} />
+      <div className="pz-use">
+        {data.code && <CodeBlock code={data.code} language={languageOf(data)} />}
+        <label className="pz-inline">
+          Risposta
+          <input type="text" inputMode="decimal" value={raw} disabled={disabled} autoComplete="off"
+            placeholder="es. 42" style={{ width: 160, flex: "none" }}
+            onChange={(e) => change(e.target.value)}
+            onPaste={(e) => onPaste(e.clipboardData.getData("text").length)} />
+          {data.unit && <span>{data.unit}</span>}
+        </label>
+        <ReadValue raw={raw} unit={data.unit} />
+      </div>
     </div>
   );
 }
@@ -293,38 +302,39 @@ export function MatchInput({ data, disabled, onAnswer, ledger = false }: TypePro
   const textOf = (id: string | undefined) => data.right.find((r) => r.id === id)?.text;
   const done = Object.keys(map).length;
   return (
-    <div style={{ display: "grid", gap: 12 }}>
+    <div className="pz-tool">
       <Steps items={[
         "Per ogni elemento a sinistra scegli quello corrispondente a destra (menu a tendina).",
         "Ogni elemento di destra si usa una sola volta: quelli già usati sono barrati.",
         "Quando tutti sono abbinati, premi Invia.",
       ]} />
-      <div className={`pz-match${ledger ? " pz-ledger" : ""}`}>
-        {ledger && <div className="pz-ledger-head" aria-hidden="true"><span>N.</span><span>Voce</span><span>Registrazione</span></div>}
-        {data.left.map((l) => (
-          <div key={l.id} className="pz-match-row">
-            <span className="pz-left">{l.text}</span>
-            <div className="pz-match-pair">
-              <span className="pz-arrow" aria-hidden="true">→</span>
-              <select aria-label={`Abbinamento per: ${l.text}`} value={map[l.id] ?? ""} disabled={disabled}
-                onChange={(e) => change(l.id, e.target.value)}>
-                <option value="">- scegli -</option>
-                {data.right.map((r) => (
-                  <option key={r.id} value={r.id} disabled={used.has(r.id) && map[l.id] !== r.id}>{r.text}</option>
-                ))}
-              </select>
-              {map[l.id] && <span className="pz-chosen">{textOf(map[l.id])}</span>}
+      <div className="pz-use">
+        <div className={`pz-match${ledger ? " pz-ledger" : ""}`}>
+          {ledger && <div className="pz-ledger-head" aria-hidden="true"><span>N.</span><span>Voce</span><span>Registrazione</span></div>}
+          {data.left.map((l) => (
+            <div key={l.id} className="pz-match-row">
+              <span className="pz-left">{l.text}</span>
+              <div className="pz-match-pair">
+                <select aria-label={`Abbinamento per: ${l.text}`} value={map[l.id] ?? ""} disabled={disabled}
+                  onChange={(e) => change(l.id, e.target.value)}>
+                  <option value="">- scegli -</option>
+                  {data.right.map((r) => (
+                    <option key={r.id} value={r.id} disabled={used.has(r.id) && map[l.id] !== r.id}>{r.text}</option>
+                  ))}
+                </select>
+                {map[l.id] && <span className="pz-chosen">{textOf(map[l.id])}</span>}
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
-      <div>
-        <p className="pz-preview-title">Elementi a destra ({done}/{data.left.length} abbinati)</p>
-        <ul className="pz-right-list">
-          {data.right.map((r) => (
-            <li key={r.id} className={used.has(r.id) ? "pz-used" : ""}>{r.text}</li>
           ))}
-        </ul>
+        </div>
+        <div className="pz-right">
+          <p className="pz-preview-title">Elementi a destra ({done}/{data.left.length} abbinati)</p>
+          <ul className="pz-right-list">
+            {data.right.map((r) => (
+              <li key={r.id} className={used.has(r.id) ? "pz-used" : ""}>{r.text}</li>
+            ))}
+          </ul>
+        </div>
       </div>
     </div>
   );

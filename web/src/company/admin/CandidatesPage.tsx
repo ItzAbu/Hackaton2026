@@ -136,7 +136,7 @@ export function CandidatesPage() {
                       <td>{c.email}</td>
                       <td><Link to={`/admin/companies/${c.companyId}`}>{c.companyName}</Link></td>
                       <td>{roleName(c.role)}</td>
-                      <td><span className={`co-badge-pill co-badge-${c.status}`}>{STATUS_LABEL[c.status]}</span></td>
+                      <td><span className={`co-badge co-badge-${c.status}`}>{STATUS_LABEL[c.status]}</span></td>
                       <td>{c.levelReached == null ? "n.d." : `${c.levelReached}/5`}</td>
                       <td>{c.language ?? "n.d."}</td>
                       <td>{fPct(c.scorePct)}</td>

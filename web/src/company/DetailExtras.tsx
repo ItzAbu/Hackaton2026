@@ -1,70 +1,96 @@
-import { Fragment, useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { buildFacts } from "./detail-facts";
 import { buildInsights } from "./insights";
 import { buildInterviewQuestions } from "./interview";
 import { clearNotes, loadNotes, saveNotes } from "./localstore";
-import { Icon, type IconName } from "./icons";
+import { buildLine } from "./line";
 import { ROOM_STATUS_LABEL, detailRoomTitle } from "./rooms";
-import { mmss } from "./format";
-import type { CandidateDetail, RoomStatus } from "./types";
+import { mmss, mmssMs, shortDate } from "./format";
+import type { CandidateDetail } from "./types";
 
-const ROOM_ICON: Record<RoomStatus, IconName> = {
-  locked: "lock",
-  available: "cube",
-  playing: "arrow",
-  solved: "shield",
-  timeout: "clock",
-};
+const cssVars = (v: Record<string, string | number>) => v as CSSProperties;
 
-// Percorso nelle stanze (versione 2): nascosto se la partita è vecchia (nessuna stanza nella risposta).
+// Percorso nelle stanze: la linea della partita. Nascosto se la risposta non ha stanze.
 export function RoomsPath({ data }: { data: CandidateDetail }) {
-  const { rooms, levelReached } = data;
-  if (!rooms?.length) return null;
+  const { levelReached, session } = data;
+  const line = useMemo(() => buildLine(data), [data]);
+  const n = line.rooms.length;
+  if (n === 0) return null;
+  const dots = line.rooms.flatMap((r) => r.dots);
   return (
-    <section className="co-card" aria-labelledby="co-h-path">
-      <h3 className="co-h2" id="co-h-path">Percorso nelle stanze</h3>
+    <section className="co-card co-match" aria-labelledby="co-h-path">
+      <header>
+        <h2 className="co-h2" id="co-h-path">Percorso nelle stanze</h2>
+        {session?.durationSec != null && (
+          <p className="co-muted">{shortDate(session.startedAt)}, {mmss(session.durationSec)} su {mmss(session.timeLimitSec)}</p>
+        )}
+      </header>
       {levelReached != null && (
-        <p className="co-lead co-level-reached">
-          Livello raggiunto: <strong>{levelReached > 0 ? `${levelReached}/${rooms.length} · ${detailRoomTitle(data, levelReached)}` : "nessuna stanza risolta"}</strong>
+        <p className="co-muted">
+          Livello raggiunto: {levelReached > 0 ? `${levelReached}/${n}, ${detailRoomTitle(data, levelReached)}` : "nessuna stanza risolta"}
         </p>
       )}
-      <ol className="co-rooms">
-        {rooms.map((room) => (
-          <li key={room.id} className={`co-room co-room-${room.status}`}>
-            <span className="co-caption">Livello {room.level}</span>
-            <strong>{room.title}</strong>
-            <span className="co-room-status"><Icon name={ROOM_ICON[room.status]} size={16} /> {ROOM_STATUS_LABEL[room.status]}</span>
-            {room.status === "locked" ? (
-              <span className="co-caption">non raggiunta</span>
-            ) : (
-              <>
-                <span>{room.score}/{room.maxScore} punti</span>
-                <span className="co-caption">{room.solvedCount}/{room.totalPuzzles} enigmi · {room.durationSec == null ? "durata non disponibile" : mmss(room.durationSec)}</span>
-              </>
-            )}
-          </li>
-        ))}
+      <ol className="co-line" style={cssVars({ "--levels": line.lanes, "--rooms": n })}>
+        {line.rooms.map(({ room, share, run, dots: marks }) => {
+          const off = room.status === "locked" || room.status === "available";
+          return (
+            <li key={room.id} className={`co-seg co-seg-${off ? "off" : room.status}`} style={cssVars({ "--share": share })}>
+              <i className="co-run" style={cssVars({ "--run": `${run * 100}%` })} aria-hidden="true" />
+              {marks.map((m) => (
+                <i
+                  key={m.puzzleId}
+                  className={`co-dot${m.solved ? "" : " co-dot-open"}`}
+                  style={cssVars({ "--p": `${m.pos * 100}%`, "--lv": m.lane })}
+                  title={`${m.title}: ${m.solved ? "risolto" : "aperto e non risolto"}, ${mmssMs(m.t)}`}
+                  aria-hidden="true"
+                />
+              ))}
+              <strong>{room.title}</strong>
+              {room.status !== "locked" && (
+                <>
+                  <span>{room.score}/{room.maxScore} punti</span>
+                  <span>{room.solvedCount}/{room.totalPuzzles} enigmi</span>
+                  <span>{room.durationSec == null ? "durata non disponibile" : mmss(room.durationSec)}</span>
+                </>
+              )}
+              <span>{room.status === "locked" ? "non raggiunta" : ROOM_STATUS_LABEL[room.status]}</span>
+              {marks.length > 0 && (
+                <span className="co-sr">
+                  {marks.map((m) => `${m.title}: ${m.solved ? "risolto" : "aperto e non risolto"} al minuto ${mmssMs(m.t)}`).join("; ")}
+                </span>
+              )}
+            </li>
+          );
+        })}
       </ol>
+      <p className="co-key">
+        {dots.some((m) => m.solved) && <span><i className="co-dot" aria-hidden="true" />enigma risolto, nel momento in cui è successo</span>}
+        {dots.some((m) => !m.solved) && <span><i className="co-dot co-dot-open" aria-hidden="true" />enigma non risolto, nel momento in cui è stato aperto</span>}
+        {line.limits && <span>Ogni tratto è lungo quanto il tempo massimo della stanza.</span>}
+      </p>
     </section>
   );
 }
 
+export interface Indicator { label: string; value: string; tip?: string }
+
 // Come si è svolta la prova: fatti registrati, da chiarire con il candidato.
-export function FactsCard({ data }: { data: CandidateDetail }) {
+export function FactsCard({ data, indicators }: { data: CandidateDetail; indicators: Indicator[] }) {
   return (
-    <section className="co-card" aria-labelledby="co-h-facts">
-      <h3 className="co-h2" id="co-h-facts">Come si è svolta la prova</h3>
-      <dl className="co-dl">
+    <section aria-labelledby="co-h-facts">
+      <h2 className="co-h2" id="co-h-facts">Come si è svolta la prova</h2>
+      <dl className="co-facts">
+        {indicators.map((k) => (
+          <div key={k.label} title={k.tip}><dt>{k.label}</dt><dd>{k.value}</dd></div>
+        ))}
         {buildFacts(data).map((f) => (
-          <Fragment key={f.label}>
+          <div key={f.label}>
             <dt>{f.label}</dt>
-            <dd>
-              {f.value}
-              {f.details.length > 0 && (
-                <ul className="co-bullets">{f.details.map((t, i) => <li key={i}>{t}</li>)}</ul>
-              )}
-            </dd>
-          </Fragment>
+            <dd>{f.value}</dd>
+            {f.details.length > 0 && (
+              <dd className="co-facts-more"><ul>{f.details.map((t, i) => <li key={i}>{t}</li>)}</ul></dd>
+            )}
+          </div>
         ))}
       </dl>
       <p className="co-caption co-top">
@@ -77,11 +103,11 @@ export function FactsCard({ data }: { data: CandidateDetail }) {
 export function InsightsCard({ data }: { data: CandidateDetail }) {
   const { strengths, toExplore } = useMemo(() => buildInsights(data), [data]);
   return (
-    <section className="co-card" aria-labelledby="co-h-insights">
-      <h3 className="co-h2" id="co-h-insights">Sintesi della prova</h3>
+    <section className="co-insights" aria-labelledby="co-h-insights">
+      <h2 className="co-h2" id="co-h-insights">Sintesi della prova</h2>
       <div className="co-grid-cards">
         <div>
-          <h4 className="co-caption">Punti forti</h4>
+          <h3 className="co-caption">Punti forti</h3>
           {strengths.length === 0 ? (
             <p className="co-muted">Nessun elemento sopra la soglia del 70% in questa prova.</p>
           ) : (
@@ -89,7 +115,7 @@ export function InsightsCard({ data }: { data: CandidateDetail }) {
           )}
         </div>
         <div>
-          <h4 className="co-caption">Da approfondire</h4>
+          <h3 className="co-caption">Da approfondire</h3>
           {toExplore.length === 0 ? (
             <p className="co-muted">Nessun elemento da approfondire emerso dai risultati.</p>
           ) : (
@@ -118,12 +144,12 @@ export function InterviewPanel({ data }: { data: CandidateDetail }) {
   }
 
   if (!data.score) {
-    return <div className="co-card"><p className="co-muted co-pad">La guida sarà disponibile quando la partita sarà conclusa.</p></div>;
+    return <p className="co-muted">La guida sarà disponibile quando la partita sarà conclusa.</p>;
   }
   return (
-    <div className="co-stack">
-      <section className="co-card" aria-labelledby="co-h-q">
-        <h3 className="co-h2" id="co-h-q">Domande suggerite</h3>
+    <>
+      <section aria-labelledby="co-h-q">
+        <h2 className="co-h2" id="co-h-q">Domande suggerite</h2>
         <p className="co-muted">Spunti per una conversazione, generati dai risultati della prova. Adattali liberamente.</p>
         <ol className="co-questions">
           {questions.map((q) => (
@@ -135,7 +161,7 @@ export function InterviewPanel({ data }: { data: CandidateDetail }) {
         </ol>
       </section>
       <section className="co-card" aria-labelledby="co-h-notes">
-        <h3 className="co-h2" id="co-h-notes">Note del colloquio</h3>
+        <h2 className="co-h2" id="co-h-notes">Note del colloquio</h2>
         <label className="co-field">
           <span>Le tue note</span>
           <textarea rows={8} value={notes} onChange={(e) => change(e.target.value)} aria-describedby="co-notes-warn" />
@@ -147,6 +173,6 @@ export function InterviewPanel({ data }: { data: CandidateDetail }) {
           <button type="button" className="co-btn co-btn-secondary" onClick={wipe} disabled={!notes}>Cancella note</button>
         </div>
       </section>
-    </div>
+    </>
   );
 }

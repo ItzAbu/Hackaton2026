@@ -123,7 +123,7 @@ export function GameDetailPage({ id }: { id: string }) {
           </table>
         </div>
         <p className="co-notice co-top" role="note">
-          Gli enigmi sono estratti a caso per ogni candidato da un insieme più ampio; {game.usesLanguages ? `il candidato sceglie il linguaggio tra ${LANGUAGES.length}.` : "prove pratiche e teoriche."}
+          Gli enigmi sono estratti a caso per ogni candidato da un insieme più ampio; {game.usesLanguages ? `il candidato sceglie il linguaggio tra ${LANGUAGES.length}.` : "prove pratiche e teoriche."}{" "}
           Il testo degli enigmi e le soluzioni sono riservati e restano sul server.
         </p>
       </section>

@@ -98,10 +98,10 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
           )}
           {!connected && <>
           <div className="co-tabs">
-            <Link to={`/login${suffix}`} className="co-tab cp-tablink" aria-current={mode === "login" ? "page" : undefined}>
+            <Link to={`/login${suffix}`} className="co-tab" aria-current={mode === "login" ? "page" : undefined}>
               Accedi
             </Link>
-            <Link to={`/candidate/register${suffix}`} className="co-tab cp-tablink" aria-current={mode === "register" ? "page" : undefined}>
+            <Link to={`/candidate/register${suffix}`} className="co-tab" aria-current={mode === "register" ? "page" : undefined}>
               Crea account
             </Link>
           </div>

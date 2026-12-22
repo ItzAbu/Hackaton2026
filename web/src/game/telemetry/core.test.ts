@@ -70,6 +70,22 @@ describe("TelemetryCore", () => {
     expect(second).toHaveLength(2);
   });
 
+  it("rete lenta: flush finisce anche se intanto nascono nuovi eventi", async () => {
+    const { core, sendEvents } = makeCore(ok);
+    await settle(sendEvents);
+    sendEvents.mockImplementation(async (t, s, ev) => {
+      await new Promise((r) => setTimeout(r, 3000));
+      core.track("focus_lost", {});
+      return ok(t, s, ev);
+    });
+    core.track("room_exit", { reason: "solved" });
+    let done = false;
+    void core.flush().then(() => { done = true; });
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(done).toBe(true);
+    expect(sentBatches(sendEvents).flat().map((e) => e.type)).toEqual(["room_exit"]);
+  });
+
   it("413: il gruppo viene diviso", async () => {
     const { core, sendEvents } = makeCore(async (t, s, ev) => {
       if (ev.length > 50) throw new ApiError(413, "too_many_events", "troppi");

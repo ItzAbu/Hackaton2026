@@ -45,31 +45,4 @@ export interface PuzzlePanelProps {
   requestHint: () => Promise<HintResult>;
   onClose: () => void;
   track: Track;
-  /** aspetto del pannello in base all'oggetto cliccato (TODOLIST: lavagna, foglio sul portablocco, monitor). */
-  theme?: PanelTheme;
-  /** ruolo del gioco: solo aspetto (es. i cartellini delle procedure) */
-  role?: string;
-}
-
-/** whiteboard = lavagna; paper = foglio sul portablocco (schedario, scrivania); monitor = schermo del pc con finestra
- *  in stile sistema operativo anni 2000 (terminal, log-monitor); console = console del rack (server-rack). */
-export type PanelTheme =
-  | "whiteboard" | "paper" | "monitor" | "console" | "default"
-  // elettricista: quadro elettrico (lamiera grigia, interruttori), banco da lavoro (legno e attrezzi), progetto (carta blu)
-  | "panel" | "workbench" | "blueprint";
-
-/** Tema del pannello per tipo di prop. */
-export function themeForProp(type: string | undefined): PanelTheme {
-  switch (type) {
-    case "whiteboard": return "whiteboard";
-    case "cabinet": case "desk": return "paper";
-    // contabile: fogli presi da schedario, registri, scrivania e cassaforte
-    case "filing-cabinet": case "ledger-shelf": case "calculator-desk": case "safe": return "paper";
-    case "terminal": case "log-monitor": return "monitor";
-    case "server-rack": return "console";
-    case "electrical-panel": case "junction-box": return "panel";
-    case "workbench": case "cable-reel": return "workbench";
-    case "blueprint-table": return "blueprint";
-    default: return "default";
-  }
 }

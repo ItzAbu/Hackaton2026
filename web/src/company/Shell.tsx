@@ -70,7 +70,6 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
               className={`co-nav-item${info.active === n.to ? " co-nav-active" : ""}`}
               aria-current={info.active === n.to ? "page" : undefined}
             >
-              <Icon name={n.icon} />
               <span>{n.label}</span>
               {n.soon && <span className="co-soon-tag">Presto</span>}
             </Link>

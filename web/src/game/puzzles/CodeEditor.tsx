@@ -182,17 +182,17 @@ export function CodeEditor({ original, language, disabled, onChange, onPaste }: 
       </div>
       <div className="pz-ed-bar">
         <span className="pz-ed-info">
-          {lines.length} righe · {nChanged} {nChanged === 1 ? "modificata" : "modificate"}
-          <span className="pz-ed-legend" aria-hidden="true"> (segnate in giallo)</span>
+          {lines.length} righe, {nChanged} {nChanged === 1 ? "modificata" : "modificate"}
+          <span className="pz-ed-legend" aria-hidden="true"> (segnate in blu)</span>
         </span>
         {confirmReset ? (
           <span className="pz-ed-confirm" role="alert">
             Perdi le tue modifiche. Sicuro?
-            <button type="button" className="pz-btn pz-small" onClick={reset}>Sì, ripristina</button>
-            <button type="button" className="pz-btn pz-small pz-secondary" onClick={() => setConfirmReset(false)}>No</button>
+            <button type="button" className="gm-btn gm-small gm-primary" onClick={reset}>Sì, ripristina</button>
+            <button type="button" className="gm-btn gm-small" onClick={() => setConfirmReset(false)}>No</button>
           </span>
         ) : (
-          <button type="button" className="pz-btn pz-small pz-secondary" disabled={disabled || identical}
+          <button type="button" className="gm-btn gm-small" disabled={disabled || identical}
             onClick={() => setConfirmReset(true)}>Ripristina codice originale</button>
         )}
       </div>

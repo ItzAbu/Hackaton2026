@@ -80,11 +80,11 @@ function HardPuzzles({ rows }: { rows: CandidateListItem[] }) {
 }
 
 const STATUS_COLOR: Record<CandidateStatus, string> = {
-  invited: "#747d78",
-  consented: "#3c4860",
+  invited: "#a7b0aa",
+  consented: "#7b98c4",
   playing: "#f5c400",
-  finished: "#1c6841",
-  expired: "#a3261b",
+  finished: "#1565c0",
+  expired: "#0b1f4d",
 };
 const STATUS_NAME: Record<CandidateStatus, string> = {
   invited: "Invitati",
@@ -123,9 +123,9 @@ function ScoreDistribution({ counts, role }: { counts: number[]; role?: Role }) 
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby={titleId} className="co-svg">
       <title id={titleId}>Distribuzione dei punteggi per fascia percentuale{role ? `, ${ROLE_LABEL[role]}` : ""}</title>
       <line x1={m.l} x2={W - m.r} y1={m.t + ih} y2={m.t + ih} className="co-axisline" />
-      {[0, 0.5, 1].map((f) => (
-        <text key={f} x={m.l - 6} y={m.t + ih - f * ih + 4} textAnchor="end" className="co-axis">
-          {Math.round(f * max)}
+      {[...new Set([0, Math.round(max / 2), max])].map((t) => (
+        <text key={t} x={m.l - 6} y={m.t + ih - (t / max) * ih + 4} textAnchor="end" className="co-axis">
+          {t}
         </text>
       ))}
       {counts.map((v, i) => {
@@ -133,7 +133,7 @@ function ScoreDistribution({ counts, role }: { counts: number[]; role?: Role }) 
         const x = m.l + i * slot + slot * 0.18;
         return (
           <g key={BINS[i]}>
-            <rect x={x} y={m.t + ih - h} width={slot * 0.64} height={h} rx={4} fill="var(--accent-2)">
+            <rect x={x} y={m.t + ih - h} width={slot * 0.64} height={h} fill="var(--accent-2)">
               <title>{`${BINS[i]}: ${v}`}</title>
             </rect>
             {v > 0 && (
@@ -154,7 +154,7 @@ function StatusBar({ counts, total }: { counts: Record<CandidateStatus, number>;
     <>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="co-stat-t" className="co-svg">
         <title id="co-stat-t">Stato dei candidati</title>
-        <rect x={0} y={0} width={W} height={H} rx={6} fill="var(--panel-2)" />
+        <rect x={0} y={0} width={W} height={H} fill="var(--panel-2)" />
         {ORDER.map((s, i) => {
           const w = widths[i];
           const x = widths.slice(0, i).reduce((a, b) => a + b, 0);
@@ -276,7 +276,7 @@ export function OverviewPage() {
           </label>
         </div>
       )}
-      <div className="co-kpis co-kpis-flex">
+      <div className="co-kpis">
         {kpis.map((k) => (
           <div className="co-kpi" key={k.label}>
             <div className="co-kpi-value">{k.value}</div>

@@ -1,17 +1,17 @@
-/* Caricamento (Loader.tsx). File a parte: serve anche fuori dal chunk delle aziende. Logo e cinque tacche che si accendono in fila. */
+/* Caricamento (Loader.tsx). File a parte: serve anche fuori dal chunk delle aziende. Logo e la linea delle cinque stanze, lunghe 6, 8, 10, 12 e 14 minuti. */
 @import "../styles/design-tokens.css";
 .co-loader { display: flex; justify-content: center; align-items: center; padding: 36px 0; }
 .co-loader-page, .co-loader-screen { min-height: 100vh; }
 .co-loader-page { background: var(--se-cabinet); }
-.co-loader-mark { display: grid; justify-items: center; gap: 14px; }
-.co-loader-ticks { width: 88px; height: 8px; background: repeating-linear-gradient(90deg, var(--se-edge) 0 16px, transparent 16px 18px); }
-.co-loader-ticks::after { content: ""; display: block; width: 100%; height: 100%; background: repeating-linear-gradient(90deg, var(--se-blue) 0 16px, transparent 16px 18px); clip-path: inset(0 100% 0 0); animation: co-loader-run 1.5s step-end infinite; }
+.co-loader-mark { display: grid; justify-items: center; gap: 18px; }
+.co-loader-line { width: 140px; height: 4px; background: var(--se-track); }
+.co-loader-line::after { content: ""; display: block; height: 100%; background: var(--se-blue); transform-origin: left; animation: co-loader-run 2s ease-out infinite; }
 @keyframes co-loader-run {
-  0% { clip-path: inset(0 100% 0 0); }
-  16% { clip-path: inset(0 80% 0 0); }
-  32% { clip-path: inset(0 60% 0 0); }
-  48% { clip-path: inset(0 40% 0 0); }
-  64% { clip-path: inset(0 20% 0 0); }
-  80%, 100% { clip-path: inset(0); }
+  0% { transform: scaleX(0); }
+  18% { transform: scaleX(.12); }
+  36% { transform: scaleX(.28); }
+  54% { transform: scaleX(.48); }
+  72% { transform: scaleX(.72); }
+  90%, 100% { transform: scaleX(1); }
 }
-@media (prefers-reduced-motion: reduce) { .co-loader-ticks::after { animation: none; clip-path: inset(0 40% 0 0); } }
+@media (prefers-reduced-motion: reduce) { .co-loader-line::after { animation: none; transform: scaleX(.48); } }

@@ -5,14 +5,14 @@
     {
       "id": "in-corso",
       "title": "In corso",
-      "text": "Gioco Contabile: domande pronte sul server, stanze 3D in costruzione; i contenuti vanno controllati da un contabile prima dell'uso con candidati veri. Nuova grafica per area azienda, area candidato e admin.",
+      "text": "Quarto gioco, Assistenza clienti: domande pronte sul server, mancano le stanze 3D. Contabile e Assistenza clienti restano spenti finché una persona del mestiere non controlla i contenuti.",
       "figures": [],
       "table": null
     },
     {
       "id": "2026-12-22",
       "title": "Fatto il 22/12/2026",
-      "text": "Sito pubblico rifatto con le stanze vere del gioco. Il gioco funziona nel browser del Meta Quest 3 (provato solo con un visore simulato, manca la prova sul visore vero). Nuovi dati di gioco approvati e raccolti: modalità, prima azione, uscite dallo schermo intero, problemi tecnici e questionario finale facoltativo. Per le aziende: perché quel punteggio, svolgimento della prova, panoramica per gioco, esportazione CSV, confronto e domande di colloquio per ruolo. Sicurezza: enigmi che non rivelano le soluzioni, verifica email e cambio password corretti, indirizzi IP mai salvati.",
+      "text": "Nuova grafica in tutto il sito e nella pagina di gioco: una linea del tempo mostra quanto dura ogni stanza e quando ogni enigma è stato risolto. La demo pubblica ha due stanze ed enigmi propri, mai usati nelle selezioni. Corretto un blocco a fine stanza con le connessioni lente. Il gioco funziona nel browser del Meta Quest 3 (provato solo con un visore simulato, manca la prova sul visore vero). Nuovi dati di gioco approvati e raccolti: modalità, prima azione, uscite dallo schermo intero, problemi tecnici e questionario finale facoltativo. Per le aziende: perché quel punteggio, svolgimento della prova, panoramica per gioco, esportazione CSV, confronto e domande di colloquio per ruolo. Sicurezza: enigmi che non rivelano le soluzioni, verifica email e cambio password corretti, indirizzi IP mai salvati.",
       "figures": [],
       "table": null
     }

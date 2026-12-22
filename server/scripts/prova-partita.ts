@@ -7,7 +7,7 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import { findPuzzle } from "../src/rooms/registry.js";
 const [role, out] = process.argv.slice(2);
-const WEB = process.env.WEB ?? "http://127.0.0.1:5173", API = process.env.API ?? "http://127.0.0.1:3000/api", PORT = 9422;
+const WEB = process.env.WEB ?? "http://127.0.0.1:5173", API = process.env.API ?? "http://127.0.0.1:3000/api", PORT = Number(process.env.DEBUG_PORT ?? 9422);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const call = async (m: string, p: string, body?: unknown, t?: string) => {
   const r = await fetch(API + p, { method: m, headers: { ...(body ? { "content-type": "application/json" } : {}), ...(t ? { authorization: "Bearer " + t } : {}) }, body: body && JSON.stringify(body) } as any);
@@ -61,7 +61,8 @@ try {
       const res = await ev("document.querySelector('.pz-banner').textContent"); console.log(n, p.id, p.type, view || "-", res); await sleep(300);
       await click(".pz-root button", "Chiudi"); await until("!document.querySelector('.pz-root')", "chiusura", 5000); await sleep(300);
     }
-    await ev("window.__escapeTest.clickProp('porta')"); await sleep(1500); await ev("window.__escapeTest.enterPortal()");
+    await ev("window.__escapeTest.clickProp('porta')"); 
+    for (let i = 0; i < 20 && (await ev("!!window.__escapeTest")); i++) { await sleep(1000); await ev("window.__escapeTest?.enterPortal()"); } // su PC lenti la porta si apre tardi
     await until("[...document.querySelectorAll('button')].some(b=>/Entra|Concludi|Termina|risultat|Fine/i.test(b.textContent))||/Grazie per aver/.test(document.body.innerText)", "dopo stanza " + n, 20000);
     if (n < total) { await click("button", "Entra"); await sleep(1500); } else await click("button", "Concludi");
   }

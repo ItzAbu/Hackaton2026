@@ -3,7 +3,6 @@ import { ApiError, type Answer } from "../../types/api";
 import type { PuzzlePanelProps } from "../contracts";
 import { ChoiceInput, CodeFixInput, MatchInput, NumericInput, SequenceInput } from "./types-components";
 import { CalculatorInput, MultimeterInput, PanelInput, WiringInput } from "./practical";
-import { FRAMES } from "./frames";
 import "./puzzles.css";
 
 function errorMessage(e: unknown): string {
@@ -16,7 +15,8 @@ function errorMessage(e: unknown): string {
   return "Si è verificato un errore, riprova.";
 }
 
-export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track, theme, role }: PuzzlePanelProps) {
+/** clock: tempo rimasto, mostrato nel pannello solo dove copre la barra di gioco (telefono in orizzontale). */
+export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track, clock }: PuzzlePanelProps & { clock?: string }) {
   const pid = puzzle.id;
   const openedAt = useRef(0);
   const opened = useRef(false);
@@ -24,6 +24,7 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track, theme
   const acted = useRef(false);
   const mounted = useRef(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const hintsRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef(track);
   // aggiorna il riferimento dopo il render (non durante), prima degli altri effetti
   useEffect(() => { trackRef.current = track; }, [track]);
@@ -60,6 +61,9 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track, theme
       setTimeout(() => { if (!mounted.current) emitClose(); }, 0);
     };
   }, [pid, emitClose]);
+
+  // un aiuto appena arrivato deve vedersi anche se il corpo del pannello scorre
+  useEffect(() => { if (hints.length) hintsRef.current?.scrollIntoView({ block: "nearest" }); }, [hints.length]);
 
   const close = useCallback(() => { emitClose(); onClose(); }, [emitClose, onClose]);
 
@@ -156,7 +160,7 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track, theme
   switch (puzzle.type) {
     case "choice": body = puzzle.data.view === "panel" ? <PanelInput data={puzzle.data} {...common} /> : <ChoiceInput data={puzzle.data} documents={puzzle.data.view === "documents"} {...common} />; break;
     case "code-fix": body = <CodeFixInput data={puzzle.data} {...common} />; break;
-    case "sequence": body = <SequenceInput data={puzzle.data} tags={puzzle.data.view === "procedure"} {...common} />; break;
+    case "sequence": body = <SequenceInput data={puzzle.data} {...common} />; break;
     case "numeric": body = puzzle.data.view === "multimeter" ? <MultimeterInput data={puzzle.data} {...common} />
       : puzzle.data.view === "calculator" ? <CalculatorInput data={puzzle.data} {...common} /> : <NumericInput data={puzzle.data} {...common} />; break;
     case "match": body = puzzle.data.view === "wiring" ? <WiringInput data={puzzle.data} {...common} /> : <MatchInput data={puzzle.data} ledger={puzzle.data.view === "ledger"} {...common} />; break;
@@ -165,50 +169,48 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track, theme
   const available = puzzle.type !== "priority";
   const noHintsLeft = hintsUsed >= puzzle.hintsAvailable;
 
-  const themeName = theme ?? "default";
-  const Frame = FRAMES[themeName];
-
   return (
-    <div className="pz-overlay">
-      <div ref={rootRef} tabIndex={-1} className={`pz-root pz-theme-${themeName}${role ? ` pz-role-${role}` : ""}`} role="dialog" aria-modal="true" aria-label={puzzle.title}
+    <div className="gm-dock pz-overlay">
+      <div ref={rootRef} tabIndex={-1} className="gm-sheet pz-root" role="dialog" aria-modal="true" aria-label={puzzle.title}
         onKeyDown={onKeyDown}>
-        <Frame level={puzzle.level} title={puzzle.title} solvedTag={puzzle.solved} onClose={close}
-          footer={<>
-            {!solved && (
-              <button type="button" className="pz-btn pz-secondary" onClick={doHint}
-                disabled={!available || hintBusy || busy || noHintsLeft}>Chiedi aiuto</button>
-            )}
-            {!solved && (
-              <button type="button" className="pz-btn" onClick={doSubmit} disabled={!available || !complete || busy}>Invia</button>
-            )}
-            {solved
-              ? <button type="button" className="pz-btn pz-go" onClick={close}>Chiudi e continua</button>
-              : <button type="button" className="pz-btn pz-secondary" onClick={close}>Chiudi</button>}
-          </>}>
+        <header className="pz-head">
+          <h2>{puzzle.title}</h2>
+          {puzzle.solved && <span className="pz-tag">Già risolto</span>}
+          {clock && <span className="pz-clock gm-num" aria-label="Tempo rimasto nella stanza">{clock}</span>}
+        </header>
+        <div className="gm-sheet-body pz-body">
           <p className="pz-prompt">{puzzle.prompt}</p>
           {body}
-
-          <details className="pz-hints" open={hintsUsed > 0 || undefined}>
-            <summary>Aiuti (usati {hintsUsed} di {puzzle.hintsAvailable}) — ogni aiuto conta nella valutazione</summary>
-            <div className="pz-hints-body">
-              {hints.length === 0 && <div>Nessun aiuto richiesto. Usa "Chiedi aiuto" se sei bloccato.</div>}
-              {hints.map((h, i) => <div className="pz-hint-item" key={i}><strong>Aiuto {i + 1}:</strong> {h}</div>)}
-              {hintError && <div role="alert" className="pz-hint-err">{hintError}</div>}
+          <div className="pz-hints" ref={hintsRef}>
+            <p>Aiuti usati: {hintsUsed} di {puzzle.hintsAvailable}. Ogni aiuto conta nella valutazione.</p>
+            <div role="status">
+              {hints.map((h, i) => <p className="pz-hint-item" key={i}><strong>Aiuto {i + 1}:</strong> {h}</p>)}
             </div>
-          </details>
-
-          <div role="status" aria-live="polite">
-            {status && (
-              <div key={`${status.kind}-${attempts}-${status.text}`} className={`pz-banner ${status.kind === "ok" ? "pz-ok" : "pz-err"}`}>
-                <span className="pz-icon" aria-hidden="true">{status.kind === "ok" ? "✓" : "✗"}</span>
-                <span>
-                  {status.text}
-                  {attempts > 0 && <small>Tentativi: {attempts}</small>}
-                </span>
-              </div>
-            )}
+            {hintError && <p role="alert" className="gm-err">{hintError}</p>}
           </div>
-        </Frame>
+        </div>
+
+        <div role="status" aria-live="polite">
+          {status && (
+            <div key={`${status.kind}-${attempts}-${status.text}`} className={`pz-banner ${status.kind === "ok" ? "pz-ok" : "pz-err"}`}>
+              <span className="pz-icon" aria-hidden="true">{status.kind === "ok" ? "✓" : "!"}</span>
+              <span>{status.text}</span>
+              {attempts > 0 && <small>Tentativi: {attempts}</small>}
+            </div>
+          )}
+        </div>
+        <footer className="gm-sheet-foot">
+          {solved
+            ? <button type="button" className="gm-btn gm-primary" onClick={close}>Chiudi e continua</button>
+            : (
+              <>
+                <button type="button" className="gm-btn gm-primary" onClick={doSubmit} disabled={!available || !complete || busy}>Invia</button>
+                <button type="button" className="gm-btn" onClick={doHint}
+                  disabled={!available || hintBusy || busy || noHintsLeft}>Chiedi aiuto</button>
+                <button type="button" className="gm-btn" onClick={close}>Chiudi</button>
+              </>
+            )}
+        </footer>
       </div>
     </div>
   );

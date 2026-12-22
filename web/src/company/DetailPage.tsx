@@ -4,7 +4,6 @@ import { MIN_BENCHMARK, percentileOf, type Benchmark } from "./benchmark";
 import { AttemptsChart, TimeChart } from "./charts";
 import { STATUS_LABEL, roleName, dateTime, mmss, mmssMs, num, pct, skillName } from "./format";
 import { setPageTitle } from "./pagetitle";
-import { Icon, type IconName } from "./icons";
 import { Link, navigate } from "./router";
 import type { CandidateDetail, PuzzleResult, TimelineEntry } from "./types";
 import { FactsCard, InsightsCard, InterviewPanel, RoomsPath } from "./DetailExtras";
@@ -24,16 +23,9 @@ const TABS: { id: TabId; label: string }[] = [
   { id: "timeline", label: "Timeline" },
 ];
 
-const EVENT_ICON: Record<string, IconName> = {
-  room_enter: "arrow",
-  room_exit: "lock",
-  puzzle_open: "cube",
-  puzzle_close: "cube",
-  answer_submit: "key",
-  hint_request: "help",
-  focus_lost: "eye",
-  paste: "info",
-};
+/** Segno sulla linea della timeline: tacca per le stanze, pieno se risolto, vuoto e grande se sbagliato. */
+const eventMark = (e: TimelineEntry) =>
+  /^room_/.test(e.type) ? "co-vt-room" : e.type === "answer_submit" ? (e.correct ? "co-vt-ok" : "co-vt-err") : undefined;
 
 const KPI_TIP: Record<string, string> = {
   "Enigmi risolti": "Enigmi risolti sul totale di quelli estratti.",
@@ -56,7 +48,7 @@ function Nd({ why }: { why?: string }) {
 }
 
 function Empty({ children }: { children: string }) {
-  return <p className="co-muted co-pad">{children}</p>;
+  return <p className="co-muted">{children}</p>;
 }
 
 function PuzzleTable({ rows }: { rows: PuzzleResult[] }) {
@@ -101,7 +93,7 @@ function groupByRoom(data: CandidateDetail, puzzles: PuzzleResult[]): { key: str
   }
   const out = [...map.entries()].map(([k, rows]) => {
     const level = data.rooms?.find((r) => r.id === k)?.level ?? rows[0].level;
-    return { key: k || "other", level, title: `Livello ${level} · ${detailRoomTitle(data, level)}`, rows };
+    return { key: k || "other", level, title: `Livello ${level}, ${detailRoomTitle(data, level)}`, rows };
   });
   out.sort((a, b) => a.level - b.level);
   return out;
@@ -221,6 +213,10 @@ export function DetailPage({ id }: { id: string }) {
       ]
     : [];
 
+  const facts = session?.startedAt ? (
+    <FactsCard data={data} indicators={indicators.map((k) => ({ label: k.label, value: k.value ?? "n.d.", tip: k.value == null ? k.why : KPI_TIP[k.label] }))} />
+  ) : null;
+
   const metricCards: { title: string; value: string | null; text: string; why?: string }[] = metrics
     ? [
         { title: "Precisione", value: metrics.accuracy == null ? null : pct(metrics.accuracy), why: WHY.accuracy, text: "Risposte corrette sul totale delle risposte inviate." },
@@ -238,24 +234,19 @@ export function DetailPage({ id }: { id: string }) {
     : [];
 
   return (
-    <div className="co-stack">
+    <div className="co-stack co-detail">
       {toast.node}
 
-      <section className="co-card co-detail-head" aria-label="Candidato">
-        <div className="co-person co-person-lg">
-          <div>
-            <h2 className="co-title co-title-sm">{candidate.name}</h2>
-            <p className="co-muted">{candidate.email} · {roleName(candidate.role)}</p>
-          </div>
-          <StatusBadge status={candidate.status} />
+      <section className="co-detail-head" aria-label="Candidato">
+        <div>
+          <p>{candidate.email}, {roleName(candidate.role)}. <StatusBadge status={candidate.status} /></p>
+          <p>
+            Invitato il {dateTime(candidate.createdAt)}
+            {session?.startedAt && <>. Iniziato il {dateTime(session.startedAt)}</>}
+            {session?.finishedAt && <>. Concluso il {dateTime(session.finishedAt)}</>}
+            {session?.durationSec != null && <>. Durata {mmss(session.durationSec)} (limite {mmss(session.timeLimitSec)})</>}.
+          </p>
         </div>
-        <dl className="co-dl co-dl-wrap">
-          <dt>Invitato il</dt><dd>{dateTime(candidate.createdAt)}</dd>
-          <dt>Iniziato il</dt><dd>{session ? dateTime(session.startedAt) : "-"}</dd>
-          <dt>Concluso il</dt><dd>{session?.finishedAt ? dateTime(session.finishedAt) : "-"}</dd>
-          <dt>Durata</dt>
-          <dd>{session?.durationSec != null ? `${mmss(session.durationSec)} (limite ${mmss(session.timeLimitSec)})` : "-"}</dd>
-        </dl>
         <div className="co-actions co-noprint">
           <Link to="/company/candidates" className="co-btn co-btn-secondary">Torna all'elenco</Link>
           <button type="button" className="co-btn co-btn-secondary" onClick={() => window.print()}>Stampa</button>
@@ -297,48 +288,41 @@ export function DetailPage({ id }: { id: string }) {
             onToast={toast.show}
           />
         ) : !score ? (
-          <div className="co-card"><Empty>{session ? "Partita in corso: il punteggio sarà disponibile alla chiusura." : notStarted(candidate.status)}</Empty></div>
+          <Empty>{session ? "Partita in corso: il punteggio sarà disponibile alla chiusura." : notStarted(candidate.status)}</Empty>
         ) : (
-          <div className="co-stack">
-            <section className="co-card co-score">
-              <div>
-                <p className="co-caption">Punteggio</p>
+          <>
+            <RoomsPath data={data} />
+            <div className="co-cols">
+              <section aria-labelledby="co-h-score">
+                <h2 className="co-h2" id="co-h-score">Punteggio</h2>
                 <p className="co-score-big">{score.total}<span> / {score.max}</span></p>
-                <p className="co-lead">{Math.round(frac * 100)}% del massimo</p>
-                {bench && (
-                  <p className="co-caption co-bench">
+                <p>
+                  {Math.round(frac * 100)}% del massimo.{" "}
+                  {bench && <>
                     {bench.percentile != null
                       ? `${bench.rank}° su ${bench.n} candidati conclusi${bench.percentile > 0 ? `, meglio del ${bench.percentile}% degli altri` : ""}.`
                       : `Confronto disponibile da ${MIN_BENCHMARK} candidati conclusi.`}{" "}
                     Confronto con i candidati della stessa azienda, non una norma generale.
-                  </p>
-                )}
-              </div>
-              <div className="co-skillbars">
+                  </>}
+                </p>
+                <div className="co-skillbars">
                 {score.bySkill.map((s) => (
                   <div key={s.skill} className="co-skillrow">
                     <span>{skillName(s.skill)}</span>
                     <Progress value={s.score} max={s.max} label={`Competenza ${skillName(s.skill)}`} />
-                    <span className="co-caption">{s.score}/{s.max}</span>
+                    <span>{s.score}/{s.max}</span>
                   </div>
                 ))}
-              </div>
-            </section>
-            <div className="co-kpis co-kpis-flex co-kpis-3">
-              {indicators.map((k) => (
-                <div className="co-kpi co-has-tip" key={k.label} title={KPI_TIP[k.label]}>
-                  <div className="co-kpi-value">{k.value ?? <Nd why={k.why} />}</div>
-                  <div className="co-kpi-label">{k.label}</div>
                 </div>
-              ))}
+                <InsightsCard data={data} />
+              </section>
+              {facts}
             </div>
-          </div>
+          </>
         )}
-        {score && <RoomsPath data={data} />}
-        {session?.startedAt && <FactsCard data={data} />}
+        {!score && facts}
         {session && <ScoreExplanation data={data} />}
-        {score && <InsightsCard data={data} />}
-        <p className="co-notice co-top" role="note">
+        <p className="co-notice" role="note">
           Il punteggio è un supporto alla decisione: decide una persona. Il candidato può chiedere spiegazioni e revisione.
         </p>
       </div>
@@ -346,39 +330,41 @@ export function DetailPage({ id }: { id: string }) {
       <div {...panelProps("puzzles")}>
         <h2 className="co-print-title">Enigmi</h2>
         {!puzzles || puzzles.length === 0 ? (
-          <div className="co-card"><Empty>{notStarted(candidate.status)}</Empty></div>
+          <Empty>{notStarted(candidate.status)}</Empty>
         ) : (
+          <>
           <section className="co-card">
             {groupByRoom(data, puzzles).map((g) => (
               <div key={g.key} className="co-room-group">
-                {g.title && <h3 className="co-h2 co-room-title">{g.title}</h3>}
+                {g.title && <h2 className="co-room-title">{g.title}</h2>}
                 <PuzzleTable rows={g.rows} />
               </div>
             ))}
-            <div className="co-charts">
-              <TimeChart puzzles={puzzles} />
-              <AttemptsChart puzzles={puzzles} />
-            </div>
           </section>
+          <div className="co-charts">
+            <TimeChart puzzles={puzzles} />
+            <AttemptsChart puzzles={puzzles} />
+          </div>
+          </>
         )}
       </div>
 
       <div {...panelProps("metrics")}>
         <h2 className="co-print-title">Metriche</h2>
         {!metrics ? (
-          <div className="co-card"><Empty>{notStarted(candidate.status)}</Empty></div>
+          <Empty>{notStarted(candidate.status)}</Empty>
         ) : (
-          <div className="co-stack">
+          <div>
             <p className="co-muted">Descrivono come si è svolto il compito, non la persona.</p>
-            <div className="co-grid-cards">
+            <dl className="co-metrics">
               {metricCards.map((m) => (
-                <section className="co-card co-metric co-has-tip" key={m.title} title={m.text}>
-                  <p className="co-caption">{m.title}</p>
-                  <p className="co-metric-value">{m.value ?? <Nd why={m.why} />}</p>
-                  <p className="co-muted">{m.text}</p>
-                </section>
+                <div className="co-metric" key={m.title}>
+                  <dt>{m.title}</dt>
+                  <dd className="co-metric-value">{m.value ?? <Nd why={m.why} />}</dd>
+                  <dd className="co-muted">{m.text}</dd>
+                </div>
               ))}
-            </div>
+            </dl>
           </div>
         )}
       </div>
@@ -391,15 +377,14 @@ export function DetailPage({ id }: { id: string }) {
       <div {...panelProps("timeline")}>
         <h2 className="co-print-title">Timeline</h2>
         {!timeline ? (
-          <div className="co-card"><Empty>{notStarted(candidate.status)}</Empty></div>
+          <Empty>{notStarted(candidate.status)}</Empty>
         ) : timeline.length === 0 ? (
-          <div className="co-card"><Empty>Nessuna tappa registrata.</Empty></div>
+          <Empty>Nessuna tappa registrata.</Empty>
         ) : (
           <section className="co-card">
             <ol className="co-vtimeline">
               {timeline.map((e: TimelineEntry, i) => (
-                <li key={i}>
-                  <span className="co-vt-icon" aria-hidden="true"><Icon name={EVENT_ICON[e.type] ?? "info"} size={16} /></span>
+                <li key={i} className={eventMark(e)}>
                   <time className="co-vt-time">{mmssMs(e.t)}</time>
                   <span>{eventText(e)}</span>
                 </li>

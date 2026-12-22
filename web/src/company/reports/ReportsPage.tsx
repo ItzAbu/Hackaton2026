@@ -5,7 +5,6 @@ import { ROLE_LABEL, STATUS_LABEL, pct, skillName } from "../format";
 import type { CandidateStatus, Report, RoleId } from "../types";
 import { useGames } from "../useGames";
 import { downloadCsv, reportTable, toCsv } from "./csv";
-import "./reports.css";
 
 type StatusFilter = "all" | CandidateStatus;
 
@@ -55,22 +54,22 @@ export function ReportsPage() {
   };
 
   return (
-    <div className="co-rep">
-      <p className="co-rep-sub">
+    <div className="co-stack">
+      <p className="co-lead">
         Risultati per gioco: i candidati si confrontano solo con chi ha giocato lo stesso ruolo.
       </p>
 
-      <div className="co-rep-card">
-        <div className="co-rep-filters">
-          <label className="co-rep-field">
-            Gioco
+      <div className="co-card">
+        <div className="co-toolbar">
+          <label className="co-field">
+            <span>Gioco</span>
             <select value={role} onChange={(e) => setRole(e.target.value as RoleId)}>
               {/* finché l'elenco non arriva resta il gioco già scelto */}
               {(games ?? [{ id: role, title: ROLE_LABEL[role] }]).map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
             </select>
           </label>
-          <label className="co-rep-field">
-            Stato
+          <label className="co-field">
+            <span>Stato</span>
             <select value={status} onChange={(e) => setStatus(e.target.value as StatusFilter)}>
               <option value="all">Tutti</option>
               {(Object.keys(STATUS_LABEL) as CandidateStatus[]).map((s) => (
@@ -78,26 +77,26 @@ export function ReportsPage() {
               ))}
             </select>
           </label>
-          <label className="co-rep-field">
-            Dal
+          <label className="co-field">
+            <span>Dal</span>
             <input type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
           </label>
-          <label className="co-rep-field">
-            Al
+          <label className="co-field">
+            <span>Al</span>
             <input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
           </label>
         </div>
-        <div className="co-rep-actions">
-          <button className="co-rep-btn" type="button" disabled={!report} onClick={exportCsv}>
+        <div className="co-actions">
+          <button className="co-btn co-btn-primary" type="button" disabled={!report} onClick={exportCsv}>
             Esporta CSV
           </button>
-          {exportError && <span className="co-rep-error" role="alert">{exportError}</span>}
+          {exportError && <span className="co-alert co-alert-err" role="alert">{exportError}</span>}
         </div>
         {!report && !error && <Loader />}
         {error && (
-          <div className="co-rep-error" role="alert">
+          <div className="co-alert co-alert-err" role="alert">
             {error}{" "}
-            <button type="button" className="co-rep-btn co-rep-btn-ghost" onClick={() => setAttempt((n) => n + 1)}>
+            <button type="button" className="co-btn co-btn-secondary" onClick={() => setAttempt((n) => n + 1)}>
               Riprova
             </button>
           </div>
@@ -106,18 +105,18 @@ export function ReportsPage() {
 
       {report && (
         <>
-          <div className="co-rep-card">
+          <div className="co-card">
             <p>
               {report.candidates} candidati per {ROLE_LABEL[report.role]}: {pct(report.completionRate)} hanno concluso la prova.
               Punteggio medio dei conclusi: {score(report.avgScore)}.
             </p>
           </div>
 
-          <div className="co-rep-card">
-            <h2 className="co-rep-sub">Punteggio medio per competenza</h2>
+          <div className="co-card">
+            <h2 className="co-h2">Punteggio medio per competenza</h2>
             {report.bySkill.length > 0 ? (
-              <div className="co-rep-tablewrap">
-                <table className="co-rep-table">
+              <div className="co-scroll">
+                <table className="co-table">
                   <thead><tr><th>Competenza</th><th>Punteggio medio</th></tr></thead>
                   <tbody>
                     {report.bySkill.map((s) => (
@@ -127,14 +126,14 @@ export function ReportsPage() {
                 </table>
               </div>
             ) : (
-              <p className="co-rep-note">Nessun punteggio per competenza: nessuna partita conclusa.</p>
+              <p className="co-muted">Nessun punteggio per competenza: nessuna partita conclusa.</p>
             )}
           </div>
 
-          <div className="co-rep-card">
-            <h2 className="co-rep-sub">Stanze</h2>
-            <div className="co-rep-tablewrap">
-              <table className="co-rep-table">
+          <div className="co-card">
+            <h2 className="co-h2">Stanze</h2>
+            <div className="co-scroll">
+              <table className="co-table">
                 <thead><tr><th>Stanza</th><th>Punteggio medio</th><th>Stanze completate</th></tr></thead>
                 <tbody>
                   {report.byRoom.map((r) => (
@@ -149,11 +148,11 @@ export function ReportsPage() {
             </div>
           </div>
 
-          <div className="co-rep-card">
-            <h2 className="co-rep-sub">Confronto tra candidati di {ROLE_LABEL[report.role]}</h2>
+          <div className="co-card">
+            <h2 className="co-h2">Confronto tra candidati di {ROLE_LABEL[report.role]}</h2>
             {ranked.length > 0 ? (
-              <div className="co-rep-tablewrap">
-                <table className="co-rep-table">
+              <div className="co-scroll">
+                <table className="co-table">
                   <thead>
                     <tr>
                       <th>Nome</th><th>Stato</th><th>Punteggio</th>
@@ -176,13 +175,13 @@ export function ReportsPage() {
                 </table>
               </div>
             ) : (
-              <p className="co-rep-note">Nessun candidato per i filtri scelti.</p>
+              <p className="co-muted">Nessun candidato per i filtri scelti.</p>
             )}
           </div>
         </>
       )}
 
-      <div className="co-rep-card co-rep-note">
+      <div className="co-notice">
         <p>I file contengono dati personali (nome dei candidati): conservali solo per il tempo necessario alla selezione e non condividerli fuori dall'azienda.</p>
         <p>Il punteggio è un supporto alla decisione: decide una persona.</p>
       </div>

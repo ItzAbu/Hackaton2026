@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import type { GameApi } from "../services";
 import { ApiError, type FinishResult, type RoomSummary } from "../types/api";
-import { Centered } from "../pages/Centered";
-import { pxButton, pxButtonSecondary, pxTitle } from "./pixelStyle";
+import { OfficeShell } from "./OfficeShell";
 import { requestXr, useXrSupported, xrState } from "../game/engine/xr/xrState";
 import { FullscreenOverlay, requestFullscreenNow, useFullscreenGuard } from "./fullscreen";
 
@@ -16,9 +15,10 @@ export interface RoomOutcome {
   nextRoomId: string | null;
 }
 
-export function RoomResultScreen({ api, token, outcome, fullscreenRule, onEnter, onFinished }: {
+export function RoomResultScreen({ api, token, role, outcome, fullscreenRule, onEnter, onFinished }: {
   api: GameApi;
   token: string;
+  role?: string;
   outcome: RoomOutcome;
   fullscreenRule: boolean;
   onEnter: (roomId: string, rooms: RoomSummary[]) => void;
@@ -90,7 +90,7 @@ export function RoomResultScreen({ api, token, outcome, fullscreenRule, onEnter,
 
   const ok = outcome.reason === "solved";
   return (
-    <Centered>
+    <OfficeShell title={ok ? "Stanza completata" : "Tempo scaduto"} role={role}>
       {fs.outside && !expiring && (
         <FullscreenOverlay
           secondsLeft={fs.secondsLeft}
@@ -98,36 +98,51 @@ export function RoomResultScreen({ api, token, outcome, fullscreenRule, onEnter,
           onVr={xr && rooms && next ? () => void enterXr(next.id, rooms) : undefined}
         />
       )}
-      <h1 style={{ ...pxTitle, color: ok ? "var(--ok)" : "var(--accent)" }}>{ok ? "Stanza completata" : "Tempo scaduto"}</h1>
-      <p style={{ marginTop: 0 }}>
-        Livello {outcome.level} · {outcome.title}
-        <br />
-        Enigmi risolti in questa stanza: <strong>{outcome.solved} su {outcome.total}</strong>
-      </p>
+      <p className="gm-lead">{outcome.title}: enigmi risolti <strong>{outcome.solved} su {outcome.total}</strong>.</p>
+      {rooms && (
+        <ol className="gm-rooms">
+          {rooms.map((r) => {
+            const now = r.id === next?.id;
+            const past = r.level <= outcome.level;
+            return (
+              <li key={r.id} aria-current={now ? "step" : undefined}>
+                <span className={`gm-node${now ? " is-now" : past ? " is-done" : ""}`} aria-hidden />
+                {now ? <b>{r.title}</b> : <span>{r.title}</span>}
+                <span className="gm-soft">{now ? "prossima" : r.status === "solved" ? "superata" : past ? "chiusa" : ""}</span>
+                <span className="gm-num">{Math.round(r.timeLimitSec / 60)} min</span>
+              </li>
+            );
+          })}
+        </ol>
+      )}
       {!rooms && !loadError && <p>Aggiornamento...</p>}
       {loadError && (
         <>
-          <p role="alert" style={{ color: "var(--err)" }}>{loadError}</p>
-          <button style={pxButton} onClick={() => { setLoadError(null); setAttempt((n) => n + 1); }}>Riprova</button>
+          <p role="alert" className="gm-err">{loadError}</p>
+          <button className="gm-btn gm-primary" onClick={() => { setLoadError(null); setAttempt((n) => n + 1); }}>Riprova</button>
         </>
       )}
       {rooms && next && (
         <>
-          <p>Prossima stanza: <strong>Livello {next.level} · {next.title}</strong> ({Math.round(next.timeLimitSec / 60)} min, {next.puzzleCount} enigmi). Il suo tempo parte quando entri.</p>
-          {error && <p role="alert" style={{ color: "var(--err)" }}>{error}</p>}
-          {fromXr && xr && (
-            <button style={{ ...pxButton, marginRight: 10 }} onClick={() => void enterXr(next.id, rooms)} disabled={busy}>Entra in VR con il visore</button>
-          )}
-          <button style={fromXr && xr ? pxButtonSecondary : pxButton} onClick={() => enterFlat(next.id, rooms)} disabled={busy}>Entra</button>
+          <p style={{ marginTop: 22 }}>Prossima stanza: <strong>{next.title}</strong>, {next.puzzleCount} enigmi in {Math.round(next.timeLimitSec / 60)} minuti. Il suo tempo parte quando entri.</p>
+          {error && <p role="alert" className="gm-err">{error}</p>}
+          <div className="gm-actions">
+            {fromXr && xr && (
+              <button className="gm-btn gm-primary" onClick={() => void enterXr(next.id, rooms)} disabled={busy}>Entra in VR con il visore</button>
+            )}
+            <button className={`gm-btn${fromXr && xr ? "" : " gm-primary"}`} onClick={() => enterFlat(next.id, rooms)} disabled={busy}>Entra</button>
+          </div>
         </>
       )}
       {rooms && !next && (
         <>
-          <p>{outcome.nextRoomId === null ? "Era l'ultima stanza." : "Non ci sono altre stanze disponibili."} Concludi la prova per vedere il riepilogo.</p>
-          {error && <p role="alert" style={{ color: "var(--err)" }}>{error}</p>}
-          <button style={pxButton} onClick={finish} disabled={busy}>{busy ? "Chiusura..." : "Concludi"}</button>
+          <p style={{ marginTop: 22 }}>{outcome.nextRoomId === null ? "Era l'ultima stanza." : "Non ci sono altre stanze disponibili."} Concludi la prova per vedere il riepilogo.</p>
+          {error && <p role="alert" className="gm-err">{error}</p>}
+          <div className="gm-actions">
+            <button className="gm-btn gm-primary" onClick={finish} disabled={busy}>{busy ? "Chiusura..." : "Concludi"}</button>
+          </div>
         </>
       )}
-    </Centered>
+    </OfficeShell>
   );
 }

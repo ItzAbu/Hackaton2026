@@ -297,14 +297,14 @@ export function ListPage() {
                         >
                           <td onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
                             {isConcluded(c) && (
-                              <input
+                              <label className="co-check-hit"><input
                                 type="checkbox"
                                 className="co-check"
                                 checked={selected.includes(c.id)}
                                 disabled={!selected.includes(c.id) && selected.length >= 4}
                                 onChange={() => toggle(c.id)}
                                 aria-label={`Seleziona ${c.name} per il confronto`}
-                              />
+                              /></label>
                             )}
                           </td>
                           <td>

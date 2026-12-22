@@ -46,10 +46,10 @@ export function buildInsights(d: CandidateDetail): Insights {
     else if (f < 0.5) toExplore.push(`Competenza ${skillName(s.skill)}: ${txt}.`);
   }
 
-  // Livello raggiunto (versione 2, enigmi estratti su 5 stanze).
+  // Livello raggiunto (versione 2, 5 stanze, 2 nella demo).
   const lv = d.levelReached;
   if (lv != null) {
-    const last = DEV_ROOMS.length;
+    const last = d.rooms?.[0]?.id?.startsWith("demo-") ? d.rooms.length : DEV_ROOMS.length;
     if (lv >= last) strengths.push(`Ha risolto tutte le ${last} stanze, fino a ${detailRoomTitle(d, last)}.`);
     else if (lv >= 3) strengths.push(`Ha raggiunto il livello ${lv} su ${last} (${detailRoomTitle(d, lv)}).`);
     else toExplore.push(lv === 0 ? "Non ha risolto nessuna stanza." : `Si è fermato al livello ${lv} su ${last} (${detailRoomTitle(d, lv)}).`);

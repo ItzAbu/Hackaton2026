@@ -138,3 +138,7 @@ File: server/src/routes/portal.ts, server/src/routes/play.ts
 ## 2026-12-22 16:31 - be-scoring
 P7 parte server: gioco Assistenza clienti, 5 stanze e 36 enigmi, spento finché mancano scene e controllo del mestiere
 File: server/src/rooms/role-assistenza/rooms.ts, server/src/rooms/registry.ts
+
+## 2026-12-22 17:23 - general-purpose (Opus), cervello
+Grafica A, La linea, su sito, aree e pagina di gioco. Corretto il blocco su Salvataggio a fine stanza con rete lenta. Partite intere rigiocate nel browser
+File: web/src/company, web/src/candidate, web/src/game/puzzles, web/src/game/telemetry/core.ts

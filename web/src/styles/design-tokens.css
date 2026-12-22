@@ -1,27 +1,33 @@
-/* Token della direzione visiva "Il quadro" (docs/design.md). Prefisso --se-: non toccano gli stili esistenti. */
+/* Token della direzione visiva "La linea" (docs/design.md). Prefisso --se-. */
+@font-face { font-family: "Barlow"; font-weight: 400; font-display: swap; src: url("./fonts/barlow-400.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 500; font-display: swap; src: url("./fonts/barlow-500.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 600; font-display: swap; src: url("./fonts/barlow-600.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 700; font-display: swap; src: url("./fonts/barlow-700.woff2") format("woff2"); }
 :root {
   /* Colore */
-  --se-cabinet: #d5d9d5;      /* lamiera, dal RAL 7035: fondo di ogni pagina */
-  --se-plate: #e8ebe8;        /* piastra avvitata: comandi e quadro */
+  --se-cabinet: #f3f5f3;      /* lamiera chiara: fondo di ogni pagina */
+  --se-metal: #d5d9d5;        /* lamiera RAL 7035: solo campiture piccole e fondo delle immagini */
+  --se-plate: #e4e8e5;        /* piastra: comandi spenti, avvisi */
   --se-sheet: #ffffff;        /* foglio: tutto ciò che si legge o si compila */
-  --se-seam: #a3aba6;         /* giunto tra due pannelli */
-  --se-edge: #747d78;         /* bordo di campi e pulsanti (3:1 su foglio e lamiera) */
+  --se-seam: #c3cac5;         /* filetto tra due righe */
+  --se-track: #a7b0aa;        /* linea non ancora percorsa */
+  --se-edge: #6d7671;         /* bordo di campi e pulsanti (3:1 su foglio e lamiera) */
   --se-ink: #0b1f4d;          /* navy del marchio: testo e titoli */
   --se-ink-2: #3c4860;        /* testo secondario */
-  --se-blue: #1565c0;         /* blu del marchio: azioni e nastro */
+  --se-blue: #1565c0;         /* blu del marchio: azioni e linea percorsa */
   --se-blue-deep: #0d4a94;    /* link e stato premuto */
   --se-lamp: #f5c400;         /* giallo di segnalazione: solo "acceso", "adesso", "selezionato" */
   --se-ok: #1c6841;
   --se-err: #a3261b;
 
-  /* Caratteri: solo di sistema */
-  --se-font-sign: "Bahnschrift", "DIN Condensed", "DIN Alternate", "Roboto Condensed", "Arial Narrow", sans-serif;
-  --se-font-text: Verdana, "DejaVu Sans", Roboto, sans-serif;
+  /* Caratteri: Barlow (OFL) in locale, uguale su ogni dispositivo */
+  --se-font-sign: "Barlow", "DIN Alternate", Roboto, system-ui, sans-serif;
+  --se-font-text: var(--se-font-sign);
 
   /* Forme */
-  --se-radius: 3px;
+  --se-radius: 4px;
   --se-gap: 24px;
-  --se-page: 1200px;
+  --se-page: 1240px;
 
   /* Movimento: lo scatto di un interruttore */
   --se-snap: 140ms cubic-bezier(.3, 0, .2, 1);

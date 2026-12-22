@@ -97,16 +97,11 @@ Regole: al massimo 2 o 3 agenti insieme, solo per lavori grandi e su file divers
 
 ### P1. FATTA: Contabile ed Elettricista giocati per intero nel browser con il server vero (server/scripts/prova-partita.ts). Il Contabile resta spento finché un contabile non controlla i contenuti.
 
-### P2. IN CORSO: grafica A "La linea", scelta dall'utente il 22/12
-- Carattere Barlow (OFL) in web/src/styles/fonts; sui telefoni in orizzontale il pannello degli enigmi sta al centro, preso dalla proposta B.
-- Un agente per il sito (web/src/company), uno per il gioco (web/src/candidate, web/src/game/puzzles).
-
-### P3. IN CORSO: pagina di gioco più moderna (R10), insieme a P2
-- File: web/src/candidate/, web/src/game/puzzles/ (stile), pannelli 3D del visore.
-- Accettazione: istruzioni, comandi a schermo, pausa, enigmi, passaggio tra stanze e fine coerenti con il sito; tre giochi giocabili su computer e telefono; velocità non peggiore di oggi.
+### P2 e P3. FATTE: grafica A "La linea" su sito, aree e pagina di gioco
+- Provata con partite intere nel browser (Elettricista, Contabile, demo). Restano: lavagna di pausa del visore ancora nel vecchio stile, calcolatrice e abbinamenti scorrono un poco a 1280x720, prova su telefoni e Quest veri.
+- Corretto un difetto precedente: con rete lenta il candidato restava bloccato su "Salvataggio" a fine stanza.
 
 ### P4. FATTA: la demo ha due stanze ed enigmi propri, mai in comune con le selezioni. Provata nel browser per i due giochi. Gli enigmi da elettricista vanno controllati da un elettricista.
-- Resta (piccolo): a fine demo si legge ancora "L'azienda valuta la tua prova e ti contatterà", che per una demo non è vero.
 
 ### P4b. Le aziende creano i propri giochi (utente, 22/12) · DA DISCUTERE, non partire
 - Proposta completa in docs/proposte/crea-giochi.md: stanze pronte, prove del nostro archivio o scritte dall'azienda, anteprima, versioni.

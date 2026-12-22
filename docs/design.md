@@ -1,58 +1,62 @@
-# Direzione visiva: "Il quadro"
+# Direzione visiva: "La linea"
 
-Vale per sito, area aziende, candidato e admin. Token in `web/src/styles/design-tokens.css` (prefisso `--se-`).
-Oggi è applicata al sito pubblico (`web/src/company/landing/`); le altre aree vanno portate qui un blocco alla volta.
+Vale per sito, area aziende, area utente, admin e gioco. Token in `web/src/styles/design-tokens.css` (prefisso `--se-`),
+componenti in `web/src/company/company.css` (`co-*`), pagine pubbliche in `web/src/company/landing/landing.css` (`lp-*`).
 
 ## L'idea
-Un quadro elettrico: lamiera grigio chiaro, piastre avvitate, interruttori, nastro da etichettatrice, fogli di carta.
-È l'oggetto che i due giochi hanno in comune: la lamiera RAL 7035 è il colore degli armadi elettrici del cantiere e somiglia
-alla plastica dei computer dell'ufficio anni '90. Il blu del marchio diventa il nastro delle etichette, il navy l'inchiostro.
+Una partita è tempo che passa stanza dopo stanza. La si disegna com'è: **una linea blu in scala con i minuti**, in cui ogni
+stanza è lunga quanto il suo tempo massimo (6, 8, 10, 12 e 14 minuti). Tutto il resto è fondo chiaro, titoli leggeri e respiro.
 
-L'elemento da ricordare è uno solo: il **quadro delle stanze** in home, dieci interruttori che accendono dieci schermate vere.
-Tutto il resto sta zitto.
+L'elemento da ricordare è uno solo e torna dove il tempo o l'ordine contano:
+- **Home**: sotto l'immagine grande. Scegliere una stanza accende la linea fin lì e mostra la schermata vera.
+- **Dettaglio candidato**: quando ogni enigma è stato risolto e dove la partita si è fermata (`RoomsPath`, calcolo in `line.ts`).
+- **Passi, roadmap, timeline, caricamento**: la stessa linea, in forma più semplice.
 
 ## Colore
 | Token | Valore | Uso |
 | --- | --- | --- |
-| `--se-cabinet` | #d5d9d5 | lamiera: fondo di ogni pagina |
-| `--se-plate` | #e8ebe8 | piastra: comandi, pulsanti secondari, barra laterale |
-| `--se-sheet` | #ffffff | foglio: ciò che si legge o si compila (tabelle, moduli, report) |
-| `--se-seam` | #a3aba6 | giunto: linee tra sezioni e righe |
-| `--se-edge` | #747d78 | bordo di campi, pulsanti e interruttori |
-| `--se-ink` / `--se-ink-2` | #0b1f4d / #3c4860 | testo / testo secondario |
-| `--se-blue` / `--se-blue-deep` | #1565c0 / #0d4a94 | azione principale e nastro / link e focus |
-| `--se-lamp` | #f5c400 | spia: solo "acceso", "adesso", "selezionato", sempre con testo navy |
-| `--se-ok` / `--se-err` | #1c6841 / #a3261b | esito, sempre insieme a una parola |
+| `--se-cabinet` | #f3f5f3 | fondo di ogni pagina |
+| `--se-sheet` | #ffffff | foglio: tabelle, moduli, la linea della partita |
+| `--se-plate` | #e4e8e5 | avvisi, comandi spenti |
+| `--se-metal` | #d5d9d5 | fondo delle barre e delle immagini |
+| `--se-seam` / `--se-track` | #c3cac5 / #a7b0aa | filetto tra righe / linea non percorsa |
+| `--se-edge` | #6d7671 | bordo di campi e pulsanti |
+| `--se-ink` / `--se-ink-2` | #0b1f4d / #3c4860 | testo e tacche / testo secondario |
+| `--se-blue` / `--se-blue-deep` | #1565c0 / #0d4a94 | azione e linea percorsa / link e focus |
+| `--se-lamp` | #f5c400 | solo "adesso" e "selezionato", sempre con bordo o testo navy |
+| `--se-ok` / `--se-err` | #1c6841 / #a3261b | messaggi di esito, sempre con una parola |
 
-Il giallo non decora mai. Il blu pieno su un'intera fascia si usa una volta per pagina, al massimo.
+Il giallo non decora mai. Niente fasce di colore pieno: il blu è della linea e del pulsante principale.
 
 ## Caratteri
-- **Insegne** (`--se-font-sign`): Bahnschrift, cioè il DIN delle targhe tecniche; su Apple DIN Condensed/Alternate. Titoli h1 e h2
-  al 75% di larghezza, peso 700, interlinea 1; voci, pulsanti e nastri a larghezza piena.
-- **Testo** (`--se-font-text`): Verdana, il carattere da schermo degli anni '90. 15 px, interlinea 1,65, righe sotto gli 80 caratteri.
-- Sono caratteri di sistema: su Android si ripiega su Roboto. Per avere titoli uguali ovunque la proposta è **Barlow** (licenza OFL),
-  da ospitare in locale come Outfit. Non è stato scaricato: serve un ok.
+Un carattere solo, **Barlow** (licenza OFL, in locale). Titoli h1 e h2 a 400, grandi e stretti di spaziatura; h3, pulsanti ed
+etichette a 600; testo a 400, 16 px nelle aree con accesso e 17 px sul sito, righe sotto gli 80 caratteri. Numeri tabellari.
 
 ## Griglia
-- Pagina larga 1200 px, margini 24 px (16 sotto i 640 px). Tutto allineato a sinistra, niente sezioni centrate.
-- Due impianti che si alternano: titolo a sinistra (4 parti) con contenuto a destra (8), oppure titolo sopra e contenuto a tutta larghezza.
-- Tra due sezioni c'è un giunto (linea scura e linea chiara) e 72 px sopra e sotto (52 su telefono).
+- Sito largo 1240 px, area con menu 1120 px, margini 32-40 px (18 su telefono). Tutto a sinistra.
+- Tra due sezioni c'è solo spazio: 104 px sul sito (72 su telefono), 24-32 nelle aree.
+- Titolo a sinistra (4 parti) e contenuto a destra (8), oppure titolo sopra e contenuto a tutta larghezza.
+- Su telefono i fogli bianchi arrivano ai bordi dello schermo e la linea diventa verticale.
 
 ## Forme
-- Il materiale dice la funzione: **foglio** = si legge o si compila, angoli vivi; **piastra** = si aziona, angoli da 3 px.
-- **Nastro** (`.lp-tape`): etichetta una cosa sola, come il ruolo, "Esempio" o "Consigliato". Mai sopra un titolo per riempire.
-- **Interruttore**: scelta tra poche alternative visibili. Sotto c'è sempre un `input` nativo.
-- **Spia**: tonda, vuota o accesa. Con la spia c'è sempre scritto cosa significa.
-- **Cartellino** con l'asola: solo per l'identità (accesso, scheda della persona).
-- Pulsante: bordo inferiore da 3 px che si schiaccia al clic. Ombre: nessuna, a parte lo spessore della piastra.
+- **Foglio**: bianco, angoli vivi, senza bordo né ombra. Una sezione che si legge e basta sta sul fondo, senza foglio.
+- **Tacca** navy: inizio di una stanza, valore su una barra. **Segno** tondo: pieno se risolto, vuoto se no. Se due segni
+  cadono vicini si impilano, non si spostano nel tempo.
+- **Pulsante**: bordo sottile, angoli da 4 px; uno solo pieno e blu per schermata, dove possibile.
+- **Voce attiva** (menu, schede): un tratto blu di 4 px.
+- **Etichetta** (`.lp-tag`): solo "Esempio" e "Consigliato".
+- **Stato**: un tondo e sempre una parola.
 
 ## Dati
-Prima la tabella, poi il grafico. Le barre hanno una tacca ogni 10 punti e il numero accanto. Un punteggio non sta mai da solo:
-vicino si dice che è un supporto alla decisione. I dati finti portano il nastro "Esempio".
+- Le barre sono fili da 4 px con la tacca sul valore e il numero accanto. Prima la tabella, poi il grafico.
+- La linea usa solo dati ricevuti: tempi delle stanze, enigmi, durata. Se i tempi massimi non tornano con il limite della
+  partita i tratti sono uguali e la nota sulla scala sparisce; se manca il momento di un enigma, manca il suo segno.
+- Un punteggio non sta mai da solo: vicino si dice che è un supporto alla decisione. I dati finti portano "Esempio".
+- In stampa restano la linea, le barre e tutte le schede del dettaglio.
 
 ## Movimento
-Si muove solo ciò che una persona ha azionato: scatto dell'interruttore (140 ms), schermo che si accende (280 ms), tasto che scende.
-Niente comparse allo scorrimento. Con `prefers-reduced-motion` non si muove nulla.
+Si muove solo ciò che una persona ha azionato: la linea che si accende (160 ms), l'immagine della stanza (300 ms).
+Fa eccezione il caricamento. Niente comparse allo scorrimento. Con `prefers-reduced-motion` non si muove nulla.
 
 ## Testi
 - Frasi brevi, "tu", verbi concreti. Si dice cosa succede: "Scegli Pro", "Gioca la demo", non "Scopri di più".
@@ -60,18 +64,19 @@ Niente comparse allo scorrimento. Con `prefers-reduced-motion` non si muove null
 - Un pulsante e il risultato usano la stessa parola.
 
 ## Per area
-- **Aziende e admin**: lamiera di fondo, barra laterale a piastra, tabelle su fogli. Righe fitte, un solo pulsante blu per schermata.
-- **Candidato**: un foglio alla volta (informativa, istruzioni, esito) e i cinque interruttori come avanzamento delle stanze.
-  Durante la partita comanda il gioco: l'HUD resta com'è.
+- **Aziende e admin**: menu di solo testo a sinistra, titolo grande, tabelle su fogli.
+- **Area utente**: menu in alto, un foglio alla volta.
+- **Gioco**: barra chiara in alto con la linea e il tempo; l'enigma è agganciato a destra, al centro sui telefoni in
+  orizzontale. La stanza 3D resta visibile e senza velature.
 
 ## Da non fare
-- Sfumature, bagliori, vetro sfocato, paesaggi di sfondo.
-- File di schede uguali con icona e tre righe di testo; iniziali in un cerchio al posto delle foto.
-- Etichette maiuscole sopra i titoli, frecce dopo i pulsanti, una parola del titolo in un altro colore.
+- Etichette maiuscole sopra i titoli, sfumature, bagliori, vetro sfocato, ombre, viola.
+- File di schede uguali con icona; iniziali in un cerchio al posto delle foto; frecce dopo i pulsanti.
+- La linea usata come decorazione, dove non c'è un tempo o una sequenza.
 - Promesse non dimostrate: "oggettiva", "senza bias", "per qualsiasi settore". Clienti, numeri o recensioni inventati.
-- Viti, nastri e giallo sparsi per decorare: il quadro è uno.
 - Immagini di repertorio o generate al posto delle schermate del gioco.
 
 ## Accessibilità
-Contrasto AA (4,5:1 per i testi, 3:1 per bordi dei comandi), focus blu di 3 px, bersagli da 44 px, link di salto, pagina `inert` col menu aperto,
-nessuno scorrimento orizzontale a 360 px. Il colore non è mai l'unico segnale.
+Contrasto AA (4,5:1 per i testi, 3:1 per bordi dei comandi), focus blu di 3 px, bersagli da 44 px, link di salto, pagina `inert`
+col menu aperto, nessuno scorrimento orizzontale a 360 px. Il colore non è mai l'unico segnale: i segni della linea hanno
+anche il testo per i lettori di schermo.

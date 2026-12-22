@@ -1,22 +1,10 @@
-import { useEffect, useRef, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
 import { resetTouchInput, touchInput } from "../game/engine/touchInput";
 import { Joystick } from "./Joystick";
-import { pxButton } from "./pixelStyle";
 
 /** Tocco breve: meno di questi millisecondi e di questi pixel di spostamento. */
 const TAP_MS = 250;
 const TAP_PX = 10;
-
-const safe = (side: "top" | "bottom" | "left" | "right", px: number) =>
-  `calc(${px}px + env(safe-area-inset-${side}, 0px))`;
-
-const pixelBtn: CSSProperties = {
-  ...pxButton,
-  borderRadius: 0,
-  touchAction: "none",
-  userSelect: "none",
-  WebkitTouchCallout: "none",
-};
 
 /**
  * Controlli a tocco sopra la scena (telefono/tablet). Multitouch: il joystick ha il suo puntatore,
@@ -76,10 +64,7 @@ export function TouchControls({ onPause }: { onPause: () => void }) {
         if (e.pointerId === lookId.current) lookId.current = null;
       }}
       onContextMenu={(e) => e.preventDefault()}
-      style={{
-        position: "fixed", inset: 0, zIndex: 5, touchAction: "none", userSelect: "none",
-        WebkitTouchCallout: "none", pointerEvents: "auto",
-      }}
+      className="gm-touch"
     >
       {/* joystick in basso a sinistra */}
       <Joystick
@@ -87,7 +72,6 @@ export function TouchControls({ onPause }: { onPause: () => void }) {
           touchInput.moveX = x;
           touchInput.moveY = y;
         }}
-        style={{ left: safe("left", 14), bottom: safe("bottom", 14) }}
       />
 
       {/* pausa in alto a destra */}
@@ -95,9 +79,9 @@ export function TouchControls({ onPause }: { onPause: () => void }) {
         type="button"
         onPointerDown={(e) => e.stopPropagation()}
         onClick={onPause}
-        style={{ ...pixelBtn, position: "absolute", top: safe("top", 12), right: safe("right", 12), fontSize: 16, padding: "10px 14px" }}
+        className="gm-btn gm-pause"
       >
-        ⏸ Pausa
+        Pausa
       </button>
 
       {/* Usa a destra in basso */}
@@ -108,10 +92,7 @@ export function TouchControls({ onPause }: { onPause: () => void }) {
           touchInput.use = true;
         }}
         aria-label="Usa"
-        style={{
-          ...pixelBtn, position: "absolute", right: safe("right", 18), bottom: safe("bottom", 18),
-          width: 100, height: 100, fontSize: 24,
-        }}
+        className="gm-btn gm-primary gm-use"
       >
         Usa
       </button>

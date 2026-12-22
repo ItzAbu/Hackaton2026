@@ -49,49 +49,52 @@ export function WiringInput({ data, disabled, onAnswer }: TypeProps<MatchData>) 
   };
   const textOf = (id: string) => data.left.find((l) => l.id === id)?.text ?? "";
   return (
-    <div style={{ display: "grid", gap: 12 }}>
+    <div className="pz-tool">
       <Steps items={[
         "Clicca un filo (o trascinalo) e poi il morsetto a cui va collegato.",
         "Per scollegare un filo clicca di nuovo il filo o il morsetto.",
         "Quando tutti i fili sono collegati, premi Invia.",
       ]} />
-      <div className="pz-wiring">
-        <div className="pz-wires" role="group" aria-label="Fili">
-          {data.left.map((l) => {
-            const look = wireLook(l.text);
-            const on = pick === l.id;
-            return (
-              <button key={l.id} type="button" disabled={disabled} aria-pressed={on} draggable={!disabled}
-                className={`pz-wire${on ? " pz-sel" : ""}${map[l.id] ? " pz-wired" : ""}`}
-                aria-label={`Filo: ${l.text}${map[l.id] ? " (collegato)" : ""}`}
-                onClick={() => clickWire(l.id)}
-                onDragStart={(e) => { setDrag(l.id); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", l.id); }}
-                onDragEnd={() => setDrag(null)}>
-                <span className="pz-wire-cable" style={{ background: look.bg }} aria-hidden="true" />
-                <span className="pz-wire-txt">{l.text}</span>
-              </button>
-            );
-          })}
+      <div className="pz-use">
+        <div className="pz-wiring">
+          <div className="pz-wires" role="group" aria-label="Fili">
+            {data.left.map((l) => {
+              const look = wireLook(l.text);
+              const on = pick === l.id;
+              return (
+                <button key={l.id} type="button" disabled={disabled} aria-pressed={on} draggable={!disabled}
+                  className={`pz-wire${on ? " pz-sel" : ""}${map[l.id] ? " pz-wired" : ""}`}
+                  aria-label={`Filo: ${l.text}${map[l.id] ? " (collegato)" : ""}`}
+                  onClick={() => clickWire(l.id)}
+                  onDragStart={(e) => { setDrag(l.id); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", l.id); }}
+                  onDragEnd={() => setDrag(null)}>
+                  <span className="pz-wire-cable" style={{ background: look.bg }} aria-hidden="true" />
+                  <span className="pz-wire-txt">{l.text}</span>
+                  {map[l.id] && <small>collegato</small>}
+                </button>
+              );
+            })}
+          </div>
+          <div className="pz-terminals" role="group" aria-label="Morsettiera">
+            {data.right.map((r) => {
+              const w = wireOn(r.id);
+              return (
+                <button key={r.id} type="button" disabled={disabled}
+                  className={`pz-term${w ? " pz-has" : ""}${pick ? " pz-ready" : ""}`}
+                  aria-label={`Morsetto: ${r.text}${w ? ` (collegato: ${textOf(w)})` : ""}`}
+                  onClick={() => clickTerm(r.id)}
+                  onDragOver={(e) => { if (drag) e.preventDefault(); }}
+                  onDrop={(e) => { e.preventDefault(); if (drag) connect(drag, r.id); }}>
+                  <span className="pz-term-screw" aria-hidden="true" />
+                  <span className="pz-term-txt">{r.text}</span>
+                  {w && <span className="pz-term-wire" style={{ background: wireLook(textOf(w)).bg }} aria-hidden="true" />}
+                </button>
+              );
+            })}
+          </div>
         </div>
-        <div className="pz-terminals" role="group" aria-label="Morsettiera">
-          {data.right.map((r) => {
-            const w = wireOn(r.id);
-            return (
-              <button key={r.id} type="button" disabled={disabled}
-                className={`pz-term${w ? " pz-has" : ""}${pick ? " pz-ready" : ""}`}
-                aria-label={`Morsetto: ${r.text}${w ? ` (collegato: ${textOf(w)})` : ""}`}
-                onClick={() => clickTerm(r.id)}
-                onDragOver={(e) => { if (drag) e.preventDefault(); }}
-                onDrop={(e) => { e.preventDefault(); if (drag) connect(drag, r.id); }}>
-                <span className="pz-term-screw" aria-hidden="true" />
-                <span className="pz-term-txt">{r.text}</span>
-                {w && <span className="pz-term-wire" style={{ background: wireLook(textOf(w)).bg }} aria-hidden="true" />}
-              </button>
-            );
-          })}
-        </div>
+        <p className="pz-hint-text" aria-live="polite">{pick ? `In mano: ${textOf(pick)}. Scegli il morsetto.` : `Fili collegati: ${Object.keys(map).length} di ${data.left.length}. Scegli un filo, poi il suo morsetto.`}</p>
       </div>
-      <p className="pz-hint-text">{Object.keys(map).length}/{data.left.length} fili collegati{pick ? `. In mano: ${textOf(pick)}` : ""}</p>
     </div>
   );
 }
@@ -99,22 +102,24 @@ export function WiringInput({ data, disabled, onAnswer }: TypeProps<MatchData>) 
 export function PanelInput({ data, disabled, onAnswer }: TypeProps<ChoiceData>) {
   const [sel, setSel] = useState<string | null>(null);
   return (
-    <div style={{ display: "grid", gap: 12 }}>
-      <Steps items={["Leggi la domanda e le etichette del quadro.", "Alza la leva dell'interruttore giusto.", "Premi Invia."]} />
-      {data.code && <CodeBlock code={data.code} language={languageOf(data)} />}
-      <div className="pz-board" role="radiogroup" aria-label="Quadro elettrico">
-        {data.options.map((o) => {
-          const on = sel === o.id;
-          return (
-            <button key={o.id} type="button" role="radio" aria-checked={on} disabled={disabled}
-              className={`pz-breaker${on ? " pz-up" : ""}`}
-              onClick={() => { setSel(o.id); onAnswer({ optionId: o.id }); }}>
-              <span className="pz-lever-slot" aria-hidden="true"><span className="pz-lever" /></span>
-              <span className="pz-state" aria-hidden="true">{on ? "I" : "O"}</span>
-              <span className="pz-label">{o.text}</span>
-            </button>
-          );
-        })}
+    <div className="pz-tool">
+      <Steps items={["Leggi la domanda e le etichette del quadro.", "Aziona l'interruttore giusto.", "Premi Invia."]} />
+      <div className="pz-use">
+        {data.code && <CodeBlock code={data.code} language={languageOf(data)} />}
+        <div className="pz-board" role="radiogroup" aria-label="Quadro elettrico">
+          {data.options.map((o) => {
+            const on = sel === o.id;
+            return (
+              <button key={o.id} type="button" role="radio" aria-checked={on} disabled={disabled}
+                className={`pz-breaker${on ? " pz-on" : ""}`}
+                onClick={() => { setSel(o.id); onAnswer({ optionId: o.id }); }}>
+                <span className={`gm-node${on ? " is-now" : ""}`} aria-hidden="true" />
+                <span className="pz-label">{o.text}</span>
+                <span className="pz-lever" aria-hidden="true" />
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -135,32 +140,34 @@ export function MultimeterInput({ data, disabled, onAnswer, onPaste }: TypeProps
     set(raw + k);
   };
   return (
-    <div style={{ display: "grid", gap: 12 }}>
+    <div className="pz-tool">
       <Steps items={[
         "Leggi i dati e calcola il valore che segnerebbe il multimetro.",
         "Inseriscilo con il tastierino (o con la tastiera): solo il numero" + (data.unit ? `, senza "${data.unit}"` : "") + ".",
         "Premi Invia (o Invio sulla tastiera).",
       ]} />
-      {data.code && <CodeBlock code={data.code} language={languageOf(data)} />}
-      <div className="pz-meter">
-        <label className="pz-lcd">
-          <span className="pz-sr">Valore letto</span>
-          <input type="text" inputMode="decimal" value={raw} disabled={disabled} autoComplete="off" placeholder="0"
-            onChange={(e) => set(e.target.value)}
-            onPaste={(e) => onPaste(e.clipboardData.getData("text").length)} />
-          <span className="pz-lcd-unit">{data.unit ?? ""}</span>
-        </label>
-        <div className="pz-dial" aria-hidden="true"><span>V~</span><span>A</span><span>Ω</span></div>
-        <div className="pz-keypad" role="group" aria-label="Tastierino">
-          {KEYS.map((k) => (
-            <button key={k} type="button" className="pz-key" disabled={disabled} onClick={() => press(k)}
-              aria-label={k === "±" ? "Cambia segno" : k === "," ? "Virgola" : k}>{k}</button>
-          ))}
-          <button type="button" className="pz-key pz-key-wide" disabled={disabled} onClick={() => set(raw.slice(0, -1))} aria-label="Cancella ultima cifra">⌫</button>
-          <button type="button" className="pz-key pz-key-wide" disabled={disabled} onClick={() => set("")} aria-label="Azzera">C</button>
+      <div className="pz-use">
+        {data.code && <CodeBlock code={data.code} language={languageOf(data)} />}
+        <div className="pz-meter">
+          <label className="pz-lcd">
+            <span className="gm-sr">Valore letto</span>
+            <input type="text" inputMode="decimal" value={raw} disabled={disabled} autoComplete="off" placeholder="0"
+              onChange={(e) => set(e.target.value)}
+              onPaste={(e) => onPaste(e.clipboardData.getData("text").length)} />
+            <span className="pz-lcd-unit">{data.unit ?? ""}</span>
+          </label>
+          <div className="pz-dial" aria-hidden="true">{["V", "A", "Ω"].map((u) => <span key={u} className={data.unit?.endsWith(u) ? "pz-on" : undefined}>{u}</span>)}</div>
+          <div className="pz-keypad" role="group" aria-label="Tastierino">
+            {KEYS.map((k) => (
+              <button key={k} type="button" className="pz-key" disabled={disabled} onClick={() => press(k)}
+                aria-label={k === "±" ? "Cambia segno" : k === "," ? "Virgola" : k}>{k}</button>
+            ))}
+            <button type="button" className="pz-key pz-key-wide" disabled={disabled} onClick={() => set(raw.slice(0, -1))} aria-label="Cancella ultima cifra">⌫</button>
+            <button type="button" className="pz-key pz-key-wide" disabled={disabled} onClick={() => set("")} aria-label="Azzera">C</button>
+          </div>
         </div>
+        <ReadValue raw={raw} unit={data.unit} />
       </div>
-      <ReadValue raw={raw} unit={data.unit} />
     </div>
   );
 }
@@ -187,36 +194,38 @@ export function CalculatorInput({ data, disabled, onAnswer, onPaste }: TypeProps
     update(calcPress(calc, k));
   };
   return (
-    <div style={{ display: "grid", gap: 12 }}>
+    <div className="pz-tool">
       <Steps items={[
         "Fai i conti con i tasti (o con la tastiera). Il punto separa le migliaia, la virgola i decimali.",
         "Premi = per chiudere il conto: vale il numero sul display" + (data.unit ? `, in ${data.unit}` : "") + ".",
         "Premi Invia.",
       ]} />
-      {data.code && <CodeBlock code={data.code} language={languageOf(data)} />}
-      <div className="pz-calc">
-        <ol className="pz-tape" aria-label="Rotolo di carta">
-          {calc.tape.slice(-6).map((t, i) => <li key={calc.tape.length + i}>{t}</li>)}
-        </ol>
-        <label className="pz-lcd">
-          <span className="pz-sr">Display</span>
-          <input type="text" inputMode="decimal" value={calc.text} disabled={disabled} autoComplete="off" placeholder="0"
-            onKeyDown={onKeyDown}
-            // dopo un operatore si scrive un numero nuovo, non in coda al vecchio
-            onChange={(e) => update({ ...calc, text: calc.fresh && e.target.value.startsWith(calc.text) ? e.target.value.slice(calc.text.length) : e.target.value, fresh: false })}
-            onPaste={(e) => onPaste(e.clipboardData.getData("text").length)} />
-          <span className="pz-lcd-unit">{calc.pending?.op ?? data.unit ?? ""}</span>
-        </label>
-        <div className="pz-keypad" role="group" aria-label="Tasti">
-          {CALC_KEYS.map((k) => (
-            <button key={k} type="button" className={`pz-key${OPS.includes(k) || k === "=" ? " pz-key-op" : ""}${k === "⌫" || k === "C" ? " pz-key-wide" : ""}`}
-              disabled={disabled} aria-label={CALC_NAMES[k] ?? k} onClick={() => update(calcPress(calc, k))}>{k}</button>
-          ))}
+      <div className="pz-use">
+        {data.code && <CodeBlock code={data.code} language={languageOf(data)} />}
+        <div className="pz-calc">
+          <ol className="pz-tape" aria-label="Rotolo di carta">
+            {calc.tape.slice(-6).map((t, i) => <li key={calc.tape.length + i}>{t}</li>)}
+          </ol>
+          <label className="pz-lcd">
+            <span className="gm-sr">Display</span>
+            <input type="text" inputMode="decimal" value={calc.text} disabled={disabled} autoComplete="off" placeholder="0"
+              onKeyDown={onKeyDown}
+              // dopo un operatore si scrive un numero nuovo, non in coda al vecchio
+              onChange={(e) => update({ ...calc, text: calc.fresh && e.target.value.startsWith(calc.text) ? e.target.value.slice(calc.text.length) : e.target.value, fresh: false })}
+              onPaste={(e) => onPaste(e.clipboardData.getData("text").length)} />
+            <span className="pz-lcd-unit">{calc.pending?.op ?? data.unit ?? ""}</span>
+          </label>
+          <div className="pz-keypad" role="group" aria-label="Tasti">
+            {CALC_KEYS.map((k) => (
+              <button key={k} type="button" className={`pz-key${OPS.includes(k) || k === "=" ? " pz-key-op" : ""}${k === "⌫" || k === "C" ? " pz-key-wide" : ""}`}
+                disabled={disabled} aria-label={CALC_NAMES[k] ?? k} onClick={() => update(calcPress(calc, k))}>{k}</button>
+            ))}
+          </div>
         </div>
+        {calc.pending
+          ? <p className="pz-hint-text" style={{ minHeight: "1.4em" }}>Conto in sospeso: premi = per avere il risultato.</p>
+          : <ReadValue raw={calc.text} unit={data.unit} />}
       </div>
-      {calc.pending
-        ? <p className="pz-hint-text" style={{ minHeight: "1.4em" }}>Conto in sospeso: premi = per avere il risultato.</p>
-        : <ReadValue raw={calc.text} unit={data.unit} />}
     </div>
   );
 }

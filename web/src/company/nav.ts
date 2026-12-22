@@ -1,25 +1,23 @@
-import type { IconName } from "./icons";
-
+import { roleName } from "./format";
 export interface NavItem {
   to: string;
   label: string;
-  icon: IconName;
   soon?: boolean;
 }
 
 export const NAV: NavItem[] = [
-  { to: "/company", label: "Panoramica", icon: "home" },
-  { to: "/company/candidates", label: "Candidati", icon: "users" },
-  { to: "/company/compare", label: "Confronta", icon: "compare" },
-  { to: "/company/games", label: "Giochi", icon: "cube" },
-  { to: "/company/games/new", label: "Crea gioco", icon: "plus", soon: true },
-  { to: "/company/positions", label: "Posizioni", icon: "briefcase", soon: true },
-  { to: "/company/reports", label: "Report", icon: "chart" },
-  { to: "/company/team", label: "Team", icon: "team", soon: true },
-  { to: "/company/privacy", label: "Privacy e dati", icon: "shield" },
-  { to: "/company/settings", label: "Impostazioni", icon: "gear" },
-  { to: "/company/review", label: "Lascia una recensione", icon: "info" },
-  { to: "/company/help", label: "Aiuto", icon: "help" },
+  { to: "/company", label: "Panoramica" },
+  { to: "/company/candidates", label: "Candidati" },
+  { to: "/company/compare", label: "Confronta" },
+  { to: "/company/games", label: "Giochi" },
+  { to: "/company/games/new", label: "Crea gioco", soon: true },
+  { to: "/company/positions", label: "Posizioni", soon: true },
+  { to: "/company/reports", label: "Report" },
+  { to: "/company/team", label: "Team", soon: true },
+  { to: "/company/privacy", label: "Privacy e dati" },
+  { to: "/company/settings", label: "Impostazioni" },
+  { to: "/company/review", label: "Lascia una recensione" },
+  { to: "/company/help", label: "Aiuto" },
 ];
 
 // Titolo e briciole di pane per un percorso (anche per le pagine non nel menu).
@@ -43,11 +41,11 @@ export function describePath(path: string): { title: string; crumbs: { label: st
   if ((m = /^\/company\/games\/([^/]+)\/edit$/.exec(path)))
     return {
       title: "Modifica gioco",
-      crumbs: [home, { label: "Giochi", to: "/company/games" }, { label: "Sviluppatore", to: `/company/games/${m[1]}` }, { label: "Modifica" }],
+      crumbs: [home, { label: "Giochi", to: "/company/games" }, { label: roleName(m[1]), to: `/company/games/${m[1]}` }, { label: "Modifica" }],
       active: "/company/games",
     };
-  if (/^\/company\/games\/[^/]+$/.test(path))
-    return { title: "Dettaglio gioco", crumbs: [home, { label: "Giochi", to: "/company/games" }, { label: "Sviluppatore" }], active: "/company/games" };
+  if ((m = /^\/company\/games\/([^/]+)$/.exec(path)))
+    return { title: "Dettaglio gioco", crumbs: [home, { label: "Giochi", to: "/company/games" }, { label: roleName(m[1]) }], active: "/company/games" };
   const item = NAV.find((n) => n.to === path);
   if (item) return { title: item.label, crumbs: [home, { label: item.label }], active: path };
   return { title: "Pagina non trovata", crumbs: [home, { label: "Non trovata" }], active: "" };

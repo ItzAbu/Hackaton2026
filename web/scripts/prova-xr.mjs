@@ -192,7 +192,7 @@ try {
   await shot("8-fine-stanza");
   check("prossima stanza in VR", await click("button", "Entra in VR con il visore"));
   await sleep(4000);
-  check("stanza 2 in sessione", (await inXr()) && (await text()).includes("LIVELLO 2"));
+  check("stanza 2 in sessione", (await inXr()) && (await text()).includes("Stanza 2 di"));
   await shot("9-stanza-2");
   await tryProps("10-stanza-2");
 } catch (e) {

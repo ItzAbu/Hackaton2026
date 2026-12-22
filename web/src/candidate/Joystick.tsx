@@ -1,6 +1,5 @@
-import { useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { joystickVector } from "../game/engine/touchInput";
-import { INK, PAPER } from "./pixelStyle";
 
 /** Raggio della base del joystick (px): la levetta non esce da qui. */
 export const JOY_BASE = 120;
@@ -8,16 +7,14 @@ const KNOB = 50;
 const TRAVEL = (JOY_BASE - KNOB) / 2 + 6;
 
 /**
- * Joystick a pixel: riporta (x, y) in -1..1 (y avanti) ad ogni movimento, (0, 0) al rilascio.
+ * Joystick: riporta (x, y) in -1..1 (y avanti) ad ogni movimento, (0, 0) al rilascio.
  * Cattura il puntatore da sé e ferma la propagazione, così chi lo contiene non lo vede.
  */
 export function Joystick({
   onChange,
-  style,
   label = "Joystick: cammina",
 }: {
   onChange: (x: number, y: number) => void;
-  style?: CSSProperties;
   label?: string;
 }) {
   const baseRef = useRef<HTMLDivElement>(null);
@@ -73,21 +70,12 @@ export function Joystick({
         e.stopPropagation();
         up(e);
       }}
-      style={{
-        position: "absolute", width: JOY_BASE, height: JOY_BASE,
-        background: INK, border: `3px solid ${PAPER}`, boxShadow: "4px 4px 0 #000", boxSizing: "border-box",
-        touchAction: "none", ...style,
-      }}
+      className="gm-joy"
+      style={{ width: JOY_BASE, height: JOY_BASE }}
       aria-label={label}
       role="application"
     >
-      <div
-        style={{
-          position: "absolute", left: "50%", top: "50%", width: KNOB, height: KNOB, boxSizing: "border-box",
-          transform: `translate(calc(-50% + ${knob.x}px), calc(-50% + ${knob.y}px))`,
-          background: "#f29a4a", border: "3px solid #000", boxShadow: "3px 3px 0 #000", pointerEvents: "none",
-        }}
-      />
+      <div style={{ width: KNOB, height: KNOB, transform: `translate(calc(-50% + ${knob.x}px), calc(-50% + ${knob.y}px))` }} />
     </div>
   );
 }

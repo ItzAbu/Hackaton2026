@@ -7,7 +7,7 @@ export function Loader({ variant = "inline", label = "Caricamento" }: { variant?
     <div className={variant === "inline" ? "co-loader" : `co-loader co-loader-${variant}`} role="status" aria-label={label}>
       <div className="co-loader-mark">
         <BrandLogo height={variant === "page" ? 64 : 40} />
-        <span className="co-loader-ticks" aria-hidden="true" />
+        <span className="co-loader-line" aria-hidden="true" />
       </div>
     </div>
   );

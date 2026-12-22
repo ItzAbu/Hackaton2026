@@ -41,14 +41,14 @@ export function DemoPage() {
               <p>{g.text}</p>
               <p>Due stanze di prova, {g.rooms[0].title} e {g.rooms[1].title}: 14 minuti al massimo.</p>
               <button type="button" className="co-btn co-btn-primary lp-btn-lg" disabled={busy !== null} onClick={() => start(g.role)}>
-                {busy === g.role ? "Preparazione…" : <span>Gioca la demo<span className="lp-sr"> da {g.title.toLowerCase()}</span></span>}
+                {busy === g.role ? "Preparazione…" : <span>Gioca la demo<span className="co-sr"> da {g.title.toLowerCase()}</span></span>}
               </button>
             </div>
           </section>
         ))}
       </div>
-      <p className="lp-sr" role="status">{busy ? "Preparazione della partita…" : ""}</p>
-      {error && <p className="co-error" role="alert">{error}</p>}
+      <p className="co-sr" role="status">{busy ? "Preparazione della partita…" : ""}</p>
+      {error && <p className="co-alert co-alert-err" role="alert">{error}</p>}
     </>
   );
 }

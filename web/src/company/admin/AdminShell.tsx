@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { BrandLogo } from "../brand/Logo";
 import { PRODUCT_NAME } from "../brand";
-import { Icon, type IconName } from "../icons";
+import { Icon } from "../icons";
 import { Link, navigate } from "../router";
 import { useSideNav } from "../useSideNav";
 import { clearAllTokens } from "../access";
@@ -12,21 +12,20 @@ import { REQUESTS_CHANGED } from "./RequestsPage";
 interface NavItem {
   to: string;
   label: string;
-  icon: IconName;
   soon?: boolean;
 }
 
 const NAV: NavItem[] = [
-  { to: "/admin", label: "Panoramica", icon: "home" },
-  { to: "/admin/companies", label: "Aziende", icon: "briefcase" },
-  { to: "/admin/candidates", label: "Candidati", icon: "users" },
-  { to: "/admin/requests", label: "Richieste", icon: "shield" },
-  { to: "/admin/reviews", label: "Recensioni", icon: "team" },
-  { to: "/admin/revenue", label: "Guadagni", icon: "chart", soon: true },
-  { to: "/admin/market", label: "Mercato", icon: "compare" },
-  { to: "/admin/business-plan", label: "Business plan", icon: "info" },
-  { to: "/admin/updates", label: "Aggiornamenti", icon: "clock" },
-  { to: "/admin/developer", label: "Developer", icon: "help" },
+  { to: "/admin", label: "Panoramica" },
+  { to: "/admin/companies", label: "Aziende" },
+  { to: "/admin/candidates", label: "Candidati" },
+  { to: "/admin/requests", label: "Richieste" },
+  { to: "/admin/reviews", label: "Recensioni" },
+  { to: "/admin/revenue", label: "Guadagni", soon: true },
+  { to: "/admin/market", label: "Mercato" },
+  { to: "/admin/business-plan", label: "Business plan" },
+  { to: "/admin/updates", label: "Aggiornamenti" },
+  { to: "/admin/developer", label: "Developer" },
 ];
 
 function isActive(path: string, to: string): boolean {
@@ -108,7 +107,6 @@ export function AdminShell({
               className={`co-nav-item${isActive(path, n.to) ? " co-nav-active" : ""}`}
               aria-current={isActive(path, n.to) ? "page" : undefined}
             >
-              <Icon name={n.icon} />
               <span>{n.label}</span>
               {n.soon && <span className="co-soon-tag">Presto</span>}
               {n.to === "/admin/requests" && pending > 0 && (
@@ -118,11 +116,9 @@ export function AdminShell({
           ))}
           <div className="ad-nav-bottom">
             <Link to="/" className="co-nav-item">
-              <Icon name="arrow" />
               <span>Vai al sito</span>
             </Link>
             <button type="button" className="co-nav-item ad-nav-btn" onClick={logout}>
-              <Icon name="lock" />
               <span>Esci</span>
             </button>
           </div>

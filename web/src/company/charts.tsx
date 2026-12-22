@@ -1,5 +1,5 @@
 // Grafici SVG scritti a mano (nessuna dipendenza).
-import type { PuzzleResult, SkillScore } from "./types";
+import type { PuzzleResult } from "./types";
 
 const W = 560;
 const H = 260;
@@ -155,33 +155,5 @@ export function AttemptsChart({ puzzles }: { puzzles: PuzzleResult[] }) {
         },
       ]}
     />
-  );
-}
-
-export function SkillBars({ skills }: { skills: SkillScore[] }) {
-  const rowH = 34;
-  const h = skills.length * rowH + 8;
-  return (
-    <svg viewBox={`0 0 560 ${h}`} role="img" aria-labelledby="t-skills" className="co-skills">
-      <title id="t-skills">Punteggio per competenza</title>
-      {skills.map((s, i) => {
-        const yy = i * rowH + 4;
-        const bx = 150;
-        const bwid = 330;
-        const f = s.max > 0 ? s.score / s.max : 0;
-        return (
-          <g key={s.skill}>
-            <text x={0} y={yy + 18} className="co-axis">
-              {s.skill}
-            </text>
-            <rect x={bx} y={yy + 4} width={bwid} height={18} fill="var(--panel-2)" />
-            <rect x={bx} y={yy + 4} width={bwid * f} height={18} fill="var(--accent-2)" />
-            <text x={bx + bwid + 8} y={yy + 18} className="co-axis">
-              {s.score}/{s.max}
-            </text>
-          </g>
-        );
-      })}
-    </svg>
   );
 }

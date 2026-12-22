@@ -6,7 +6,7 @@ import { PLANS, formatPrice, type Plan } from "../plans";
 import { Link } from "../router";
 import { LandingFooter, LandingNav } from "./parts";
 import { Roadmap } from "./RoadmapPage";
-import { RoomPanel } from "./RoomPanel";
+import { RoomLine } from "./RoomLine";
 
 const DEMO_LINK = "/candidate/register?next=company";
 
@@ -92,7 +92,7 @@ function Defs({ items, className = "" }: { items: Item[]; className?: string }) 
 
 function Steps({ title, items }: { title: string; items: Item[] }) {
   return (
-    <div>
+    <div className="lp-proc">
       <h3>{title}</h3>
       <ol className="lp-steps">
         {items.map((s) => (
@@ -115,8 +115,8 @@ export function LandingPage() {
       <LandingNav />
       <main id="contenuto" tabIndex={-1}>
         <section className="lp-hero" aria-labelledby="lp-h1">
-          <div>
             <h1 id="lp-h1">Prima del colloquio, cinque stanze da risolvere</h1>
+          <div>
             <p className="lp-sub">
               {PRODUCT_NAME} mette i candidati in un&apos;escape room 3D costruita sul loro mestiere. Loro risolvono problemi
               tipici del ruolo, dal browser e in 50 minuti al massimo. Tu leggi com&apos;è andata, competenza per competenza.
@@ -129,18 +129,18 @@ export function LandingPage() {
               Sei un candidato? <Link to="/candidate/register">Partecipa gratis</Link>
             </p>
           </div>
-          <RoomPanel />
+          <RoomLine />
         </section>
 
-        <section className="lp-section" aria-labelledby="lp-show">
+        <section className="lp-section lp-split" aria-labelledby="lp-show">
           <div className="lp-head">
             <h2 id="lp-show">Cosa leggi quando la partita finisce</h2>
+            <Defs items={REPORT_PARTS} />
           </div>
-          <div className="lp-report">
             <div className="lp-sheet">
               <div className="lp-sheet-head">
                 <h3>Candidato A</h3>
-                <span className="lp-tape">Esempio</span>
+                <span className="lp-tag">Esempio</span>
               </div>
               <table className="lp-scores">
                 <caption>Gioco Elettricista, punteggio per competenza. Dati fittizi.</caption>
@@ -160,18 +160,14 @@ export function LandingPage() {
               </table>
               <p className="lp-sheet-foot">Il punteggio supporta la decisione, non la sostituisce.</p>
             </div>
-            <Defs items={REPORT_PARTS} />
-          </div>
         </section>
 
         <section id="come-funziona" className="lp-section" aria-labelledby="lp-steps">
           <div className="lp-head">
             <h2 id="lp-steps">Come funziona</h2>
           </div>
-          <div className="lp-cols">
-            <Steps title="Per le aziende" items={COMPANY_STEPS} />
-            <Steps title="Per i candidati" items={CANDIDATE_STEPS} />
-          </div>
+          <Steps title="Per le aziende" items={COMPANY_STEPS} />
+          <Steps title="Per i candidati" items={CANDIDATE_STEPS} />
         </section>
 
         <section id="perche" className="lp-section lp-split" aria-labelledby="lp-why">
@@ -200,7 +196,7 @@ export function LandingPage() {
               <li key={p.id} className="lp-plan">
                 <div className="lp-plan-name">
                   <h3>{p.name}</h3>
-                  {p.recommended && <span className="lp-tape">Consigliato</span>}
+                  {p.recommended && <span className="lp-tag">Consigliato</span>}
                   <p>{PLAN_TARGET[p.id]}</p>
                 </div>
                 <ul className="lp-plan-rows">
@@ -225,7 +221,7 @@ export function LandingPage() {
         <section id="roadmap" className="lp-section lp-split" aria-labelledby="lp-road-title">
           <div className="lp-head">
             <h2 id="lp-road-title">Roadmap</h2>
-            <p>Le tappe principali, con la data prevista. La spia gialla segna la prossima.</p>
+            <p>Le tappe principali, con la data prevista. Il segno giallo indica la prossima.</p>
           </div>
           <Roadmap />
         </section>
@@ -256,13 +252,15 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section id="contatti" className="lp-contact" aria-labelledby="lp-contact">
-          <div className="lp-contact-in">
+        <section id="contatti" className="lp-section lp-split" aria-labelledby="lp-contact">
+          <div className="lp-head">
             <h2 id="lp-contact">Vuoi usarlo per la tua azienda?</h2>
+          </div>
+          <div className="lp-prose">
             <p>Crea il tuo account e richiedi l&apos;accesso. Prima, se vuoi, gioca tu una partita di prova.</p>
             <div className="lp-actions">
-              <Link to={DEMO_LINK} className="co-btn lp-btn-lg lp-btn-light">Richiedi una demo</Link>
-              <Link to="/demo" className="co-btn lp-btn-lg lp-btn-line">Prova un gioco</Link>
+              <Link to={DEMO_LINK} className="co-btn co-btn-primary lp-btn-lg">Richiedi una demo</Link>
+              <Link to="/demo" className="co-btn co-btn-secondary lp-btn-lg">Prova un gioco</Link>
             </div>
           </div>
         </section>

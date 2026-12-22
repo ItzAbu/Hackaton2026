@@ -44,12 +44,13 @@ function firstRow(m: PanelModel, total: number, visible: number): number {
   return Math.max(0, Math.min(m.scroll ?? 0, layout.maxScroll));
 }
 
+// colori di styles/design-tokens.css (il canvas non legge le variabili CSS); giallo solo per la voce puntata adesso
 const C = {
-  bg: "#fffaf0", ink: "#111111", border: "#111111", accent: "#0b4a8f", cursor: "#ffd24a",
-  selected: "#9bd8a8", grabbed: "#8cbcff", ok: "#0f5f2e", err: "#a01810", dim: "#333333", btn: "#e6dfc8",
-  bar: "#1b1b1b",
+  bg: "#ffffff", ink: "#0b1f4d", border: "#0b1f4d", accent: "#0d4a94", cursor: "#f5c400",
+  selected: "#1565c0", grabbed: "#0d4a94", ok: "#1c6841", err: "#a3261b", dim: "#3c4860", btn: "#f3f5f3",
+  bar: "#0b1f4d", edge: "#6d7671",
 };
-const SANS = "Arial, Helvetica, sans-serif";
+const SANS = "Barlow, Arial, Helvetica, sans-serif";
 const MONO = "Consolas, 'Courier New', monospace";
 const PAD = 32;
 const ROW_H = 60;
@@ -110,6 +111,9 @@ interface RowStyle { fill?: string; bold?: boolean; center?: boolean; color?: st
 function row(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, text: string, atCursor: boolean, st: RowStyle = {}): void {
   ctx.fillStyle = st.fill ?? C.btn;
   ctx.fillRect(x, y, w, h);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = C.edge;
+  ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
   if (atCursor) {
     ctx.fillStyle = st.fill === C.grabbed ? C.grabbed : C.cursor; // la voce presa si deve distinguere
     ctx.fillRect(x, y, w, h);
@@ -120,7 +124,9 @@ function row(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: 
   const pad = st.center ? 6 : 14;
   const weight = st.bold ?? atCursor ? "bold" : "600";
   const label = shrink(ctx, text, w - pad * 2, 44, weight);
-  ctx.fillStyle = st.color ?? C.ink;
+  // testo bianco sui fondi blu; la voce puntata è gialla, tranne quella presa
+  const onBlue = st.fill === C.grabbed || (st.fill === C.selected && !atCursor);
+  ctx.fillStyle = onBlue ? "#ffffff" : st.color ?? C.ink;
   ctx.textBaseline = "middle";
   ctx.textAlign = st.center ? "center" : "left";
   const tx = st.center ? x + w / 2 : x + pad;
@@ -148,15 +154,15 @@ export function drawPanel(ctx: CanvasRenderingContext2D, m: PanelModel): PanelLa
   ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
   ctx.fillStyle = C.bg;
   ctx.fillRect(0, 0, W, H);
-  ctx.lineWidth = 14;
-  ctx.strokeStyle = C.border;
-  ctx.strokeRect(7, 7, W - 14, H - 14);
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = C.edge;
+  ctx.strokeRect(2, 2, W - 4, H - 4);
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
 
   // titolo
-  font(ctx, 56, "bold");
-  ctx.fillStyle = C.accent;
+  font(ctx, 56);
+  ctx.fillStyle = C.ink;
   ctx.fillText(fit(ctx, puzzle.title, innerW), PAD, 50);
 
   if (m.keyboard) {
@@ -175,7 +181,7 @@ export function drawPanel(ctx: CanvasRenderingContext2D, m: PanelModel): PanelLa
       ctx.fillText(shrink(ctx, l, innerW, mono ? 40 : 44, mono ? "normal" : "600", mono), PAD, 118 + i * 52);
     });
     scrollMarks(ctx, start, all.length, READ_ROWS, 92);
-    drawBar(ctx, "Grilletto o B/Y: torna all'enigma · Levetta destra scorri", 32);
+    drawBar(ctx, "Grilletto o B/Y: torna all'enigma. Levetta destra scorri", 32);
     return layout;
   }
 
@@ -282,8 +288,8 @@ function drawCodeFix(ctx: CanvasRenderingContext2D, m: PanelModel, top: number):
     }
     ctx.textBaseline = "middle";
     ctx.textAlign = "left";
-    if (nav.edited.includes(i)) { font(ctx, 40, "bold"); ctx.fillStyle = C.accent; ctx.fillText("✎", x + 8, yy + ROW_H / 2 + 1); }
-    ctx.fillStyle = C.ink;
+    if (nav.edited.includes(i)) { font(ctx, 40, "bold"); ctx.fillStyle = marked && !at ? "#ffffff" : C.accent; ctx.fillText("✎", x + 8, yy + ROW_H / 2 + 1); }
+    ctx.fillStyle = marked && !at ? "#ffffff" : C.ink;
     const label = `${String(i + 1).padStart(numW, " ")} ${nav.lines[i]}`;
     ctx.fillText(shrink(ctx, label, w - 64, 40, at || marked ? "bold" : "normal", true), x + 48, yy + ROW_H / 2 + 1);
   }
@@ -401,16 +407,16 @@ function drawBottom(ctx: CanvasRenderingContext2D, m: PanelModel): void {
     ctx.fillText(fit(ctx, l.text, innerW), PAD, LIST_BOTTOM + 20 + i * 42);
   });
   // riga istruzione in basso, su fondo scuro
-  drawBar(ctx, "Grilletto scegli · B o Y chiudi · Levetta destra scorri", 32);
+  drawBar(ctx, "Grilletto: scegli. B o Y: chiudi. Levetta destra: scorri", 32);
 }
 
 function drawBar(ctx: CanvasRenderingContext2D, footer: string, px: number): void {
   ctx.fillStyle = C.bar;
-  ctx.fillRect(7, BAR_Y, W - 14, H - 7 - BAR_Y);
+  ctx.fillRect(0, BAR_Y, W, H - BAR_Y);
   font(ctx, px, "bold");
   ctx.fillStyle = "#ffffff";
   ctx.textAlign = "center";
-  ctx.fillText(fit(ctx, footer, W - PAD * 2), W / 2, BAR_Y + (H - 7 - BAR_Y) / 2);
+  ctx.fillText(fit(ctx, footer, W - PAD * 2), W / 2, BAR_Y + (H - BAR_Y) / 2);
   ctx.textAlign = "left";
 }
 
@@ -435,7 +441,7 @@ function drawKeyboard(ctx: CanvasRenderingContext2D, kb: NonNullable<PanelModel[
     font(ctx, 44, "600");
     ctx.fillStyle = C.ink;
     wrap(ctx, "Scrivi con la tastiera del visore. Invio conferma. Se non compare, premi il grilletto.", innerW, 3).forEach((l, i) => ctx.fillText(l, PAD, 260 + i * 52));
-    drawBar(ctx, "Invio: conferma · B o Y: annulla", 32);
+    drawBar(ctx, "Invio: conferma. B o Y: annulla", 32);
     return;
   }
 
@@ -452,5 +458,5 @@ function drawKeyboard(ctx: CanvasRenderingContext2D, kb: NonNullable<PanelModel[
   });
   const sw = (innerW - gap * (KB_SPECIAL.length - 1)) / KB_SPECIAL.length;
   KB_SPECIAL.forEach(([id, label], i) => key(PAD + i * (sw + gap), 220 + KB_CHARS.length * ROW_STEP + 8, sw, id, label, id === "shift" && kb.shift));
-  drawBar(ctx, "Grilletto: premi il tasto · B o Y: annulla", 32);
+  drawBar(ctx, "Grilletto: premi il tasto. B o Y: annulla", 32);
 }

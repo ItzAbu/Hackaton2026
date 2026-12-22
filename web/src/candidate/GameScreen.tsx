@@ -6,38 +6,16 @@ import { TouchControls } from "./TouchControls";
 import { TouchDebug, touchDebugOn } from "./TouchDebug";
 import { useTouchMode } from "../game/input/device";
 import { ApiError, type Answer, type AnswerResult, type FinishResult, type Room, type RoomSummary } from "../types/api";
-import { Centered } from "../pages/Centered";
 import { RoomScene, XrBoard, actionForCode, keyLabel, lockPointer } from "../game/engine";
 import { PuzzlePanel } from "../game/puzzles";
 import { VrPuzzlePanel } from "../game/puzzles/vr/VrPuzzlePanel";
-import { themeForProp } from "../game/contracts";
 import { SceneErrorBoundary } from "./SceneErrorBoundary";
 import { useTelemetry } from "../game/telemetry";
 import type { RoomOutcome } from "./RoomResultScreen";
 import { PauseMenu } from "./PauseMenu";
 import { useBinds } from "./useBinds";
 import { duckMusic } from "../game/audio";
-import { INK, MONO, PAPER, SANS, SOFT, fmtTime, pxBox, pxButton } from "./pixelStyle";
-
-const ACCENT = "#f29a4a";
-
-function ClockIcon({ color }: { color: string }) {
-  return (
-    <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden style={{ flex: "none" }}>
-      <circle cx="13" cy="13" r="10.5" fill="none" stroke={color} strokeWidth="3" />
-      <path d="M13 6.5 V13 L18 16" fill="none" stroke={color} strokeWidth="3" strokeLinecap="square" />
-    </svg>
-  );
-}
-
-function CheckBox({ done }: { done: boolean }) {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden style={{ flex: "none" }}>
-      <rect x="1.5" y="1.5" width="13" height="13" fill={done ? ACCENT : "none"} stroke={PAPER} strokeWidth="2" />
-      {done && <path d="M4 8.5 L7 11.5 L12 4.5" fill="none" stroke={INK} strokeWidth="2.5" />}
-    </svg>
-  );
-}
+import { fmtTime } from "./fmtTime";
 
 export interface GameScreenProps {
   api: GameApi;
@@ -131,35 +109,29 @@ export function GameScreen(props: GameScreenProps) {
 
   if (closing) {
     return (
-      <Centered>
-        <h1 style={{ marginTop: 0, fontSize: 22 }}>Partita conclusa</h1>
+      <div className="gm-alert">
+        <h1>Partita conclusa</h1>
         {closeError ? (
           <>
-            <p role="alert" style={{ color: "var(--err)" }}>{closeError}</p>
-            <button style={pxButton} onClick={runFinish}>Riprova</button>
+            <p role="alert" className="gm-err">{closeError}</p>
+            <button className="gm-btn gm-primary" onClick={runFinish}>Riprova</button>
           </>
         ) : (
           <p>Chiusura in corso...</p>
         )}
-      </Centered>
+      </div>
     );
   }
   if (current?.error) {
     return (
-      <Centered>
-        <h1 style={{ marginTop: 0, fontSize: 22 }}>Errore</h1>
-        <p role="alert" style={{ color: "var(--err)" }}>{current.error}</p>
-        <button style={pxButton} onClick={() => setAttempt((n) => n + 1)}>Riprova</button>
-      </Centered>
+      <div className="gm-alert">
+        <h1>La stanza non si è aperta</h1>
+        <p role="alert" className="gm-err">{current.error}</p>
+        <button className="gm-btn gm-primary" onClick={() => setAttempt((n) => n + 1)}>Riprova</button>
+      </div>
     );
   }
-  if (!current?.room) {
-    return (
-      <Centered>
-        <p>Caricamento della stanza...</p>
-      </Centered>
-    );
-  }
+  if (!current?.room) return <div className="gm-alert"><p>Caricamento della stanza...</p></div>;
   return <GameView {...props} initialRoom={current.room} />;
 }
 
@@ -499,10 +471,6 @@ function GameView({
     return res;
   }
 
-  const timerColor = left < 60 ? "#ff8a7a" : left < 120 ? "#ffb255" : PAPER;
-  const hud: React.CSSProperties = { ...pxBox, padding: "8px 12px" };
-  const plate: React.CSSProperties = { ...pxBox, padding: 0, overflow: "hidden" };
-  const hudLabel: React.CSSProperties = { fontFamily: MONO, fontSize: 11, fontWeight: 800, letterSpacing: 1.5, textTransform: "uppercase", color: SOFT, marginBottom: 3 };
   const menuOpen = pauseOpen && !openPuzzle && !ending;
   const xrActive = useXrActive();
   const xrSupported = useXrSupported();
@@ -541,9 +509,8 @@ function GameView({
     xrBoard = <XrBoard title={bubble} />;
   }
   const showTouch = touch && !paused && !ending && !xrActive;
-  const hintTouch = "Joystick: cammina · Trascina: guarda · Tocca un oggetto o Usa: interagisci";
-  const hintTouchShort = "Joystick: cammina · Trascina: guarda · Usa: interagisci";
-  const doneRooms = rooms.filter((r) => r.level < room.level || (r.level === room.level && doorOpen)).length;
+  const roomNo = Math.max(0, rooms.findIndex((r) => r.id === roomId));
+  const low = left < 60;
 
   // musica: abbassata mentre c'è un pannello enigma aperto
   const puzzleOpen = !!openPuzzle;
@@ -553,7 +520,7 @@ function GameView({
   }, [puzzleOpen]);
 
   return (
-    <div style={{ position: "fixed", inset: 0, background: "#0f172a", fontFamily: SANS }}>
+    <div className="gm-game">
       <SceneErrorBoundary>
         <RoomScene
           room={room}
@@ -578,95 +545,60 @@ function GameView({
         />
       </SceneErrorBoundary>
 
-      <div style={{ position: "absolute", inset: 0, pointerEvents: "none", padding: 12 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
-          <div style={{ ...plate, width: 250, ...(touch ? { transform: "scale(0.72)", transformOrigin: "top left" } : null) }} role="group" aria-label="Stato della stanza">
-            <div style={{ background: PAPER, color: INK, padding: "6px 12px", borderBottom: `3px solid ${ACCENT}` }}>
-              <div style={{ fontFamily: MONO, fontSize: 12, fontWeight: 800, letterSpacing: 2 }}>LIVELLO {room.level}</div>
-              <div style={{ fontSize: 17, fontWeight: 800, lineHeight: 1.2 }}>{room.title}</div>
-            </div>
-            <div style={{ padding: "8px 12px", display: "grid", gap: 8 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <ClockIcon color={timerColor} />
-                <span
-                  aria-label="Tempo rimasto nella stanza"
-                  style={{ fontFamily: MONO, fontSize: 30, fontWeight: 800, lineHeight: 1, fontVariantNumeric: "tabular-nums", color: timerColor }}
-                >
-                  {fmtTime(left)}
-                </span>
-              </div>
-              <div>
-                <div style={hudLabel}>Enigmi {solvedCount}/{room.puzzles.length}</div>
-                <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 3, fontSize: 14 }}>
-                  {room.puzzles.map((p) => (
-                    <li key={p.id} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <CheckBox done={p.solved} />
-                      <span style={{ textDecoration: p.solved ? "line-through" : "none", color: p.solved ? SOFT : PAPER }}>{p.title}</span>
-                      <span className="sr-only" style={{ position: "absolute", left: -9999 }}>{p.solved ? "(risolto)" : "(da risolvere)"}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                <div role="img" aria-label={`Stanze superate: ${doneRooms} su ${rooms.length}`}>
-                  <div style={hudLabel}>Stanze</div>
-                  <div style={{ display: "flex", gap: 3 }}>
-                    {rooms.map((r, i) => (
-                      <span
-                        key={r.id}
-                        aria-hidden
-                        style={{
-                          width: 20, height: 9, border: `2px solid ${PAPER}`, boxSizing: "border-box",
-                          background: i < doneRooms ? ACCENT : "transparent",
-                          outline: r.level === room.level ? `2px solid ${ACCENT}` : "none", outlineOffset: 1,
-                        }}
-                      />
-                    ))}
-                  </div>
-                </div>
-                {languageName && (
-                  <span style={{ fontFamily: MONO, fontSize: 12, fontWeight: 800, border: `2px solid ${PAPER}`, padding: "2px 8px" }}>
-                    {languageName}
-                  </span>
-                )}
-              </div>
-            </div>
+      <div className="gm-layer">
+        <header className={`gm-hud${touch ? " is-touch" : ""}`} aria-label="Stato della stanza">
+          <div>
+            <h1>{room.title}</h1>
+            <p>Stanza {roomNo + 1} di {rooms.length}{languageName ? `, ${languageName}` : ""}</p>
           </div>
-        </div>
+          {/* ogni tratto è lungo quanto il tempo massimo della stanza */}
+          <ol className="gm-line" role="img" aria-label={`Stanza ${roomNo + 1} di ${rooms.length}`}>
+            {rooms.map((r, i) => (
+              <li key={r.id} style={{ flexGrow: r.timeLimitSec, flexBasis: 0 }}>
+                {i <= roomNo && <i style={{ width: `calc((100% - 18px) * ${i < roomNo ? 1 : 1 - Math.min(1, left / room.timeLimitSec)})` }} />}
+                <span className={`gm-node${i < roomNo ? " is-done" : i === roomNo ? " is-now" : ""}`} />
+              </li>
+            ))}
+          </ol>
+          <div className={`gm-time${low ? " is-low" : ""}`}>
+            <span aria-label="Tempo rimasto nella stanza">{fmtTime(left)}</span>
+            {low && <small>Ultimo minuto</small>}
+          </div>
+        </header>
 
-        {doorOpen && (
-          <div style={{ ...hud, position: "absolute", left: "50%", top: 110, transform: "translateX(-50%)", background: "#0f3d27" }} role="status">
-            {doorOpened ? "Attraversa il portale per entrare nella stanza successiva" : "Porta sbloccata! Raggiungila e cliccala per aprirla"}
+        <ul className="gm-todo" aria-label={`Enigmi risolti ${solvedCount} di ${room.puzzles.length}`}>
+          {room.puzzles.map((p) => {
+            const state = p.solved ? "is-done" : p.id === openPuzzle?.id ? "is-now" : "";
+            return (
+              <li key={p.id} className={state}>
+                <span className={`gm-node ${state}`} aria-hidden />
+                <span>{p.title}{p.solved ? " (risolto)" : <span className="gm-sr"> (da risolvere)</span>}</span>
+              </li>
+            );
+          })}
+        </ul>
+
+        {doorOpen && !openPuzzle && (
+          <div className="gm-plate gm-say at-door" role="status">
+            <span className="gm-node is-now" aria-hidden />
+            {doorOpened ? "Attraversa il portale per entrare nella stanza successiva" : "Porta sbloccata! Raggiungila e usala per aprirla"}
           </div>
         )}
-        {bubble && (
-          <div style={{ ...hud, position: "absolute", left: "50%", bottom: 70, transform: "translateX(-50%)", maxWidth: "80%" }} role="status">
-            {bubble}
+        {bubble && <div className="gm-plate gm-say at-bubble" role="status">{bubble}</div>}
+
+        {openPuzzle || menuOpen ? null : touch ? (
+          <div className="gm-plate gm-help is-touch">Joystick: cammina. Trascina: guarda. Usa: interagisci.</div>
+        ) : (
+          <div className="gm-plate gm-help">
+            <span>{[binds.forward, binds.left, binds.back, binds.right].map((k, i) => <kbd key={i}>{legend(k)}</kbd>)} muoviti</span>
+            <span>Mouse: guarda</span>
+            <span>Clic: interagisci</span>
+            <span><kbd>{legend(binds.pause)}</kbd> pausa</span>
+            <span><kbd>Esc</kbd> esce dallo schermo intero</span>
           </div>
         )}
 
-        <div style={{ position: "absolute", left: 12, bottom: 12, display: "grid", gap: 6, justifyItems: "start" }}>
-          {touch ? null : (
-            <div style={{ ...plate, padding: "7px 12px", fontSize: 14, fontWeight: 700, borderLeft: `8px solid ${ACCENT}` }}>
-              Premi <kbd style={{ fontFamily: MONO, background: PAPER, color: INK, padding: "1px 8px", border: "2px solid #000" }}>{legend(binds.pause)}</kbd> per la pausa
-              <div style={{ fontSize: 13, fontWeight: 500, color: SOFT, marginTop: 3 }}>
-                {legend(binds.forward)} {legend(binds.left)} {legend(binds.back)} {legend(binds.right)}: muoviti · Mouse: guarda · Clic: interagisci · Esc: esce dallo schermo intero
-              </div>
-            </div>
-          )}
-        </div>
-
-        {touch && (
-          <div style={{ ...plate, position: "absolute", left: "50%", top: 12, transform: "translateX(-50%)", padding: "4px 10px", fontSize: 12, fontWeight: 700, whiteSpace: "nowrap" }}>
-            {hintTouchShort}
-          </div>
-        )}
-
-        {showInvite && (
-          <div style={{ ...hud, position: "absolute", left: "50%", top: "62%", transform: "translateX(-50%)", padding: "6px 14px", fontSize: 16 }} role="status">
-            {touch ? hintTouch : "Clicca sulla scena per guardarti intorno"}
-          </div>
-        )}
+        {showInvite && !touch && <div className="gm-plate gm-say at-invite" role="status">Clicca sulla scena per guardarti intorno</div>}
 
         {menuOpen && (
           <PauseMenu
@@ -682,20 +614,15 @@ function GameView({
         )}
 
         {openPuzzle && !xrActive && (
-          <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <div style={{ pointerEvents: "auto", maxHeight: "90%", overflow: "auto", maxWidth: "95%" }}>
-              <PuzzlePanel
-                key={openPuzzle.id}
-                puzzle={openPuzzle}
-                submit={(a) => submit(openPuzzle.id, a)}
-                requestHint={() => hint(openPuzzle.id)}
-                onClose={closePanel}
-                track={track}
-                theme={themeForProp(focusedProp?.type)}
-                role={room.role}
-              />
-            </div>
-          </div>
+          <PuzzlePanel
+            key={openPuzzle.id}
+            puzzle={openPuzzle}
+            submit={(a) => submit(openPuzzle.id, a)}
+            requestHint={() => hint(openPuzzle.id)}
+            onClose={closePanel}
+            track={track}
+            clock={fmtTime(left)}
+          />
         )}
       </div>
 
@@ -712,17 +639,15 @@ function GameView({
       )}
 
       {ending && (
-        <div style={{ position: "absolute", inset: 0, background: "#0f172a", display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column", gap: 12 }}>
-          <div style={{ ...hud, padding: 20, textAlign: "center" }}>
-            {endError ? (
-              <>
-                <p role="alert" style={{ color: "#ff8a7a", marginTop: 0 }}>{endError}</p>
-                <button style={pxButton} onClick={runFinish}>Riprova</button>
-              </>
-            ) : (
-              <p style={{ margin: 0 }}>Salvataggio in corso...</p>
-            )}
-          </div>
+        <div className="gm-alert">
+          {endError ? (
+            <>
+              <p role="alert" className="gm-err">{endError}</p>
+              <button className="gm-btn gm-primary" onClick={runFinish}>Riprova</button>
+            </>
+          ) : (
+            <p>Salvataggio in corso...</p>
+          )}
         </div>
       )}
     </div>

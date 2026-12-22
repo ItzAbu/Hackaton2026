@@ -220,7 +220,9 @@ export class TelemetryCore {
 
   private async loop(force: boolean): Promise<void> {
     try {
-      while (this.queue.length > 0) {
+      // Solo gli eventi già in coda: ne nasce uno ogni 2 s e con una rete lenta la coda non si svuoterebbe mai (stanza bloccata su "Salvataggio")
+      const last = this.queue.at(-1);
+      while (last && this.queue.includes(last)) {
         if (!force && Date.now() < this.nextAt) return;
         const wait = this.lastSendAt + MIN_GAP_MS - Date.now();
         if (wait > 0) await new Promise((r) => setTimeout(r, wait));

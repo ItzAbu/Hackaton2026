@@ -1,7 +1,7 @@
+import "./game.css";
 import { useEffect, useState } from "react";
 import { loadApi, type GameApi } from "../services";
 import { ApiError, type FinishResult, type LanguageId, type PlayInfo, type RoomSummary } from "../types/api";
-import { MessagePage } from "../pages/MessagePage";
 import { Loader } from "../company/Loader";
 import { ConsentScreen } from "./ConsentScreen";
 import { IntroScreen } from "./IntroScreen";
@@ -10,7 +10,6 @@ import { RoomResultScreen, type RoomOutcome } from "./RoomResultScreen";
 import { EndScreen } from "./EndScreen";
 import { Steps } from "./Steps";
 import { MusicToggle } from "./MusicControls";
-import { OfficeBackdrop } from "./OfficeShell";
 import { fullscreenSupported } from "./fullscreen";
 import { RotateHint } from "./RotateHint";
 import { isTouch } from "../game/input/device";
@@ -84,7 +83,12 @@ export function CandidateFlow({ token }: { token: string }) {
     };
   }, [token]);
 
-  if (state.name === "error") return <MessagePage title={state.title}>{state.text}</MessagePage>;
+  if (state.name === "error") return (
+    <div className="gm-alert">
+      <h1>{state.title}</h1>
+      <p>{state.text}</p>
+    </div>
+  );
   if (state.name === "loading" || !api || !info) return <Loader variant="screen" />;
 
   const langName = session ? info.languages.find((l) => l.id === session.language)?.name ?? session.language : undefined;
@@ -131,6 +135,7 @@ export function CandidateFlow({ token }: { token: string }) {
         <RoomResultScreen
           api={api}
           token={token}
+          role={info.role?.id}
           outcome={state.outcome}
           fullscreenRule={fsRule}
           onEnter={(roomId, r) => {
@@ -142,24 +147,16 @@ export function CandidateFlow({ token }: { token: string }) {
       );
       break;
     case "end":
-      screen = <EndScreen api={api} token={token} result={state.result} languageName={langName} fullscreenClosed={state.fullscreenClosed} />;
+      screen = <EndScreen api={api} token={token} info={info} result={state.result} languageName={langName} fullscreenClosed={state.fullscreenClosed} />;
       break;
   }
 
-  const plain = state.name === "roomResult" || state.name === "end";
   return (
-    <div style={{ height: "100%", paddingTop: 44, overflow: "auto" }}>
+    <div className="gm-page">
       <RotateHint />
       <Steps current={stepOf[state.name]} />
       <MusicToggle />
-      {plain ? (
-        <>
-          <OfficeBackdrop role={info.role?.id} />
-          <div style={{ position: "relative", zIndex: 1, minHeight: "100%" }}>{screen}</div>
-        </>
-      ) : (
-        screen
-      )}
+      {screen}
     </div>
   );
 }

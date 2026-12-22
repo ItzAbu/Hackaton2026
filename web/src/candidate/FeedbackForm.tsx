@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from "react";
 import type { GameApi } from "../services";
 import { ApiError, type Feedback } from "../types/api";
-import { pxButtonSecondary } from "./pixelStyle";
 
 const QUESTIONS: { key: keyof Feedback; text: string; low: string; high: string }[] = [
   { key: "clarity", text: "Le istruzioni erano chiare?", low: "per niente", high: "molto" },
@@ -16,7 +15,7 @@ export function FeedbackForm({ api, token }: { api: GameApi; token: string }) {
   const [error, setError] = useState<string | null>(null);
 
   if (state === "closed") return null;
-  if (state === "sent") return <p role="status" style={{ fontWeight: 700 }}>Grazie, abbiamo ricevuto le tue risposte.</p>;
+  if (state === "sent") return <p role="status" className="gm-warn" style={{ marginTop: 32 }}>Grazie, abbiamo ricevuto le tue risposte.</p>;
 
   const complete = QUESTIONS.every((q) => votes[q.key]);
 
@@ -40,28 +39,26 @@ export function FeedbackForm({ api, token }: { api: GameApi; token: string }) {
   }
 
   return (
-    <form onSubmit={send} style={{ borderTop: "3px solid currentColor", marginTop: 18, paddingTop: 12 }}>
-      <h2 style={{ fontSize: 16, margin: "0 0 4px" }}>Com'è andata? (facoltativo)</h2>
-      <p style={{ margin: "0 0 10px", color: "var(--muted)" }}>
-        Serve a migliorare il gioco. L'azienda non vede queste risposte e il punteggio non cambia.
-      </p>
+    <form onSubmit={send} className="gm-form">
+      <h2>Com'è andata? (facoltativo)</h2>
+      <p className="gm-soft">Serve a migliorare il gioco. L'azienda non vede queste risposte e il punteggio non cambia.</p>
       {QUESTIONS.map((q) => (
-        <fieldset key={q.key} style={{ border: 0, padding: 0, margin: "0 0 10px" }}>
-          <legend style={{ fontWeight: 700, padding: 0 }}>{q.text}</legend>
-          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4 }}>
-            <span>{q.low}</span>
+        <fieldset key={q.key}>
+          <legend>{q.text}</legend>
+          <div className="gm-votes">
+            <span className="gm-soft">{q.low}</span>
             {[1, 2, 3, 4, 5].map((n) => (
-              <label key={n} style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "8px 6px", cursor: "pointer" }}>
-                <input type="radio" name={q.key} value={n} checked={votes[q.key] === n} onChange={() => setVotes((v) => ({ ...v, [q.key]: n }))} />
+              <label key={n}>
+                <input type="radio" className="gm-radio" name={q.key} value={n} checked={votes[q.key] === n} onChange={() => setVotes((v) => ({ ...v, [q.key]: n }))} />
                 {n}
               </label>
             ))}
-            <span>{q.high}</span>
+            <span className="gm-soft">{q.high}</span>
           </div>
         </fieldset>
       ))}
-      {error && <p role="alert" style={{ color: "var(--err)" }}>{error}</p>}
-      <button type="submit" style={{ ...pxButtonSecondary, opacity: complete ? 1 : 0.5 }} disabled={!complete || state === "sending"}>
+      {error && <p role="alert" className="gm-err">{error}</p>}
+      <button type="submit" className="gm-btn" disabled={!complete || state === "sending"}>
         {state === "sending" ? "Invio..." : "Invia le risposte"}
       </button>
     </form>
