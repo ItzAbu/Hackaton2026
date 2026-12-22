@@ -1,7 +1,7 @@
 // Testo dell'invito al candidato. Modificabile prima dell'invio.
 const ROLE_TEXT: Record<string, { title: string; what: string }> = {
-  sviluppatore: { title: "Sviluppatore software", what: "enigmi sulla lettura del codice, sul debug e sulla logica. Scegli tu il linguaggio di programmazione tra 15 e puoi fare una pausa breve." },
-  elettricista: { title: "Elettricista", what: "prove pratiche e teoriche su sicurezza, circuiti, normativa e diagnosi. Puoi fare una pausa breve." },
+  sviluppatore: { title: "Sviluppatore software", what: "enigmi sulla lettura del codice, sul debug e sulla logica. Scegli tu il linguaggio di programmazione tra 15. Il tempo scorre anche in pausa." },
+  elettricista: { title: "Elettricista", what: "prove pratiche e teoriche su sicurezza, circuiti, normativa e diagnosi. Il tempo scorre anche in pausa." },
 };
 
 export const INVITE_SUBJECT = "Invito alla prova di selezione";

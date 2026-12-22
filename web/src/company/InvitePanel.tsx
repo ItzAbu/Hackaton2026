@@ -5,7 +5,7 @@ import { copyText } from "./InviteCard";
 import { buildInviteMessage, mailtoLink } from "./invite";
 import type { CreatedCandidate } from "./types";
 
-// Box mostrato subito dopo la creazione: l'inviteUrl esiste solo ora.
+// Box mostrato subito dopo la creazione; l'inviteUrl resta nel server finché il candidato non inizia.
 export function InvitePanel({ created, onToast }: { created: CreatedCandidate; onToast: (m: string) => void }) {
   const [company, setCompany] = useState<string>("la nostra azienda");
   const [text, setText] = useState("");
@@ -90,7 +90,7 @@ export function InvitePanel({ created, onToast }: { created: CreatedCandidate; o
         />
       </label>
       <p className="co-caption">
-        Il link è disponibile solo ora: se chiudi questa pagina non potrai più vederlo.
+        Il link resta nell'elenco e nel dettaglio del candidato finché il candidato non inizia la partita.
       </p>
       <div className="co-actions co-top">
         <button type="button" className="co-btn co-btn-primary" onClick={() => void copy(text, "Messaggio copiato negli appunti.")}>

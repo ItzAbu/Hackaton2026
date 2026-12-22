@@ -6,7 +6,7 @@ const STEPS = [
 ];
 
 const FAQ = [
-  { q: "Quanto dura il gioco?", a: "Il gioco Sviluppatore ha 5 stanze di difficoltà crescente, dallo Stagista al Tech Lead: al massimo 50 minuti in tutto, con fino a 18 enigmi estratti a caso per ogni candidato. Il candidato sceglie il linguaggio tra 15 e può fare una pausa di al massimo 5 minuti." },
+  { q: "Quanto dura il gioco?", a: "Il gioco Sviluppatore ha 5 stanze di difficoltà crescente, dallo Stagista al Tech Lead: al massimo 50 minuti in tutto, con fino a 18 enigmi estratti a caso per ogni candidato. Il candidato sceglie il linguaggio tra 15. Il gioco Elettricista ha anch'esso 5 stanze di difficoltà crescente, al massimo 50 minuti in tutto, con prove pratiche e teoriche; non c'è la scelta del linguaggio. In tutti e due i giochi il menu di pausa non ferma il tempo." },
   { q: "Cosa vede il candidato?", a: "Prima di giocare vede cosa viene misurato e come saranno usati i dati; alla fine un riepilogo." },
   { q: "Come si calcola il punteggio?", a: "Lo calcola solo il server, per competenza, in base a correttezza, errori e aiuti usati. Il candidato non può influenzarlo dal browser." },
   { q: "Il punteggio decide chi assumere?", a: "No. È un supporto alla decisione: decide una persona." },

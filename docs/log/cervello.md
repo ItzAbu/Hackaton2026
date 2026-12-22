@@ -42,3 +42,7 @@ File: web/src/company/landing
 ## 2026-12-22 11:12 - capo-update
 Backlog creato e pianificata la seconda ondata
 File: docs/backlog.md
+
+## 2026-12-22 11:24 - be-dashboard
+N01: posizione e percentile solo tra candidati dello stesso gioco; N07: aiuto e inviti dicono il vero su pausa, link ed elettricista
+File: web/src/company/benchmark.ts, web/src/company/HelpPage.tsx, web/src/company/invite.ts, web/src/company/InvitePanel.tsx
