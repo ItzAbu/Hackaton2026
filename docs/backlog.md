@@ -1,6 +1,6 @@
 # Backlog
 
-Aggiornato il 22/12/2026 alle 17:30 (cervello), sul commit 4c94768. Ultimi test completi: web 273 su 273; server 411 (giochi, punteggi, admin) più 85 (rotte).
+Aggiornato il 22/12/2026 (cervello), dopo l'ondata delle 17:30. Tutti e quattro i giochi finiti per intero nel browser col server vero, 18 enigmi su 18. Ultimi test completi: web 301 su 301; server 411 (giochi, punteggi, admin) più 85 (rotte).
 
 Stati: APERTA, IN CORSO, BLOCCATA, FATTA. P0 base o sicurezza, P1 valore per l'azienda, P2 parti mancanti, P3 più avanti. Difficoltà A, M, B. Valore A, M, B.
 

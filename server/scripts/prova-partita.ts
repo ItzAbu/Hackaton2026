@@ -2,7 +2,7 @@
 // Serve un server di prova su un database TEMPORANEO con i dati di prisma/seed.ts, e Vite (non la build) che inoltra lì /api.
 // Uso, da server/: API=http://127.0.0.1:3000/api WEB=http://127.0.0.1:5173 npx tsx scripts/prova-partita.ts elettricista <cartella-uscita>
 // Con DEMO=1 gioca la demo pubblica del ruolo (2 stanze, senza report azienda).
-// Il ruolo dev'essere acceso nel registro. Non copre gli enigmi con codice dello sviluppatore.
+// Il ruolo dev'essere acceso nel registro. Lo sviluppatore gioca in Python.
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import { findPuzzle } from "../src/rooms/registry.js";
@@ -40,7 +40,7 @@ try {
     await until("!!window.__escapeTest && !document.querySelector('.pz-root')", "stanza " + n); await sleep(2500); await shot(`vera-${role}-stanza-${n}`);
     const info = await call("GET", `/play/${token}`); const room = await call("GET", `/play/${token}/rooms/${info.session.currentRoomId}`);
     for (const p of room.puzzles) {
-      const prop = room.scene.props.find((x: any) => x.puzzleId === p.id); const sol: any = findPuzzle(p.id)!.solution; const view = p.data?.view ?? "";
+      const prop = room.scene.props.find((x: any) => x.puzzleId === p.id); const secret = findPuzzle(p.id)!; const sol: any = secret.variants?.python.solution ?? secret.solution; const view = p.data?.view ?? "";
       await ev(`window.__escapeTest.clickProp(${JSON.stringify(prop.id)})`); await until(`document.querySelector('.pz-root')?.getAttribute('aria-label')===${JSON.stringify(p.title)}`, "pannello " + p.title, 15000);
       if ("optionId" in sol) await ev(`(()=>{const t=${JSON.stringify(p.data.options.find((o: any) => o.id === sol.optionId).text)};const e=[...document.querySelectorAll('.pz-option, .pz-breaker')].find(x=>x.textContent.includes(t));(e.querySelector('input')??e).click()})()`);
       else if ("order" in sol) for (let i = 0; i < sol.order.length; i++) { const t = p.data.items.find((x: any) => x.id === sol.order[i]).text;
@@ -51,12 +51,13 @@ try {
         if (view === "wiring") { const term = `[...document.querySelectorAll('.pz-term')].find(x=>x.querySelector('.pz-term-txt').textContent===${JSON.stringify(rt)})`;
           await until("!!document.querySelector('.pz-wire.pz-sel')", "filo in mano", 5000); await ev(`${term}.click()`); await until(`${term}.classList.contains('pz-has')`, "filo collegato", 5000); }
         else await sleep(150); }
+      else if ("code" in sol) await ev(`(()=>{const e=document.querySelector('.pz-ed-ta');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,${JSON.stringify(sol.code.join("\n"))});e.dispatchEvent(new Event('input',{bubbles:true}))})()`);
       else if ("value" in sol) { const it = sol.value.toLocaleString("it-IT", { maximumFractionDigits: 6, useGrouping: "always" } as any);
         if (view === "calculator") for (const ch of String(sol.value).replace(".", ",").replace("-", "")) { await click(`.pz-key[aria-label="${ch === "," ? "Virgola" : ch}"]`); await sleep(30); }
         else await ev(`(()=>{const e=document.querySelector('.pz-root input[type=text]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,${JSON.stringify(it)});e.dispatchEvent(new Event('input',{bubbles:true}))})()`); }
       else throw Error("tipo non previsto " + p.id);
       await sleep(250);
-      if (view && !fs.existsSync(`${out}/vera-${role}-${view}.jpg`)) await shot(`vera-${role}-${view}`);
+      const kind = view || p.type; if (!fs.existsSync(`${out}/vera-${role}-${kind}.jpg`)) await shot(`vera-${role}-${kind}`);
       await click(".pz-root button", "Invia"); await until("!!document.querySelector('.pz-banner')", "esito", 10000).catch(async (e) => { await shot(`vera-${role}-errore`); throw Error(e.message + " | PANNELLO: " + (await ev("document.querySelector('.pz-root')?.innerText"))); });
       const res = await ev("document.querySelector('.pz-banner').textContent"); console.log(n, p.id, p.type, view || "-", res); await sleep(300);
       await click(".pz-root button", "Chiudi"); await until("!document.querySelector('.pz-root')", "chiusura", 5000); await sleep(300);

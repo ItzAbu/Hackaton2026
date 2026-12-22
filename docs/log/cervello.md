@@ -154,3 +154,7 @@ File: web/src/game/engine/ufficio/assistenza.ts, web/src/services/mock/assistenz
 ## 2026-12-22 18:39 - general-purpose (Opus), cervello
 Enigmi interi a 1280x720, tastiera corretta, lavagna del visore nella nuova grafica, qualità automatica sui PC lenti, stanze buie dell'elettricista più leggibili
 File: web/src/game/engine/quality.ts, web/src/game/engine/cantiere/RoomLights.tsx, web/src/game/engine/xr/XrBoard.tsx, web/src/game/puzzles/puzzles.css
+
+## 2026-12-22 18:41 - cervello
+Lo script prova-partita gioca anche lo Sviluppatore, codice compreso: 18 enigmi su 18 col server vero
+File: server/scripts/prova-partita.ts, docs/backlog.md
