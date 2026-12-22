@@ -25,7 +25,9 @@ export function RoomsPath({ data }: { data: CandidateDetail }) {
           <p className="co-muted">{shortDate(session.startedAt)}, {mmss(session.durationSec)} su {mmss(session.timeLimitSec)}</p>
         )}
       </header>
-      {levelReached != null && (
+      {data.candidate.customGame ? (
+        <p className="co-muted">Stanze risolte: {line.rooms.filter((r) => r.room.status === "solved").length} su {n}</p>
+      ) : levelReached != null && (
         <p className="co-muted">
           Livello raggiunto: {levelReached > 0 ? `${levelReached}/${n}, ${detailRoomTitle(data, levelReached)}` : "nessuna stanza risolta"}
         </p>

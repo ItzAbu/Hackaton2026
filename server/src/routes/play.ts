@@ -15,13 +15,13 @@ import {
   evaluateAnswer,
   getHints,
   getRoom,
+  gameRole,
   isLanguage,
   isKnownRole,
   pickPuzzleIds,
   roleRoomIds,
   roomSummaryBase,
   toPublicRoom,
-  type RoleId,
 } from "../rooms/catalog.js";
 import type { Room } from "../rooms/types.js";
 import { CONSENT_TEXT, CONSENT_VERSION, coversV3Data } from "../services/consent.js";
@@ -50,11 +50,13 @@ const startBody = z.object({ language: z.string().max(40).optional() });
 /** Ruolo del candidato (default sviluppatore per righe senza ruolo valido). */
 const roleOf = (c: { role: string }) => (isKnownRole(c.role) ? c.role : "sviluppatore");
 /**
- * Gioco (stanze ed enigmi) di una partita non ancora iniziata: le demo hanno le loro stanze.
+ * Gioco (stanze ed enigmi) di una partita non ancora iniziata: quello composto dall'azienda, copiato nell'invito,
+ * altrimenti quello del ruolo; le demo hanno le loro stanze.
  * Servono sia l'email demo sia l'azienda demo: un'azienda vera non può far giocare gli enigmi di prova.
  */
-export const gameOf = (c: { email: string; role: string; company: { email: string } }): RoleId =>
-  c.email.endsWith(DEMO_DOMAIN) && c.company.email === config.demoCompanyEmail ? (`demo-${roleOf(c)}` as RoleId) : roleOf(c);
+export const gameOf = (c: { email: string; role: string; gameId: string | null; company: { email: string } }): string =>
+  c.gameId ??
+  (c.email.endsWith(DEMO_DOMAIN) && c.company.email === config.demoCompanyEmail ? `demo-${roleOf(c)}` : roleOf(c));
 const answerBody = z.object({ puzzleId: z.string().min(1).max(50), answer: z.unknown() });
 const eventsBody = z.object({ sessionId: z.string().min(1).max(100), events: z.array(z.unknown()).min(1) });
 const vote = z.number().int().min(1).max(5);
@@ -73,6 +75,10 @@ interface Ctx {
 // Carica l'invito e aggiorna lo stato in base all'ora (stanze scadute, pausa esaurita, fine partita)
 async function load(token: string): Promise<Ctx> {
   const candidate = await loadInvite(prisma, token);
+  // Copia dell'elenco non più valida (stanza tolta dal catalogo): meglio dirlo che far giocare altre stanze
+  if (!candidate.session?.startedAt && !gameRole(gameOf(candidate))) {
+    throw new AppError(410, "invite_expired", "Il gioco di questo invito non è più disponibile: chiedi un nuovo invito all'azienda");
+  }
   if (!candidate.session) return { candidate, session: null, rooms: [] };
   if (isLegacySession(candidate.session)) {
     return { candidate, session: await closeIfTimedOut(prisma, candidate.session), rooms: [] };
@@ -151,7 +157,7 @@ export async function playRoutes(app: FastifyInstance) {
       languages: ROLES[roleOf(candidate)].usesLanguages ? LANGUAGES : [],
       consent: { version: CONSENT_VERSION, text: CONSENT_TEXT },
       ...(status === "playing" && session && !isLegacySession(session)
-        ? { session: { sessionId: session.id, currentRoomId: currentRoomId(ctx.rooms), ...(session.language ? { language: session.language } : {}) } }
+        ? { session: { sessionId: session.id, currentRoomId: currentRoomId(ctx.rooms, session.roomId), ...(session.language ? { language: session.language } : {}) } }
         : {}),
     };
   });
@@ -169,7 +175,7 @@ export async function playRoutes(app: FastifyInstance) {
         await prisma.session.create({
           data: {
             candidateId: candidate.id,
-            roomId: roleOf(candidate),
+            roomId: candidate.gameId ?? roleOf(candidate),
             consentVersion: CONSENT_VERSION,
             consentedAt: new Date(),
           },
@@ -196,26 +202,27 @@ export async function playRoutes(app: FastifyInstance) {
     if (session.finishedAt) throw new AppError(410, "session_closed", "La partita è già finita");
     if (!session.startedAt) {
       const body = parse(startBody, request.body ?? {});
-      const roleId = gameOf(ctx.candidate);
-      const language = ROLES[roleId].usesLanguages ? body.language : null;
-      if (ROLES[roleId].usesLanguages && !isLanguage(language)) throw new AppError(400, "validation_error", "Campo non valido: language (linguaggio non disponibile)");
+      const gameId = gameOf(ctx.candidate);
+      const { usesLanguages } = ROLES[gameRole(gameId)!];
+      const language = usesLanguages ? body.language : null;
+      if (usesLanguages && !isLanguage(language)) throw new AppError(400, "validation_error", "Campo non valido: language (linguaggio non disponibile)");
       const sessionId = session.id;
       await prisma.$transaction(async (tx) => {
-        // Le sessioni con consenso dato prima della v2 (roomId dev-1) passano alle stanze del ruolo del candidato
+        // Le sessioni con consenso dato prima della v2 (roomId dev-1) passano alle stanze del gioco del candidato
         const r = await tx.session.updateMany({
           where: { id: sessionId, startedAt: null },
-          data: { startedAt: new Date(), language, roomId: roleId },
+          data: { startedAt: new Date(), language, roomId: gameId },
         });
         if (r.count === 1) {
           await tx.puzzleState.deleteMany({ where: { sessionId } });
-          await tx.roomState.createMany({ data: initialRoomRows(sessionId, roleId) });
+          await tx.roomState.createMany({ data: initialRoomRows(sessionId, gameId) });
         }
       });
       session = (await prisma.session.findUnique({ where: { id: sessionId } })) ?? session;
     }
     if (isLegacySession(session)) throw new AppError(410, "session_closed", "Questa partita usa una versione precedente del gioco");
     const rooms = await prisma.roomState.findMany({ where: { sessionId: session.id } });
-    return { sessionId: session.id, startedAt: session.startedAt!.toISOString(), currentRoomId: currentRoomId(rooms) };
+    return { sessionId: session.id, startedAt: session.startedAt!.toISOString(), currentRoomId: currentRoomId(rooms, session.roomId) };
   });
 
   app.get("/:token/rooms/:roomId", cfg, async (request) => {
@@ -299,8 +306,8 @@ export async function playRoutes(app: FastifyInstance) {
       const roomSolved = solvedCount === puzzleIds.length;
       let nextRoomId: string | null = null;
       if (roomSolved) {
-        nextRoomId = (await closeRoom(tx, session.id, roomId, "solved", now)).nextRoomId;
-        const rooms = sortRooms(await tx.roomState.findMany({ where: { sessionId: session.id } }));
+        nextRoomId = (await closeRoom(tx, session, roomId, "solved", now)).nextRoomId;
+        const rooms = sortRooms(await tx.roomState.findMany({ where: { sessionId: session.id } }), session.roomId);
         await finishIfAllClosed(tx, session, rooms);
       }
       return {
@@ -383,7 +390,7 @@ export async function playRoutes(app: FastifyInstance) {
     if (session.finishedAt && Date.now() - session.finishedAt.getTime() > 60_000) {
       throw new AppError(410, "session_closed", "La partita è chiusa da troppo tempo");
     }
-    // roomId degli eventi: una delle stanze del ruolo (o dev-1 per le partite vecchie)
+    // roomId degli eventi: una delle stanze del gioco (o dev-1 per le partite vecchie)
     const rooms = isLegacySession(session) ? [getRoom(session.roomId)].filter((r): r is Room => !!r) : roleRooms(session.roomId);
     return ingestEvents(prisma, session.id, body.events, rooms);
   });

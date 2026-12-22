@@ -2,6 +2,7 @@
 // Serve un server di prova su un database TEMPORANEO con i dati di prisma/seed.ts, e Vite (non la build) che inoltra lì /api.
 // Uso, da server/: API=http://127.0.0.1:3000/api WEB=http://127.0.0.1:5173 npx tsx scripts/prova-partita.ts elettricista <cartella-uscita>
 // Con DEMO=1 gioca la demo pubblica del ruolo (2 stanze, senza report azienda).
+// Con ROOMS=stanza,stanza compone un gioco dell'azienda con quelle stanze, in quell'ordine.
 // Il ruolo dev'essere acceso nel registro. Lo sviluppatore gioca in Python.
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -15,7 +16,8 @@ const call = async (m: string, p: string, body?: unknown, t?: string) => {
 };
 const company = (await call("POST", "/login", { email: "demo@example.com", password: "demo-password-123" })).company;
 const demo = process.env.DEMO ? await call("POST", "/demo", { role }) : null;
-const c = demo ? { inviteUrl: "/play/" + demo.token, id: "" } : await call("POST", "/candidates", { name: "Prova Vera", email: `prova-${role}@example.test`, role }, company);
+const game = process.env.ROOMS ? await call("POST", "/company/custom-games", { name: "Gioco di prova", role, roomIds: process.env.ROOMS.split(",") }, company) : null;
+const c = demo ? { inviteUrl: "/play/" + demo.token, id: "" } : await call("POST", "/candidates", { name: "Prova Vera", email: `prova-${role}@example.test`, role, ...(game ? { customGameId: game.id } : {}) }, company);
 const url: string = c.inviteUrl ?? c.candidate?.inviteUrl; const token = url.split("/play/")[1]; const cid = c.id ?? c.candidate?.id;
 const edge = spawn("C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", ["--headless=new", `--remote-debugging-port=${PORT}`, `--user-data-dir=${out}/edge-vera-${role}`, "--no-first-run", "--window-size=1280,800", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "about:blank"], { stdio: "ignore" });
 const logs: string[] = [];

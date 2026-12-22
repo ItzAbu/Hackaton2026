@@ -1,3 +1,7 @@
+import { roomsCount } from "./customGames";
+import { minutesLabel } from "./format";
+import type { CustomGameInfo } from "./types";
+
 // Testo dell'invito al candidato. Modificabile prima dell'invio.
 const ROLE_TEXT: Record<string, { title: string; what: string }> = {
   sviluppatore: { title: "Sviluppatore software", what: "enigmi sulla lettura del codice, sul debug e sulla logica. Scegli tu il linguaggio di programmazione tra 15. Il tempo scorre anche in pausa." },
@@ -8,15 +12,18 @@ const ROLE_TEXT: Record<string, { title: string; what: string }> = {
 
 export const INVITE_SUBJECT = "Invito alla prova di selezione";
 
-export function buildInviteMessage(p: { name: string; company: string; url: string; expiresAt: string; role?: string }): string {
+export function buildInviteMessage(p: { name: string; company: string; url: string; expiresAt: string; role?: string; customGame?: CustomGameInfo }): string {
   const role = ROLE_TEXT[p.role ?? ""] ?? ROLE_TEXT.sviluppatore!;
   const exp = new Date(p.expiresAt).toLocaleString("it-IT", { dateStyle: "long", timeStyle: "short" });
+  const rooms = p.customGame
+    ? `${roomsCount(p.customGame.rooms.length)} (fino a ${minutesLabel(p.customGame.rooms.reduce((n, r) => n + r.timeSec, 0)).replace("min", "minuti")} in tutto)`
+    : "5 stanze di difficoltà crescente (fino a 50 minuti in tutto)";
   return [
     `Ciao ${p.name},`,
     "",
     `${p.company} ti invita a svolgere una breve prova online per il ruolo di ${role.title}.`,
     "",
-    `La prova è un'escape room 3D: ha 5 stanze di difficoltà crescente (fino a 50 minuti in tutto) con ${role.what}`,
+    `La prova è un'escape room 3D: ha ${rooms} con ${role.what}`,
     "",
     `Link personale: ${p.url}`,
     `Il link è valido fino al ${exp}.`,

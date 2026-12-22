@@ -5,6 +5,7 @@ import type {
   CandidateStatus,
   Company,
   CreatedCandidate,
+  CustomGame,
   Game,
   Report,
   RoleId,
@@ -104,8 +105,8 @@ export const api = {
   updateName: (name: string) => request<{ company: Company }>("PATCH", "/auth/me", { name }),
   changePassword: (currentPassword: string, newPassword: string) =>
     request<void>("POST", "/auth/password", { currentPassword, newPassword }),
-  createCandidate: (name: string, email: string, role: string = "sviluppatore") =>
-    request<CreatedCandidate>("POST", "/candidates", { name, email, role }),
+  createCandidate: (name: string, email: string, role: string = "sviluppatore", customGameId?: string) =>
+    request<CreatedCandidate>("POST", "/candidates", { name, email, role, customGameId }),
   listCandidates: () => request<{ candidates: CandidateListItem[] }>("GET", "/candidates"),
   getCandidate: (id: string) =>
     request<CandidateDetail>("GET", `/candidates/${encodeURIComponent(id)}`),
@@ -113,8 +114,14 @@ export const api = {
     request<void>("DELETE", `/candidates/${encodeURIComponent(id)}`),
   games: () => request<{ games: Game[] }>("GET", "/company/games"),
   game: (role: string) => request<Game>("GET", `/company/games/${encodeURIComponent(role)}`),
-  report: (q: { role: RoleId; status?: CandidateStatus; from?: string; to?: string }) => {
+  customGames: () => request<{ games: CustomGame[] }>("GET", "/company/custom-games"),
+  createCustomGame: (g: Pick<CustomGame, "name" | "role" | "roomIds">) => request<CustomGame>("POST", "/company/custom-games", g),
+  updateCustomGame: (id: string, g: Pick<CustomGame, "name" | "role" | "roomIds">) =>
+    request<CustomGame>("PUT", `/company/custom-games/${encodeURIComponent(id)}`, g),
+  archiveCustomGame: (id: string) => request<void>("DELETE", `/company/custom-games/${encodeURIComponent(id)}`),
+  report: (q: { role: RoleId; customGameId?: string; status?: CandidateStatus; from?: string; to?: string }) => {
     const p = new URLSearchParams({ role: q.role });
+    if (q.customGameId) p.set("customGameId", q.customGameId);
     if (q.status) p.set("status", q.status);
     if (q.from) p.set("from", q.from);
     // Il giorno finale è incluso tutto: fine giornata in UTC.

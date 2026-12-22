@@ -54,9 +54,11 @@ export function RoomResultScreen({ api, token, role, outcome, fullscreenRule, on
     };
   }, [api, token, attempt]);
 
+  // l'ordine è quello dell'elenco: in un gioco composto dall'azienda i livelli possono non crescere
+  const doneIndex = rooms?.findIndex((r) => r.id === outcome.roomId) ?? -1;
   const next: RoomSummary | undefined = rooms
     ? rooms.find((r) => r.id === outcome.nextRoomId && r.status !== "locked") ??
-      rooms.find((r) => r.level > outcome.level && (r.status === "available" || r.status === "playing"))
+      rooms.find((r, i) => i > doneIndex && (r.status === "available" || r.status === "playing"))
     : undefined;
 
   async function finish() {
@@ -101,9 +103,9 @@ export function RoomResultScreen({ api, token, role, outcome, fullscreenRule, on
       <p className="gm-lead">{outcome.title}: enigmi risolti <strong>{outcome.solved} su {outcome.total}</strong>.</p>
       {rooms && (
         <ol className="gm-rooms">
-          {rooms.map((r) => {
+          {rooms.map((r, i) => {
             const now = r.id === next?.id;
-            const past = r.level <= outcome.level;
+            const past = i <= doneIndex;
             return (
               <li key={r.id} aria-current={now ? "step" : undefined}>
                 <span className={`gm-node${now ? " is-now" : past ? " is-done" : ""}`} aria-hidden />

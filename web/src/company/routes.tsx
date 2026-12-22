@@ -3,6 +3,7 @@ import "./company.css";
 import { ComparePage } from "./ComparePage";
 import { DetailPage } from "./DetailPage";
 import { GameDetailPage } from "./GameDetailPage";
+import { GameEditorPage } from "./GameEditorPage";
 import { GamesPage } from "./GamesPage";
 import { HelpPage } from "./HelpPage";
 import { ListPage } from "./ListPage";
@@ -14,7 +15,7 @@ import { PublicPage } from "./landing/PublicPage";
 import { RoadmapPage } from "./landing/RoadmapPage";
 import { DemoPage } from "./landing/DemoPage";
 import { Shell } from "./Shell";
-import { CreateGamePage, EditGamePage, PositionsPage, TeamPage } from "./SoonPages";
+import { PositionsPage, TeamPage } from "./SoonPages";
 import { SettingsPage } from "./SettingsPage";
 import { ReportsPage } from "./reports/ReportsPage";
 import { ReviewPage } from "./ReviewPage";
@@ -35,9 +36,9 @@ function pageFor(path: string): ReactNode {
     return <DetailPage key={m[1]} id={decodeURIComponent(m[1])} />;
   if (path === "/company/compare") return <ComparePage />;
   if (path === "/company/games") return <GamesPage />;
-  if (path === "/company/games/new") return <CreateGamePage />;
+  if (path === "/company/games/new") return <GameEditorPage key="new" />;
   if ((m = /^\/company\/games\/([^/]+)\/edit$/.exec(path)))
-    return <EditGamePage id={decodeURIComponent(m[1])} />;
+    return <GameEditorPage key={m[1]} id={decodeURIComponent(m[1])} />;
   if ((m = /^\/company\/games\/([^/]+)$/.exec(path)))
     return <GameDetailPage key={m[1]} id={decodeURIComponent(m[1])} />;
   if (path === "/company/positions") return <PositionsPage />;

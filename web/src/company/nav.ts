@@ -10,7 +10,7 @@ export const NAV: NavItem[] = [
   { to: "/company/candidates", label: "Candidati" },
   { to: "/company/compare", label: "Confronta" },
   { to: "/company/games", label: "Giochi" },
-  { to: "/company/games/new", label: "Crea gioco", soon: true },
+  { to: "/company/games/new", label: "Crea gioco" },
   { to: "/company/positions", label: "Posizioni", soon: true },
   { to: "/company/reports", label: "Report" },
   { to: "/company/team", label: "Team", soon: true },
@@ -38,10 +38,10 @@ export function describePath(path: string): { title: string; crumbs: { label: st
   if (path === "/company/games") return { title: "Giochi", crumbs: [home, { label: "Giochi" }], active: path };
   if (path === "/company/games/new")
     return { title: "Crea gioco", crumbs: [home, { label: "Giochi", to: "/company/games" }, { label: "Crea gioco" }], active: path };
-  if ((m = /^\/company\/games\/([^/]+)\/edit$/.exec(path)))
+  if (/^\/company\/games\/[^/]+\/edit$/.test(path))
     return {
       title: "Modifica gioco",
-      crumbs: [home, { label: "Giochi", to: "/company/games" }, { label: roleName(m[1]), to: `/company/games/${m[1]}` }, { label: "Modifica" }],
+      crumbs: [home, { label: "Giochi", to: "/company/games" }, { label: "Modifica" }],
       active: "/company/games",
     };
   if ((m = /^\/company\/games\/([^/]+)$/.exec(path)))

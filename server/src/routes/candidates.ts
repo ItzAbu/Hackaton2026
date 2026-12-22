@@ -8,7 +8,8 @@ import { config } from "../config.js";
 import { prisma } from "../db/client.js";
 import { sendMail } from "../mail/mailer.js";
 import { AppError, parse } from "../middleware/errors.js";
-import { isRoleId } from "../rooms/catalog.js";
+import { composeGameId, isRoleId } from "../rooms/catalog.js";
+import { customGameOf, findActiveGame } from "./custom-games.js";
 import { companyCreateLimit, companyLimit } from "../middleware/rate-limit.js";
 import { roleTotalPuzzles, gameResult } from "../services/results.js";
 import { pauseUsedMs, sessionTimeLimitSec } from "../services/game.js";
@@ -40,6 +41,7 @@ const createBody = z.object({
   name: z.string().trim().min(1).max(80),
   email: z.string().trim().toLowerCase().email().max(254),
   role: z.string().max(40).optional(),
+  customGameId: z.string().max(40).optional(),
 });
 
 export async function candidateRoutes(app: FastifyInstance) {
@@ -48,7 +50,12 @@ export async function candidateRoutes(app: FastifyInstance) {
 
   app.post("/", authCreate, async (request, reply) => {
     const body = parse(createBody, request.body);
-    const role = body.role ?? "sviluppatore";
+    const game = body.customGameId === undefined ? null : await findActiveGame(request.companyId, body.customGameId);
+    if (body.customGameId !== undefined && !game) {
+      throw new AppError(400, "validation_error", "Campo non valido: customGameId (gioco non disponibile)");
+    }
+    const role = body.role ?? game?.role ?? "sviluppatore";
+    if (game && game.role !== role) throw new AppError(400, "validation_error", "Campo non valido: role (non è il ruolo del gioco)");
     if (!isRoleId(role)) throw new AppError(400, "validation_error", "Campo non valido: role (ruolo non disponibile)");
     const total = await prisma.candidate.count({ where: { companyId: request.companyId } });
     if (total >= MAX_CANDIDATES) throw new AppError(409, "conflict", "Limite di candidati raggiunto");
@@ -58,15 +65,18 @@ export async function candidateRoutes(app: FastifyInstance) {
         name: body.name,
         email: body.email,
         role,
+        ...(game ? { customGameId: game.id, gameId: composeGameId(game.role, game.roomIds) } : {}),
         inviteToken: newInviteToken(),
         inviteExpiresAt: inviteExpiry(),
       },
+      include: { customGame: { select: { name: true } } },
     });
     return reply.status(201).send({
       id: candidate.id,
       name: candidate.name,
       email: candidate.email,
       role: candidate.role,
+      ...customGameOf(candidate),
       status: "invited",
       inviteUrl: `${config.webUrl}/play/${candidate.inviteToken}`,
       expiresAt: candidate.inviteExpiresAt.toISOString(),
@@ -77,7 +87,7 @@ export async function candidateRoutes(app: FastifyInstance) {
     const list = await prisma.candidate.findMany({
       where: { companyId: request.companyId },
       orderBy: { createdAt: "desc" },
-      include: { session: { include: { puzzles: true, rooms: true } } },
+      include: { customGame: { select: { name: true } }, session: { include: { puzzles: true, rooms: true } } },
     });
     const closedNow = await closeExpiredSessions(
       prisma,
@@ -108,13 +118,14 @@ export async function candidateRoutes(app: FastifyInstance) {
         name: c.name,
         email: c.email,
         role: c.role,
+        ...customGameOf(c),
         status: candidateStatus(c, session),
         createdAt: c.createdAt.toISOString(),
         startedAt: session?.startedAt?.toISOString() ?? null,
         finishedAt: session?.finishedAt?.toISOString() ?? null,
         durationSec: session && closed ? durationSec(session) : null,
         solvedCount: closed && res ? res.solvedCount : null,
-        totalPuzzles: res ? res.totalPuzzles : roleTotalPuzzles(c.role),
+        totalPuzzles: res ? res.totalPuzzles : roleTotalPuzzles(c.gameId ?? c.role),
         score: closed && res ? { total: res.total, max: res.max } : null,
         levelReached: res?.levelReached ?? 0,
         mode: session ? sessionMode(session, modeEvents.get(session.id) ?? []).mode : null,
@@ -126,7 +137,7 @@ export async function candidateRoutes(app: FastifyInstance) {
 
   app.get("/:id", auth, async (request) => {
     const { id } = request.params as { id: string };
-    const c = await prisma.candidate.findUnique({ where: { id }, include: { session: true } });
+    const c = await prisma.candidate.findUnique({ where: { id }, include: { session: true, customGame: { select: { name: true } } } });
     if (!c) throw new AppError(404, "not_found", "Candidato non trovato");
     if (c.companyId !== request.companyId) throw new AppError(403, "forbidden", "Candidato di un'altra azienda");
     const session = c.session ? await closeIfTimedOut(prisma, c.session) : null;
@@ -135,6 +146,7 @@ export async function candidateRoutes(app: FastifyInstance) {
       name: c.name,
       email: c.email,
       role: c.role,
+      ...customGameOf(c),
       status: candidateStatus(c, session),
       createdAt: c.createdAt.toISOString(),
       inviteExpiresAt: c.inviteExpiresAt.toISOString(),

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { api } from "./api";
 import { funnel, isConcluded, puzzleStats, type PuzzleStat } from "./benchmark";
+import { gameKey, gameOptions } from "./customGames";
 import { ROLE_LABEL, mmss } from "./format";
 import { Link } from "./router";
-import type { CandidateDetail, CandidateListItem, CandidateStatus, RoleId } from "./types";
+import type { CandidateDetail, CandidateListItem, CandidateStatus } from "./types";
 import { Onboarding } from "./Onboarding";
 import { ErrorBox, Loader, StatusBadge, latestDate, relDate } from "./ui";
 
@@ -96,9 +97,6 @@ const STATUS_NAME: Record<CandidateStatus, string> = {
 const ORDER: CandidateStatus[] = ["invited", "consented", "playing", "finished", "expired"];
 const BINS = ["0-20%", "20-40%", "40-60%", "60-80%", "80-100%"];
 
-type Role = RoleId;
-const roleOf = (c: CandidateListItem): Role => c.role ?? "sviluppatore";
-
 /** Punteggi percentuali delle sole partite chiuse, con media e conteggi per fascia. */
 function scoreSummary(list: CandidateListItem[]) {
   const pcts = list
@@ -113,7 +111,7 @@ function scoreSummary(list: CandidateListItem[]) {
   };
 }
 
-function ScoreDistribution({ counts, role }: { counts: number[]; role?: Role }) {
+function ScoreDistribution({ counts, game }: { counts: number[]; game?: string }) {
   const titleId = useId();
   const W = 420, H = 200, m = { l: 32, r: 8, t: 14, b: 28 };
   const max = Math.max(1, ...counts);
@@ -121,7 +119,7 @@ function ScoreDistribution({ counts, role }: { counts: number[]; role?: Role }) 
   const slot = (W - m.l - m.r) / counts.length;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby={titleId} className="co-svg">
-      <title id={titleId}>Distribuzione dei punteggi per fascia percentuale{role ? `, ${ROLE_LABEL[role]}` : ""}</title>
+      <title id={titleId}>Distribuzione dei punteggi per fascia percentuale{game ? `, ${game}` : ""}</title>
       <line x1={m.l} x2={W - m.r} y1={m.t + ih} y2={m.t + ih} className="co-axisline" />
       {[...new Set([0, Math.round(max / 2), max])].map((t) => (
         <text key={t} x={m.l - 6} y={m.t + ih - (t / max) * ih + 4} textAnchor="end" className="co-axis">
@@ -179,7 +177,7 @@ function StatusBar({ counts, total }: { counts: Record<CandidateStatus, number>;
 export function OverviewPage() {
   const [rows, setRows] = useState<CandidateListItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [choice, setChoice] = useState<Role | "all">("all");
+  const [choice, setChoice] = useState("all");
 
   const load = useCallback(async () => {
     setError(null);
@@ -197,13 +195,14 @@ export function OverviewPage() {
   }, [load]);
 
   // Il selettore serve solo se ci sono almeno due giochi: altrimenti la scelta non conta.
-  const roles = useMemo(
-    () => (Object.keys(ROLE_LABEL) as Role[]).filter((r) => (rows ?? []).some((c) => roleOf(c) === r)),
-    [rows],
-  );
-  const selected = roles.length > 1 ? choice : "all";
+  const options = useMemo(() => {
+    const order = Object.keys(ROLE_LABEL);
+    const at = (key: string) => (order.includes(key) ? order.indexOf(key) : order.length);
+    return gameOptions(rows ?? []).sort((a, b) => at(a.key) - at(b.key));
+  }, [rows]);
+  const selected = options.length > 1 ? choice : "all";
   const shown = useMemo(
-    () => (rows ?? []).filter((c) => selected === "all" || roleOf(c) === selected),
+    () => (rows ?? []).filter((c) => selected === "all" || gameKey(c) === selected),
     [rows, selected],
   );
 
@@ -222,11 +221,11 @@ export function OverviewPage() {
 
   // Punteggi di giochi diversi non si mescolano: con "Tutti" un gruppo per gioco.
   const scoreGroups = useMemo(
-    () => (selected === "all" && roles.length > 1 ? roles : [undefined]).map((role) => ({
-      role,
-      ...scoreSummary(role ? shown.filter((c) => roleOf(c) === role) : shown),
-    })),
-    [shown, selected, roles],
+    () => (selected === "all" && options.length > 1 ? options : [undefined])
+      .map((o) => ({ ...o, ...scoreSummary(o ? shown.filter((c) => gameKey(c) === o.key) : shown) }))
+      // i giochi composti possono essere tanti: si mostrano da quando hanno un punteggio
+      .filter((g) => !g.key?.includes(":") || g.scored > 0),
+    [shown, selected, options],
   );
 
   if (error) return <ErrorBox message={error} onRetry={() => void load()} />;
@@ -256,7 +255,7 @@ export function OverviewPage() {
     { label: "Completati", value: String(counts.finished) },
     { label: "Tasso di completamento", value: stats.completion == null ? "-" : `${Math.round(stats.completion * 100)}%` },
     ...scoreGroups.map((g) => ({
-      label: g.role ? `Punteggio medio ${ROLE_LABEL[g.role]}` : "Punteggio medio",
+      label: g.label ? `Punteggio medio ${g.label}` : "Punteggio medio",
       value: g.avg,
     })),
     { label: "Durata media", value: stats.avgDur == null ? "-" : mmss(stats.avgDur) },
@@ -265,13 +264,13 @@ export function OverviewPage() {
   return (
     <div className="co-stack">
       <Onboarding rows={rows} />
-      {roles.length > 1 && (
+      {options.length > 1 && (
         <div className="co-toolbar">
           <label className="co-field">
             <span>Gioco</span>
-            <select value={choice} onChange={(e) => setChoice(e.target.value as Role | "all")}>
+            <select value={choice} onChange={(e) => setChoice(e.target.value)}>
               <option value="all">Tutti</option>
-              {roles.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
+              {options.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
             </select>
           </label>
         </div>
@@ -289,12 +288,12 @@ export function OverviewPage() {
         <section className="co-card" aria-labelledby="co-h-dist">
           <h2 className="co-h2" id="co-h-dist">Distribuzione dei punteggi</h2>
           {scoreGroups.map((g) => (
-            <div key={g.role ?? "all"}>
-              {g.role && <h3 className="co-caption">{ROLE_LABEL[g.role]}</h3>}
+            <div key={g.key ?? "all"}>
+              {g.label && <h3 className="co-caption">{g.label}</h3>}
               {g.scored === 0 ? (
                 <p className="co-muted">Nessuna partita chiusa: il grafico comparirà con i primi risultati.</p>
               ) : (
-                <ScoreDistribution counts={g.bins} role={g.role} />
+                <ScoreDistribution counts={g.bins} game={g.label} />
               )}
             </div>
           ))}

@@ -162,3 +162,7 @@ File: server/scripts/prova-partita.ts, docs/backlog.md
 ## 2026-12-22 21:09 - tre agenti, cervello
 Prova i comandi prima di iniziare, aloni spenti nelle stanze buie, bozza visiva e progetto tecnico di Crea stanza
 File: web/src/candidate/PracticeRoom.tsx, web/src/candidate/IntroScreen.tsx, web/src/game/engine/cantiere/parts.tsx, docs/proposte/crea-stanze.html, docs/proposte/crea-stanze.md
+
+## 2026-12-22 21:19 - general-purpose (Opus), cervello
+Crea gioco: l'azienda compone un gioco con 1-5 stanze pronte, lo usa negli inviti e nei report; partita composta giocata nel browser
+File: server/src/routes/custom-games.ts, server/prisma/schema.prisma, web/src/company/GameEditorPage.tsx, server/scripts/prova-partita.ts

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { prisma } from "../db/client.js";
 import { AppError, parse } from "../middleware/errors.js";
 import { companyLimit } from "../middleware/rate-limit.js";
-import { ROLES, getRoom, isRoleId, roleRoomIds, roomSummaryBase, type RoleId } from "../rooms/catalog.js";
+import { ROLES, composeGameId, getRoom, isRoleId, roleRoomIds, roomSummaryBase, type RoleId } from "../rooms/catalog.js";
 import { gameResult } from "../services/results.js";
 import { candidateStatus, closeExpiredSessions } from "../services/session.js";
 
@@ -24,6 +24,8 @@ function gameView(role: RoleId, playedCount: number) {
       timeSec: base.timeLimitSec,
       puzzleCount: base.puzzleCount,
       skills: [...room.skills],
+      // Attività interattive che possono uscire nella stanza: solo il tipo
+      views: [...new Set(room.puzzles.flatMap((p) => (typeof p.data.view === "string" ? [p.data.view] : [])))],
       ...(kinds ? { kinds } : {}),
     };
   });
@@ -40,6 +42,7 @@ function gameView(role: RoleId, playedCount: number) {
 
 const reportQuery = z.object({
   role: z.string().refine(isRoleId, "ruolo non disponibile"),
+  customGameId: z.string().max(40).optional(),
   status: z.enum(STATUSES).optional(),
   from: z.coerce.date().optional(),
   to: z.coerce.date().optional(),
@@ -54,7 +57,7 @@ export async function companyGamesRoutes(app: FastifyInstance) {
   async function played(companyId: string) {
     const rows = await prisma.candidate.groupBy({
       by: ["role"],
-      where: { companyId, session: { is: { startedAt: { not: null } } } },
+      where: { companyId, gameId: null, session: { is: { startedAt: { not: null } } } },
       _count: { _all: true },
     });
     return new Map(rows.map((r) => [r.role, r._count._all]));
@@ -75,10 +78,20 @@ export async function companyGamesRoutes(app: FastifyInstance) {
   app.get("/reports", auth, async (request) => {
     const q = parse(reportQuery, request.query);
     const role = q.role as RoleId;
+    // Gioco composto (anche archiviato): solo gli inviti con l'elenco attuale, mai mescolato con gli elenchi precedenti
+    let gameId: string | null = null;
+    if (q.customGameId !== undefined) {
+      const game = await prisma.customGame.findFirst({ where: { id: q.customGameId, companyId: request.companyId } });
+      if (!game) throw new AppError(404, "not_found", "Gioco non trovato");
+      if (game.role !== role) throw new AppError(400, "validation_error", "Campo non valido: role (non è il ruolo del gioco)");
+      gameId = composeGameId(game.role, JSON.parse(game.roomIds) as string[]);
+    }
     const list = await prisma.candidate.findMany({
       where: {
         companyId: request.companyId,
         role,
+        gameId,
+        ...(q.customGameId !== undefined ? { customGameId: q.customGameId } : {}),
         ...(q.from || q.to ? { createdAt: { ...(q.from ? { gte: q.from } : {}), ...(q.to ? { lte: q.to } : {}) } } : {}),
       },
       orderBy: { createdAt: "desc" },
@@ -86,7 +99,7 @@ export async function companyGamesRoutes(app: FastifyInstance) {
     });
     const closedNow = await closeExpiredSessions(prisma, list.flatMap((c) => (c.session ? [c.session] : [])));
 
-    const roomIds = roleRoomIds(role);
+    const roomIds = roleRoomIds(gameId ?? role);
     const skillPct = new Map<string, number[]>();
     const roomAcc = new Map(roomIds.map((id) => [id, { opened: 0, solved: 0, scores: [] as number[] }]));
     const totals: number[] = [];
@@ -120,6 +133,9 @@ export async function companyGamesRoutes(app: FastifyInstance) {
     }
     return {
       role,
+      ...(q.customGameId !== undefined
+        ? { otherVersions: await prisma.candidate.count({ where: { companyId: request.companyId, customGameId: q.customGameId, gameId: { not: gameId } } }) }
+        : {}),
       candidates: rows.length,
       completionRate: rows.length ? Math.round((1000 * rows.filter((r) => r.status === "finished").length) / rows.length) / 1000 : 0,
       avgScore: avg(totals),

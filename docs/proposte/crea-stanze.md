@@ -1,6 +1,6 @@
 # Progetto tecnico: le aziende creano le stanze (passo 2)
 
-Stato (22/12/2026): da rivedere con l'utente, nessun codice scritto. Continua docs/proposte/crea-giochi.md; il passo 1 (giochi composti) era ancora in lavorazione quando è stato letto.
+Stato (22/12/2026): l'utente ha chiesto di iniziare; darà altre indicazioni. Vale la sezione "Piano di lavoro e formato comune" in fondo, che supera i punti diversi qui sotto. Continua docs/proposte/crea-giochi.md; il passo 1 (giochi composti) era ancora in lavorazione quando è stato letto.
 
 ## In breve
 - L'azienda sceglie un **ambiente pronto** (una scena del catalogo, con oggetti già al posto giusto) e mette su 1-4 oggetti un'**attività** compilata da lei. Non sposta mobili.
@@ -131,3 +131,36 @@ Ordine: 1, 2, poi 3 e 4 (file diversi), poi 5. Per una demo rapida, nelle tappe 
 2. **Mestieri nuovi:** stanze solo per i ruoli che abbiamo o anche per altri (magazzino, cucina)? *Consiglio: anche altri*, con il ruolo "personalizzato"; l'aspetto resta uno dei 20 ambienti.
 3. **Controllo dei contenuti:** basta la conferma dell'azienda o approva l'amministratore? *Consiglio: conferma, avvisi e scritta nel report*; approvazione solo se arrivano segnalazioni.
 4. **Primo rilascio:** tutte le attività o tre? *Consiglio: tre (fili, quadro, calcolatrice)*, poi le altre senza cambiare dati né API.
+
+## Piano di lavoro e formato comune (22/12/2026)
+**Deciso dall'utente:** l'azienda crea l'ambiente e i giochi interattivi. Quindi sceglie anche gli arredi, su punti fissi e già provati (niente spostamento libero).
+**Scelte provvisorie del cervello, da confermare:** mestieri nuovi con il ruolo "personalizzato"; conferma dell'azienda sui contenuti, senza approvazione dell'admin; tutte le attività elencate, perché usano gli stessi quattro tipi di risposta.
+
+| Tappa | Contenuto | Quando |
+| --- | --- | --- |
+| 1 | Ambienti con punti sicuri, controllo della bozza e trasformazione in stanza (funzioni pure, server/src/rooms/custom/) | ora |
+| 2 | Editor web: ambiente, arredi, attività, controlli (web/src/company/room-editor/) | ora, in parallelo |
+| 3 | Anteprima 3D giocabile dell'azienda | ora, in parallelo |
+| 4 | Tabella, indice delle stanze pubblicate, rotte | dopo i giochi composti: stessi file |
+| 5 | Collegamento editor e rotte, stanze proprie dentro "Crea gioco", avviso nel report | dopo 4 |
+| 6 | Partita intera col server vero, telefono, visore | alla fine |
+
+**Bozza (`RoomDraft`)**, uguale su server e web:
+```ts
+type ActivityKind = "wiring" | "ledger" | "panel" | "documents" | "choice" | "multimeter" | "calculator" | "procedure";
+interface ActivityBase { title: string; prompt: string; skill: string; level: number; hints: string[] } // hints 0-2, level 1-5
+type Activity = ActivityBase & (
+  | { kind: "wiring" | "ledger"; pairs: { left: string; right: string }[] }   // coppie giuste
+  | { kind: "panel" | "documents" | "choice"; options: string[]; correct: number } // indice di quella giusta
+  | { kind: "multimeter" | "calculator"; value: number; tolerance: number; unit: string }
+  | { kind: "procedure"; steps: string[] });                                  // ordine giusto
+interface RoomDraft { title: string; environment: string; timeLimitMin: number; items: { point: string; prop: string; activity?: Activity }[] }
+```
+**Ambiente** (`GET /api/company/room-environments`):
+```ts
+interface RoomEnvironment { id: string; name: string; description: string; layout: string; width: number; depth: number;
+  points: { id: string; label: string; x: number; z: number; rotationY: number; props: { type: string; name: string; kinds: ActivityKind[] }[] }[] }
+```
+**Problemi della bozza:** `{ path: string; message: string; level: "error" | "warning" }[]`, con `path` come `items.2.activity.options.1`. Una bozza con errori si può salvare, non pubblicare.
+**Rotte della tappa 4** (token azienda, sotto `/api/company`): `GET /room-environments`; `GET | POST /custom-rooms`; `GET | PUT | DELETE /custom-rooms/:id`; `POST /custom-rooms/:id/publish`; `POST /custom-rooms/preview` body `{ draft }` → stanza pubblica come la riceve il candidato; `POST /custom-rooms/preview/answer` body `{ draft, puzzleId, answer }` → `{ correct }`. L'anteprima non salva nulla.
+**Limiti:** quelli della sezione 2; da 1 a 6 attività, avviso sotto 3; tempo 3-20 minuti; al candidato non arrivano mai soluzioni né aiuti.

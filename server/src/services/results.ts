@@ -52,7 +52,7 @@ export function gameResult(
   puzzleStates: Pick<PuzzleState, "puzzleId" | "wrongAttempts" | "hintsUsed" | "solvedAt">[],
 ): GameResult {
   if (isLegacySession(session)) return legacyResult(session, puzzleStates);
-  const rows = sortRooms(roomStates);
+  const rows = sortRooms(roomStates, session.roomId);
   const drawn = rows.map((rs) => ({ roomId: rs.roomId, puzzleIds: parsePuzzleIds(rs), states: puzzleStates }));
   const sc = scoreGame(drawn);
   const byPuzzle: GameResult["byPuzzle"] = {};
@@ -107,11 +107,14 @@ export function gameResult(
   };
 }
 
+const NO_ROOM: Room = { id: "", role: "", title: "", timeLimitSec: 0, skills: [], scene: { layout: "", props: [] }, puzzles: [] };
+
 function legacyResult(
   session: Pick<Session, "roomId" | "startedAt" | "finishedAt"> & { endReason?: string | null },
   puzzleStates: Pick<PuzzleState, "puzzleId" | "wrongAttempts" | "hintsUsed" | "solvedAt">[],
 ): GameResult {
-  const room: Room = getRoom(session.roomId)!;
+  // Id di un gioco non valido o di stanze tolte dal catalogo: risultato vuoto, mai un errore
+  const room: Room = getRoom(session.roomId) ?? NO_ROOM;
   const sc = scoreSession(room, puzzleStates);
   const solvedCount = puzzleStates.filter((s) => s.solvedAt && room.puzzles.some((p) => p.id === s.puzzleId)).length;
   const allSolved = room.puzzles.length > 0 && solvedCount === room.puzzles.length;

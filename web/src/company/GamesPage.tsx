@@ -1,31 +1,34 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { api } from "./api";
-import { minutesLabel, skillName } from "./format";
+import { roomsCount } from "./customGames";
+import { minutesLabel, roleName, skillName } from "./format";
 import { Link, navigate } from "./router";
-import type { Game } from "./types";
-import { ErrorBox, Loader } from "./ui";
+import type { CustomGame } from "./types";
+import { ErrorBox, Loader, useToast } from "./ui";
+import { useGames } from "./useGames";
 
 export function GamesPage() {
-  const [games, setGames] = useState<Game[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [attempt, setAttempt] = useState(0);
+  const { games, customGames, error, reload } = useGames();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [archiveError, setArchiveError] = useState<string | null>(null);
+  const toast = useToast();
 
-  useEffect(() => {
-    let alive = true;
-    api.games().then(
-      (r) => { if (alive) setGames(r.games); },
-      (e: unknown) => { if (alive) setError(e instanceof Error ? e.message : "Errore di caricamento."); },
-    );
-    return () => { alive = false; };
-  }, [attempt]);
+  async function archive(g: CustomGame) {
+    if (!window.confirm(`Archiviare "${g.name}"? Non si potrà più usare per nuovi inviti. Gli inviti già creati e i risultati restano.`)) return;
+    setBusy(g.id);
+    setArchiveError(null);
+    try {
+      await api.archiveCustomGame(g.id);
+      toast.show(`"${g.name}" archiviato.`);
+      reload();
+    } catch (e) {
+      setArchiveError(e instanceof Error ? e.message : "Archiviazione non riuscita.");
+    } finally {
+      setBusy(null);
+    }
+  }
 
-  const retry = () => {
-    setError(null);
-    setGames(null);
-    setAttempt((n) => n + 1);
-  };
-
-  if (error) return <ErrorBox message={error} onRetry={retry} />;
+  if (error) return <ErrorBox message={error} onRetry={reload} />;
   if (!games) {
     return (
       <Loader />
@@ -34,38 +37,81 @@ export function GamesPage() {
 
   return (
     <div className="co-stack">
+      {toast.node}
       <p className="co-lead">
-        Ogni gioco è un'escape room 3D pensata per un ruolo, con stanze di difficoltà crescente. Scegli il gioco da proporre ai candidati.
+        Ogni gioco è un'escape room 3D pensata per un ruolo. Usa un gioco pronto oppure scegli tu le stanze e il loro ordine.
       </p>
-      <div className="co-grid-cards">
-        {games.map((g) => (
-          <article key={g.id} className="co-card co-game">
-            <div className="co-row-between">
-              <h2 className="co-h2">{g.title}</h2>
-              <span className="co-badge co-badge-finished">Attivo</span>
-            </div>
-            <p>{g.rooms.map((r) => r.title).join(" → ")}</p>
-            <ul className="co-meta">
-              <li>{g.rooms.length} stanze</li>
-              <li>durata massima {minutesLabel(g.totalSec)}</li>
-              <li>{g.playedCount} candidati hanno giocato</li>
-            </ul>
-            <p className="co-caption">Competenze: {g.skills.map(skillName).join(", ")}</p>
-            <div className="co-actions">
-              <Link to={`/company/games/${g.id}`} className="co-btn co-btn-secondary">
-                Vedi dettagli
-              </Link>
-              <button
-                type="button"
-                className="co-btn co-btn-primary"
-                onClick={() => navigate(`/company/candidates?role=${g.id}&new=1`)}
-              >
-                Invita a questo gioco
-              </button>
-            </div>
-          </article>
-        ))}
-      </div>
+
+      <section aria-labelledby="co-h-own">
+        <div className="co-row-between">
+          <h2 className="co-h2" id="co-h-own">I tuoi giochi</h2>
+          <Link to="/company/games/new" className="co-btn co-btn-primary">Crea gioco</Link>
+        </div>
+        {archiveError && <p className="co-alert co-alert-err" role="alert">{archiveError}</p>}
+        {customGames.length === 0 ? (
+          <p className="co-muted">Non hai ancora creato giochi.</p>
+        ) : (
+          <div className="co-grid-cards">
+            {customGames.map((g) => {
+              const all = games.find((x) => x.id === g.role)?.rooms ?? [];
+              const rooms = g.roomIds.flatMap((id) => all.find((r) => r.id === id) ?? []);
+              return (
+                <article key={g.id} className="co-card co-game">
+                  <h3 className="co-h2">{g.name}</h3>
+                  <p>{rooms.map((r) => r.title).join(" → ")}</p>
+                  <ul className="co-meta">
+                    <li>{roleName(g.role)}</li>
+                    <li>{roomsCount(g.roomIds.length)}</li>
+                    <li>durata massima {minutesLabel(rooms.reduce((n, r) => n + r.timeSec, 0))}</li>
+                    <li>{g.candidates} {g.candidates === 1 ? "candidato invitato" : "candidati invitati"}</li>
+                  </ul>
+                  <div className="co-actions">
+                    <button type="button" className="co-btn co-btn-primary" onClick={() => navigate(`/company/candidates?game=${g.id}&new=1`)}>
+                      Invita<span className="co-sr"> a {g.name}</span>
+                    </button>
+                    <Link to={`/company/games/${g.id}/edit`} className="co-btn co-btn-secondary">
+                      Modifica<span className="co-sr"> {g.name}</span>
+                    </Link>
+                    <button type="button" className="co-btn co-btn-secondary" disabled={busy === g.id} onClick={() => void archive(g)}>
+                      Archivia<span className="co-sr"> {g.name}</span>
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      <section aria-labelledby="co-h-ready">
+        <h2 className="co-h2" id="co-h-ready">Giochi pronti</h2>
+        <div className="co-grid-cards">
+          {games.map((g) => (
+            <article key={g.id} className="co-card co-game">
+              <h3 className="co-h2">{g.title}</h3>
+              <p>{g.rooms.map((r) => r.title).join(" → ")}</p>
+              <ul className="co-meta">
+                <li>{g.rooms.length} stanze</li>
+                <li>durata massima {minutesLabel(g.totalSec)}</li>
+                <li>{g.playedCount} candidati hanno giocato</li>
+              </ul>
+              <p className="co-caption">Competenze: {g.skills.map(skillName).join(", ")}</p>
+              <div className="co-actions">
+                <Link to={`/company/games/${g.id}`} className="co-btn co-btn-secondary">
+                  Vedi dettagli
+                </Link>
+                <button
+                  type="button"
+                  className="co-btn co-btn-primary"
+                  onClick={() => navigate(`/company/candidates?role=${g.id}&new=1`)}
+                >
+                  Invita a questo gioco
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

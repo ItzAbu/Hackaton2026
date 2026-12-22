@@ -145,7 +145,13 @@ export function buildInterviewQuestions(d: CandidateDetail): InterviewQuestion[]
 
   // Domanda sul livello raggiunto (versione 2).
   const lv = d.levelReached;
-  if (lv != null) {
+  const open = d.candidate.customGame ? d.rooms?.find((r) => r.status !== "solved") : undefined;
+  if (open) {
+    priority.unshift({
+      text: `Non hai risolto la stanza ${open.title}: cosa l'ha resa difficile e come l'avresti affrontata con più tempo?`,
+      link: "Stanze risolte",
+    });
+  } else if (lv != null && !d.candidate.customGame) {
     const last = DEV_ROOMS.length;
     priority.unshift({
       text:

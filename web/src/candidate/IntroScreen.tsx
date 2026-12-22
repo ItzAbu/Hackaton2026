@@ -8,6 +8,7 @@ import { fullscreenSupported, requestFullscreenNow } from "./fullscreen";
 import { useTouchMode } from "../game/input/device";
 import { endXr, requestXr, useXrSupported } from "../game/engine/xr/xrState";
 import { XR_HELP } from "./xrText";
+import { roomsText } from "./roomsText";
 import { SceneErrorBoundary } from "./SceneErrorBoundary";
 
 // la stanza di prova si scarica solo quando si apre
@@ -131,7 +132,7 @@ export function IntroScreen({ api, token, info, onStarted }: {
   return (
     <OfficeShell title="Prima di entrare" role={info.role?.id}>
       <p className="gm-lead">
-        Attraversi {info.rooms.length} stanze di difficoltà crescente. In ognuna risolvi gli enigmi per aprire la porta.
+        Attraversi {roomsText(info.rooms)}. In ognuna risolvi gli enigmi per aprire la porta.
       </p>
       <RoomList rooms={info.rooms} />
 

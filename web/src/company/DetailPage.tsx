@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "re
 import { api } from "./api";
 import { MIN_BENCHMARK, percentileOf, type Benchmark } from "./benchmark";
 import { AttemptsChart, TimeChart } from "./charts";
-import { STATUS_LABEL, roleName, dateTime, mmss, mmssMs, num, pct, skillName } from "./format";
+import { gameName } from "./customGames";
+import { STATUS_LABEL, dateTime, mmss, mmssMs, num, pct, skillName } from "./format";
 import { setPageTitle } from "./pagetitle";
 import { Link, navigate } from "./router";
 import type { CandidateDetail, PuzzleResult, TimelineEntry } from "./types";
@@ -92,10 +93,11 @@ function groupByRoom(data: CandidateDetail, puzzles: PuzzleResult[]): { key: str
     map.set(k, [...(map.get(k) ?? []), p]);
   }
   const out = [...map.entries()].map(([k, rows]) => {
-    const level = data.rooms?.find((r) => r.id === k)?.level ?? rows[0].level;
-    return { key: k || "other", level, title: `Livello ${level}, ${detailRoomTitle(data, level)}`, rows };
+    const i = data.rooms?.findIndex((r) => r.id === k) ?? -1;
+    const level = data.rooms?.[i]?.level ?? rows[0].level;
+    return { key: k || "other", i, title: `Livello ${level}, ${detailRoomTitle(data, level)}`, rows };
   });
-  out.sort((a, b) => a.level - b.level);
+  out.sort((a, b) => a.i - b.i);
   return out;
 }
 
@@ -239,7 +241,7 @@ export function DetailPage({ id }: { id: string }) {
 
       <section className="co-detail-head" aria-label="Candidato">
         <div>
-          <p>{candidate.email}, {roleName(candidate.role)}. <StatusBadge status={candidate.status} /></p>
+          <p>{candidate.email}, {gameName(candidate)}. <StatusBadge status={candidate.status} /></p>
           <p>
             Invitato il {dateTime(candidate.createdAt)}
             {session?.startedAt && <>. Iniziato il {dateTime(session.startedAt)}</>}

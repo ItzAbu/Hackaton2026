@@ -65,9 +65,10 @@ export const roomTitle = (level: number, role?: string | null): string =>
 export const detailRoomTitle = (d: CandidateDetail, level: number): string =>
   d.rooms?.find((r) => r.level === level)?.title ?? roomTitle(level, d.candidate.role);
 
-/** "3/5 · Mid Developer"; "-" se il dato manca (partite vecchie). */
-export function levelLabel(level: number | null | undefined, role?: string | null): string {
+/** "3/5 · Mid Developer"; "-" se il dato manca (partite vecchie). Nei giochi composti le stanze non sono 5: "3 · Mid Developer". */
+export function levelLabel(level: number | null | undefined, role?: string | null, custom = false): string {
   if (level == null) return "-";
+  if (custom) return level <= 0 ? "nessuna" : `${level} · ${roomTitle(level, role)}`;
   if (level <= 0) return `0/${DEV_ROOMS.length} · nessuna`;
   return `${level}/${DEV_ROOMS.length} · ${roomTitle(level, role)}`;
 }

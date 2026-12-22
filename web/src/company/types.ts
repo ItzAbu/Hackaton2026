@@ -21,6 +21,14 @@ export interface CreatedCandidate {
   inviteUrl: string;
   expiresAt: string;
   role?: RoleId;
+  customGame?: CustomGameInfo;
+}
+
+/** Gioco composto usato per un invito, con le stanze copiate nell'invito. Assente nei giochi pronti. */
+export interface CustomGameInfo {
+  id: string | null;
+  name: string;
+  rooms: { id: string; title: string; timeSec: number }[];
 }
 
 export interface CandidateListItem {
@@ -40,6 +48,7 @@ export interface CandidateListItem {
   /** Versione 2: livello più alto risolto (0 se nessuno). Assente nelle partite vecchie. */
   levelReached?: number;
   role?: RoleId;
+  customGame?: CustomGameInfo;
   /** Link d'invito, solo finché il candidato non ha iniziato. */
   inviteUrl?: string | null;
 }
@@ -128,7 +137,7 @@ export interface TimelineEntry {
 }
 
 export interface CandidateDetail {
-  candidate: { id: string; name: string; email: string; status: CandidateStatus; createdAt: string; role?: RoleId; inviteUrl?: string | null };
+  candidate: { id: string; name: string; email: string; status: CandidateStatus; createdAt: string; role?: RoleId; customGame?: CustomGameInfo; inviteUrl?: string | null };
   session: SessionInfo | null;
   score: { total: number; max: number; bySkill: SkillScore[] } | null;
   puzzles: PuzzleResult[] | null;
@@ -153,6 +162,19 @@ export interface GameRoom {
   skills: string[];
   /** Solo giochi senza linguaggio: tipi di prova presenti nella stanza. */
   kinds?: ("pratica" | "teorica")[];
+  /** Attività interattive che possono uscire nella stanza. */
+  views: string[];
+}
+
+/** Gioco composto dall'azienda (GET /api/company/custom-games). */
+export interface CustomGame {
+  id: string;
+  name: string;
+  role: RoleId;
+  roomIds: string[];
+  /** Inviti creati con questo gioco. */
+  candidates: number;
+  createdAt: string;
 }
 
 export interface Game {
@@ -184,6 +206,8 @@ export interface ReportRow {
 
 export interface Report {
   role: RoleId;
+  /** Solo giochi composti: inviti fatti con un elenco di stanze precedente, esclusi dal report. */
+  otherVersions?: number;
   candidates: number;
   /** 0..1 */
   completionRate: number;

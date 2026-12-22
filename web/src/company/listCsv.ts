@@ -1,5 +1,6 @@
 // CSV dell'elenco candidati: le righe che l'azienda sta vedendo, senza link d'invito.
-import { STATUS_LABEL, roleName } from "./format";
+import { gameName } from "./customGames";
+import { STATUS_LABEL } from "./format";
 import { formatDate, type CsvTable } from "./reports/csv";
 import { levelLabel } from "./rooms";
 import type { CandidateListItem } from "./types";
@@ -10,7 +11,7 @@ export function listTable(rows: CandidateListItem[]): CsvTable {
     rows: rows.map((c) => [
       c.name,
       c.email,
-      roleName(c.role),
+      gameName(c),
       STATUS_LABEL[c.status],
       formatDate(c.createdAt),
       formatDate(c.finishedAt),
@@ -18,7 +19,7 @@ export function listTable(rows: CandidateListItem[]): CsvTable {
       c.solvedCount,
       c.totalPuzzles,
       c.score && c.score.max > 0 ? Math.round((c.score.total / c.score.max) * 100) : null,
-      c.levelReached == null ? null : levelLabel(c.levelReached, c.role),
+      c.levelReached == null ? null : levelLabel(c.levelReached, c.role, !!c.customGame),
     ]),
   };
 }

@@ -14,6 +14,7 @@ model Company {
   passwordHash String
   createdAt    DateTime    @default(now())
   candidates   Candidate[]
+  customGames  CustomGame[]
   review       Review?
   // Account utente proprietario dell'azienda (approvazione della richiesta azienda)
   ownerAccountId String?           @unique
@@ -31,6 +32,11 @@ model Candidate {
   inviteExpiresAt DateTime
   // Ruolo della prova: id in ROLES (rooms/catalog.ts)
   role            String   @default("sviluppatore")
+  // Gioco composto dall'azienda; gameId è la copia dell'elenco di stanze fatta alla creazione dell'invito
+  // ("<ruolo>:<stanza>,<stanza>", rooms/catalog.ts). Vuoti = gioco standard del ruolo.
+  customGameId    String?
+  customGame      CustomGame? @relation(fields: [customGameId], references: [id], onDelete: SetNull)
+  gameId          String?
   createdAt       DateTime @default(now())
   session         Session?
   // Account del candidato a cui è collegato l'invito (riscattato col link o abbinato per email verificata)
@@ -40,6 +46,22 @@ model Candidate {
   @@index([companyId])
   @@index([email])
   @@index([accountId])
+  @@index([customGameId])
+}
+
+// Gioco composto dall'azienda: elenco ordinato di stanze del catalogo, tutte dello stesso ruolo.
+model CustomGame {
+  id         String      @id @default(cuid())
+  companyId  String
+  company    Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name       String
+  role       String
+  roomIds    String // JSON: id delle stanze, in ordine
+  archivedAt DateTime?
+  createdAt  DateTime    @default(now())
+  candidates Candidate[]
+
+  @@index([companyId])
 }
 
 // Session.id e' l'identificativo pseudonimo usato da eventi e risposte.
@@ -47,6 +69,7 @@ model Session {
   id             String        @id @default(cuid())
   candidateId    String        @unique
   candidate      Candidate     @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  // Gioco della partita: ruolo, gioco composto (come Candidate.gameId) o "dev-1" per le partite vecchie
   roomId         String
   consentVersion String
   consentedAt    DateTime

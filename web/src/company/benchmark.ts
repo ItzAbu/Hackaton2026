@@ -1,4 +1,5 @@
-// Confronto interno: solo con i candidati conclusi della stessa azienda e dello stesso ruolo (non è una norma generale).
+// Confronto interno: solo con i candidati conclusi della stessa azienda e dello stesso gioco (non è una norma generale).
+import { gameKey } from "./customGames";
 import type { CandidateListItem, CandidateDetail } from "./types";
 
 export const MIN_BENCHMARK = 3;
@@ -11,13 +12,10 @@ export function isConcluded(c: CandidateListItem): c is Scored {
 
 export const fraction = (c: Scored): number => c.score.total / c.score.max;
 
-// Giochi diversi non sono confrontabili; le partite senza ruolo sono da sviluppatore.
-const roleOf = (c: CandidateListItem) => c.role ?? "sviluppatore";
-
 export interface Benchmark {
-  /** Numero di candidati conclusi nello stesso ruolo. */
+  /** Numero di candidati conclusi nello stesso gioco. */
   n: number;
-  /** Percentuale (0-100) di ALTRI conclusi dello stesso ruolo con punteggio più basso, null se meno di MIN_BENCHMARK conclusi nel ruolo. */
+  /** Percentuale (0-100) di ALTRI conclusi dello stesso gioco con punteggio più basso, null se meno di MIN_BENCHMARK conclusi nel gioco. */
   percentile: number | null;
   /** Posizione (1 = migliore) tra i conclusi; a pari punteggio stessa posizione. */
   rank: number;
@@ -27,7 +25,7 @@ export function percentileOf(id: string, all: CandidateListItem[]): Benchmark | 
   const done = all.filter(isConcluded);
   const me = done.find((c) => c.id === id);
   if (!me) return null;
-  const peers = done.filter((c) => roleOf(c) === roleOf(me));
+  const peers = done.filter((c) => gameKey(c) === gameKey(me));
   const n = peers.length;
   const rank = 1 + peers.filter((c) => c.id !== id && fraction(c) > fraction(me)).length;
   if (n < MIN_BENCHMARK) return { n, percentile: null, rank };
@@ -35,12 +33,12 @@ export function percentileOf(id: string, all: CandidateListItem[]): Benchmark | 
   return { n, percentile: Math.round((lower / (n - 1)) * 100), rank };
 }
 
-/** Posizione (1 = migliore) tra i conclusi dello stesso ruolo; a pari punteggio stessa posizione. */
+/** Posizione (1 = migliore) tra i conclusi dello stesso gioco; a pari punteggio stessa posizione. */
 export function rankMap(all: CandidateListItem[]): Map<string, number> {
   const done = all.filter(isConcluded);
   return new Map(done.map((me) => [
     me.id,
-    1 + done.filter((c) => roleOf(c) === roleOf(me) && fraction(c) > fraction(me)).length,
+    1 + done.filter((c) => gameKey(c) === gameKey(me) && fraction(c) > fraction(me)).length,
   ]));
 }
 

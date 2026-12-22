@@ -48,7 +48,13 @@ export function buildInsights(d: CandidateDetail): Insights {
 
   // Livello raggiunto (versione 2, 5 stanze, 2 nella demo).
   const lv = d.levelReached;
-  if (lv != null) {
+  if (d.candidate.customGame) {
+    // Gioco composto: il livello non dice quante stanze sono state risolte, si contano
+    const rooms = d.rooms ?? [];
+    const open = rooms.filter((r) => r.status !== "solved").map((r) => r.title);
+    if (open.length > 0) toExplore.push(`Stanze non risolte: ${open.length} su ${rooms.length} (${open.join(", ")}).`);
+    else if (rooms.length > 0) strengths.push(rooms.length === 1 ? `Ha risolto la stanza ${rooms[0].title}.` : `Ha risolto tutte le ${rooms.length} stanze.`);
+  } else if (lv != null) {
     const last = d.rooms?.[0]?.id?.startsWith("demo-") ? d.rooms.length : DEV_ROOMS.length;
     if (lv >= last) strengths.push(`Ha risolto tutte le ${last} stanze, fino a ${detailRoomTitle(d, last)}.`);
     else if (lv >= 3) strengths.push(`Ha raggiunto il livello ${lv} su ${last} (${detailRoomTitle(d, lv)}).`);

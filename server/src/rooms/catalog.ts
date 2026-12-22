@@ -27,11 +27,30 @@ export const isRoleId = (x: unknown): x is RoleId => isKnownRole(x) && ROLE_DEFS
 
 const gameOf = (r: Room) => r.game ?? r.role;
 
-/** Le stanze (non legacy) del ruolo in ordine di livello (1 = la più facile). [] se il ruolo non esiste. */
-export function roleRoomIds(roleId: string): string[] {
-  return ALL_ROOMS.filter((r) => !r.legacy && gameOf(r) === roleId)
+export const MAX_GAME_ROOMS = 5;
+
+/** Id di un gioco composto: "<ruolo>:<stanza>,<stanza>". L'id di un gioco standard è il ruolo. */
+export const composeGameId = (role: string, roomIds: string[]) => `${role}:${roomIds.join(",")}`;
+
+/**
+ * Le stanze (non legacy) del gioco: per un ruolo in ordine di livello (1 = la più facile), per un gioco
+ * composto nell'ordine scelto. [] se il gioco non esiste o l'elenco non è valido.
+ */
+export function roleRoomIds(gameId: string): string[] {
+  const sep = gameId.indexOf(":");
+  const role = sep < 0 ? gameId : gameId.slice(0, sep);
+  const all = ALL_ROOMS.filter((r) => !r.legacy && gameOf(r) === role)
     .sort((a, b) => (a.level ?? 0) - (b.level ?? 0))
     .map((r) => r.id);
+  if (sep < 0) return all;
+  const ids = gameId.slice(sep + 1).split(",");
+  return ids.length <= MAX_GAME_ROOMS && new Set(ids).size === ids.length && ids.every((id) => all.includes(id)) ? ids : [];
+}
+
+/** Ruolo di un gioco giocabile, standard o composto; undefined per "dev-1" e per gli id non validi. */
+export function gameRole(gameId: string): RoleId | undefined {
+  const role = gameId.split(":", 1)[0];
+  return isKnownRole(role) && roleRoomIds(gameId).length > 0 ? role : undefined;
 }
 
 /** Ruolo di una stanza (anche dev-1 = sviluppatore); undefined se la stanza non esiste. */

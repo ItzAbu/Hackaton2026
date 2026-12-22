@@ -135,7 +135,8 @@ async function completedAverages(scope: Scope) {
 async function roomsFor(scope: Scope, roomScore: (id: string) => number | null): Promise<RoomStat[]> {
   // Partite vecchie: una stanza per sessione. Partite v2: una riga per stanza del ruolo
   // (avviata = aperta almeno una volta, completata = risolta).
-  const legacy = { roomId: { notIn: Object.keys(ROLES) } };
+  // ":" = gioco composto da un'azienda: conta per stanza come gli altri giochi v2
+  const legacy = { roomId: { notIn: Object.keys(ROLES), not: { contains: ":" } } };
   const [legacyStarted, legacyCompleted, roleStarted, roleCompleted] = await Promise.all([
     prisma.session.groupBy({ by: ["roomId"], where: { ...scope, ...legacy, startedAt: { not: null } }, _count: { _all: true } }),
     prisma.session.groupBy({ by: ["roomId"], where: { ...completedWhere(scope), ...legacy }, _count: { _all: true } }),

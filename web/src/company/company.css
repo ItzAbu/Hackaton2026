@@ -165,6 +165,7 @@ h3.co-caption, h4.co-caption { margin: 0 0 6px; font-size: 1.125rem; line-height
 .co-btn:hover:not(:disabled) { background: var(--se-sheet); }
 .co-btn:active:not(:disabled) { transform: translateY(1px); }
 .co-btn:disabled { opacity: 1; background: var(--se-plate); border-color: var(--se-plate); color: #59625d !important; }
+.co-btn[aria-disabled="true"] { background: var(--se-plate) !important; border-color: var(--se-plate); color: #59625d !important; cursor: default; }
 .co-btn-primary:not(:disabled) { background: var(--se-blue); border-color: var(--se-blue); color: #fff !important; }
 .co-btn-primary:hover:not(:disabled) { background: var(--se-blue-deep); }
 .co-btn-danger:not(:disabled) { border-color: var(--se-err); color: var(--se-err) !important; }

@@ -6,7 +6,7 @@ import { z } from "zod";
 import { prisma } from "../db/client.js";
 import { AppError, parse } from "../middleware/errors.js";
 import { isValidInviteToken } from "../middleware/rate-limit.js";
-import { ROLES, getRoom, isKnownRole, roleRoomIds } from "../rooms/catalog.js";
+import { ROLES, gameRole, getRoom, roleRoomIds } from "../rooms/catalog.js";
 import { isLegacySession } from "../services/game.js";
 import { candidateStatus, closeExpiredSessions } from "../services/session.js";
 import { gameOf } from "./play.js";
@@ -28,12 +28,14 @@ function portalStatus(c: Row, session: Session | null): PortalStatus {
   return s;
 }
 
-// Titolo dell'invito: le partite v2 (e gli inviti non ancora iniziati) sono le stanze del gioco (5, o 2 nella demo),
+// Titolo dell'invito: le partite v2 (e gli inviti non ancora iniziati) sono le stanze del gioco (5, 2 nella demo, da 1 a 5 se composto),
 // quelle vecchie il titolo della loro stanza (dev-1)
 function roomTitle(c: Row, session: Session | null): string {
   if (!session?.startedAt || !isLegacySession(session)) {
-    const id = session?.startedAt && isKnownRole(session.roomId) ? session.roomId : gameOf(c);
-    return `${ROLES[id].title} · ${roleRoomIds(id).length} stanze`;
+    const id = session?.startedAt ? session.roomId : gameOf(c);
+    const role = gameRole(id);
+    const n = roleRoomIds(id).length;
+    return role ? `${ROLES[role].title} · ${n} ${n === 1 ? "stanza" : "stanze"}` : "Gioco non più disponibile";
   }
   return getRoom(session.roomId)?.title ?? "";
 }

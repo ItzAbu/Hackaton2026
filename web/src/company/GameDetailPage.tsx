@@ -87,7 +87,7 @@ export function GameDetailPage({ id }: { id: string }) {
           >
             Invita a questo gioco
           </button>
-          <Link to={`/company/games/${game.id}/edit`} className="co-btn co-btn-secondary">Modifica gioco</Link>
+          <Link to={`/company/games/new?role=${game.id}`} className="co-btn co-btn-secondary">Scegli tu le stanze</Link>
         </div>
       </section>
 

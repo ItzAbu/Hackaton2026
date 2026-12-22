@@ -213,3 +213,6 @@ Un gioco composto è un elenco ordinato di stanze già pronte dello stesso ruolo
 - `DELETE /api/company/custom-games/:id` → 204: lo archivia · 404 come sopra.
 - Le stanze di `GET /api/company/games` dicono anche quali attività interattive contengono (`views`: elenco di `data.view`), mai enigmi o soluzioni.
 - `GET /api/company/reports` accetta `customGameId`; senza, conta solo il gioco standard del ruolo.
+- Candidati e inviti di un gioco composto hanno in più `customGame: { id, name, rooms: [{ id, title, timeSec }] }`; `POST /api/candidates` accetta `customGameId` (400 se non è dell'azienda, archiviato o di un altro ruolo).
+- Con `customGameId` il report ha anche `otherVersions`: inviti fatti con un elenco di stanze precedente, esclusi dai conti.
+- Se una stanza dell'invito non è più nel catalogo, il link risponde 410 prima dell'inizio.

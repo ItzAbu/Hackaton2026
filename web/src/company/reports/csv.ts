@@ -55,19 +55,20 @@ export function formatDate(iso: string | null | undefined): string | undefined {
   return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-/** Un candidato per riga: ruolo, esito, dati di contatto e tempi (dalla lista candidati, uniti per id) e, per ogni stanza, punteggio (%) e stato. */
-export function reportTable(report: Report, candidates: CandidateListItem[] = []): CsvTable {
+/** Un candidato per riga: ruolo, esito, dati di contatto e tempi (dalla lista candidati, uniti per id) e, per ogni stanza, punteggio (%) e stato. Con un gioco composto c'è anche il suo nome. */
+export function reportTable(report: Report, candidates: CandidateListItem[] = [], customName?: string): CsvTable {
   const roomHeaders = report.byRoom.flatMap((r) => [`${r.title} - punteggio (%)`, `${r.title} - stato`]);
   const byId = new Map(candidates.map((c) => [c.id, c]));
   return {
     headers: [
-      "Ruolo", "Nome", "Email", "Stato", "Invitato il", "Concluso il", "Durata (min)",
+      "Ruolo", ...(customName ? ["Gioco"] : []), "Nome", "Email", "Stato", "Invitato il", "Concluso il", "Durata (min)",
       "Punteggio (%)", "Stanze superate", ...roomHeaders,
     ],
     rows: report.rows.map((row) => {
       const c = byId.get(row.candidateId);
       return [
         ROLE_LABEL[report.role],
+        ...(customName ? [customName] : []),
         row.name,
         c?.email,
         STATUS_LABEL[row.status],

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { api } from "./api";
-import { STATUS_LABEL, roleName, mmss, shortDate } from "./format";
+import { gameKey, gameName, gameOptions } from "./customGames";
+import { STATUS_LABEL, mmss, shortDate } from "./format";
 import { isConcluded, rankMap } from "./benchmark";
 import { InvitePanel } from "./InvitePanel";
 import { copyText } from "./InviteCard";
@@ -19,15 +20,16 @@ export function ListPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  // Dalla pagina Giochi: /company/candidates?role=<gioco>&new=1 apre l'invito con il ruolo scelto.
+  // Dalla pagina Giochi: /company/candidates?role=<ruolo>&new=1 (o ?game=<gioco composto>) apre l'invito con il ruolo scelto.
   const params = new URLSearchParams(location.search);
   const [formOpen, setFormOpen] = useState(params.has("new"));
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const { games, error: gamesError } = useGames();
-  const [wantedRole, setRole] = useState(params.get("role") ?? "sviluppatore");
+  const { games, customGames, error: gamesError } = useGames();
+  const [wantedGame, setGame] = useState(params.get("game") ?? params.get("role") ?? "sviluppatore");
   // solo giochi attivi sul server: un ruolo spento o inventato nell'indirizzo non si può scegliere
-  const role = (games?.find((g) => g.id === wantedRole) ?? games?.[0])?.id;
+  const custom = customGames.find((g) => g.id === wantedGame);
+  const role = custom?.role ?? (games?.find((g) => g.id === wantedGame) ?? games?.[0])?.id;
   const [roleFilter, setRoleFilter] = useState("all");
   const [formError, setFormError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -69,7 +71,7 @@ export function ListPage() {
     setCreated(null);
     setSending(true);
     try {
-      const c = await api.createCandidate(name, email, role);
+      const c = await api.createCandidate(name, email, role, custom?.id);
       setCreated(c);
       setName("");
       setEmail("");
@@ -87,7 +89,7 @@ export function ListPage() {
     let list = (rows ?? []).filter(
       (c) =>
         (statusFilter === "all" || c.status === statusFilter) &&
-        (roleFilter === "all" || (c.role ?? "sviluppatore") === roleFilter) &&
+        (roleFilter === "all" || gameKey(c) === roleFilter) &&
         (!q || c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q)),
     );
     const frac = (c: CandidateListItem) => (c.score && c.score.max > 0 ? c.score.total / c.score.max : -1);
@@ -102,7 +104,7 @@ export function ListPage() {
   }, [rows, query, statusFilter, roleFilter, sort, ranks]);
 
   // giochi attivi più quelli già presenti tra i candidati (un gioco può essere stato spento dopo)
-  const filterRoles = [...new Set<string>([...(games ?? []).map((g) => g.id), ...(rows ?? []).map((c) => c.role ?? "sviluppatore")])];
+  const filterGames = gameOptions([...(games ?? []).map((g) => ({ role: g.id })), ...(rows ?? [])]);
 
   const open = (id: string) => navigate(`/company/candidates/${id}`);
 
@@ -139,9 +141,16 @@ export function ListPage() {
               </label>
               <label className="co-field">
                 <span>Gioco</span>
-                <select value={role ?? ""} onChange={(e) => setRole(e.target.value)} disabled={!games}>
+                <select value={custom?.id ?? role ?? ""} onChange={(e) => setGame(e.target.value)} disabled={!games}>
                   {!games && <option value="">{gamesError ? "Non disponibile" : "Carico i giochi..."}</option>}
-                  {games?.map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
+                  {customGames.length > 0 && (
+                    <optgroup label="I tuoi giochi">
+                      {customGames.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+                    </optgroup>
+                  )}
+                  <optgroup label="Giochi pronti">
+                    {games?.map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
+                  </optgroup>
                 </select>
               </label>
             </div>
@@ -207,7 +216,7 @@ export function ListPage() {
                 <span>Gioco</span>
                 <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}>
                   <option value="all">Tutti</option>
-                  {filterRoles.map((r) => <option key={r} value={r}>{roleName(r)}</option>)}
+                  {filterGames.map((g) => <option key={g.key} value={g.key}>{g.label}</option>)}
                 </select>
               </label>
               <label className="co-field">
@@ -311,7 +320,7 @@ export function ListPage() {
                             <span className="co-person">
                               <span>
                                 <strong>{c.name}</strong>
-                                <span className="co-caption co-block">{c.email} · {roleName(c.role)}</span>
+                                <span className="co-caption co-block">{c.email} · {gameName(c)}</span>
                               </span>
                             </span>
                           </td>
@@ -338,7 +347,7 @@ export function ListPage() {
                               <span>{c.solvedCount ?? 0}/{c.totalPuzzles}</span>
                             </span>
                           </td>
-                          <td>{c.levelReached == null ? "-" : levelLabel(c.levelReached, c.role)}</td>
+                          <td>{c.levelReached == null ? "-" : levelLabel(c.levelReached, c.role, !!c.customGame)}</td>
                           <td>{c.durationSec == null ? "-" : mmss(c.durationSec)}</td>
                           <td>
                             {c.score ? (

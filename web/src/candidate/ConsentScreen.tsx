@@ -3,6 +3,7 @@ import { ApiError, type PlayInfo } from "../types/api";
 import type { GameApi } from "../services";
 import { OfficeShell } from "./OfficeShell";
 import { RoomList } from "./RoomList";
+import { roomsText } from "./roomsText";
 import { startMusic } from "../game/audio";
 
 export function ConsentScreen({ api, token, info, onAccepted }: {
@@ -28,7 +29,7 @@ export function ConsentScreen({ api, token, info, onAccepted }: {
   return (
     <OfficeShell title={`Ciao ${info.candidateName}`} role={info.role?.id}>
       <p className="gm-lead">
-        <strong>{info.companyName}</strong> ti invita a una prova pratica: un'escape room con {info.rooms.length} stanze di difficoltà crescente.
+        <strong>{info.companyName}</strong> ti invita a una prova pratica: un'escape room con {roomsText(info.rooms)}.
       </p>
       <RoomList rooms={info.rooms} />
 

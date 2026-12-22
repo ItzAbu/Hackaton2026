@@ -15,7 +15,7 @@ export function RoomList({ rooms }: { rooms: RoomSummary[] }) {
           </li>
         ))}
       </ol>
-      <p className="gm-soft">Totale: {rooms.length} stanze, {total} enigmi.</p>
+      <p className="gm-soft">Totale: {rooms.length} {rooms.length === 1 ? "stanza" : "stanze"}, {total} enigmi.</p>
     </>
   );
 }

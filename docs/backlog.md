@@ -10,7 +10,7 @@ Percorsi: `company/` = web/src/company/, `server/` = server/src/, `game/` e `can
 
 ## IN CORSO
 
-P4b passo 1: giochi composti dalle aziende con stanze già pronte (un agente Opus). Poi passo 2: stanze create dall'azienda con attività interattive, da progettare e rivedere con l'utente.
+P4b passo 1 FATTO: giochi composti dalle aziende, provati con una partita di 3 stanze in ordine scelto. Passo 2 avviato su richiesta dell'utente: stanze create dall'azienda (ambiente, arredi, attività interattive), tappe in fondo a docs/proposte/crea-stanze.md.
 
 ## APERTE
 

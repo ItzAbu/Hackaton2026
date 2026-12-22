@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Loader } from "../ui";
 import { api } from "../api";
 import { ROLE_LABEL, STATUS_LABEL, pct, skillName } from "../format";
-import type { CandidateStatus, Report, RoleId } from "../types";
+import type { CandidateListItem, CandidateStatus, Report, RoleId } from "../types";
 import { useGames } from "../useGames";
 import { downloadCsv, reportTable, toCsv } from "./csv";
 
@@ -12,8 +12,9 @@ type StatusFilter = "all" | CandidateStatus;
 const score = (v: number | null): string => (v == null ? "-" : `${v}%`);
 
 export function ReportsPage() {
-  const [role, setRole] = useState<RoleId>("sviluppatore");
-  const { games } = useGames();
+  const [choice, setChoice] = useState("sviluppatore");
+  const { games, customGames } = useGames();
+  const [candidates, setCandidates] = useState<CandidateListItem[]>([]);
   const [status, setStatus] = useState<StatusFilter>("all");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -22,18 +23,37 @@ export function ReportsPage() {
   // Il risultato vale solo per i filtri con cui è stato chiesto: così i dati vecchi non restano a schermo.
   const [res, setRes] = useState<{ key: string; report: Report | null; error: string | null } | null>(null);
 
-  const key = `${role}|${status}|${from}|${to}|${attempt}`;
+  // I giochi archiviati non sono nell'elenco dei giochi, ma i loro risultati si devono poter leggere
+  const ownGames = new Map(customGames.map((g) => [g.id, { name: g.name, role: g.role }]));
+  for (const c of candidates) {
+    if (c.customGame?.id && c.role && !ownGames.has(c.customGame.id)) ownGames.set(c.customGame.id, { name: `${c.customGame.name} (archiviato)`, role: c.role });
+  }
+  const own = ownGames.get(choice);
+  const role = own?.role ?? (choice as RoleId);
+  const customGameId = own && choice;
+  const title = own?.name ?? ROLE_LABEL[role];
+
+  useEffect(() => {
+    let alive = true;
+    api.listCandidates().then(
+      (r) => { if (alive) setCandidates(r.candidates); },
+      () => { /* serve solo per i giochi archiviati */ },
+    );
+    return () => { alive = false; };
+  }, []);
+
+  const key = `${choice}|${status}|${from}|${to}|${attempt}`;
 
   useEffect(() => {
     let alive = true;
     api
-      .report({ role, status: status === "all" ? undefined : status, from: from || undefined, to: to || undefined })
+      .report({ role, customGameId, status: status === "all" ? undefined : status, from: from || undefined, to: to || undefined })
       .then(
         (report) => { if (alive) setRes({ key, report, error: null }); },
         (e: unknown) => { if (alive) setRes({ key, report: null, error: e instanceof Error ? e.message : "Errore di caricamento." }); },
       );
     return () => { alive = false; };
-  }, [key, role, status, from, to]);
+  }, [key, role, customGameId, status, from, to]);
 
   const current = res?.key === key ? res : null;
   const report = current?.report ?? null;
@@ -47,7 +67,8 @@ export function ReportsPage() {
     try {
       // Email e tempi vengono dalla lista candidati, uniti per id.
       const { candidates } = await api.listCandidates();
-      downloadCsv(`risultati-${report.role}-${stamp}.csv`, toCsv(reportTable(report, candidates)));
+      const slug = (own?.name ?? report.role).replace(/[^\p{L}\p{N}]+/gu, "-").toLowerCase();
+      downloadCsv(`risultati-${slug}-${stamp}.csv`, toCsv(reportTable(report, candidates, own?.name)));
     } catch (e: unknown) {
       setExportError(e instanceof Error ? e.message : "Impossibile preparare il CSV.");
     }
@@ -56,16 +77,23 @@ export function ReportsPage() {
   return (
     <div className="co-stack">
       <p className="co-lead">
-        Risultati per gioco: i candidati si confrontano solo con chi ha giocato lo stesso ruolo.
+        Risultati per gioco: i candidati si confrontano solo con chi ha giocato le stesse stanze.
       </p>
 
       <div className="co-card">
         <div className="co-toolbar">
           <label className="co-field">
             <span>Gioco</span>
-            <select value={role} onChange={(e) => setRole(e.target.value as RoleId)}>
+            <select value={choice} onChange={(e) => setChoice(e.target.value)}>
               {/* finché l'elenco non arriva resta il gioco già scelto */}
-              {(games ?? [{ id: role, title: ROLE_LABEL[role] }]).map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
+              <optgroup label="Giochi pronti">
+                {(games ?? [{ id: role, title: ROLE_LABEL[role] }]).map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
+              </optgroup>
+              {ownGames.size > 0 && (
+                <optgroup label="I tuoi giochi">
+                  {[...ownGames].map(([id, g]) => <option key={id} value={id}>{g.name}</option>)}
+                </optgroup>
+              )}
             </select>
           </label>
           <label className="co-field">
@@ -107,9 +135,14 @@ export function ReportsPage() {
         <>
           <div className="co-card">
             <p>
-              {report.candidates} candidati per {ROLE_LABEL[report.role]}: {pct(report.completionRate)} hanno concluso la prova.
+              {report.candidates} candidati per {title}: {pct(report.completionRate)} hanno concluso la prova.
               Punteggio medio dei conclusi: {score(report.avgScore)}.
             </p>
+            {!!report.otherVersions && (
+              <p className="co-top">
+                {report.otherVersions === 1 ? "Un invito fatto" : `${report.otherVersions} inviti fatti`} prima di cambiare le stanze del gioco non {report.otherVersions === 1 ? "è compreso" : "sono compresi"}: i risultati non sono confrontabili.
+              </p>
+            )}
           </div>
 
           <div className="co-card">
@@ -149,7 +182,7 @@ export function ReportsPage() {
           </div>
 
           <div className="co-card">
-            <h2 className="co-h2">Confronto tra candidati di {ROLE_LABEL[report.role]}</h2>
+            <h2 className="co-h2">Confronto tra candidati di {title}</h2>
             {ranked.length > 0 ? (
               <div className="co-scroll">
                 <table className="co-table">
