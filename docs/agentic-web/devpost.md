@@ -35,7 +35,9 @@ SkillEscape lets companies assess candidates with 3D escape rooms built around r
 - A second test site on another origin with valid, invalid, cyclic and private-context probe networks, plus an end-to-end browser test that checks every MVP interoperability item.
 
 ### What's new since the challenge opened
-<Scrivi qui cosa c'era già prima (gioco, area aziende) e cosa è nuovo: tutta la parte agentica, la pagina /guida, MCP, router, BYOK, collegamento con altri siti, prove di conformità.>
+SkillEscape was started on 17 December 2026, after the challenge opened (decision log in the repository). The game and the company area came first; everything agentic was added for this challenge: the published network and manifest, the public MCP catalog, the in-browser runtime and the "Ask the guide" page, the default router and BYOK, consent-based peer loading, the confirmed write action and the conformance tests.
+
+[Nota per te: la data viene da docs/log/decisioni.md (prima voce: 17/12/2026). Se il regolamento chiede altro (per esempio progetti nati prima di una certa data), controlla e correggi. Nel log si parla di due persone e due PC: se il progetto è di due persone, vanno entrambe nel team su Devpost.]
 
 ### Challenges we ran into
 Keeping one strict rule from the original product, room solutions exist only on the server, while publishing instructions that are public by design. The agents only see public catalog data; scoring stays on the server.
