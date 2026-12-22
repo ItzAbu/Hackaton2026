@@ -42,3 +42,13 @@ export function fAgo(iso: string | null | undefined): string {
   const y = Math.floor(d / 365);
   return y === 1 ? "1 anno fa" : `${y} anni fa`;
 }
+
+// Cifra di mercato o business plan con la sua unità; null = cercata e non trovata.
+export const fFigure = (v: number | null, unit: string): string =>
+  v === null ? "non trovato" : `${v.toLocaleString("it-IT")} ${unit}`.trim();
+
+// Data di una fonte: può essere solo un anno o un mese, in quel caso resta com'è.
+export const fSourceDate = (d: string | null | undefined): string =>
+  !d ? "non indicata" : /^\d{4}-\d{2}-\d{2}$/.test(d) ? fDate(`${d}T12:00:00`) : d;
+
+export const isHttps = (url: string | null): url is string => !!url && /^https:\/\//i.test(url);

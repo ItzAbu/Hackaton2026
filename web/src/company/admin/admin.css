@@ -57,3 +57,26 @@ a.ad-kpi-link { text-decoration: none; color: inherit; display: block; }
   #ad-main select, #ad-main input:not([type="checkbox"]):not([type="radio"]) { min-height: 44px; }
   #ad-main select, #ad-main input, #ad-main textarea { font-size: 16px; }
 }
+
+/* Mercato, Business plan, Aggiornamenti */
+.ad-content { scroll-margin-top: 16px; }
+.ad-content > * + * { margin-top: var(--space); }
+.ad-content .ad-comment { margin-bottom: 0; line-height: 1.6; }
+.ad-content a, .ad-index a { color: var(--accent); overflow-wrap: anywhere; }
+.ad-index { margin: 0; padding-left: 1.4em; display: grid; gap: 4px; }
+.ad-index a { display: inline-block; padding: 4px 0; }
+.ad-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+.ad-figure { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 14px; border: 1px solid var(--co-border); border-radius: 12px; overflow-wrap: anywhere; }
+.ad-figure-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.ad-figure-value { font-size: 1.3rem; font-weight: 500; }
+.ad-content .co-table th, .ad-content .co-table td { white-space: normal; min-width: 120px; vertical-align: top; overflow-wrap: normal; }
+@media (max-width: 720px) { .ad-index a { padding: 11px 0; } }
+@media print {
+  .co-card.ad-content { break-inside: auto; }
+  .ad-content .co-h2 { break-after: avoid; }
+  .ad-figure, .ad-content tr { break-inside: avoid; }
+  .ad-figure { border-color: #999; }
+  .ad-content .co-scroll { overflow: visible; }
+  .ad-content .co-table th, .ad-content .co-table td { min-width: 0; overflow-wrap: anywhere; }
+  .ad-content a[target="_blank"]::after { content: " (" attr(href) ")"; }
+}

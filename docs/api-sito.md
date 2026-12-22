@@ -138,6 +138,25 @@ mai dalla pagina. L'amministratore vede **dati aggregati e anagrafica delle azie
 200 `{ "reviews": [ { "id", "authorType", "authorLabel", "rating", "comment", "createdAt", "updatedAt" } ], "summary": { "count", "avg", "distribution": { "1": 0, "2": 1, "3": 2, "4": 5, "5": 10 } } }`.
 `authorLabel`: nome dell'azienda per le aziende, `"Candidato"` per i candidati (pseudonimo: niente nome né email).
 
+### GET /api/admin/content/:id (token admin)
+`id`: `market` | `business-plan` | `updates`. Contenuti riservati, letti da `server/src/admin/content/<id>.json`. Risposta con `Cache-Control: no-store`.
+200:
+```json
+{
+  "updatedAt": "2026-12-22",
+  "summary": "...",
+  "sections": [
+    {
+      "id": "...", "title": "...", "text": "...",
+      "figures": [ { "label": "...", "value": null, "unit": "...", "kind": "dato|ipotesi|calcolo", "source": "...", "url": null, "date": "...", "reliability": "alta|media|bassa" } ],
+      "table": { "columns": ["..."], "rows": [["..."]] }
+    }
+  ]
+}
+```
+`value` è un numero o `null`; `url` è `https://...` o `null`; `table` può essere `null`.
+401 (senza token o token di un altro ruolo) · 404 `not_found` (id sconosciuto).
+
 ### Guadagni
 Non c'è ancora un sistema di piani o pagamenti: la pagina `/admin/revenue` è "Presto" e non ha API.
 

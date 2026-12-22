@@ -108,6 +108,29 @@ export interface ReviewsResponse {
   reviews: AdminReview[];
   summary: { count: number; avg: number | null; distribution: Record<string, number> };
 }
+export type ContentSlug = "market" | "business-plan" | "updates";
+export interface ContentFigure {
+  label: string;
+  value: number | null;
+  unit: string;
+  kind: "dato" | "ipotesi" | "calcolo";
+  source: string;
+  url: string | null;
+  date: string;
+  reliability: "alta" | "media" | "bassa";
+}
+export interface ContentSection {
+  id: string;
+  title: string;
+  text: string;
+  figures: ContentFigure[];
+  table: { columns: string[]; rows: string[][] } | null;
+}
+export interface AdminContent {
+  updatedAt: string;
+  summary: string;
+  sections: ContentSection[];
+}
 
 async function request<T>(method: string, path: string, body?: unknown, auth = true): Promise<T> {
   const headers: Record<string, string> = {};
@@ -174,4 +197,5 @@ export const adminApi = {
   },
   reviews: (author: string, rating: string) =>
     request<ReviewsResponse>("GET", `/reviews?author=${author}${rating ? `&rating=${rating}` : ""}`),
+  content: (slug: ContentSlug) => request<AdminContent>("GET", `/content/${slug}`),
 };

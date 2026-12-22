@@ -5,6 +5,7 @@ import { Link } from "../router";
 import { AdminShell } from "./AdminShell";
 import { CandidatesPage } from "./CandidatesPage";
 import { CompaniesPage, CompanyDetailPage } from "./CompaniesPage";
+import { ContentPage } from "./ContentPage";
 import { OverviewPage } from "./OverviewPage";
 import { RequestsPage } from "./RequestsPage";
 import { RevenuePage } from "./RevenuePage";
@@ -40,6 +41,11 @@ function Routed({ path }: { path: string }) {
   }
   if (path === "/admin/reviews") return <AdminShell path={path} title="Recensioni"><ReviewsPage /></AdminShell>;
   if (path === "/admin/revenue") return <AdminShell path={path} title="Guadagni"><RevenuePage /></AdminShell>;
+  if (path === "/admin/market") return <AdminShell path={path} title="Mercato"><ContentPage slug="market" /></AdminShell>;
+  if (path === "/admin/business-plan") {
+    return <AdminShell path={path} title="Business plan"><ContentPage slug="business-plan" /></AdminShell>;
+  }
+  if (path === "/admin/updates") return <AdminShell path={path} title="Aggiornamenti"><ContentPage slug="updates" /></AdminShell>;
   return (
     <AdminShell path={path} title="Pagina non trovata">
       <div className="co-card co-empty">

@@ -23,6 +23,9 @@ const NAV: NavItem[] = [
   { to: "/admin/requests", label: "Richieste", icon: "shield" },
   { to: "/admin/reviews", label: "Recensioni", icon: "team" },
   { to: "/admin/revenue", label: "Guadagni", icon: "chart", soon: true },
+  { to: "/admin/market", label: "Mercato", icon: "compare" },
+  { to: "/admin/business-plan", label: "Business plan", icon: "info" },
+  { to: "/admin/updates", label: "Aggiornamenti", icon: "clock" },
 ];
 
 function isActive(path: string, to: string): boolean {

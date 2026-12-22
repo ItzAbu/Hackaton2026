@@ -5,6 +5,7 @@ import { z } from "zod";
 import { AppError, parse } from "../middleware/errors.js";
 import { prisma } from "../db/client.js";
 import { listAdminCandidates } from "./candidates.js";
+import { contents, contentSchema } from "./content.js";
 import { getCompanyDetail, getOverview, listCompanies, listReviews } from "./stats.js";
 
 const overviewQuery = z.object({ days: z.coerce.number().int().min(7).max(365).default(30) });
@@ -51,5 +52,13 @@ export async function adminRoutes(app: FastifyInstance) {
   app.get("/reviews", auth, async (request) => {
     const { author, rating } = parse(reviewsQuery, request.query);
     return listReviews(author, rating);
+  });
+
+  app.get("/content/:id", auth, async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const content = contents.get(id);
+    if (!content) throw new AppError(404, "not_found", "Contenuto non trovato");
+    reply.header("cache-control", "no-store");
+    return contentSchema.parse(content);
   });
 }
