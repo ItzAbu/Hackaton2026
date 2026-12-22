@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, type Answer } from "../../types/api";
 import type { PuzzlePanelProps } from "../contracts";
+import { isTouch } from "../input/device";
 import { ChoiceInput, CodeFixInput, MatchInput, NumericInput, SequenceInput } from "./types-components";
 import { CalculatorInput, MultimeterInput, PanelInput, WiringInput } from "./practical";
 import "./puzzles.css";
@@ -64,6 +65,17 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track, clock
 
   // un aiuto appena arrivato deve vedersi anche se il corpo del pannello scorre
   useEffect(() => { if (hints.length) hintsRef.current?.scrollIntoView({ block: "nearest" }); }, [hints.length]);
+
+  // durante l'invio i comandi si spengono e il browser toglie il focus: poi torna dov'era, o sul pulsante per chiudere
+  const lastFocus = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const root = rootRef.current, last = lastFocus.current;
+    if (busy || hintBusy || !root || !last || root.contains(document.activeElement)) return;
+    // su touch niente focus nei campi: riaprirebbe la tastiera
+    if (isTouch()) root.focus();
+    else if (root.contains(last) && !last.matches(":disabled")) last.focus();
+    else (root.querySelector<HTMLElement>(".gm-sheet-foot button:enabled") ?? root).focus();
+  }, [busy, hintBusy]);
 
   const close = useCallback(() => { emitClose(); onClose(); }, [emitClose, onClose]);
 
@@ -172,7 +184,7 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track, clock
   return (
     <div className="gm-dock pz-overlay">
       <div ref={rootRef} tabIndex={-1} className="gm-sheet pz-root" role="dialog" aria-modal="true" aria-label={puzzle.title}
-        onKeyDown={onKeyDown}>
+        onKeyDown={onKeyDown} onFocus={(e) => { lastFocus.current = e.target; }}>
         <header className="pz-head">
           <h2>{puzzle.title}</h2>
           {puzzle.solved && <span className="pz-tag">Già risolto</span>}
@@ -190,16 +202,16 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track, clock
           </div>
         </div>
 
-        <div role="status" aria-live="polite">
-          {status && (
-            <div key={`${status.kind}-${attempts}-${status.text}`} className={`pz-banner ${status.kind === "ok" ? "pz-ok" : "pz-err"}`}>
-              <span className="pz-icon" aria-hidden="true">{status.kind === "ok" ? "✓" : "!"}</span>
-              <span>{status.text}</span>
-              {attempts > 0 && <small>Tentativi: {attempts}</small>}
-            </div>
-          )}
-        </div>
         <footer className="gm-sheet-foot">
+          <div className="pz-status" role="status" aria-live="polite">
+            {status && (
+              <div key={`${status.kind}-${attempts}-${status.text}`} className={`pz-banner ${status.kind === "ok" ? "pz-ok" : "pz-err"}`}>
+                <span className="pz-icon" aria-hidden="true">{status.kind === "ok" ? "✓" : "!"}</span>
+                <span>{status.text}</span>
+                {attempts > 0 && <small>Tentativi: {attempts}</small>}
+              </div>
+            )}
+          </div>
           {solved
             ? <button type="button" className="gm-btn gm-primary" onClick={close}>Chiudi e continua</button>
             : (

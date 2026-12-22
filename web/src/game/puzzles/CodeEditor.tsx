@@ -111,7 +111,9 @@ export function CodeEditor({ original, language, disabled, onChange, onPaste }: 
     if (e.key === "Escape") {
       e.preventDefault();
       ta.blur();
-      ta.closest<HTMLElement>("[role=dialog]")?.focus();
+      // ai pulsanti in fondo: dal pannello il Tab rientrerebbe nell'editor, senza via d'uscita
+      const panel = ta.closest<HTMLElement>("[role=dialog]");
+      (panel?.querySelector<HTMLElement>(".gm-sheet-foot button:enabled") ?? panel)?.focus();
       return;
     }
     if (e.key === "Tab" && plain) {

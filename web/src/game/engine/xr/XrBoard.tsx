@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { CanvasTexture, LinearMipmapLinearFilter, SRGBColorSpace, Vector3, type Group, type Mesh } from "three";
+import { C, SANS } from "../../puzzles/vr/drawPanel";
 import { takePresses } from "../vr/vrState";
 import { yawOf } from "./xrMotion";
 import { xrPointer } from "./xrState";
@@ -24,8 +25,6 @@ const DIST = 1.2; // m davanti alla testa
 const BOARD_W = 1.1; // m
 const NOTICE_W = 0.65;
 const FAR = 2; // m: oltre (cambio stanza) la tavola si riporta davanti
-const FONT = "Arial, Helvetica, sans-serif";
-const C = { bg: "#fffaf0", ink: "#111111", accent: "#0b4a8f", btn: "#e6dfc8", hover: "#ffd24a" };
 
 function wrap(ctx: CanvasRenderingContext2D, text: string): string[] {
   const out: string[] = [];
@@ -46,10 +45,10 @@ interface Layout {
   top: number;
 }
 
-/** Disegna la tavola: il canvas prende l'altezza del contenuto. */
+/** Disegna la tavola con lo stile del pannello degli enigmi: il canvas prende l'altezza del contenuto. */
 function draw(ctx: CanvasRenderingContext2D, title: string, lines: string[], labels: string[], hover: number): Layout {
-  const titleFont = `bold 60px ${FONT}`;
-  const textFont = `600 44px ${FONT}`;
+  const titleFont = `56px ${SANS}`;
+  const textFont = `600 44px ${SANS}`;
   ctx.font = titleFont;
   const t = wrap(ctx, title);
   ctx.font = textFont;
@@ -63,24 +62,25 @@ function draw(ctx: CanvasRenderingContext2D, title: string, lines: string[], lab
   ctx.scale(SCALE, SCALE);
   ctx.fillStyle = C.bg;
   ctx.fillRect(0, 0, W, h);
-  ctx.lineWidth = 12;
-  ctx.strokeStyle = C.ink;
-  ctx.strokeRect(6, 6, W - 12, h - 12);
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = C.edge;
+  ctx.strokeRect(2, 2, W - 4, h - 4);
   ctx.textBaseline = "middle";
-  ctx.textAlign = "center";
   ctx.font = titleFont;
-  ctx.fillStyle = C.accent;
-  t.forEach((s, i) => ctx.fillText(s, W / 2, PAD + (i + 0.5) * TITLE_H, W - PAD * 2));
-  ctx.font = textFont;
   ctx.fillStyle = C.ink;
-  l.forEach((s, i) => ctx.fillText(s, W / 2, PAD + t.length * TITLE_H + (i + 0.5) * LINE_H, W - PAD * 2));
-  ctx.font = `bold 48px ${FONT}`;
-  ctx.lineWidth = 5;
+  t.forEach((s, i) => ctx.fillText(s, PAD, PAD + (i + 0.5) * TITLE_H, W - PAD * 2));
+  ctx.font = textFont;
+  ctx.fillStyle = C.dim;
+  l.forEach((s, i) => ctx.fillText(s, PAD, PAD + t.length * TITLE_H + (i + 0.5) * LINE_H, W - PAD * 2));
+  ctx.textAlign = "center";
   labels.forEach((s, i) => {
     const y = top + i * BTN_STEP;
-    ctx.fillStyle = i === hover ? C.hover : C.btn;
+    const lw = i === hover ? 4 : 2;
+    ctx.fillStyle = i === hover ? C.cursor : C.btn;
     ctx.fillRect(PAD, y, W - PAD * 2, BTN_H);
-    ctx.strokeRect(PAD, y, W - PAD * 2, BTN_H);
+    ctx.lineWidth = lw;
+    ctx.strokeStyle = i === hover ? C.border : C.edge;
+    ctx.strokeRect(PAD + lw / 2, y + lw / 2, W - PAD * 2 - lw, BTN_H - lw);
     ctx.fillStyle = C.ink;
     ctx.fillText(s, W / 2, y + BTN_H / 2, W - PAD * 3);
   });

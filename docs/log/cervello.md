@@ -150,3 +150,7 @@ File: docs/backlog.md, docs/api-contract.md, docs/api-sito.md, web/src/candidate
 ## 2026-12-22 17:51 - general-purpose (Opus), cervello
 Quarto gioco Assistenza clienti: 5 stanze 3D, demo locale, nomi e domande di colloquio; partita intera col server vero. Ancora spento
 File: web/src/game/engine/ufficio/assistenza.ts, web/src/services/mock/assistenza/catalog.ts, server/scripts/prova-partita.ts
+
+## 2026-12-22 18:39 - general-purpose (Opus), cervello
+Enigmi interi a 1280x720, tastiera corretta, lavagna del visore nella nuova grafica, qualità automatica sui PC lenti, stanze buie dell'elettricista più leggibili
+File: web/src/game/engine/quality.ts, web/src/game/engine/cantiere/RoomLights.tsx, web/src/game/engine/xr/XrBoard.tsx, web/src/game/puzzles/puzzles.css

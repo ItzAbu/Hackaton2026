@@ -10,7 +10,7 @@ Percorsi: `company/` = web/src/company/, `server/` = server/src/, `game/` e `can
 
 ## IN CORSO
 
-Voci 2, 4 e 5 dell'ondata delle 17:30 (un agente Opus).
+Nulla: ondata delle 17:30 chiusa, si rifà il piano.
 
 ## APERTE
 
@@ -90,10 +90,10 @@ Voci 2, 4 e 5 dell'ondata delle 17:30 (un agente Opus).
 
 In ordine, senza bisogno di altri ok:
 1. **P7** FATTO: Assistenza clienti giocata per intero col server vero, 18 enigmi su 18. Resta spenta finché una persona del mestiere non controlla le domande. Piccolo ritocco possibile: nella stanza dei resi gli scaffali con enigma mostrano faldoni, non pacchi.
-2. **Prove su schermi piccoli**: tastiera, telefono in verticale e orizzontale per ogni tipo di enigma nella nuova grafica (cervello).
+2. **Schermi piccoli** FATTO: a 1280x720 nessun enigma scorre; su telefono (emulato) scorrono ancora di poco alcuni casi con aiuto, errore o codice. Corretti tre difetti da tastiera.
 3. **G09** FATTO: contratto allineato al server (accesso, registrazione, demo, giochi e report).
-4. **Lavagna di pausa del visore** nella nuova grafica e pannelli che non scorrono a 1280x720 (con P7 finito, stessi file).
-5. **Prestazioni su PC modesti**: qualità automatica quando i fotogrammi scendono sotto 20.
+4. **Lavagna di pausa del visore** FATTO, provata col visore simulato. Resta la prova sul Quest 3 vero.
+5. **PC modesti** FATTO: sotto 20 fotogrammi al secondo la risoluzione scende a gradini (8-9 → 20-21; elettricista 5,5 → 14). Stanze buie dell'elettricista più leggibili.
 
 Servono risposte dell'utente: P4b creazione giochi, P5 decisione umana registrata, email, revisori dei contenuti, pubblicazione.
 

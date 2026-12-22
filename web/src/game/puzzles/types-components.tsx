@@ -200,6 +200,17 @@ export function SequenceInput({ data, disabled, onAnswer }: TypeProps<SequenceDa
   const [drag, setDrag] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
   useEffect(() => { onAnswer({ order: data.items.map((i) => i.id) }, false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // la voce spostata tiene il focus sulla freccia; in cima o in fondo la freccia si spegne e il focus va alla voce,
+  // non all'altra freccia: con Invio tenuto premuto la voce tornerebbe indietro
+  const listRef = useRef<HTMLOListElement>(null);
+  const moved = useRef<{ at: number; d: number } | null>(null);
+  useEffect(() => {
+    if (!moved.current) return;
+    const li = listRef.current?.children[moved.current.at] as HTMLElement | undefined;
+    const arrow = li?.querySelectorAll("button")[moved.current.d < 0 ? 0 : 1];
+    (arrow?.disabled ? li : arrow)?.focus();
+    moved.current = null;
+  }, [items]);
   const apply = (next: typeof items) => { setItems(next); onAnswer({ order: next.map((x) => x.id) }); };
   const move = (i: number, d: number) => {
     const j = i + d;
@@ -207,6 +218,7 @@ export function SequenceInput({ data, disabled, onAnswer }: TypeProps<SequenceDa
     const next = items.slice();
     [next[i], next[j]] = [next[j], next[i]];
     apply(next);
+    moved.current = { at: j, d };
   };
   const dropOn = (to: number) => {
     if (drag !== null && drag !== to) {
@@ -225,9 +237,9 @@ export function SequenceInput({ data, disabled, onAnswer }: TypeProps<SequenceDa
         "Premi Invia.",
       ]} />
       <div className="pz-use">
-        <ol className="pz-seq" aria-label="Passi da ordinare">
+        <ol ref={listRef} className="pz-seq" aria-label="Passi da ordinare">
           {items.map((it, i) => (
-            <li key={it.id} draggable={!disabled}
+            <li key={it.id} tabIndex={-1} draggable={!disabled}
               className={`${drag === i ? "pz-drag" : ""} ${over === i && drag !== i ? "pz-over" : ""}`}
               onDragStart={(e) => { setDrag(i); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", it.id); }}
               onDragOver={(e) => { if (drag !== null) { e.preventDefault(); setOver(i); } }}
@@ -305,7 +317,7 @@ export function MatchInput({ data, disabled, onAnswer, ledger = false }: TypePro
     <div className="pz-tool">
       <Steps items={[
         "Per ogni elemento a sinistra scegli quello corrispondente a destra (menu a tendina).",
-        "Ogni elemento di destra si usa una sola volta: quelli già usati sono barrati.",
+        "Ogni elemento di destra si usa una sola volta: quelli già usati non si possono più scegliere.",
         "Quando tutti sono abbinati, premi Invia.",
       ]} />
       <div className="pz-use">
@@ -314,7 +326,9 @@ export function MatchInput({ data, disabled, onAnswer, ledger = false }: TypePro
           {data.left.map((l) => (
             <div key={l.id} className="pz-match-row">
               <span className="pz-left">{l.text}</span>
+              {/* il testo scelto va a capo intero, il menu vero sta sopra trasparente: un select chiuso taglierebbe le frasi lunghe */}
               <div className="pz-match-pair">
+                <span className="pz-chosen" aria-hidden="true">{textOf(map[l.id]) ?? "- scegli -"}</span>
                 <select aria-label={`Abbinamento per: ${l.text}`} value={map[l.id] ?? ""} disabled={disabled}
                   onChange={(e) => change(l.id, e.target.value)}>
                   <option value="">- scegli -</option>
@@ -322,19 +336,11 @@ export function MatchInput({ data, disabled, onAnswer, ledger = false }: TypePro
                     <option key={r.id} value={r.id} disabled={used.has(r.id) && map[l.id] !== r.id}>{r.text}</option>
                   ))}
                 </select>
-                {map[l.id] && <span className="pz-chosen">{textOf(map[l.id])}</span>}
               </div>
             </div>
           ))}
         </div>
-        <div className="pz-right">
-          <p className="pz-preview-title">Elementi a destra ({done}/{data.left.length} abbinati)</p>
-          <ul className="pz-right-list">
-            {data.right.map((r) => (
-              <li key={r.id} className={used.has(r.id) ? "pz-used" : ""}>{r.text}</li>
-            ))}
-          </ul>
-        </div>
+        <p className="pz-hint-text" aria-live="polite">Abbinati: {done} di {data.left.length}.</p>
       </div>
     </div>
   );

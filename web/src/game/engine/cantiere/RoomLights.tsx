@@ -9,9 +9,9 @@ export const lamps = { k: 1 };
 
 type V3 = [number, number, number];
 
-/** tempo di accensione/spegnimento (s), e livello delle luci spente (frazione di quelle accese) */
+/** tempo di accensione/spegnimento (s), e intensità delle luci spente rispetto a quelle accese: sopra 1 perché OFF_TINT è scuro, sotto porta e arredi non si riconoscono */
 const FADE_S = 0.8;
-const OFF_LEVEL = 0.35;
+const OFF_LEVEL = 1.6;
 const OFF_TINT = "#5d6e80";
 const OFF_BG = "#1c2530";
 const OFF_LAMP = "#4a5560";

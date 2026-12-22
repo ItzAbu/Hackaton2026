@@ -70,7 +70,7 @@ export function WiringInput({ data, disabled, onAnswer }: TypeProps<MatchData>) 
                   onDragEnd={() => setDrag(null)}>
                   <span className="pz-wire-cable" style={{ background: look.bg }} aria-hidden="true" />
                   <span className="pz-wire-txt">{l.text}</span>
-                  {map[l.id] && <small>collegato</small>}
+                  {map[l.id] && <small aria-hidden="true">✓</small>}
                 </button>
               );
             })}

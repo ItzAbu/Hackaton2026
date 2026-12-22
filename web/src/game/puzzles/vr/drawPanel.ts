@@ -45,12 +45,12 @@ function firstRow(m: PanelModel, total: number, visible: number): number {
 }
 
 // colori di styles/design-tokens.css (il canvas non legge le variabili CSS); giallo solo per la voce puntata adesso
-const C = {
+export const C = {
   bg: "#ffffff", ink: "#0b1f4d", border: "#0b1f4d", accent: "#0d4a94", cursor: "#f5c400",
   selected: "#1565c0", grabbed: "#0d4a94", ok: "#1c6841", err: "#a3261b", dim: "#3c4860", btn: "#f3f5f3",
   bar: "#0b1f4d", edge: "#6d7671",
 };
-const SANS = "Barlow, Arial, Helvetica, sans-serif";
+export const SANS = "Barlow, Arial, Helvetica, sans-serif";
 const MONO = "Consolas, 'Courier New', monospace";
 const PAD = 32;
 const ROW_H = 60;

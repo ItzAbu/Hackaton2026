@@ -10,8 +10,10 @@ import { RoomLights } from "./cantiere/RoomLights";
 import { isTouch } from "../input/device";
 import { Player } from "./Player";
 import { PropView } from "./PropView";
+import { nextQuality, SCALES, WINDOW_S, type Quality } from "./quality";
 import { Shell } from "./Shell";
 import { FlatOnly, XrBinder } from "./xr/XrBinder";
+import { xrState } from "./xr/xrState";
 
 
 /** pixel reali dello schermo, al massimo 1.5 per tenere leggero il rendering */
@@ -49,6 +51,32 @@ function FpsMeter({ onFps }: { onFps?: (n: number) => void }) {
   return null;
 }
 
+// fuori dal componente: la stanza dopo riparte dal gradino già trovato
+let quality: Quality = { level: 0, low: -1 };
+
+/** Abbassa la risoluzione interna se i fotogrammi restano pochi. Mai col visore, che ha una risoluzione sua. */
+function AutoQuality({ onLevel }: { onLevel: (level: number) => void }) {
+  const acc = useRef({ frames: 0, time: 0 });
+  useFrame(({ gl }, dt) => {
+    const a = acc.current;
+    if (dt > 1 || xrState.active || gl.xr.isPresenting) {
+      a.frames = 0;
+      a.time = 0;
+      quality = { ...quality, low: -1 };
+      return;
+    }
+    a.frames++;
+    a.time += dt;
+    if (a.time < WINDOW_S) return;
+    const { level } = quality;
+    quality = nextQuality(quality, a.frames / a.time);
+    a.frames = 0;
+    a.time = 0;
+    if (quality.level !== level) onLevel(quality.level);
+  });
+  return null;
+}
+
 export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused, onPosition, onFps, onLockChange, onPause, overlay3d }: RoomSceneProps) {
   // solo in sviluppo: previewLayout(id) forza un altro layout nella scena corrente
   const [preview, setPreview] = useState<string | null>(null);
@@ -58,6 +86,7 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
   const lit = room.puzzles.every((p) => p.solved);
 
 
+  const [level, setLevel] = useState(quality.level);
   const occluders = useRef<Group>(null);
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [moving, setMoving] = useState(false);
@@ -185,7 +214,7 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
   return (
     <div style={{ width: "100%", height: "100%", position: "relative" }}>
       <Canvas
-        dpr={DPR}
+        dpr={Math.max(0.5, DPR * SCALES[level])}
         gl={{ antialias: false, powerPreference: "low-power" }}
         camera={{ position: [0, 1.6, def.depth / 2 - 1.2], fov: 75, near: 0.1, far: 60 }}
       >
@@ -229,6 +258,7 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
           <Hands moving={moving && !paused} aiming={pointing && !paused} boards={boards} paused={paused} role={room.role} />
         </FlatOnly>
         <FpsMeter onFps={onFps} />
+        <AutoQuality onLevel={setLevel} />
         {overlay3d}
       </Canvas>
       <HandOverlay aiming={pointing && !paused} />
