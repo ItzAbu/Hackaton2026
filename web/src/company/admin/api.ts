@@ -80,6 +80,9 @@ export interface AdminCandidate {
   levelReached: number | null;
   language: string | null;
   role?: string;
+  customGame?: { id: string | null; name: string };
+  roomsSolved: number;
+  roomsTotal: number;
   scorePct: number | null;
   createdAt: string;
   startedAt: string | null;

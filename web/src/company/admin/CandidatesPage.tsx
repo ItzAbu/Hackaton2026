@@ -11,7 +11,7 @@ const STATUS_LABEL: Record<AdminCandidate["status"], string> = {
   consented: "Consenso dato",
   playing: "In gioco",
   finished: "Concluso",
-  expired: "Scaduto",
+  expired: "Tempo scaduto",
 };
 
 // Parametri iniziali dall'URL (es. /admin/candidates?companyId=...).
@@ -122,7 +122,7 @@ export function CandidatesPage() {
                     <th scope="col">Azienda</th>
                     <th scope="col">Gioco</th>
                     <th scope="col">Stato</th>
-                    <th scope="col">Livello</th>
+                    <th scope="col">Stanze risolte</th>
                     <th scope="col">Linguaggio</th>
                     <th scope="col">Punteggio</th>
                     <th scope="col">Invitato il</th>
@@ -135,9 +135,9 @@ export function CandidatesPage() {
                       <td>{c.name}</td>
                       <td>{c.email}</td>
                       <td><Link to={`/admin/companies/${c.companyId}`}>{c.companyName}</Link></td>
-                      <td>{roleName(c.role)}</td>
+                      <td>{c.customGame?.name ?? roleName(c.role)}</td>
                       <td><span className={`co-badge co-badge-${c.status}`}>{STATUS_LABEL[c.status]}</span></td>
-                      <td>{c.levelReached == null ? "n.d." : `${c.levelReached}/5`}</td>
+                      <td>{c.roomsTotal ? `${c.roomsSolved} su ${c.roomsTotal}` : "n.d."}</td>
                       <td>{c.language ?? "n.d."}</td>
                       <td>{fPct(c.scorePct)}</td>
                       <td>{fDate(c.createdAt)}</td>

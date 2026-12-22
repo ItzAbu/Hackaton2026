@@ -186,3 +186,7 @@ File: server/src/routes/custom-rooms.ts, server/src/rooms/company-rooms.ts, serv
 ## 2026-12-22 21:37 - team ideazione
 Ricerca di mercato e analisi del prodotto: prossima ondata di 12 update in 3 blocchi
 File: docs/backlog.md, docs/ricerca/idee-prossime.md
+
+## 2026-12-22 22:04 - general-purpose (Sonnet)
+Area utente: scadenze e stati giusti (U07). Admin: nome del gioco e stanze risolte (U11)
+File: web/src/company/candidate/InboxPage.tsx, server/src/admin/candidates.ts, web/src/company/admin/CandidatesPage.tsx

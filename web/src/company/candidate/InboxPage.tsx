@@ -25,9 +25,11 @@ function expiryText(iso: string, now = Date.now()): string {
   return `Scade tra ${days} giorni`;
 }
 
-function InviteRow({ invite }: { invite: Invite }) {
-  const st = STATUS[invite.status] ?? { label: invite.status, cls: "" };
-  const active = invite.status === "invited" || invite.status === "consented" || invite.status === "in_progress";
+export function InviteRow({ invite }: { invite: Invite }) {
+  // "expired" con una data di fine = prova giocata fino allo scadere del tempo: per chi ha giocato è conclusa
+  const status = invite.status === "expired" && invite.finishedAt ? "completed" : invite.status;
+  const st = STATUS[status] ?? { label: status, cls: "" };
+  const waiting = status === "invited" || status === "consented";
   return (
     <li className="cp-invite">
       <div className="cp-invite-main">
@@ -35,7 +37,8 @@ function InviteRow({ invite }: { invite: Invite }) {
         <p className="cp-invite-room">{invite.roomTitle}</p>
         <p className="cp-caption">
           Invitato il {fmtDate(invite.invitedAt)}
-          {active && <> · {expiryText(invite.expiresAt)}</>}
+          {waiting && <> · {expiryText(invite.expiresAt)}</>}
+          {status === "in_progress" && <> · Il tempo sta scorrendo: riprendi ora</>}
           {invite.finishedAt && <> · Concluso il {fmtDate(invite.finishedAt)}</>}
         </p>
       </div>

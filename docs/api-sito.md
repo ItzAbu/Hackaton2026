@@ -227,3 +227,4 @@ Formato di bozza, ambiente e problemi: in fondo a docs/proposte/crea-stanze.md. 
 - `POST /custom-rooms/check` body `{ draft }` → `{ problems }` (90 al minuto) · `POST /custom-rooms/preview` body `{ draft }` → stanza come la riceve il candidato · `POST /custom-rooms/preview/answer` body `{ draft, puzzleId, answer }` → `{ correct }`. Non salvano nulla.
 - I giochi composti accettano anche le stanze pubblicate dell'azienda e il ruolo `personalizzato` (solo stanze proprie), e hanno `rooms: { id, title, timeSec, custom?, archived?, latestId? }[]`. `latestId` = versione più nuova della stanza.
 - `custom: true` segna le stanze scritte dall'azienda nel dettaglio del candidato, nei report e in `customGame.rooms`. `GET /reports?role=personalizzato` richiede `customGameId`.
+- `GET /api/admin/candidates`: ogni riga ha anche `roomsSolved`, `roomsTotal` e, per i giochi composti, `customGame: { id, name }`. Mai stanze o enigmi.

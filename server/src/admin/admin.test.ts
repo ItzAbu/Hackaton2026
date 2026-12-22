@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../app.js";
 import { signToken } from "../auth/plugin.js";
 import { prisma } from "../db/client.js";
+import { roleRoomIds } from "../rooms/catalog.js";
 import { adminRoutes } from "./routes.js";
 
 const suffix = `${Date.now()}adm`;
@@ -189,6 +190,34 @@ describe("amministrazione", () => {
 
     const detail = (await get(`/api/admin/companies/${companyId}`, adminAuth)).json();
     expect(detail.candidatesCount).toBe(3);
+  });
+
+  it("candidati: gioco composto, stanze risolte e stanze della demo", async () => {
+    const game = await prisma.customGame.create({
+      data: { companyId, name: "Gioco su misura", role: "sviluppatore", roomIds: JSON.stringify(["stagista", "junior-dev", "mid-dev"]) },
+    });
+    const gameId = "sviluppatore:stagista,junior-dev,mid-dev";
+    const c = await prisma.candidate.create({
+      data: {
+        companyId, name: "Composto", email: `comp-${suffix}@example.com`, inviteToken: `tok-${suffix}-comp`,
+        inviteExpiresAt: new Date(Date.now() + 86400000), customGameId: game.id, gameId,
+      },
+    });
+    const row = async () => (await get(`/api/admin/candidates?q=comp-${suffix}`, adminAuth)).json().candidates[0];
+    expect(await row()).toMatchObject({ customGame: { id: game.id, name: "Gioco su misura" }, roomsSolved: 0, roomsTotal: 3, levelReached: 0 });
+    expect(Object.keys((await row()).customGame)).toEqual(["id", "name"]);
+
+    const at = new Date();
+    await prisma.session.create({
+      data: {
+        candidateId: c.id, roomId: gameId, consentVersion: "v", consentedAt: at, startedAt: at, finishedAt: at, endReason: "timeout",
+        rooms: { create: [{ roomId: "stagista", puzzleIds: "[]", status: "solved" }, { roomId: "junior-dev", puzzleIds: "[]", status: "timeout" }] },
+      },
+    });
+    expect(await row()).toMatchObject({ status: "expired", roomsSolved: 1, roomsTotal: 3 });
+
+    // La demo (email demo e azienda demo insieme) non si crea qui: basta che il suo gioco abbia 2 stanze
+    expect(roleRoomIds("demo-sviluppatore")).toHaveLength(2);
   });
 
   it("token azienda o assente: 401", async () => {

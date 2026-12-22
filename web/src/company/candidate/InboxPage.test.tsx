@@ -1,0 +1,31 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { Invite } from "./api";
+import { InviteRow } from "./InboxPage";
+
+const row = (over: Partial<Invite>) =>
+  renderToStaticMarkup(
+    <InviteRow
+      invite={{
+        id: "1", companyName: "Acme", roomTitle: "Sviluppatore", status: "invited", invitedAt: "2026-12-01T10:00:00Z",
+        expiresAt: new Date(Date.now() + 6 * 86_400_000).toISOString(), finishedAt: null, playUrl: null, ...over,
+      }}
+    />,
+  );
+
+describe("InviteRow", () => {
+  it("in corso: niente scadenza dell'invito", () => {
+    const html = row({ status: "in_progress" });
+    expect(html).toContain("Il tempo sta scorrendo: riprendi ora");
+    expect(html).not.toContain("Scade");
+  });
+  it("tempo scaduto dopo aver giocato: Concluso", () => {
+    const html = row({ status: "expired", finishedAt: "2026-12-02T10:00:00Z" });
+    expect(html).toContain(">Concluso<");
+    expect(html).not.toContain("Scaduto");
+  });
+  it("invito mai giocato: scadenza, poi Scaduto", () => {
+    expect(row({})).toContain("Scade tra 6 giorni");
+    expect(row({ status: "expired" })).toContain(">Scaduto<");
+  });
+});
