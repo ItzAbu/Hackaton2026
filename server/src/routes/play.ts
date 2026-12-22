@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import type { RoomState, Session } from "@prisma/client";
 import { z } from "zod";
+import { config } from "../config.js";
 import { prisma } from "../db/client.js";
 import { AppError, parse } from "../middleware/errors.js";
 import { eventsLimit, playLimit } from "../middleware/rate-limit.js";
@@ -20,6 +21,7 @@ import {
   roleRoomIds,
   roomSummaryBase,
   toPublicRoom,
+  type RoleId,
 } from "../rooms/catalog.js";
 import type { Room } from "../rooms/types.js";
 import { CONSENT_TEXT, CONSENT_VERSION, coversV3Data } from "../services/consent.js";
@@ -47,6 +49,12 @@ const startBody = z.object({ language: z.string().max(40).optional() });
 
 /** Ruolo del candidato (default sviluppatore per righe senza ruolo valido). */
 const roleOf = (c: { role: string }) => (isKnownRole(c.role) ? c.role : "sviluppatore");
+/**
+ * Gioco (stanze ed enigmi) di una partita non ancora iniziata: le demo hanno le loro stanze.
+ * Servono sia l'email demo sia l'azienda demo: un'azienda vera non può far giocare gli enigmi di prova.
+ */
+const gameOf = (c: LoadedInvite): RoleId =>
+  c.email.endsWith(DEMO_DOMAIN) && c.company.email === config.demoCompanyEmail ? (`demo-${roleOf(c)}` as RoleId) : roleOf(c);
 const answerBody = z.object({ puzzleId: z.string().min(1).max(50), answer: z.unknown() });
 const eventsBody = z.object({ sessionId: z.string().min(1).max(100), events: z.array(z.unknown()).min(1) });
 const vote = z.number().int().min(1).max(5);
@@ -132,12 +140,14 @@ export async function playRoutes(app: FastifyInstance) {
     const ctx = await load(token);
     const { candidate, session } = ctx;
     const status = candidateStatus(candidate, session);
+    // a partita iniziata vale il gioco salvato (le demo già avviate restano sulle stanze di prima)
+    const gameId = session?.startedAt && !isLegacySession(session) ? session.roomId : gameOf(candidate);
     return {
       candidateName: candidate.name,
       companyName: candidate.email.endsWith(DEMO_DOMAIN) ? DEMO_COMPANY_NAME : candidate.company.name,
       status,
       role: ROLES[roleOf(candidate)],
-      rooms: roomSummaries(ctx.rooms, roleOf(candidate)),
+      rooms: roomSummaries(ctx.rooms, gameId),
       languages: ROLES[roleOf(candidate)].usesLanguages ? LANGUAGES : [],
       consent: { version: CONSENT_VERSION, text: CONSENT_TEXT },
       ...(status === "playing" && session && !isLegacySession(session)
@@ -186,7 +196,7 @@ export async function playRoutes(app: FastifyInstance) {
     if (session.finishedAt) throw new AppError(410, "session_closed", "La partita è già finita");
     if (!session.startedAt) {
       const body = parse(startBody, request.body ?? {});
-      const roleId = roleOf(ctx.candidate);
+      const roleId = gameOf(ctx.candidate);
       const language = ROLES[roleId].usesLanguages ? body.language : null;
       if (ROLES[roleId].usesLanguages && !isLanguage(language)) throw new AppError(400, "validation_error", "Campo non valido: language (linguaggio non disponibile)");
       const sessionId = session.id;

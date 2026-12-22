@@ -1,0 +1,79 @@
+// Stanze della demo pubblica (/demo): due per ruolo, con enigmi che NON compaiono in nessuna partita vera.
+// Non riusare qui enigmi dei pool veri (lo controlla demo/demo.test.ts). Niente `pick`: si giocano tutti, in ordine.
+import { H, choice, match, numeric, sequence } from "../build.js";
+import { LANGUAGES, build, type Snippets } from "../role-dev/code.js";
+import { ROLE_DEV_ROOMS } from "../role-dev/rooms.js";
+import { ROLE_ELETTRICISTA_ROOMS } from "../role-elettricista/rooms.js";
+import type { LanguageId, Puzzle, Room, Variant } from "../types.js";
+
+// Programma minimo nei 15 linguaggi: cassa = 40, meno 15, per 2 -> 50
+const DECL: Record<LanguageId, string> = {
+  python: "cassa = 40", javascript: "let cassa = 40", typescript: "let cassa: number = 40", java: "int cassa = 40;",
+  csharp: "int cassa = 40;", cpp: "int cassa = 40;", c: "int cassa = 40;", go: "cassa := 40", rust: "let mut cassa = 40;",
+  php: "$cassa = 40;", kotlin: "var cassa = 40", swift: "var cassa = 40", ruby: "cassa = 40", dart: "var cassa = 40;", scala: "var cassa = 40",
+};
+const PRINT: Record<LanguageId, string> = {
+  python: "print(cassa)", javascript: "console.log(cassa)", typescript: "console.log(cassa)", java: "System.out.println(cassa);",
+  csharp: "Console.WriteLine(cassa);", cpp: "std::cout << cassa << std::endl;", c: 'printf("%d\\n", cassa);', go: "fmt.Println(cassa)",
+  rust: 'println!("{}", cassa);', php: "echo $cassa;", kotlin: "println(cassa)", swift: "print(cassa)", ruby: "puts cassa",
+  dart: "print(cassa);", scala: "println(cassa)",
+};
+const INCLUDE: Partial<Record<LanguageId, string>> = { cpp: "#include <iostream>", c: "#include <stdio.h>", go: 'import "fmt"' };
+const SEMI: LanguageId[] = ["java", "csharp", "cpp", "c", "rust", "php", "dart"];
+
+const CASSA = Object.fromEntries(
+  LANGUAGES.map(({ id }) => {
+    const name = id === "php" ? "$cassa" : "cassa";
+    const end = SEMI.includes(id) ? ";" : "";
+    return [id, { i: INCLUDE[id], b: [DECL[id], `${name} -= 15${end}`, `${name} *= 2${end}`, PRINT[id]].join("\n") }];
+  }),
+) as Snippets;
+
+function codeNumeric(h: Parameters<typeof numeric>[0], value: number, snippets: Snippets): Puzzle {
+  const solution = { value, tolerance: 0 };
+  const variants = Object.fromEntries(
+    LANGUAGES.map(({ id }) => [id, { data: { code: build(id, snippets[id]), language: id }, solution }]),
+  ) as unknown as Record<LanguageId, Variant>;
+  return { ...numeric(h, value), data: variants.python.data, variants };
+}
+
+const stagista: Puzzle[] = [
+  codeNumeric(H("demo-st-1", 1, "lettura-codice", "La cassa di prova", "Il programma aggiorna la cassa due volte. Che numero stampa?", "Prima si toglie, poi si moltiplica.", "40 - 15 = 25."), 50, CASSA),
+  match(H("demo-st-2", 1, "lettura-codice", "I file di un sito", "Collega ogni estensione a ciò che di solito contiene.", "Uno riguarda l'aspetto grafico.", ".sql parla con la banca dati."),
+    [[".html", "Struttura della pagina"], [".css", "Colori e impaginazione"], [".sql", "Interrogazioni alla banca dati"]]),
+  choice(H("demo-st-3", 1, "logica", "Il semaforo dei test", "Ogni rilascio richiede tutti i test verdi. Oggi il rilascio è stato fatto rispettando la regola. Cosa si può dire con certezza?", "La regola non ammette eccezioni.", "Se c'è stato il rilascio, la condizione era soddisfatta."),
+    ["I test erano tutti verdi", "Almeno un test era rosso", "Non c'erano test"], 0),
+];
+
+const junior: Puzzle[] = [
+  sequence(H("demo-jd-1", 2, "debug", "La prima pagina online", "Metti in ordine i passi per pubblicare una pagina.", "Non si carica ciò che non si è provato.", "L'ultimo controllo si fa sull'indirizzo pubblico."),
+    ["Scrivi il file della pagina", "Aprilo sul tuo computer e controllalo", "Carica il file sul server", "Controlla l'indirizzo pubblico"]),
+  choice(H("demo-jd-2", 2, "debug", "Accesso che non riesce", "Il login funziona con «anna@sito.it» ma fallisce con «Anna@Sito.it». Qual è la causa più probabile?", "Guarda cosa cambia tra i due testi.", "Maiuscole e minuscole."),
+    ["Il confronto distingue maiuscole e minuscole", "La password è troppo lunga", "Il server è spento"], 0),
+  numeric(H("demo-jd-3", 2, "logica", "Richieste in arrivo", "Un server completa 5 richieste al secondo, sempre allo stesso ritmo. Quante ne completa in 2 minuti?", "Prima trasforma i minuti in secondi.", "120 secondi per 5."), 600),
+];
+
+const apprendista: Puzzle[] = [
+  numeric(H("demo-el-1", 1, "circuiti", "Due pile in fila", "Due pile da 1,5 V sono collegate in serie. Quanti volt legge il multimetro ai due estremi?", "In serie le tensioni si sommano.", "1,5 + 1,5."), 3, "V", "multimeter"),
+  choice(H("demo-el-2", 1, "sicurezza", "La prolunga rovinata", "Trovi in cantiere una prolunga con la guaina tagliata. Che cosa fai?", "Un cavo scoperto non si usa.", "Va tolta dal servizio e segnalata."),
+    ["La tolgo dal servizio e lo segnalo", "La uso stando attento", "La copro con un pezzo di cartone"], 0),
+  choice(H("demo-el-3", 1, "logica", "La spia spenta", "Se la spia è accesa, sulla linea c'è tensione. La spia è spenta. Cosa si può dire con certezza?", "La spia potrebbe anche essere guasta.", "La regola parla solo del caso in cui è accesa."),
+    ["Non si può sapere se c'è tensione", "Sulla linea non c'è tensione", "Sulla linea c'è sicuramente tensione"], 0),
+];
+
+const aiuto: Puzzle[] = [
+  match(H("demo-el-4", 2, "circuiti", "Il campanello di casa", "Collega ogni componente del campanello a ciò che fa.", "Il pulsante torna su da solo.", "Il trasformatore lavora sulla tensione."),
+    [["Pulsante", "Chiude il circuito solo finché è premuto"], ["Trasformatore", "Abbassa la tensione di rete"], ["Suoneria", "Produce il suono"]], "wiring"),
+  numeric(H("demo-el-5", 2, "calcolo", "Il faro da lavoro", "Un faro da 460 W è collegato a 230 V. Quanta corrente legge il multimetro?", "I = P / V.", "460 diviso 230."), 2, "A", "multimeter"),
+  numeric(H("demo-el-6", 2, "calcolo", "Le luci del deposito", "Tre lampade LED da 10 W restano accese 5 ore. Quanti wattora consumano in tutto?", "Prima somma le potenze.", "30 W per 5 ore."), 150, "Wh"),
+];
+
+/** Stanze demo: stessa scena e stesso tempo delle stanze vere di livello 1 e 2; `role` resta quello vero. */
+const rooms = (game: string, real: Room[], pools: Puzzle[][]): Room[] =>
+  pools.map((puzzles, i) => {
+    const { pick: _pick, ...r } = real[i]!;
+    return { ...r, id: `demo-${r.id}`, title: `${r.title} (prova)`, game, skills: [...new Set(puzzles.map((p) => p.skill))], puzzles };
+  });
+
+export const DEMO_DEV_ROOMS = rooms("demo-sviluppatore", ROLE_DEV_ROOMS, [stagista, junior]);
+export const DEMO_ELETTRICISTA_ROOMS = rooms("demo-elettricista", ROLE_ELETTRICISTA_ROOMS, [apprendista, aiuto]);

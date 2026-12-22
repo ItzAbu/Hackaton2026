@@ -113,3 +113,5 @@ Catalogo in server/src/rooms/role-contabile/rooms.ts. Nel registro (server/src/r
 | `contabile-direzione` | *`safe` -5.6, -2.5, O; *`calculator-desk` 5.55, -2, E; *`ledger-shelf` -5.75, 1, O; *`whiteboard` 5.75, 1.5, E; `desk` -3, -4.5, N; `filing-cabinet` 3.2, -4.65, N; `plant` -5.5, 4.5, N |
 
 server/src/rooms/layout.test.ts controlla ingombri e raggiungibilità con queste misure e, quando i layout arrivano nel web, con quelle del motore.
+
+**Stanze demo** (`server/src/rooms/demo/`): riusano layout, oggetti e tempo dei livelli 1 e 2 di ogni ruolo; hanno `game: "demo-<ruolo>"` (solo server), id `demo-<stanza>` ed enigmi propri senza `pick`.

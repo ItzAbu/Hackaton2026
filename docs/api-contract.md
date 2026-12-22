@@ -208,6 +208,9 @@ Una per livello; la successiva si sblocca quando la precedente è risolta o scad
 | 4 | `senior-dev` | Senior Developer | `sala-server` | 12 min | 4 |
 | 5 | `tech-lead` | Tech Lead | `ufficio-direzione` | 14 min | 4 |
 
+### Partite demo (`POST /demo`, 22/12/2026)
+Stesso flusso e stesse risposte, ma 2 sole stanze per ruolo con enigmi scritti solo per la demo (mai in una partita vera, e viceversa): `demo-stagista`, `demo-junior-dev` e `demo-el-apprendista`, `demo-el-aiuto`; id degli enigmi `demo-*`, 3 per stanza, tutti giocati. `role` resta quello del ruolo. Stessi tempi e layout dei livelli 1 e 2. Le demo già avviate prima di questa modifica proseguono con le stanze di prima.
+
 ### Stanze del ruolo "contabile" (22/12/2026, non ancora disponibile)
 Stesso flusso, `usesLanguages: false` (nessun linguaggio, `languages: []`). Finché nel registro è `available: false`, `POST /candidates` e `POST /demo` con `role: "contabile"` rispondono `400` e il gioco non compare in `GET /company/games`. Scene, oggetti e viste in docs/room-schema.md.
 

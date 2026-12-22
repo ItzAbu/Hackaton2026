@@ -25,15 +25,20 @@ export const isKnownRole = (x: unknown): x is RoleId => typeof x === "string" &&
 /** Ruolo che si può scegliere adesso (inviti, demo, catalogo aziende): per i dati che arrivano dal client. */
 export const isRoleId = (x: unknown): x is RoleId => isKnownRole(x) && ROLE_DEFS[x].available;
 
+const gameOf = (r: Room) => r.game ?? r.role;
+
 /** Le stanze (non legacy) del ruolo in ordine di livello (1 = la più facile). [] se il ruolo non esiste. */
 export function roleRoomIds(roleId: string): string[] {
-  return ALL_ROOMS.filter((r) => !r.legacy && r.role === roleId)
+  return ALL_ROOMS.filter((r) => !r.legacy && gameOf(r) === roleId)
     .sort((a, b) => (a.level ?? 0) - (b.level ?? 0))
     .map((r) => r.id);
 }
 
 /** Ruolo di una stanza (anche dev-1 = sviluppatore); undefined se la stanza non esiste. */
-export const roleOfRoom = (roomId: string): string | undefined => ROOMS_BY_ID.get(roomId)?.role;
+export const roleOfRoom = (roomId: string): string | undefined => {
+  const r = ROOMS_BY_ID.get(roomId);
+  return r && gameOf(r);
+};
 
 /** Le stanze del ruolo sviluppatore (invariato per il resto del server). dev-1 non c'è. */
 export const ROLE_ROOM_IDS: string[] = roleRoomIds("sviluppatore");

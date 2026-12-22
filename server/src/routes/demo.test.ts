@@ -4,7 +4,9 @@ import { hashPassword } from "../auth/password.js";
 import { buildApp } from "../app.js";
 import { config } from "../config.js";
 import { prisma } from "../db/client.js";
-import { get, post } from "./test-helpers.js";
+import { roleRoomIds } from "../rooms/catalog.js";
+import { gameResult } from "../services/results.js";
+import { consentAndStart, createCandidate, get, post, registerCompany, solveRoom } from "./test-helpers.js";
 
 const demoEmail = `test-demo-${Date.now()}@example.com`;
 const original = config.demoCompanyEmail;
@@ -55,5 +57,43 @@ describe("POST /api/demo", () => {
     expect(res.statusCode).toBe(201);
     expect(await prisma.company.count({ where: { email } })).toBe(1);
     await prisma.company.deleteMany({ where: { email } });
+  });
+});
+
+describe("partita demo", () => {
+  for (const role of ["sviluppatore", "elettricista"]) {
+    it(`${role}: due stanze di prova fino a fine partita e report`, async () => {
+      // gli inviti demo di questo file stanno sull'azienda di prova indicata in config
+      const token = (await post(app, "/api/demo", { role })).json().token as string;
+      const play = `/api/play/${token}`;
+      const expected = roleRoomIds(`demo-${role}`);
+      const info = (await get(app, play)).json();
+      expect(info.role.id).toBe(role);
+      expect(info.rooms.map((r: { id: string }) => r.id)).toEqual(expected);
+      await consentAndStart(app, play, "go");
+      for (const id of expected) {
+        const { room } = await solveRoom(app, play, id, "go");
+        expect(room.role).toBe(role);
+        expect(JSON.stringify(room)).not.toMatch(/"(solution|accepted|hints|variants)"/);
+      }
+      expect((await get(app, play)).json().status).toBe("finished");
+      const end = await post(app, `${play}/finish`);
+      expect(end.json()).toMatchObject({ roomsSolved: 2, roomsTotal: 2, solvedCount: 6, totalPuzzles: 6 });
+      const session = await prisma.session.findFirst({ where: { candidate: { inviteToken: token } }, include: { rooms: true, puzzles: true } });
+      expect(gameResult(session!, session!.rooms, session!.puzzles)).toMatchObject({ total: 600, max: 600, solvedCount: 6, levelReached: 2 });
+    });
+  }
+
+  it("invito vero: stanze vere, anche con un'email @demo.invalid in un'altra azienda", async () => {
+    const auth = await registerCompany(app, `test-demo-real-${Date.now()}@example.com`);
+    for (const email of ["vero@example.com", "furbo@demo.invalid"]) {
+      const { play } = await createCandidate(app, auth, "Vera Prova", email);
+      await consentAndStart(app, play);
+      const info = (await get(app, play)).json();
+      expect(info.rooms.map((r: { id: string }) => r.id)).toEqual(roleRoomIds("sviluppatore"));
+      const room = (await get(app, `${play}/rooms/stagista`)).json();
+      expect(room.puzzles.every((p: { id: string }) => !p.id.startsWith("demo-"))).toBe(true);
+    }
+    await prisma.company.deleteMany({ where: { email: { startsWith: "test-demo-real-" } } });
   });
 });

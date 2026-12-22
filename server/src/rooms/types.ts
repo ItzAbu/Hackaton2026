@@ -64,6 +64,8 @@ export interface SceneProp {
 export interface Room {
   id: string;
   role: string;
+  /** solo stanze demo: gioco a cui appartengono (es. "demo-sviluppatore"); `role` resta quello vero */
+  game?: string;
   title: string;
   timeLimitSec: number;
   skills: string[];

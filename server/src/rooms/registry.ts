@@ -1,4 +1,5 @@
 // Indice interno di stanze ed enigmi (nessuna logica di gioco: la usano catalog.ts e answer.ts).
+import { DEMO_DEV_ROOMS, DEMO_ELETTRICISTA_ROOMS } from "./demo/rooms.js";
 import { dev1 } from "./dev-1.js";
 import { ROLE_DEV_ROOMS } from "./role-dev/rooms.js";
 import { ROLE_CONTABILE_ROOMS } from "./role-contabile/rooms.js";
@@ -15,6 +16,9 @@ export const ROLE_DEFS = {
   elettricista: { title: "Elettricista", usesLanguages: false, available: true, rooms: ROLE_ELETTRICISTA_ROOMS },
   // available: true solo quando il frontend ha le scene contabile-* e un contabile ha controllato i contenuti
   contabile: { title: "Contabile", usesLanguages: false, available: false, rooms: ROLE_CONTABILE_ROOMS },
+  // demo pubblica: stesso gioco per il candidato, stanze ed enigmi a parte; mai sceglibile (available: false)
+  "demo-sviluppatore": { title: "Sviluppatore", usesLanguages: true, available: false, rooms: DEMO_DEV_ROOMS },
+  "demo-elettricista": { title: "Elettricista", usesLanguages: false, available: false, rooms: DEMO_ELETTRICISTA_ROOMS },
 } satisfies Record<string, { title: string; usesLanguages: boolean; available: boolean; rooms: Room[] }>;
 
 /** dev-1 resta nel catalogo solo per mostrare le sessioni vecchie */

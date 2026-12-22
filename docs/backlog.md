@@ -106,10 +106,8 @@ Regole: al massimo 2 o 3 agenti insieme, solo per lavori grandi e su file divers
 - File: web/src/candidate/, web/src/game/puzzles/ (stile), pannelli 3D del visore.
 - Accettazione: istruzioni, comandi a schermo, pausa, enigmi, passaggio tra stanze e fine coerenti con il sito; tre giochi giocabili su computer e telefono; velocità non peggiore di oggi.
 
-### P4. Enigmi solo per la demo (R8) · un agente Sonnet
-- Obiettivo: chi gioca la demo non deve vedere in anticipo gli enigmi delle selezioni.
-- File: server/src/rooms/, server/src/services/game.ts, server/src/routes/demo.ts e test.
-- Accettazione: nessun enigma della demo compare in una partita vera; una prova più corta va bene, ma la pagina /demo deve dirlo.
+### P4. FATTA: la demo ha due stanze ed enigmi propri, mai in comune con le selezioni. Provata nel browser per i due giochi. Gli enigmi da elettricista vanno controllati da un elettricista.
+- Resta (piccolo): a fine demo si legge ancora "L'azienda valuta la tua prova e ti contatterà", che per una demo non è vero.
 
 ### P4b. Le aziende creano i propri giochi (utente, 22/12) · DA DISCUTERE, non partire
 - Proposta completa in docs/proposte/crea-giochi.md: stanze pronte, prove del nostro archivio o scritte dall'azienda, anteprima, versioni.

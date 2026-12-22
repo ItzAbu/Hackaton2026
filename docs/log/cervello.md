@@ -122,3 +122,7 @@ File: docs/proposte/crea-giochi.md
 ## 2026-12-22 15:48 - cervello
 P1: Contabile ed Elettricista giocati per intero nel browser con il server vero, 18 enigmi su 18 e 1800 punti. Medie del questionario nell'admin da 5 risposte in su
 File: server/scripts/prova-partita.ts, server/src/admin/stats.ts, web/src/company/admin/OverviewPage.tsx
+
+## 2026-12-22 15:55 - cervello
+P4: la demo pubblica ha due stanze con enigmi propri, mai usati nelle selezioni vere; lo script di prova gioca anche la demo e i pannelli dei fili
+File: server/src/rooms/demo/rooms.ts, server/src/rooms/registry.ts, server/src/routes/play.ts, server/scripts/prova-partita.ts
