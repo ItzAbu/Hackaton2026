@@ -3,6 +3,7 @@
 // Uso, da server/: API=http://127.0.0.1:3000/api WEB=http://127.0.0.1:5173 npx tsx scripts/prova-partita.ts elettricista <cartella-uscita>
 // Con DEMO=1 gioca la demo pubblica del ruolo (2 stanze, senza report azienda).
 // Con ROOMS=stanza,stanza compone un gioco dell'azienda con quelle stanze, in quell'ordine.
+// Con LOST=1 la conferma di ogni risposta si perde: il server la registra, il gioco riceve un errore di rete.
 // Il ruolo dev'essere acceso nel registro. Lo sviluppatore gioca in Python.
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -34,6 +35,7 @@ try {
   const click = (sel: string, text = "") => ev(`(()=>{const e=[...document.querySelectorAll(${JSON.stringify(sel)})].find(x=>x.textContent.includes(${JSON.stringify(text)}));if(!e)return false;e.click();return true})()`);
   const shot = async (n: string) => fs.writeFileSync(`${out}/${n}.jpg`, Buffer.from((await send("Page.captureScreenshot", { format: "jpeg", quality: 70 })).result.data, "base64"));
   await send("Runtime.enable"); await send("Page.enable"); await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
+  if (process.env.LOST) await send("Page.addScriptToEvaluateOnNewDocument", { source: "{const f=window.fetch;window.fetch=async(...a)=>{const r=await f(...a);const u=String(a[0]?.url??a[0]);if(/\\/answers$/.test(u)&&r.ok){window.__lost=(window.__lost??0)+1;throw new TypeError('Failed to fetch')}return r}}" });
   await send("Page.navigate", { url: `${WEB}/play/${token}` });
   await until("!!document.querySelector('input[type=checkbox]')", "consenso"); await click("input[type=checkbox]"); await sleep(300); await click("button", "Accetta");
   await until("[...document.querySelectorAll('button')].some(b=>b.textContent.includes('Inizia'))", "istruzioni"); if (role === "sviluppatore") await click("button", "Python"); await sleep(300); await click("button", "Inizia");
@@ -60,6 +62,13 @@ try {
       else throw Error("tipo non previsto " + p.id);
       await sleep(250);
       const kind = view || p.type; if (!fs.existsSync(`${out}/vera-${role}-${kind}.jpg`)) await shot(`vera-${role}-${kind}`);
+      if (process.env.LOST) {
+        await click(".pz-root button", "Invia");
+        await until(`[...document.querySelectorAll('.gm-todo .is-done')].some(e=>e.textContent.includes(${JSON.stringify(p.title)}))||!document.querySelector('.gm-todo')`, "enigma riallineato " + p.title, 30000);
+        console.log(n, p.id, "conferma persa, poi risolto"); await sleep(300);
+        if (await ev("!!document.querySelector('.pz-root')")) await click(".pz-root button", "Chiudi");
+        await until("!document.querySelector('.pz-root')", "chiusura", 5000); await sleep(300); continue;
+      }
       await click(".pz-root button", "Invia"); await until("!!document.querySelector('.pz-banner')", "esito", 10000).catch(async (e) => { await shot(`vera-${role}-errore`); throw Error(e.message + " | PANNELLO: " + (await ev("document.querySelector('.pz-root')?.innerText"))); });
       const res = await ev("document.querySelector('.pz-banner').textContent"); console.log(n, p.id, p.type, view || "-", res); await sleep(300);
       await click(".pz-root button", "Chiudi"); await until("!document.querySelector('.pz-root')", "chiusura", 5000); await sleep(300);

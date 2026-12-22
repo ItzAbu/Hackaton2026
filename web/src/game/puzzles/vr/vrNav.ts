@@ -5,6 +5,7 @@
 import type { Answer, Puzzle } from "../../../types/api";
 import type { PadPress } from "../../engine/vr/vrState";
 import { parseNumber } from "../number";
+import type { Work } from "../types";
 
 export const NAV_PRESSES: readonly PadPress[] = ["up", "down", "left", "right", "use", "back"];
 
@@ -71,6 +72,23 @@ export function createNav(puzzle: Puzzle): NavState {
   const rows = puzzle.type === "numeric" ? CODE_ROWS.numeric : CODE_ROWS.choice;
   const long = puzzle.prompt.length > LONG_PROMPT || puzzle.prompt.split("\n").length > 2 || (codeOf(puzzle)?.length ?? 0) > rows;
   return nav.kind === "flat" ? nav : { ...nav, hasMore: long };
+}
+
+/** Riparte dalla bozza lasciata qui o nel pannello 2D. */
+export function resumeNav(nav: NavState, work: Work | undefined): NavState {
+  if (!work) return nav;
+  return {
+    ...nav,
+    ids: nav.kind === "sequence" && work.order ? work.order : nav.ids,
+    selected: work.selected ?? nav.selected,
+    order: work.order ?? nav.order,
+    // il testo di una riga da inserire (solo 2D) qui non ha un posto
+    text: nav.kind === "numeric" ? work.text ?? "" : nav.text,
+    pairs: work.pairs ?? nav.pairs,
+    lines: work.lines ?? nav.lines,
+    marked: work.marked ?? nav.marked,
+    edited: work.edited ?? nav.edited,
+  };
 }
 
 function createNavBase(puzzle: Puzzle): NavState {

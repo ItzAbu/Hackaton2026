@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, type Answer } from "../../types/api";
+import { ApiError, type Answer, type HintResult } from "../../types/api";
 import type { PuzzlePanelProps } from "../contracts";
 import { isTouch } from "../input/device";
 import { ChoiceInput, CodeFixInput, MatchInput, NumericInput, SequenceInput } from "./types-components";
 import { CalculatorInput, MultimeterInput, PanelInput, WiringInput } from "./practical";
+import type { Draft, PanelMemory, Work } from "./types";
 import "./puzzles.css";
 
 function errorMessage(e: unknown): string {
@@ -17,7 +18,7 @@ function errorMessage(e: unknown): string {
 }
 
 /** clock: tempo rimasto, mostrato nel pannello solo dove copre la barra di gioco (telefono in orizzontale). */
-export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track, clock }: PuzzlePanelProps & { clock?: string }) {
+export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track, clock, loadDraft, saveDraft, hints: kept }: PuzzlePanelProps & PanelMemory & { clock?: string }) {
   const pid = puzzle.id;
   const openedAt = useRef(0);
   const opened = useRef(false);
@@ -30,15 +31,24 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track, clock
   // aggiorna il riferimento dopo il render (non durante), prima degli altri effetti
   useEffect(() => { trackRef.current = track; }, [track]);
 
-  const answerRef = useRef<Answer | null>(null);
-  const changes = useRef(0);
-  const [complete, setComplete] = useState(false);
+  // riaprendo si riparte dalla bozza
+  const [start] = useState(() => loadDraft?.());
+  const draft = useRef<Draft>(start ?? { answer: null, changes: 0 });
+  const keep = (d: Draft) => { draft.current = d; saveDraft?.(d); };
+  const [complete, setComplete] = useState(!!start?.answer);
   const [busy, setBusy] = useState(false);
-  const [attempts, setAttempts] = useState(puzzle.attempts);
-  const [solved, setSolved] = useState(puzzle.solved);
-  const [status, setStatus] = useState<{ kind: "ok" | "err"; text: string; wrong: boolean } | null>(null);
-  const [hintsUsed, setHintsUsed] = useState(puzzle.hintsUsed);
-  const [hints, setHints] = useState<string[]>([]);
+  const [lastAttempts, setAttempts] = useState(puzzle.attempts);
+  const attempts = Math.max(lastAttempts, puzzle.attempts);
+  const [answered, setSolved] = useState(puzzle.solved);
+  // puzzle.solved può arrivare anche dopo, riletto dal server: la conferma della risposta si era persa
+  const solved = answered || puzzle.solved;
+  const [message, setStatus] = useState<{ kind: "ok" | "err"; text: string; wrong: boolean } | null>(null);
+  const status = solved && message?.kind === "err" ? { kind: "ok" as const, text: "Corretto!", wrong: false } : message;
+  const [lastHint, setHintsUsed] = useState(puzzle.hintsUsed);
+  const hintsUsed = Math.max(lastHint, puzzle.hintsUsed);
+  const [received, setHints] = useState<HintResult[]>([]);
+  const hints = kept ?? received;
+  const lostHints = kept ? hintsUsed - kept.length : 0;
   const [hintBusy, setHintBusy] = useState(false);
   const [hintError, setHintError] = useState<string | null>(null);
 
@@ -92,11 +102,10 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track, clock
     track("first_action", { msSinceOpen: Math.round(performance.now() - openedAt.current) }, { puzzleId: pid });
   };
 
-  const onAnswer = (a: Answer | null, counted = true) => {
+  const onAnswer = (a: Answer | null, counted = true, work?: Work) => {
     markAction();
-    answerRef.current = a;
+    keep({ ...work, answer: a, changes: draft.current.changes + (counted ? 1 : 0) });
     setComplete(a !== null);
-    if (counted) changes.current += 1;
     if (status?.kind === "err") setStatus(null);
   };
   const onPaste = (chars: number, field?: string) => {
@@ -105,13 +114,13 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track, clock
   };
 
   const doSubmit = async () => {
-    const a = answerRef.current;
+    const { answer: a, changes } = draft.current;
     if (!a || busy || solved) return;
     setBusy(true);
     setStatus(null);
-    if (changes.current > 0) {
-      track("answer_change", { changes: changes.current }, { puzzleId: pid });
-      changes.current = 0;
+    if (changes > 0) {
+      track("answer_change", { changes }, { puzzleId: pid });
+      keep({ ...draft.current, changes: 0 });
     }
     try {
       const r = await submit(a);
@@ -141,7 +150,7 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track, clock
     setHintError(null);
     try {
       const r = await requestHint();
-      setHints((h) => [...h, r.hint]);
+      setHints((h) => [...h, r]);
       setHintsUsed(r.hintNumber);
       track("hint_request", { hintNumber: r.hintNumber }, { puzzleId: pid });
     } catch (e) {
@@ -167,7 +176,7 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track, clock
   };
 
   const disabled = busy || solved;
-  const common = { disabled, onAnswer, onPaste };
+  const common = { disabled, onAnswer, onPaste, work: start };
   let body: React.ReactNode;
   switch (puzzle.type) {
     case "choice": body = puzzle.data.view === "panel" ? <PanelInput data={puzzle.data} {...common} /> : <ChoiceInput data={puzzle.data} documents={puzzle.data.view === "documents"} {...common} />; break;
@@ -196,9 +205,10 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track, clock
           <div className="pz-hints" ref={hintsRef}>
             <p>Aiuti usati: {hintsUsed} di {puzzle.hintsAvailable}. Ogni aiuto conta nella valutazione.</p>
             <div role="status">
-              {hints.map((h, i) => <p className="pz-hint-item" key={i}><strong>Aiuto {i + 1}:</strong> {h}</p>)}
+              {hints.map((h) => <p className="pz-hint-item" key={h.hintNumber}><strong>Aiuto {h.hintNumber}:</strong> {h.hint}</p>)}
+              {lostHints > 0 && <p>{lostHints === 1 ? "Il testo di un aiuto già usato non è più disponibile." : `Il testo di ${lostHints} aiuti già usati non è più disponibile.`}</p>}
             </div>
-            {hintError && <p role="alert" className="gm-err">{hintError}</p>}
+            {hintError && !solved && <p role="alert" className="gm-err">{hintError}</p>}
           </div>
         </div>
 

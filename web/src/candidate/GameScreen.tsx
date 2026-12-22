@@ -5,9 +5,10 @@ import { FullscreenOverlay, fullscreenSupported, requestFullscreenNow, useFullsc
 import { TouchControls } from "./TouchControls";
 import { TouchDebug, touchDebugOn } from "./TouchDebug";
 import { useTouchMode } from "../game/input/device";
-import { ApiError, type Answer, type AnswerResult, type FinishResult, type Room, type RoomSummary } from "../types/api";
+import { ApiError, type Answer, type AnswerResult, type FinishResult, type HintResult, type Room, type RoomSummary } from "../types/api";
 import { RoomScene, XrBoard, actionForCode, keyLabel, lockPointer } from "../game/engine";
 import { PuzzlePanel } from "../game/puzzles";
+import type { Draft } from "../game/puzzles/types";
 import { VrPuzzlePanel } from "../game/puzzles/vr/VrPuzzlePanel";
 import { SceneErrorBoundary } from "./SceneErrorBoundary";
 import { useTelemetry } from "../game/telemetry";
@@ -47,6 +48,17 @@ function legend(codes: string[]): string {
 function errText(e: unknown, fallback: string): string {
   return e instanceof ApiError ? e.message : fallback;
 }
+
+/** Rifiuto certo del server: la richiesta non ha cambiato nulla. Negli altri casi va riletto lo stato vero. */
+function rejected(e: unknown): boolean {
+  return e instanceof ApiError && (e.status === 400 || e.status === 429);
+}
+
+const noReply = () => new ApiError(0, "network_error", "Risposta del server non arrivata.");
+
+/** Ogni quanto si rilegge lo stato finché l'esito di una richiesta resta sconosciuto. */
+const RECHECK_MS = 4000;
+const NO_HINTS: HintResult[] = [];
 
 type Load = { key: number; room?: Room; error?: string };
 
@@ -165,6 +177,12 @@ function GameView({
   const endedRef = useRef(false);
   const roomSolvedRef = useRef(false);
   const nextRoomRef = useRef<string | null>(null);
+  // una richiesta è partita e non si sa se il server l'ha registrata
+  const unsureRef = useRef(false);
+  const lastSyncRef = useRef(0);
+  // bozze e aiuti degli enigmi: solo in memoria, finché dura la stanza
+  const draftsRef = useRef(new Map<string, Draft>());
+  const [hints, setHints] = useState<Record<string, HintResult[]>>({});
   const bubbleTimer = useRef<number | undefined>(undefined);
   const focusRef = useRef<{ id: string; since: number } | null>(null);
 
@@ -264,31 +282,70 @@ function GameView({
   useEffect(() => {
     deadlineRef.current = Date.now() + initialRoom.remainingSec * 1000;
   }, [initialRoom]);
+
+  const markRoomSolved = useCallback((nextRoomId: string | null) => {
+    roomSolvedRef.current = true;
+    nextRoomRef.current = nextRoomId;
+    setRoomSolved(true);
+    setRoom((r) => ({ ...r, puzzles: r.puzzles.map((p) => ({ ...p, solved: true })) }));
+  }, []);
+
+  /** Rilegge dal server tempo, enigmi ed esito della stanza. Se la rete manca non cambia nulla. */
+  const sync = useCallback(async (): Promise<Room | undefined> => {
+    if (endedRef.current || roomSolvedRef.current) return;
+    lastSyncRef.current = Date.now();
+    try {
+      const r = await api.getRoom(token, roomId);
+      unsureRef.current = false;
+      deadlineRef.current = Date.now() + r.remainingSec * 1000;
+      setRoom((old) => ({
+        ...old,
+        remainingSec: r.remainingSec,
+        puzzles: old.puzzles.map((p) => {
+          const now = r.puzzles.find((x) => x.id === p.id);
+          return now ? { ...p, solved: p.solved || now.solved, attempts: Math.max(p.attempts, now.attempts), hintsUsed: Math.max(p.hintsUsed, now.hintsUsed) } : p;
+        }),
+      }));
+      return r;
+    } catch (e) {
+      if (!(e instanceof ApiError) || e.status !== 410) return;
+    }
+    // stanza chiusa: risolta o scaduta lo dice solo l'elenco delle stanze
+    unsureRef.current = true;
+    try {
+      const { rooms: list } = await api.getPlay(token);
+      if (endedRef.current || roomSolvedRef.current) return;
+      unsureRef.current = false;
+      const i = list.findIndex((r) => r.id === roomId);
+      if (list[i]?.status === "solved") markRoomSolved(list[i + 1]?.id ?? null);
+      else if (list[i]?.status === "timeout") void endRoom("timeout");
+      else {
+        endedRef.current = true;
+        void runFinish();
+      }
+    } catch { /* rete assente: riprova il timer */ }
+  }, [api, token, roomId, endRoom, runFinish, markRoomSolved]);
+
   useEffect(() => {
     const id = window.setInterval(() => {
       // il tempo scorre sempre, anche con il menu di pausa aperto
       if (!deadlineRef.current) return;
       const s = Math.max(0, Math.ceil((deadlineRef.current - Date.now()) / 1000));
       setLeft(s);
-      if (s <= 0 && !roomSolvedRef.current) void endRoom("timeout");
+      if (roomSolvedRef.current) return;
+      // con una risposta senza conferma "Tempo scaduto" potrebbe essere falso: prima decide il server
+      if (unsureRef.current) {
+        if (Date.now() - lastSyncRef.current > RECHECK_MS) void sync();
+      } else if (s <= 0) void endRoom("timeout");
     }, 500);
     return () => window.clearInterval(id);
-  }, [endRoom]);
+  }, [endRoom, sync]);
 
-  const refresh = useCallback(async () => {
-    try {
-      const r = await api.getRoom(token, roomId);
-      deadlineRef.current = Date.now() + r.remainingSec * 1000;
-      setRoom((old) => ({ ...old, remainingSec: r.remainingSec }));
-    } catch (e) {
-      if (!(e instanceof ApiError) || e.status !== 410 || endedRef.current) return;
-      if (e.code === "room_closed" && !roomSolvedRef.current) void endRoom("timeout");
-      else if (e.code === "session_closed") {
-        endedRef.current = true;
-        void runFinish();
-      }
-    }
-  }, [api, token, roomId, endRoom, runFinish]);
+  useEffect(() => {
+    const onOnline = () => void sync();
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
+  }, [sync]);
 
   // Porta: sbloccata quando tutti gli enigmi sono risolti, si apre solo al clic e rivela il portale.
   const doorOpen = roomSolved || room.puzzles.every((p) => p.solved);
@@ -419,18 +476,27 @@ function GameView({
         p.id === puzzleId ? { ...p, attempts: res.attempts, solved: p.solved || res.puzzleSolved } : p,
       ),
     }));
-    if (res.roomSolved) {
-      roomSolvedRef.current = true;
-      nextRoomRef.current = res.nextRoomId;
-      setRoomSolved(true);
-    } else {
-      void refresh();
-    }
+    if (res.roomSolved) markRoomSolved(res.nextRoomId);
+    else void sync();
     return res;
   }
 
   async function submit(puzzleId: string, answer: Answer) {
-    return applyResult(puzzleId, await api.answer(token, roomId, puzzleId, answer));
+    const before = unsureRef.current;
+    unsureRef.current = true;
+    lastSyncRef.current = Date.now();
+    let res: AnswerResult;
+    try {
+      res = await api.answer(token, roomId, puzzleId, answer);
+      if (!res) throw noReply();
+    } catch (e) {
+      unsureRef.current = !rejected(e) || before;
+      // se era giusta il pannello lo vede da puzzle.solved
+      if (!rejected(e)) await sync();
+      throw e;
+    }
+    unsureRef.current = before;
+    return applyResult(puzzleId, res);
   }
 
   // Ctrl+Q: solo per provare le stanze. Esiste solo se il server finto offre devSolve.
@@ -463,13 +529,32 @@ function GameView({
   }, [api]);
 
   async function hint(puzzleId: string) {
-    const res = await api.hint(token, roomId, puzzleId);
+    let res: HintResult;
+    try {
+      res = await api.hint(token, roomId, puzzleId);
+      if (!res) throw noReply();
+    } catch (e) {
+      if (rejected(e)) throw e;
+      unsureRef.current = true;
+      const used = room.puzzles.find((p) => p.id === puzzleId)?.hintsUsed ?? 0;
+      const now = (await sync())?.puzzles.find((p) => p.id === puzzleId);
+      if (now && now.hintsUsed > used) throw new ApiError(409, "conflict", "L'aiuto è stato contato, ma il testo non è arrivato e non si può recuperare.");
+      throw e;
+    }
+    setHints((h) => ({ ...h, [puzzleId]: [...(h[puzzleId] ?? []), res] }));
     setRoom((r) => ({
       ...r,
       puzzles: r.puzzles.map((p) => (p.id === puzzleId ? { ...p, hintsUsed: res.hintNumber } : p)),
     }));
     return res;
   }
+
+  /** Memoria dell'enigma aperto, uguale per il pannello 2D e per quello del visore. */
+  const memoryOf = (puzzleId: string) => ({
+    loadDraft: () => draftsRef.current.get(puzzleId),
+    saveDraft: (d: Draft) => { draftsRef.current.set(puzzleId, d); },
+    hints: hints[puzzleId] ?? NO_HINTS,
+  });
 
   const menuOpen = pauseOpen && !openPuzzle && !ending;
   const xrActive = useXrActive();
@@ -538,6 +623,7 @@ function GameView({
               puzzle={openPuzzle}
               submit={(a) => submit(openPuzzle.id, a)}
               requestHint={() => hint(openPuzzle.id)}
+              {...memoryOf(openPuzzle.id)}
               onClose={closePanel}
               track={track}
             />
@@ -584,6 +670,9 @@ function GameView({
             {doorOpened ? "Attraversa il portale per entrare nella stanza successiva" : "Porta sbloccata! Raggiungila e usala per aprirla"}
           </div>
         )}
+        {left <= 0 && !doorOpen && !ending && (
+          <div className="gm-plate gm-say at-door" role="status">Tempo finito. Aspetto dal server l'esito dell'ultima risposta.</div>
+        )}
         {bubble && <div className="gm-plate gm-say at-bubble" role="status">{bubble}</div>}
 
         {openPuzzle || menuOpen ? null : touch ? (
@@ -619,6 +708,7 @@ function GameView({
             puzzle={openPuzzle}
             submit={(a) => submit(openPuzzle.id, a)}
             requestHint={() => hint(openPuzzle.id)}
+            {...memoryOf(openPuzzle.id)}
             onClose={closePanel}
             track={track}
             clock={fmtTime(left)}

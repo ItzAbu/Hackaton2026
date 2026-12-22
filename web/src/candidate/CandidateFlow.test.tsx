@@ -1,0 +1,54 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { ApiError } from "../types/api";
+import { CandidateFlow } from "./CandidateFlow";
+
+const api = vi.hoisted(() => ({ getPlay: vi.fn(), finish: vi.fn(), feedback: vi.fn() }));
+vi.mock("../services", () => ({ loadApi: async () => api }));
+vi.mock("./GameScreen", () => ({ GameScreen: () => null }));
+vi.mock("./IntroScreen", () => ({ IntroScreen: () => null }));
+vi.mock("./RoomResultScreen", () => ({ RoomResultScreen: () => null }));
+vi.mock("./MusicControls", () => ({ MusicToggle: () => null }));
+vi.mock("./OfficeShell", () => ({ OfficeShell: ({ title, children }: { title: string; children: React.ReactNode }) => <main><h1>{title}</h1>{children}</main> }));
+
+let root: Root, box: HTMLElement;
+const text = () => box.textContent!;
+async function open(status: string) {
+  api.getPlay.mockResolvedValue({ status, candidateName: "Giulia Rossi", companyName: "Acme", rooms: [], languages: [], role: { id: "sviluppatore" } });
+  await act(async () => root.render(<CandidateFlow token="t" />));
+}
+
+beforeEach(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.resetAllMocks();
+  box = document.body.appendChild(document.createElement("div"));
+  root = createRoot(box);
+});
+afterEach(async () => { await act(async () => root.unmount()); box.remove(); });
+
+it.each(["finished", "expired"])("ricaricando a prova chiusa (%s) torna il riepilogo, senza punteggio", async (status) => {
+  api.finish.mockResolvedValue({ roomsSolved: 2, roomsTotal: 5, solvedCount: 7, totalPuzzles: 15, durationSec: 65, message: "Grazie Giulia!" });
+  await open(status);
+  expect(text()).toContain("Grazie per aver partecipato");
+  expect(text()).toContain("2 su 5");
+  expect(text()).toContain("Cosa succede adesso");
+  expect(text()).not.toMatch(/punteggio:|punti/i);
+});
+
+it("se il riepilogo non arriva resta il messaggio di prova conclusa", async () => {
+  api.finish.mockRejectedValue(new ApiError(0, "network_error", "rete"));
+  await open("finished");
+  expect(text()).toContain("Partita già conclusa");
+});
+
+it("questionario già inviato: dopo la ricarica il server lo rifiuta e il modulo si chiude", async () => {
+  api.finish.mockResolvedValue({ roomsSolved: 0, roomsTotal: 5, solvedCount: 0, totalPuzzles: 15, durationSec: 1, message: "" });
+  api.feedback.mockRejectedValue(new ApiError(409, "conflict", "Questionario già inviato"));
+  await open("finished");
+  for (const i of box.querySelectorAll<HTMLInputElement>("input[value='3']")) await act(async () => i.click());
+  await act(async () => box.querySelector<HTMLButtonElement>("button[type=submit]")!.click());
+  expect(api.feedback).toHaveBeenCalledTimes(1);
+  expect(box.querySelector("form")).toBeNull();
+});

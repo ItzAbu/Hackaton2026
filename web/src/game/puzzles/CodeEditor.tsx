@@ -15,15 +15,17 @@ const IDLE_MS = 2000;
 
 interface Props {
   original: string[];
+  /** righe da cui ripartire, se diverse dall'originale */
+  initial?: string[];
   language: string | null;
   disabled: boolean;
-  /** null = risposta non valida o identica all'originale. counted = nuova sessione di modifica. */
-  onChange: (lines: string[] | null, counted: boolean) => void;
+  /** lines: null = risposta non valida o identica all'originale. counted = nuova sessione di modifica. raw = testo com'è. */
+  onChange: (lines: string[] | null, counted: boolean, raw: string[]) => void;
   onPaste: (chars: number) => void;
 }
 
-export function CodeEditor({ original, language, disabled, onChange, onPaste }: Props) {
-  const [value, setValue] = useState(() => original.join("\n"));
+export function CodeEditor({ original, initial, language, disabled, onChange, onPaste }: Props) {
+  const [value, setValue] = useState(() => (initial ?? original).join("\n"));
   const [confirmReset, setConfirmReset] = useState(false);
   const taRef = useRef<HTMLTextAreaElement>(null);
   const pendingSel = useRef<[number, number] | null>(null);
@@ -79,7 +81,7 @@ export function CodeEditor({ original, language, disabled, onChange, onPaste }: 
     const counted = forceCount.current || now - lastInput.current > IDLE_MS;
     forceCount.current = false;
     lastInput.current = now;
-    onChange(normalizeForSubmit(next, original), counted);
+    onChange(normalizeForSubmit(next, original), counted, toLines(next));
   };
 
   /** Applica una modifica passando dal browser (execCommand), così Ctrl+Z / Ctrl+Y restano coerenti;

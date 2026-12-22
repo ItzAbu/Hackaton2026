@@ -63,7 +63,12 @@ export function CandidateFlow({ token }: { token: string }) {
         setInfo(i);
         setRooms(i.rooms);
         if (i.status === "finished" || i.status === "expired") {
-          setState({ name: "error", title: "Partita già conclusa", text: "La partita per questo invito è già terminata. Grazie per aver partecipato." });
+          // a partita chiusa finish non cambia nulla: ridà il riepilogo
+          const result = await a.finish(token).catch(() => null);
+          if (!alive) return;
+          setState(result
+            ? { name: "end", result }
+            : { name: "error", title: "Partita già conclusa", text: "La partita per questo invito è già terminata. Grazie per aver partecipato." });
         } else if (i.status === "playing" && i.session) {
           setSession({ sessionId: i.session.sessionId, startMs: Date.now(), language: i.session.language });
           // telefoni senza schermo intero (iPhone): la regola vale lo stesso (uscita dall'app)

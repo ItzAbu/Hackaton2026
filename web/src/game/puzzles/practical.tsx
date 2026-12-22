@@ -21,14 +21,14 @@ function wireLook(text: string): { bg: string; label: string } {
   return { bg: "#6c727c", label: "" };
 }
 
-export function WiringInput({ data, disabled, onAnswer }: TypeProps<MatchData>) {
-  const [map, setMap] = useState<Record<string, string>>({}); // filo -> morsetto
+export function WiringInput({ data, disabled, onAnswer, work }: TypeProps<MatchData>) {
+  const [map, setMap] = useState<Record<string, string>>(work?.pairs ?? {}); // filo -> morsetto
   const [pick, setPick] = useState<string | null>(null); // filo in mano
   const [drag, setDrag] = useState<string | null>(null);
   const commit = (next: Record<string, string>) => {
     setMap(next);
     const complete = data.left.every((x) => next[x.id]);
-    onAnswer(complete ? { pairs: data.left.map((x) => [x.id, next[x.id]] as [string, string]) } : null);
+    onAnswer(complete ? { pairs: data.left.map((x) => [x.id, next[x.id]] as [string, string]) } : null, true, { pairs: next });
   };
   const wireOn = (rid: string) => Object.keys(map).find((k) => map[k] === rid);
   const connect = (wid: string, rid: string) => {
@@ -99,8 +99,8 @@ export function WiringInput({ data, disabled, onAnswer }: TypeProps<MatchData>) 
   );
 }
 
-export function PanelInput({ data, disabled, onAnswer }: TypeProps<ChoiceData>) {
-  const [sel, setSel] = useState<string | null>(null);
+export function PanelInput({ data, disabled, onAnswer, work }: TypeProps<ChoiceData>) {
+  const [sel, setSel] = useState<string | null>(work?.selected ?? null);
   return (
     <div className="pz-tool">
       <Steps items={["Leggi la domanda e le etichette del quadro.", "Aziona l'interruttore giusto.", "Premi Invia."]} />
@@ -112,7 +112,7 @@ export function PanelInput({ data, disabled, onAnswer }: TypeProps<ChoiceData>) 
             return (
               <button key={o.id} type="button" role="radio" aria-checked={on} disabled={disabled}
                 className={`pz-breaker${on ? " pz-on" : ""}`}
-                onClick={() => { setSel(o.id); onAnswer({ optionId: o.id }); }}>
+                onClick={() => { setSel(o.id); onAnswer({ optionId: o.id }, true, { selected: o.id }); }}>
                 <span className={`gm-node${on ? " is-now" : ""}`} aria-hidden="true" />
                 <span className="pz-label">{o.text}</span>
                 <span className="pz-lever" aria-hidden="true" />
@@ -127,12 +127,12 @@ export function PanelInput({ data, disabled, onAnswer }: TypeProps<ChoiceData>) 
 
 const KEYS = ["7", "8", "9", "4", "5", "6", "1", "2", "3", "±", "0", ","];
 
-export function MultimeterInput({ data, disabled, onAnswer, onPaste }: TypeProps<NumericData>) {
-  const [raw, setRaw] = useState("");
+export function MultimeterInput({ data, disabled, onAnswer, onPaste, work }: TypeProps<NumericData>) {
+  const [raw, setRaw] = useState(work?.text ?? "");
   const set = (v: string) => {
     setRaw(v);
     const n = parseNumber(v);
-    onAnswer(n === null ? null : { value: n });
+    onAnswer(n === null ? null : { value: n }, true, { text: v });
   };
   const press = (k: string) => {
     if (k === "±") return set(raw.startsWith("-") ? raw.slice(1) : "-" + raw);
@@ -177,12 +177,12 @@ const CALC_NAMES: Record<string, string> = { "÷": "Diviso", "×": "Per", "−":
 const TYPED: Record<string, string> = { "/": "÷", "*": "×", "-": "−", "+": "+", "=": "=" };
 
 /** Calcolatrice da tavolo con rotolo di carta: la risposta è il valore sul display, a conto chiuso. */
-export function CalculatorInput({ data, disabled, onAnswer, onPaste }: TypeProps<NumericData>) {
-  const [calc, setCalc] = useState<CalcState>(CALC_START);
+export function CalculatorInput({ data, disabled, onAnswer, onPaste, work }: TypeProps<NumericData>) {
+  const [calc, setCalc] = useState<CalcState>(work?.calc ?? { ...CALC_START, text: work?.text ?? "" });
   const update = (next: CalcState) => {
     setCalc(next);
     const n = next.pending ? null : parseNumber(next.text);
-    onAnswer(n === null ? null : { value: n });
+    onAnswer(n === null ? null : { value: n }, true, { text: next.pending ? "" : next.text, calc: next });
   };
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.ctrlKey || e.altKey || e.metaKey) return;

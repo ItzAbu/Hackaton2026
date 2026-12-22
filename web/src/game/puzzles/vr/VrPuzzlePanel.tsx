@@ -10,8 +10,9 @@ import type { PuzzlePanelProps } from "../../contracts";
 import { takePresses } from "../../engine/vr/vrState";
 import { xrPointer, xrSession } from "../../engine/xr/xrState";
 import { drawPanel, H, PANEL_H, PANEL_W, W, type PanelStatus, type Zone } from "./drawPanel";
+import type { PanelMemory } from "../types";
 import { createKb, kbPress, type KbState } from "./vrKeyboard";
-import { applyEdit, createNav, getAnswer, NAV_PRESSES, navPress, pointTo, type NavResult, type NavState } from "./vrNav";
+import { applyEdit, createNav, getAnswer, NAV_PRESSES, navPress, pointTo, resumeNav, type NavResult, type NavState } from "./vrNav";
 
 const PLANE_W = 1.3;
 const PLANE_H = 0.867;
@@ -83,15 +84,16 @@ function errorText(e: unknown): string {
   return "Si è verificato un errore, riprova.";
 }
 
-function makeSession(puzzle: PuzzlePanelProps["puzzle"]): Session {
+function makeSession({ puzzle, loadDraft, hints }: PuzzlePanelProps & PanelMemory): Session {
+  const draft = loadDraft?.();
   return {
-    id: puzzle.id, nav: createNav(puzzle), status: null, hint: null, solved: puzzle.solved,
-    busy: false, hintBusy: false, changes: 0, openedAt: performance.now(), acted: false, needsCenter: true, dirty: true,
+    id: puzzle.id, nav: resumeNav(createNav(puzzle), draft), status: null, hint: hints?.at(-1)?.hint ?? null, solved: puzzle.solved,
+    busy: false, hintBusy: false, changes: draft?.changes ?? 0, openedAt: performance.now(), acted: false, needsCenter: true, dirty: true,
     scroll: 0, maxScroll: 0, zones: [], hover: null, writing: null,
   };
 }
 
-export function VrPuzzlePanel(props: PuzzlePanelProps) {
+export function VrPuzzlePanel(props: PuzzlePanelProps & PanelMemory) {
   const { puzzle } = props;
   const camera = useThree((s) => s.camera);
   const gl = useThree((s) => s.gl);
@@ -142,6 +144,12 @@ export function VrPuzzlePanel(props: PuzzlePanelProps) {
     propsRef.current.onClose();
   };
 
+  /** Bozza da ritrovare riaprendo, qui o nel pannello 2D. */
+  const keep = (s: Session) => {
+    const { selected, order, text, pairs, lines, marked, edited } = s.nav;
+    propsRef.current.saveDraft?.({ selected, order, text, pairs, lines, marked, edited, answer: getAnswer(s.nav), changes: s.changes });
+  };
+
   const doSubmit = async (s: Session, a: Answer) => {
     const p = propsRef.current;
     s.busy = true;
@@ -150,6 +158,7 @@ export function VrPuzzlePanel(props: PuzzlePanelProps) {
     if (s.changes > 0) {
       p.track("answer_change", { changes: s.changes }, { puzzleId: pid });
       s.changes = 0;
+      keep(s);
     }
     try {
       const r = await p.submit(a);
@@ -200,6 +209,7 @@ export function VrPuzzlePanel(props: PuzzlePanelProps) {
     s.nav = applyEdit(s.nav, line, text);
     markAction(s);
     s.changes += 1;
+    keep(s);
     if (s.status?.kind === "err") s.status = null;
     s.dirty = true;
   };
@@ -264,6 +274,7 @@ export function VrPuzzlePanel(props: PuzzlePanelProps) {
     if (r.changed) {
       markAction(s);
       s.changes += 1;
+      keep(s);
       if (s.status?.kind === "err") s.status = null;
     }
     if (r.effect === "close") { close(); return true; }
@@ -350,7 +361,13 @@ export function VrPuzzlePanel(props: PuzzlePanelProps) {
 
   useFrame(() => {
     let s = sessRef.current;
-    if (!s || s.id !== puzzle.id) s = sessRef.current = makeSession(puzzle);
+    if (!s || s.id !== puzzle.id) s = sessRef.current = makeSession(props);
+    // riletto dal server: la conferma della risposta si era persa
+    if (puzzle.solved && (!s.solved || s.status?.kind === "err")) {
+      s.solved = true;
+      s.status = { kind: "ok", text: "Giusto!" };
+      s.dirty = true;
+    }
     const mesh = groupRef.current;
 
     if (mesh) xrFrame(s, mesh);

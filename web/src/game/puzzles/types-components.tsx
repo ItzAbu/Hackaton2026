@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChoiceData, CodeFixData, MatchData, NumericData, SequenceData } from "../../types/api";
-import type { TypeProps } from "./types";
+import type { TypeProps, Work } from "./types";
 import { parseNumber, plainNumber } from "./number";
 import { CodeEditor } from "./CodeEditor";
 import { CodeBlock, Highlighted, LangLabel, languageOf } from "./highlight";
@@ -18,8 +18,8 @@ export function Steps({ items }: { items: string[] }) {
 }
 
 /** documents: le opzioni sono fogli affiancati sul tavolo. */
-export function ChoiceInput({ data, disabled, onAnswer, documents = false }: TypeProps<ChoiceData> & { documents?: boolean }) {
-  const [sel, setSel] = useState<string | null>(null);
+export function ChoiceInput({ data, disabled, onAnswer, work, documents = false }: TypeProps<ChoiceData> & { documents?: boolean }) {
+  const [sel, setSel] = useState<string | null>(work?.selected ?? null);
   return (
     <div className="pz-tool">
       <Steps items={documents
@@ -31,7 +31,7 @@ export function ChoiceInput({ data, disabled, onAnswer, documents = false }: Typ
           {data.options.map((o) => (
             <label key={o.id} className={`pz-option${sel === o.id ? " pz-on" : ""}`}>
               <input type="radio" className="gm-radio" name="choice" value={o.id} checked={sel === o.id} disabled={disabled}
-                onChange={() => { setSel(o.id); onAnswer({ optionId: o.id }); }} />
+                onChange={() => { setSel(o.id); onAnswer({ optionId: o.id }, true, { selected: o.id }); }} />
               <span>{o.text}</span>
             </label>
           ))}
@@ -47,7 +47,7 @@ export function CodeFixInput(props: TypeProps<CodeFixData>) {
   return (props.data.expects as string) === "code" ? <CodeFixEditor {...props} /> : <CodeFixLineInput {...props} />;
 }
 
-function CodeFixEditor({ data, disabled, onAnswer, onPaste }: TypeProps<CodeFixData>) {
+function CodeFixEditor({ data, disabled, onAnswer, onPaste, work }: TypeProps<CodeFixData>) {
   const lang = languageOf(data);
   return (
     <div className="pz-tool">
@@ -58,17 +58,17 @@ function CodeFixEditor({ data, disabled, onAnswer, onPaste }: TypeProps<CodeFixD
       ]} />
       <div className="pz-use">
         <LangLabel language={lang} />
-        <CodeEditor original={data.code} language={lang} disabled={disabled}
-          onChange={(lines, counted) => onAnswer(lines ? { code: lines } : null, counted)}
+        <CodeEditor original={data.code} initial={work?.lines} language={lang} disabled={disabled}
+          onChange={(lines, counted, raw) => onAnswer(lines ? { code: lines } : null, counted, { lines: raw })}
           onPaste={(n) => onPaste(n, "code-editor")} />
       </div>
     </div>
   );
 }
 
-function CodeFixLineInput({ data, disabled, onAnswer, onPaste }: TypeProps<CodeFixData>) {
-  const [sel, setSel] = useState<Sel>(null);
-  const [text, setText] = useState("");
+function CodeFixLineInput({ data, disabled, onAnswer, onPaste, work }: TypeProps<CodeFixData>) {
+  const [sel, setSel] = useState<Sel>(() => work?.insertAt ? { kind: "insert", at: work.insertAt } : work?.marked != null ? { kind: "edit", n: work.marked + 1 } : null);
+  const [text, setText] = useState(() => work?.insertAt ? work.text ?? "" : work?.marked != null ? work.lines?.[work.marked] ?? "" : "");
   const withText = data.expects === "line+text";
   const total = data.code.length;
   const lang = languageOf(data);
@@ -79,8 +79,11 @@ function CodeFixLineInput({ data, disabled, onAnswer, onPaste }: TypeProps<CodeF
   // answer_change: ogni scelta di riga conta una volta; la digitazione conta a sessioni (pausa > 2 s)
   const emit = (s: Sel, t: string, counted = true) => {
     const l = lineOf(s);
-    if (l === null || (withText && !t.trim())) return onAnswer(null, counted);
-    onAnswer(withText ? { line: l, text: t } : { line: l }, counted);
+    const keep: Work = s?.kind === "edit"
+      ? { marked: s.n - 1, lines: data.code.map((c, i) => (i === s.n - 1 ? t : c)), edited: withText ? [s.n - 1] : [] }
+      : { insertAt: s?.at, text: t };
+    if (l === null || (withText && !t.trim())) return onAnswer(null, counted, keep);
+    onAnswer(withText ? { line: l, text: t } : { line: l }, counted, keep);
   };
   const chooseEdit = (n: number) => {
     if (sel?.kind === "edit" && sel.n === n) return; // stessa riga: non perdere il testo scritto
@@ -195,11 +198,11 @@ function CodeFixLineInput({ data, disabled, onAnswer, onPaste }: TypeProps<CodeF
   );
 }
 
-export function SequenceInput({ data, disabled, onAnswer }: TypeProps<SequenceData>) {
-  const [items, setItems] = useState(data.items);
+export function SequenceInput({ data, disabled, onAnswer, work }: TypeProps<SequenceData>) {
+  const [items, setItems] = useState(() => work?.order?.flatMap((id) => data.items.find((i) => i.id === id) ?? []) ?? data.items);
   const [drag, setDrag] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
-  useEffect(() => { onAnswer({ order: data.items.map((i) => i.id) }, false); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { onAnswer({ order: items.map((i) => i.id) }, false, { order: items.map((i) => i.id) }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // la voce spostata tiene il focus sulla freccia; in cima o in fondo la freccia si spegne e il focus va alla voce,
   // non all'altra freccia: con Invio tenuto premuto la voce tornerebbe indietro
   const listRef = useRef<HTMLOListElement>(null);
@@ -211,7 +214,7 @@ export function SequenceInput({ data, disabled, onAnswer }: TypeProps<SequenceDa
     (arrow?.disabled ? li : arrow)?.focus();
     moved.current = null;
   }, [items]);
-  const apply = (next: typeof items) => { setItems(next); onAnswer({ order: next.map((x) => x.id) }); };
+  const apply = (next: typeof items) => { setItems(next); onAnswer({ order: next.map((x) => x.id) }, true, { order: next.map((x) => x.id) }); };
   const move = (i: number, d: number) => {
     const j = i + d;
     if (j < 0 || j >= items.length) return;
@@ -270,12 +273,12 @@ export function ReadValue({ raw, unit }: { raw: string; unit?: string }) {
   );
 }
 
-export function NumericInput({ data, disabled, onAnswer, onPaste }: TypeProps<NumericData>) {
-  const [raw, setRaw] = useState("");
+export function NumericInput({ data, disabled, onAnswer, onPaste, work }: TypeProps<NumericData>) {
+  const [raw, setRaw] = useState(work?.text ?? "");
   const change = (v: string) => {
     setRaw(v);
     const n = parseNumber(v);
-    onAnswer(n === null ? null : { value: n });
+    onAnswer(n === null ? null : { value: n }, true, { text: v });
   };
   return (
     <div className="pz-tool">
@@ -301,14 +304,14 @@ export function NumericInput({ data, disabled, onAnswer, onPaste }: TypeProps<Nu
 }
 
 /** ledger: le righe diventano quelle di una pagina di registro. */
-export function MatchInput({ data, disabled, onAnswer, ledger = false }: TypeProps<MatchData> & { ledger?: boolean }) {
-  const [map, setMap] = useState<Record<string, string>>({});
+export function MatchInput({ data, disabled, onAnswer, work, ledger = false }: TypeProps<MatchData> & { ledger?: boolean }) {
+  const [map, setMap] = useState<Record<string, string>>(work?.pairs ?? {});
   const change = (l: string, r: string) => {
     const next = { ...map };
     if (r) next[l] = r; else delete next[l];
     setMap(next);
     const complete = data.left.every((x) => next[x.id]);
-    onAnswer(complete ? { pairs: data.left.map((x) => [x.id, next[x.id]] as [string, string]) } : null);
+    onAnswer(complete ? { pairs: data.left.map((x) => [x.id, next[x.id]] as [string, string]) } : null, true, { pairs: next });
   };
   const used = new Set(Object.values(map));
   const textOf = (id: string | undefined) => data.right.find((r) => r.id === id)?.text;
