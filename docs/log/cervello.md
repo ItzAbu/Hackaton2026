@@ -26,3 +26,19 @@ File: web/index.html, web/src/pages/HomePage.tsx, web/public/skillescape-mark.pn
 ## 2026-12-22 11:10 - cervello
 Contratto e dati versione 3: modalità, primo gesto, schermo intero, problemi tecnici, questionario facoltativo; annullato il joystick su telefono
 File: docs/api-contract.md, docs/dati.md
+
+## 2026-12-22 11:12 - capo-update
+Creato il backlog con stato verificato nel codice e prossima ondata di 10 task
+File: docs/backlog.md
+
+## 2026-12-22 11:12 - be-core, be-dashboard
+B-A1/B-A2: pagine admin Mercato, Business plan e Aggiornamenti con i contenuti della ricerca, solo dopo il login admin
+File: server/src/admin, web/src/company/admin, docs/api-sito.md
+
+## 2026-12-22 11:12 - be-dashboard
+B-L1: accessibilità del sito pubblico (salto al contenuto, contrasti, menu, focus). Da provare nel browser
+File: web/src/company/landing
+
+## 2026-12-22 11:12 - capo-update
+Backlog creato e pianificata la seconda ondata
+File: docs/backlog.md
