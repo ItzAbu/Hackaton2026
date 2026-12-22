@@ -182,3 +182,7 @@ File: web/src/company/room-editor/RoomEditor.tsx, web/src/company/room-editor/dr
 ## 2026-12-22 21:31 - general-purpose (Opus), cervello
 Crea stanza, tappa 4: salvataggio, versioni, pubblicazione e indice delle stanze delle aziende; contratto e registro dei dati
 File: server/src/routes/custom-rooms.ts, server/src/rooms/company-rooms.ts, server/prisma/schema.prisma, docs/api-sito.md, docs/dati.md
+
+## 2026-12-22 21:37 - team ideazione
+Ricerca di mercato e analisi del prodotto: prossima ondata di 12 update in 3 blocchi
+File: docs/backlog.md, docs/ricerca/idee-prossime.md
