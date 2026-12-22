@@ -74,6 +74,8 @@ Proposta del team backend del 17/12/2026: **da confermare con il frontend** (reg
 | Recensione del servizio: voto 1-5 e commento facoltativo | azienda o candidato, volontariamente | qualità del servizio, vista solo dall'amministratore | finché l'autore non la cancella o cancella l'account |
 | Richiesta azienda: nome azienda, partita IVA, sito, ruolo di chi chiede, messaggio, esito e nota dell'amministratore | l'utente che vuole usare il servizio come azienda | valutare e attivare il cliente | finché esiste l'account utente; le richieste rifiutate 180 giorni |
 | Account amministratore: email, hash della password | creato da script | gestione del servizio | finché serve |
+| Giochi composti: nome, ruolo, elenco delle stanze | l'azienda | invitare i candidati con le stanze scelte | finché esiste l'azienda (archiviati: non più utilizzabili) |
+| Stanze scritte dall'azienda: titolo, arredi, testi e soluzioni delle attività, versioni, data di pubblicazione | l'azienda, che conferma di non chiedere dati personali | far giocare le attività della mansione | finché esiste l'azienda; le versioni usate servono ai risultati già fatti |
 
 - Il candidato nel portale vede lo stato dei suoi inviti, **non** punteggi né metriche.
 - L'amministratore (gestore della piattaforma) vede numeri aggregati, l'anagrafica delle aziende clienti e l'elenco dei candidati di tutte le aziende (nome, email, azienda, stato, livello, punteggio in percentuale), per gestire il servizio e rispondere alle richieste di cancellazione. Decisione dell'utente del 17/12/2026. Non vede gli eventi né il dettaglio delle metriche. Le recensioni dei candidati restano senza nome.

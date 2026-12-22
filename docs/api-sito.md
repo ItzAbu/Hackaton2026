@@ -216,3 +216,14 @@ Un gioco composto è un elenco ordinato di stanze già pronte dello stesso ruolo
 - Candidati e inviti di un gioco composto hanno in più `customGame: { id, name, rooms: [{ id, title, timeSec }] }`; `POST /api/candidates` accetta `customGameId` (400 se non è dell'azienda, archiviato o di un altro ruolo).
 - Con `customGameId` il report ha anche `otherVersions`: inviti fatti con un elenco di stanze precedente, esclusi dai conti.
 - Se una stanza dell'invito non è più nel catalogo, il link risponde 410 prima dell'inizio.
+
+## Stanze scritte dall'azienda (token azienda, sotto `/api/company`, corpo massimo 32 KB)
+Formato di bozza, ambiente e problemi: in fondo a docs/proposte/crea-stanze.md. S = `{ id, rootId, version, title, status: "draft" | "published", publishedAt | null, createdAt }`; D = S più `{ draft, problems }`. Una stanza di un'altra azienda è sempre 404. Le soluzioni le vede solo l'azienda che le ha scritte.
+- `GET /room-environments` → `{ environments }`
+- `GET /custom-rooms` → `{ rooms: (S + { published: { id, title, timeSec, puzzleCount, skills, views, version } | null })[] }`, una voce per stanza.
+- `GET /custom-rooms/:id` → D · `POST /custom-rooms` body `{ draft }` → 201 D (409 oltre 30 stanze attive) · `DELETE /custom-rooms/:id` → 204, archivia tutte le versioni; giochi, inviti e partite continuano.
+- `PUT /custom-rooms/:id` body `{ draft }` → D. Su una versione pubblicata crea la bozza della versione dopo, con id nuovo; 409 se quella bozza c'è già.
+- `POST /custom-rooms/:id/publish` body `{ confirmed: true }` → D · 400 con `problems` se ci sono errori · 409 se è già pubblicata. Una versione pubblicata non cambia più.
+- `POST /custom-rooms/check` body `{ draft }` → `{ problems }` (90 al minuto) · `POST /custom-rooms/preview` body `{ draft }` → stanza come la riceve il candidato · `POST /custom-rooms/preview/answer` body `{ draft, puzzleId, answer }` → `{ correct }`. Non salvano nulla.
+- I giochi composti accettano anche le stanze pubblicate dell'azienda e il ruolo `personalizzato` (solo stanze proprie), e hanno `rooms: { id, title, timeSec, custom?, archived?, latestId? }[]`. `latestId` = versione più nuova della stanza.
+- `custom: true` segna le stanze scritte dall'azienda nel dettaglio del candidato, nei report e in `customGame.rooms`. `GET /reports?role=personalizzato` richiede `customGameId`.

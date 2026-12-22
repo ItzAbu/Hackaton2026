@@ -2,6 +2,7 @@
 // Le soluzioni, gli aiuti e le versioni accettate restano nei file del catalogo: le funzioni che
 // producono dati per il client (toPublicRoom) non li copiano mai.
 import { checkAnswer, evaluateAnswer, isAnswerValid } from "./answer.js";
+import { CUSTOM_ROLE } from "./custom/compile.js";
 import { LANGUAGES, isLanguage } from "./languages.js";
 import { ALL_ROOMS, ROLE_DEFS, ROOMS_BY_ID, ROOM_OF_PUZZLE, findPuzzle } from "./registry.js";
 import type { LanguageId, Puzzle, Room, SceneProp } from "./types.js";
@@ -25,6 +26,11 @@ export const isKnownRole = (x: unknown): x is RoleId => typeof x === "string" &&
 /** Ruolo che si può scegliere adesso (inviti, demo, catalogo aziende): per i dati che arrivano dal client. */
 export const isRoleId = (x: unknown): x is RoleId => isKnownRole(x) && ROLE_DEFS[x].available;
 
+/** Ruolo ammesso per un gioco composto: uno dei nostri o "personalizzato" (solo stanze dell'azienda). */
+export const isComposableRole = (x: unknown): x is RoleId => isRoleId(x) || x === CUSTOM_ROLE;
+/** Campo `custom: true` nelle risposte alle aziende, solo per le stanze scritte da loro. */
+export const customFlag = (room: Room | undefined) => (room?.companyId ? { custom: true as const } : {});
+
 const gameOf = (r: Room) => r.game ?? r.role;
 
 export const MAX_GAME_ROOMS = 5;
@@ -34,7 +40,7 @@ export const composeGameId = (role: string, roomIds: string[]) => `${role}:${roo
 
 /**
  * Le stanze (non legacy) del gioco: per un ruolo in ordine di livello (1 = la più facile), per un gioco
- * composto nell'ordine scelto. [] se il gioco non esiste o l'elenco non è valido.
+ * composto nell'ordine scelto, comprese le stanze pubblicate dalle aziende (di chi sono lo controlla routes/custom-games.ts). [] se il gioco non esiste o l'elenco non è valido.
  */
 export function roleRoomIds(gameId: string): string[] {
   const sep = gameId.indexOf(":");
@@ -44,7 +50,7 @@ export function roleRoomIds(gameId: string): string[] {
     .map((r) => r.id);
   if (sep < 0) return all;
   const ids = gameId.slice(sep + 1).split(",");
-  return ids.length <= MAX_GAME_ROOMS && new Set(ids).size === ids.length && ids.every((id) => all.includes(id)) ? ids : [];
+  return ids.length <= MAX_GAME_ROOMS && new Set(ids).size === ids.length && ids.every((id) => all.includes(id) || ROOMS_BY_ID.get(id)?.companyId) ? ids : [];
 }
 
 /** Ruolo di un gioco giocabile, standard o composto; undefined per "dev-1" e per gli id non validi. */

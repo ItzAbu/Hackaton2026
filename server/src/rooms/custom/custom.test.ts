@@ -74,6 +74,7 @@ describe("bozza", () => {
     ["seconda colonna doppia", { ...act.ledger, pairs: act.ledger.pairs.map((p) => ({ ...p, right: "Costo" })) }, [`${at}.pairs.1.right`, `${at}.pairs.2.right`]],
     ["tolleranza negativa", { ...act.calculator, tolerance: -1 }, [`${at}.tolerance`]],
     ["tolleranza grande quanto il risultato", { ...act.calculator, value: -5, tolerance: 5 }, [`${at}.tolerance`]],
+    ["risultato non ancora scritto", { ...act.calculator, value: null }, [`${at}.value`]],
     ["troppe cifre", { ...act.calculator, value: 1234567890.123 }, [`${at}.value`]],
     ["numero non scrivibile", { ...act.calculator, value: 1e-7 }, [`${at}.value`]],
     ["simboli vietati", { ...act.calculator, prompt: "Quanto fa <b>due</b> più due?" }, [`${at}.prompt`]],
@@ -108,6 +109,7 @@ describe("bozza", () => {
       expect(warnings({ ...office, title }), title).toEqual(["title"]);
       expect(errors({ ...office, title })).toEqual([]);
     }
+    for (const title of ["Politica di reso", "Il treno è partito", "Opinione del cliente"]) expect(checkDraft({ ...office, title }), title).toEqual([]);
   });
 
   const url = new URL("../../../../web/src/company/format.ts", import.meta.url);
@@ -146,9 +148,9 @@ describe("stanza", () => {
           right.push({ order });
           wrong.push({ order: [...order].reverse() }, { order: (data.items as { id: string }[]).map((x) => x.id) });
         } else {
-          const t = a.tolerance;
-          right.push({ value: a.value }, ...(t ? [{ value: 1.3 }, { value: 1.1 }] : []));
-          wrong.push({ value: a.value + t + 0.01 }, { value: a.value - t - 0.01 }, { value: -a.value });
+          const t = a.tolerance, value = a.value!;
+          right.push({ value }, ...(t ? [{ value: 1.3 }, { value: 1.1 }] : []));
+          wrong.push({ value: value + t + 0.01 }, { value: value - t - 0.01 }, { value: -value });
         }
         for (const x of right) expect(checkAnswer(id, x), `${a.kind} ${JSON.stringify(x)}`).toBe(true);
         for (const x of wrong) expect(checkAnswer(id, x), `${a.kind} ${JSON.stringify(x)}`).toBe(false);

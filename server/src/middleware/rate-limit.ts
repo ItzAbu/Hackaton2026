@@ -108,6 +108,8 @@ const companyKey = (req: FastifyRequest) =>
   "company:" + createHash("sha256").update(String(req.headers.authorization ?? "")).digest("hex").slice(0, 16);
 export const companyLimit = { max: 120, timeWindow: "1 minute", keyGenerator: companyKey };
 export const companyCreateLimit = { max: 30, timeWindow: "1 minute", keyGenerator: companyKey };
+// Controllo della bozza mentre l'azienda scrive (circa uno al secondo): contatore a parte, non consuma quello generale
+export const companyCheckLimit = { max: 90, timeWindow: "1 minute", keyGenerator: (req: FastifyRequest) => `check-${companyKey(req)}` };
 // Cambio password: come il login, 5 tentativi al minuto per azienda (la password attuale va provata).
 // preHandler: deve girare dopo authenticate, così la chiave è l'id e un nuovo login non azzera il limite
 export const companyPasswordLimit = {

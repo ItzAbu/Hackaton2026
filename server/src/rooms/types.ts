@@ -76,6 +76,8 @@ export interface Room {
   level?: number;
   /** quanti enigmi si estraggono dal pool (assente in dev-1: tutti) */
   pick?: number;
+  /** solo stanze scritte dalle aziende: proprietaria (aggiunta al caricamento, mai inviata al client) */
+  companyId?: string;
   /** stanza vecchia: solo per mostrare le sessioni già fatte, mai per nuove partite */
   legacy?: boolean;
 }

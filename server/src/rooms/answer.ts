@@ -3,7 +3,7 @@ import { z } from "zod";
 import { codeMatches, MAX_CODE_BYTES, MAX_CODE_LINES } from "./code-check.js";
 import { findPuzzle } from "./registry.js";
 import { isLanguage } from "./languages.js";
-import type { LanguageId } from "./types.js";
+import type { LanguageId, Puzzle } from "./types.js";
 
 const choiceAnswer = z.object({ optionId: z.string().min(1).max(50) }).strict();
 const codeAnswer = z
@@ -42,9 +42,13 @@ export function evaluateAnswer(puzzleId: string, answer: unknown, language?: str
 }
 
 function evaluate(puzzleId: string, answer: unknown, language?: string | null): { valid: boolean; correct: boolean } {
-  const invalid = { valid: false, correct: false };
   const puzzle = findPuzzle(puzzleId);
-  if (!puzzle) return invalid;
+  return puzzle ? evaluatePuzzle(puzzle, answer, language) : { valid: false, correct: false };
+}
+
+/** Controllo su un enigma che può non essere nell'indice (anteprima di una bozza). */
+export function evaluatePuzzle(puzzle: Puzzle, answer: unknown, language?: string | null): { valid: boolean; correct: boolean } {
+  const invalid = { valid: false, correct: false };
   const lang: LanguageId = isLanguage(language) ? language : "python";
   const variant = puzzle.variants ? (puzzle.variants[lang] ?? puzzle.variants.python) : undefined;
   const sol = (variant?.solution ?? puzzle.solution) as any;

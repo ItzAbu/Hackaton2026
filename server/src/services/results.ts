@@ -1,7 +1,7 @@
 // Risultati per le aziende: punteggi e stanze di una partita, sia v2 (5 stanze, enigmi estratti)
 // sia vecchia (stanza singola dev-1, trattata come una sola stanza di livello 1).
 import type { PuzzleState, RoomState, Session } from "@prisma/client";
-import { getRoom, roleRoomIds, roomSummaryBase } from "../rooms/catalog.js";
+import { customFlag, getRoom, roleRoomIds, roomSummaryBase } from "../rooms/catalog.js";
 import type { Puzzle, Room } from "../rooms/types.js";
 import { scoreGame, scoreSession, type SkillScore } from "../scoring/score.js";
 import type { RoomLike } from "../telemetry/stats.js";
@@ -19,6 +19,8 @@ export interface RoomResult {
   totalPuzzles: number;
   score: number;
   maxScore: number;
+  /** stanza scritta dall'azienda */
+  custom?: true;
 }
 
 export interface GameResult {
@@ -91,6 +93,7 @@ export function gameResult(
       totalPuzzles: ids.length > 0 ? ids.length : base.puzzleCount,
       score: rsc?.total ?? 0,
       maxScore: rsc?.max ?? 0,
+      ...customFlag(room),
     };
   });
   return {

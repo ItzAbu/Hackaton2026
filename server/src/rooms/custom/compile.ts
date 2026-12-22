@@ -23,9 +23,11 @@ function compileActivity(id: string, a: Activity): Puzzle {
     case "choice": return choice(head, a.options.map(tidy), a.correct);
     case "procedure": return sequence(head, a.steps.map(tidy), a.kind);
     case "multimeter":
-    case "calculator":
+    case "calculator": {
+      const value = a.value!; // non null: controllato da checkDraft
       // margine sugli scarti binari: con 1,2 ± 0,1 anche 1,3 è giusto (1.3 - 1.2 = 0.10000000000000009)
-      return numeric(head, a.value, tidy(a.unit), a.kind, a.tolerance && a.tolerance + Math.abs(a.value) * 1e-14);
+      return numeric(head, value, tidy(a.unit), a.kind, a.tolerance && a.tolerance + Math.abs(value) * 1e-14);
+    }
   }
 }
 

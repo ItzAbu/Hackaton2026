@@ -23,6 +23,8 @@ import { companyRequestRoutes } from "./routes/company-request.js";
 import { adminCompanyRequestRoutes } from "./admin/company-requests.js";
 import { adminRoutes } from "./admin/routes.js";
 import { candidateRoutes } from "./routes/candidates.js";
+import { customRoomRoutes } from "./routes/custom-rooms.js";
+import { loadCompanyRooms } from "./rooms/company-rooms.js";
 import { demoRoutes } from "./routes/demo.js";
 
 // Nei log solo il percorso: la query può avere nomi ed email cercati dall'admin o codici.
@@ -70,6 +72,13 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
   await registerRateLimit(app);
   await registerAuth(app);
 
+  // Stanze pubblicate dalle aziende, anche da un'altra istanza: prima di ogni rotta, così nessuna può leggere un gioco
+  // a metà (darebbe un risultato vuoto senza errori). Se il database non risponde la richiesta fallisce.
+  app.addHook("onRequest", async (request) => {
+    const url = request.routeOptions.url;
+    if (url?.startsWith("/api/") && url !== "/api/health") await loadCompanyRooms(request.log);
+  });
+
   app.get("/api/health", async () => ({ ok: true }));
   await app.register(loginRoutes, { prefix: "/api" });
   await app.register(resetRoutes, { prefix: "/api" });
@@ -84,6 +93,7 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
   await app.register(companyReviewRoutes, { prefix: "/api/company" });
   await app.register(companyGamesRoutes, { prefix: "/api/company" });
   await app.register(customGameRoutes, { prefix: "/api/company" });
+  await app.register(customRoomRoutes, { prefix: "/api/company" });
   await app.register(adminAuthRoutes, { prefix: "/api/admin" });
   await app.register(adminRoutes, { prefix: "/api/admin" });
   await app.register(adminCompanyRequestRoutes, { prefix: "/api/admin" });

@@ -13,7 +13,8 @@ const base = {
 };
 const pairs = z.array(z.object({ left: text, right: text }).strict()).max(8);
 const options = { options: list, correct: z.number().int().min(-1).max(7) }; // -1 = non ancora scelta
-const amount = { value: z.number().finite(), tolerance: z.number().finite(), unit: z.string().max(40) };
+// value null e tolerance -1 = non ancora scritti
+const amount = { value: z.number().finite().nullable(), tolerance: z.number().finite(), unit: z.string().max(40) };
 
 export const activitySchema = z.discriminatedUnion("kind", [
   z.object({ ...base, kind: z.enum(["wiring", "ledger"]), pairs }).strict(),
@@ -57,7 +58,7 @@ const SENSITIVE: [string, RegExp][] = [
   ["salute", /\b(salute\b|malatti|malat[oaie]\b|disabil|invalidit|handicap|patologi|depress|gravidanz|incinta\b|terapi|farmac)/],
   ["famiglia", /\b(famigli|figli[oae]?\b|marito\b|mogli[e]?\b|maternita\b|paternita\b|sposat|coniug|convivent|fidanzat)/],
   ["religione", /\b(religio|cattolic|cristian|musulman|islam|ebre[oiae]\b|ebraic|buddis|chiesa\b|moschea\b|preghier|ramadan\b)/],
-  ["opinioni politiche", /\b(politic|partito\b|partiti\b|elezion|ideologi|opinion)/],
+  ["opinioni politiche", /\b((opinion[ei]|ide[ae]|orientament[oi]|partit[oi]|convinzion[ei]|tessera) politic|elezioni politiche|ideologi|per chi (voti|hai votato)\b)/],
   ["sindacato", /\b(sindaca|scioper|cgil\b|cisl\b|uil\b)/],
   ["origine", /\b(nazionalita\b|cittadinanz|etni[aec]|razz[ae]\b|razzial|immigrat|stranier|permesso di soggiorno|paese d.origine)/],
   ["orientamento sessuale", /\b(orientamento sessuale|omosessual|eterosessual|gay\b|lesbic|transgender)/],
@@ -122,9 +123,10 @@ export function checkDraft(draft: RoomDraft): DraftProblem[] {
       default: {
         // String() dà la notazione 1e-7 o 1e+21 per i numeri che il tastierino non può scrivere
         const written = String(a.value);
-        if (!/^-?\d+(\.\d+)?$/.test(written) || written.replace(/\D/g, "").length > 12) error(`${path}.value`, "Scrivi un numero di al massimo 12 cifre.");
+        if (a.value === null) error(`${path}.value`, "Scrivi il risultato.");
+        else if (!/^-?\d+(\.\d+)?$/.test(written) || written.replace(/\D/g, "").length > 12) error(`${path}.value`, "Scrivi un numero di al massimo 12 cifre.");
         if (!(a.tolerance >= 0 && Number.isFinite(a.tolerance))) error(`${path}.tolerance`, "La tolleranza va da 0 in su.");
-        else if (a.value !== 0 && a.tolerance >= Math.abs(a.value)) error(`${path}.tolerance`, "La tolleranza deve essere più piccola del risultato.");
+        else if (a.value && a.tolerance >= Math.abs(a.value)) error(`${path}.tolerance`, "La tolleranza deve essere più piccola del risultato.");
         const unit = tidy(a.unit);
         if (a.kind === "multimeter") {
           if (!/^[µμmkM]?[VAΩ]$/.test(unit)) error(`${path}.unit`, "Il multimetro misura solo V, A e Ω (anche mV, mA, kΩ).");

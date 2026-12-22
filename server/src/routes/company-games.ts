@@ -4,28 +4,36 @@ import { z } from "zod";
 import { prisma } from "../db/client.js";
 import { AppError, parse } from "../middleware/errors.js";
 import { companyLimit } from "../middleware/rate-limit.js";
-import { ROLES, composeGameId, getRoom, isRoleId, roleRoomIds, roomSummaryBase, type RoleId } from "../rooms/catalog.js";
+import { ROLES, composeGameId, customFlag, getRoom, isComposableRole, isRoleId, roleRoomIds, roomSummaryBase, type RoleId } from "../rooms/catalog.js";
+import type { Room } from "../rooms/types.js";
 import { gameResult } from "../services/results.js";
 import { candidateStatus, closeExpiredSessions } from "../services/session.js";
 
 const STATUSES = ["invited", "consented", "playing", "finished", "expired"] as const;
 
+/** Dati pubblici di una stanza per l'azienda: mai domande o soluzioni. */
+export function roomView(room: Room) {
+  const base = roomSummaryBase(room);
+  return {
+    id: room.id,
+    title: base.title,
+    timeSec: base.timeLimitSec,
+    puzzleCount: base.puzzleCount,
+    skills: [...room.skills],
+    // Attività interattive che possono uscire nella stanza: solo il tipo
+    views: [...new Set(room.puzzles.flatMap((p) => (typeof p.data.view === "string" ? [p.data.view] : [])))],
+  };
+}
+
 function gameView(role: RoleId, playedCount: number) {
   const rooms = roleRoomIds(role).map((id) => {
     const room = getRoom(id)!;
-    const base = roomSummaryBase(room);
     // Solo ruoli senza linguaggi: prove pratiche (con vista 3D) e teoriche presenti nel pool
     const kinds = !ROLES[role].usesLanguages
       ? (["pratica", "teorica"] as const).filter((k) => room.puzzles.some((p) => (p.data.view !== undefined) === (k === "pratica")))
       : undefined;
     return {
-      id,
-      title: base.title,
-      timeSec: base.timeLimitSec,
-      puzzleCount: base.puzzleCount,
-      skills: [...room.skills],
-      // Attività interattive che possono uscire nella stanza: solo il tipo
-      views: [...new Set(room.puzzles.flatMap((p) => (typeof p.data.view === "string" ? [p.data.view] : [])))],
+      ...roomView(room),
       ...(kinds ? { kinds } : {}),
     };
   });
@@ -41,12 +49,12 @@ function gameView(role: RoleId, playedCount: number) {
 }
 
 const reportQuery = z.object({
-  role: z.string().refine(isRoleId, "ruolo non disponibile"),
+  role: z.string().refine(isComposableRole, "ruolo non disponibile"),
   customGameId: z.string().max(40).optional(),
   status: z.enum(STATUSES).optional(),
   from: z.coerce.date().optional(),
   to: z.coerce.date().optional(),
-});
+}).refine((q) => isRoleId(q.role) || q.customGameId !== undefined, { path: ["customGameId"], message: "serve per questo ruolo" });
 
 const avg = (xs: number[]) => (xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10 : null);
 const pct = (n: number, max: number) => (max > 0 ? Math.round((1000 * n) / max) / 10 : 0);
@@ -145,6 +153,7 @@ export async function companyGamesRoutes(app: FastifyInstance) {
         return {
           roomId: id,
           title: getRoom(id)!.title,
+          ...customFlag(getRoom(id)),
           avgScore: avg(a.scores),
           completionRate: a.opened ? Math.round((1000 * a.solved) / a.opened) / 1000 : 0,
         };

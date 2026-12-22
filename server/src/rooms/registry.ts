@@ -19,6 +19,8 @@ export const ROLE_DEFS = {
   contabile: { title: "Contabile", usesLanguages: false, available: false, rooms: ROLE_CONTABILE_ROOMS },
   // available: true solo quando il frontend ha le scene assistenza-* e una persona del mestiere ha controllato i contenuti
   assistenza: { title: "Assistenza clienti", usesLanguages: false, available: false, rooms: ROLE_ASSISTENZA_ROOMS },
+  // giochi di sole stanze scritte dall'azienda (company-rooms.ts): nessuna stanza nostra, mai un gioco standard
+  personalizzato: { title: "Personalizzato", usesLanguages: false, available: false, rooms: [] },
   // demo pubblica: stesso gioco per il candidato, stanze ed enigmi a parte; mai sceglibile (available: false)
   "demo-sviluppatore": { title: "Sviluppatore", usesLanguages: true, available: false, rooms: DEMO_DEV_ROOMS },
   "demo-elettricista": { title: "Elettricista", usesLanguages: false, available: false, rooms: DEMO_ELETTRICISTA_ROOMS },
@@ -32,12 +34,20 @@ export const ROOMS_BY_ID = new Map<string, Room>(ALL_ROOMS.map((r) => [r.id, r])
 
 export const PUZZLES_BY_ID = new Map<string, Puzzle>();
 export const ROOM_OF_PUZZLE = new Map<string, string>();
-for (const room of ALL_ROOMS) {
+function indexPuzzles(room: Room) {
   for (const p of room.puzzles) {
     if (PUZZLES_BY_ID.has(p.id)) throw new Error(`Id enigma duplicato nel catalogo: ${p.id}`);
     PUZZLES_BY_ID.set(p.id, p);
     ROOM_OF_PUZZLE.set(p.id, room.id);
   }
+}
+ALL_ROOMS.forEach(indexPuzzles);
+
+/** Stanza pubblicata da un'azienda: si trova per id, ma resta fuori da ALL_ROOMS (e quindi dai giochi standard). */
+export function addCompanyRoom(room: Room & { companyId: string }) {
+  if (ROOMS_BY_ID.has(room.id)) return;
+  indexPuzzles(room);
+  ROOMS_BY_ID.set(room.id, room);
 }
 
 export const findPuzzle = (id: string): Puzzle | undefined => PUZZLES_BY_ID.get(id);

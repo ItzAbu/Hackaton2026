@@ -15,6 +15,7 @@ model Company {
   createdAt    DateTime    @default(now())
   candidates   Candidate[]
   customGames  CustomGame[]
+  customRooms  CustomRoom[]
   review       Review?
   // Account utente proprietario dell'azienda (approvazione della richiesta azienda)
   ownerAccountId String?           @unique
@@ -62,6 +63,26 @@ model CustomGame {
   candidates Candidate[]
 
   @@index([companyId])
+}
+
+// Stanza scritta dall'azienda: una riga per versione, mai modificata dopo la pubblicazione. L'id è anche l'id della
+// stanza nel gioco ("az-..."): giochi, inviti e partite restano sulla loro versione. Nessun dato personale.
+model CustomRoom {
+  id          String    @id
+  companyId   String
+  company     Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  rootId      String // id della prima versione
+  version     Int       @default(1)
+  title       String
+  draft       String // JSON: RoomDraft (rooms/custom/draft.ts)
+  content     String? // JSON: Room con le soluzioni, calcolata alla pubblicazione; vuoto in bozza
+  publishedAt DateTime?
+  archivedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@unique([rootId, version])
+  @@index([companyId])
+  @@index([publishedAt])
 }
 
 // Session.id e' l'identificativo pseudonimo usato da eventi e risposte.

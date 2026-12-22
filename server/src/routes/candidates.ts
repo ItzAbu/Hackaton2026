@@ -56,7 +56,7 @@ export async function candidateRoutes(app: FastifyInstance) {
     }
     const role = body.role ?? game?.role ?? "sviluppatore";
     if (game && game.role !== role) throw new AppError(400, "validation_error", "Campo non valido: role (non è il ruolo del gioco)");
-    if (!isRoleId(role)) throw new AppError(400, "validation_error", "Campo non valido: role (ruolo non disponibile)");
+    if (!game && !isRoleId(role)) throw new AppError(400, "validation_error", "Campo non valido: role (ruolo non disponibile)");
     const total = await prisma.candidate.count({ where: { companyId: request.companyId } });
     if (total >= MAX_CANDIDATES) throw new AppError(409, "conflict", "Limite di candidati raggiunto");
     const candidate = await prisma.candidate.create({

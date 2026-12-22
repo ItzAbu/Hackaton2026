@@ -178,3 +178,7 @@ File: web/src/company/room-preview/RoomPreview.tsx, web/src/company/room-preview
 ## 2026-12-22 21:27 - general-purpose (Opus)
 Crea stanza, tappa 2: editor con ambiente, arredi, otto attività e controlli
 File: web/src/company/room-editor/RoomEditor.tsx, web/src/company/room-editor/draft.ts
+
+## 2026-12-22 21:31 - general-purpose (Opus), cervello
+Crea stanza, tappa 4: salvataggio, versioni, pubblicazione e indice delle stanze delle aziende; contratto e registro dei dati
+File: server/src/routes/custom-rooms.ts, server/src/rooms/company-rooms.ts, server/prisma/schema.prisma, docs/api-sito.md, docs/dati.md
