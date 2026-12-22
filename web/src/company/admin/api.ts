@@ -40,6 +40,8 @@ export interface Overview {
   devices: Record<string, number>;
   rooms: RoomStat[];
   ratings: { company: { count: number; avg: number | null }; candidate: { count: number; avg: number | null } };
+  /** Medie 1-5 del questionario finale; null sotto le 5 risposte. */
+  feedback: { count: number; clarity: number; difficulty: number; controls: number } | null;
 }
 export type RequestStatus = "pending" | "approved" | "rejected";
 export interface AdminCompanyRequest {

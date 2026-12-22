@@ -184,6 +184,14 @@ async function deviceCounts(days: number) {
   return out;
 }
 
+/** Medie del questionario finale: sotto le 5 risposte non si mostra nulla, nemmeno quante sono (docs/dati.md). */
+const MIN_FEEDBACK = 5;
+async function feedbackAverages() {
+  const { _count, _avg } = await prisma.feedback.aggregate({ _count: { _all: true }, _avg: { clarity: true, difficulty: true, controls: true } });
+  if (_count._all < MIN_FEEDBACK) return null;
+  return { count: _count._all, clarity: r2(_avg.clarity!), difficulty: r2(_avg.difficulty!), controls: r2(_avg.controls!) };
+}
+
 export async function getOverview(days: number) {
   const [companies, accounts, invites, started, completed, reviewGroups, pendingCompanyRequests] = await Promise.all([
     prisma.company.count(),
@@ -194,7 +202,7 @@ export async function getOverview(days: number) {
     prisma.review.groupBy({ by: ["authorType"], _count: { _all: true }, _avg: { rating: true } }),
     prisma.companyRequest.count({ where: { status: "pending" } }),
   ]);
-  const [series, averages, devices] = await Promise.all([seriesFor(days, {}, true), completedAverages({}), deviceCounts(days)]);
+  const [series, averages, devices, feedback] = await Promise.all([seriesFor(days, {}, true), completedAverages({}), deviceCounts(days), feedbackAverages()]);
   const rooms = await roomsFor({}, averages.roomScore);
   const rating = (type: string) => {
     const g = reviewGroups.find((x) => x.authorType === type);
@@ -209,6 +217,7 @@ export async function getOverview(days: number) {
     devices,
     rooms,
     ratings: { company: rating("company"), candidate: rating("candidate") },
+    feedback,
   };
 }
 

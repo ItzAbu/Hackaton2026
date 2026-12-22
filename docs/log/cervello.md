@@ -118,3 +118,7 @@ File: docs/backlog.md
 ## 2026-12-22 12:59 - cervello
 Proposta: creazione dei giochi da parte delle aziende, da discutere con l'utente
 File: docs/proposte/crea-giochi.md
+
+## 2026-12-22 15:48 - cervello
+P1: Contabile ed Elettricista giocati per intero nel browser con il server vero, 18 enigmi su 18 e 1800 punti. Medie del questionario nell'admin da 5 risposte in su
+File: server/scripts/prova-partita.ts, server/src/admin/stats.ts, web/src/company/admin/OverviewPage.tsx

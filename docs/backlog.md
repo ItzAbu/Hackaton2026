@@ -16,12 +16,9 @@ Nulla: pausa di pianificazione fino alle 15:40 del 22/12.
 
 | ID | P | Team | Val | Diff | Voce e prova che è aperta | File | Accettazione | Ok |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| A09 | P1 | frontend | A | M | Client v3: eventi nuovi e questionario finale non inviati (grep su web/src) | game/telemetry/, candidate/ | solo con consenso v3 | dopo C01 e G01 |
-| A10 | P1 | backend | M | M | Mostrare in azienda modalità, metrics.process, schermo intero, problemi tecnici | company/types.ts, ListPage.tsx, DetailPage.tsx, reports/ | campi v3, mai 0 al posto di "non disponibile" | dopo A07 e C04 |
 | A15 | P2 | frontend | M | B | Errore di rete senza pulsante "Riprova" (candidate/CandidateFlow.tsx:27-35) | candidate/CandidateFlow.tsx | ricarica da pulsante | dopo C01 |
 | A16 | P2 | frontend | M | M | Movimento ridotto non rispettato nel gioco (nessun prefers-reduced-motion in game/ e candidate/) | game/, candidate/ | animazioni ridotte | dopo C01 |
 | A17 | P2 | frontend | M | B | Telefono: righe code-fix basse (nessuna regola coarse in game/puzzles/puzzles.css); musica sopra l'intestazione (stato-frontend, da riprovare a vista) | game/puzzles/puzzles.css, candidate/ | bersagli almeno 40 px | dopo C01 |
-| A18 | P2 | frontend | M | M | Prova completa nel browser contro il server vero, per i due giochi; poi togliere il commento in web/src/services/httpApi.ts:1 | web/scripts/, services/httpApi.ts | 5 stanze e risultato nel dettaglio azienda | dopo C01 |
 | A19 | P3 | frontend | B | B | Aloni dei faretti accesi a stanza spenta (stato-frontend, non riverificato a vista) | game/engine/cantiere/ | si spengono con la stanza | dopo C01 |
 | A20 | P3 | frontend | B | B | Pulsante "Prova i comandi" assente (candidate/IntroScreen.tsx) | candidate/IntroScreen.tsx | prova senza far partire il tempo | dopo C01 |
 | A21 | P3 | frontend | B | M | Lingua inglese per i candidati | candidate/, game/ | testi di interfaccia tradotti | enigmi in inglese sono un lavoro a parte |
@@ -98,11 +95,7 @@ Nulla: pausa di pianificazione fino alle 15:40 del 22/12.
 
 Regole: al massimo 2 o 3 agenti insieme, solo per lavori grandi e su file diversi; i lavori piccoli li fa il cervello. Ogni brief porta: niente commit, niente dipendenze nuove, niente npx @claude-flow, test su database temporaneo, build in cartella temporanea (web/dist serve il sito acceso), una porta diversa per ogni browser di prova. Nuovo piano dopo 4-5 voci.
 
-### P1. Contabile con il server vero · cervello
-- Obiettivo: provare il gioco con gli enigmi veri, non solo con quelli finti.
-- Come: server di prova con database temporaneo e ruolo acceso solo lì; 5 stanze, risposte giuste inviate dai pannelli (registro, fogli, calcolatrice), report azienda letto alla fine.
-- Accettazione: nessun errore, punteggio corretto, calcolatrice ricontrollata a 1280 e 390 px, web/scripts/prova-browser.mjs aggiornato al terzo gioco.
-- Il ruolo si accende per le aziende solo dopo il controllo di un contabile.
+### P1. FATTA: Contabile ed Elettricista giocati per intero nel browser con il server vero (server/scripts/prova-partita.ts). Il Contabile resta spento finché un contabile non controlla i contenuti.
 
 ### P2. Due proposte di grafica più moderna (R9) · un agente Opus
 - Obiettivo: due direzioni diverse, partendo da docs/design.md, su due schermate sole: home e dettaglio candidato.
@@ -127,8 +120,7 @@ Regole: al massimo 2 o 3 agenti insieme, solo per lavori grandi e su file divers
 - Prima: scrivere il dato in docs/dati.md e nel contratto e avere l'ok dell'utente, perché è un dato nuovo.
 
 ### P6. Lavori brevi · cervello
-- Media dei questionari nell'admin, solo con almeno 5 risposte.
-- Togliere AuthBackdrop.tsx e i font Outfit, non più usati.
+- Fatto: medie dei questionari nell'admin, tolto AuthBackdrop.tsx. I font Outfit si tolgono dopo la scelta grafica.
 - Prova da tastiera e menu su telefono nella nuova grafica.
 - Sito in HTTPS nella rete di casa per il Quest 3, quando l'utente ha il visore.
 

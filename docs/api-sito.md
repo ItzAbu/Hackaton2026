@@ -128,9 +128,11 @@ mai dalla pagina. L'amministratore vede **dati aggregati e anagrafica delle azie
   "series": [ { "date": "2026-12-17", "companies": 1, "invites": 9, "started": 7, "completed": 6 } ],
   "devices": { "desktop": 180, "mobile": 15, "tablet": 6, "unknown": 49 },
   "rooms": [ { "roomId": "dev-1", "title": "...", "started": 250, "completed": 201, "avgScorePct": 0.62 } ],
-  "ratings": { "company": { "count": 8, "avg": 4.4 }, "candidate": { "count": 10, "avg": 4.1 } }
+  "ratings": { "company": { "count": 8, "avg": 4.4 }, "candidate": { "count": 10, "avg": 4.1 } },
+  "feedback": { "count": 12, "clarity": 4.2, "difficulty": 3.1, "controls": 4.4 }
 }
 ```
+`feedback`: medie del questionario finale su tutte le partite, voti 1-5; `null` con meno di 5 risposte.
 `series` ha un elemento per ogni giorno del periodo (anche a zero). `avgScorePct` è la media di punti/massimo sulle sessioni concluse (`null` se nessuna).
 
 ### GET /api/admin/companies?q=&sort=createdAt|invites|lastActivity
@@ -144,7 +146,7 @@ mai dalla pagina. L'amministratore vede **dati aggregati e anagrafica delle azie
 `authorLabel`: nome dell'azienda per le aziende, `"Candidato"` per i candidati (pseudonimo: niente nome né email).
 
 ### GET /api/admin/content/:id (token admin)
-`id`: `market` | `business-plan` | `updates`. Contenuti riservati, letti da `server/src/admin/content/<id>.json`. Risposta con `Cache-Control: no-store`.
+`id`: `market` | `business-plan` | `updates` | `developer`. Contenuti riservati, letti da `server/src/admin/content/<id>.json`. Risposta con `Cache-Control: no-store`.
 200:
 ```json
 {

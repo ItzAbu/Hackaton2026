@@ -102,6 +102,20 @@ function Content({ o, days }: { o: Overview; days: number }) {
           <RoomsTable rooms={o.rooms} />
         </section>
       </div>
+
+      <section className="co-card" aria-labelledby="ad-h-feedback">
+        <h2 className="co-h2" id="ad-h-feedback">Questionario dei candidati</h2>
+        {o.feedback ? (
+          <dl className="co-dl">
+            <dt>Istruzioni chiare</dt><dd>{fRating(o.feedback.clarity)}</dd>
+            <dt>Difficoltà percepita</dt><dd>{fRating(o.feedback.difficulty)}</dd>
+            <dt>Comandi comodi</dt><dd>{fRating(o.feedback.controls)}</dd>
+            <dt>Risposte</dt><dd>{fInt(o.feedback.count)}, da sempre</dd>
+          </dl>
+        ) : (
+          <p className="co-caption">Le medie compaiono da 5 risposte in su, per non far riconoscere chi ha risposto.</p>
+        )}
+      </section>
     </div>
   );
 }

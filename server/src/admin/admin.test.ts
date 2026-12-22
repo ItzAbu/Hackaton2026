@@ -82,6 +82,24 @@ afterAll(async () => {
 });
 
 describe("amministrazione", () => {
+  it("questionario: medie solo da 5 risposte in su", async () => {
+    const ask = async () => (await get("/api/admin/overview?days=30", adminAuth)).json().feedback;
+    const existing = await prisma.feedback.count();
+    if (existing < 5) expect(await ask()).toBeNull();
+    for (let n = 0; n < 5; n++) {
+      const candidate = await prisma.candidate.create({
+        data: { companyId, name: "Q", email: `q${n}-${suffix}@example.com`, inviteToken: `q-${suffix}-${n}`, inviteExpiresAt: new Date() },
+      });
+      const session = await prisma.session.create({ data: { candidateId: candidate.id, roomId: "dev-1", consentVersion: "v", consentedAt: new Date() } });
+      await prisma.feedback.create({ data: { sessionId: session.id, clarity: 4, difficulty: 2, controls: 5 } });
+      if (existing + n + 1 < 5) expect(await ask()).toBeNull();
+    }
+    const feedback = await ask();
+    expect(feedback.count).toBeGreaterThanOrEqual(5);
+    if (existing === 0) expect(feedback).toEqual({ count: 5, clarity: 4, difficulty: 2, controls: 5 });
+    await prisma.candidate.deleteMany({ where: { email: { startsWith: "q", endsWith: `-${suffix}@example.com` } } });
+  });
+
   it("overview: totali e serie", async () => {
     const res = await get("/api/admin/overview?days=30", adminAuth);
     expect(res.statusCode).toBe(200);

@@ -28,8 +28,8 @@ export function DemoPage() {
   return (
     <>
       <p className="lp-road-intro">
-        Scegli un gioco e provalo come lo vedrebbe un candidato. La partita di prova non conta per nessuna
-        selezione.
+        Scegli un gioco e provalo come lo vedrebbe un candidato: due stanze di prova, con enigmi diversi da
+        quelli delle selezioni. La partita di prova non conta per nessuna selezione.
       </p>
       <div className="lp-demo">
         {GAMES.map((g) => (
@@ -39,7 +39,7 @@ export function DemoPage() {
               <h2 id={`lp-demo-${g.role}`}>{g.title}</h2>
               <p className="lp-door-place">{g.place}</p>
               <p>{g.text}</p>
-              <p>Cinque stanze, da {g.rooms[0].title} a {g.rooms[4].title}: 50 minuti al massimo.</p>
+              <p>Due stanze di prova, {g.rooms[0].title} e {g.rooms[1].title}: 14 minuti al massimo.</p>
               <button type="button" className="co-btn co-btn-primary lp-btn-lg" disabled={busy !== null} onClick={() => start(g.role)}>
                 {busy === g.role ? "Preparazione…" : <span>Gioca la demo<span className="lp-sr"> da {g.title.toLowerCase()}</span></span>}
               </button>
