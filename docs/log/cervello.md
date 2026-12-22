@@ -82,3 +82,11 @@ File: web/src/game/engine/xr, web/src/candidate, web/scripts/prova-xr.mjs
 ## 2026-12-22 12:16 - cervello
 Il gioco invia i dati v3 (modalità, prima azione, schermo intero, problemi tecnici) e chiede il questionario finale facoltativo
 File: web/src/game/telemetry, web/src/candidate/FeedbackForm.tsx, web/src/game/puzzles
+
+## 2026-12-22 12:17 - cervello
+N08: il gioco 3D si scarica solo sulle pagine /play (blocco iniziale 225 kB, gioco a parte 1167 kB)
+File: web/src/App.tsx
+
+## 2026-12-22 12:17 - esperto
+R2+R3: ruoli dal registro in un posto solo; gioco Contabile sul server (36 enigmi, 5 stanze), spento finché mancano le stanze 3D
+File: server/src/rooms, server/src/routes, server/src/services/game.ts, docs/room-schema.md, docs/api-contract.md
