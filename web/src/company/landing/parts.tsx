@@ -77,18 +77,21 @@ export function LandingNav({ home = "" }: { home?: string }) {
     return () => document.removeEventListener("scroll", onScroll, { capture: true });
   }, []);
 
-  // Menu aperto: blocca lo scroll (body e contenitore) e chiudi con Esc. Il ripristino avviene anche allo smontaggio.
+  // Menu aperto: blocca lo scroll (body e contenitore), toglie dal Tab la pagina coperta e chiudi con Esc. Il ripristino avviene anche allo smontaggio.
   useEffect(() => {
     if (!open) return;
     const els = [document.body, scroller(btnRef.current)].filter((el): el is HTMLElement => !!el);
     const prev = els.map((el) => el.style.overflow);
     els.forEach((el) => (el.style.overflow = "hidden"));
+    const covered = btnRef.current?.closest(".lp")?.querySelectorAll(":scope > main, :scope > footer") ?? [];
+    covered.forEach((el) => el.setAttribute("inert", ""));
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeMenu();
     };
     window.addEventListener("keydown", onKey);
     return () => {
       els.forEach((el, i) => (el.style.overflow = prev[i]));
+      covered.forEach((el) => el.removeAttribute("inert"));
       window.removeEventListener("keydown", onKey);
     };
   }, [open, closeMenu]);
@@ -102,18 +105,23 @@ export function LandingNav({ home = "" }: { home?: string }) {
     if (!href.startsWith("#")) return;
     e.preventDefault();
     setTimeout(() => {
-      document.querySelector(href)?.scrollIntoView({ behavior: reduced() ? "auto" : "smooth" });
+      const section = document.querySelector<HTMLElement>(href);
+      if (!section) return;
+      // Il focus va sulla sezione: da tastiera si prosegue da lì, non dal pulsante del menu.
+      section.tabIndex = -1;
+      section.focus({ preventScroll: true });
+      section.scrollIntoView({ behavior: reduced() ? "auto" : "smooth" });
       history.replaceState(null, "", href);
     }, 0);
   };
 
   return (
     <>
+      <a href="#contenuto" className="lp-skip">Vai al contenuto</a>
       <header className={`lp-navwrap${scrolled ? " is-scrolled" : ""}${open ? " is-open" : ""}`}>
         <div className="lp-nav">
           <Link to="/" className="lp-nav-brand">
             <BrandLogo height={30} />
-            <span className="lp-sr">{PRODUCT_NAME}</span>
           </Link>
           <div className="lp-nav-cta">
             {company ? (
@@ -166,13 +174,12 @@ export function LandingFooter() {
       <div className="lp-footer-about">
         <Link to="/" className="co-brand">
           <BrandLogo height={40} />
-          <span className="lp-sr">{PRODUCT_NAME}</span>
         </Link>
         <p>{COMPANY_LEGAL_NAME} · Recruiting gamificato con escape room virtuali, sfide pratiche e realtà virtuale.</p>
       </div>
       <div className="lp-footer-cols">
         <div>
-          <h3>{PRODUCT_NAME}</h3>
+          <h2>{PRODUCT_NAME}</h2>
           <ul>
             <li><a href="/#come-funziona">Come funziona</a></li>
             <li><a href="/#prezzi">Prezzi</a></li>
@@ -184,7 +191,7 @@ export function LandingFooter() {
           </ul>
         </div>
         <div>
-          <h3>Informazioni legali</h3>
+          <h2>Informazioni legali</h2>
           <ul>
             <li><Link to="/privacy">Privacy</Link></li>
             <li><Link to="/help">Aiuto</Link></li>

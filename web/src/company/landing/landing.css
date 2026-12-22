@@ -11,11 +11,18 @@ a:hover > .lp-chev, .co-btn:hover > .lp-chev { transform: translateX(3px); }
 .lp .co-btn-primary, .lp .co-btn-primary:hover { color: #fff !important; background: var(--lp-blue); border-color: var(--lp-blue); }
 .lp .co-btn-primary:hover { background: #1b74d6; }
 .lp :focus-visible { outline: 2px solid var(--lp-cyan); outline-offset: 3px; border-radius: 6px; }
+/* Contenitori che ricevono il focus solo da codice o dal link di salto: niente anello attorno a tutta la pagina */
+.lp :is(main, section)[tabindex="-1"]:focus-visible { outline: none; }
+/* Spazio per la barra fissa: ancore ed elementi a fuoco non finiscono sotto */
+.co-app:has(> .lp) { scroll-padding-top: 80px; }
+.lp .lp-skip { position: fixed; top: 12px; left: 12px; z-index: 70; padding: 12px 18px; border-radius: 8px; background: var(--lp-blue); color: #fff; font-weight: 500; }
+.lp .lp-skip:not(:focus) { transform: translateY(-80px); }
 
 /* Barra superiore fissa: semitrasparente, più opaca dopo lo scroll */
 .lp-navwrap { position: fixed; top: 0; left: 0; right: 0; z-index: 60; height: 68px; display: flex; align-items: center; background: rgba(7, 13, 31, .42); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid rgba(255, 255, 255, .06); transition: background .3s, border-color .3s; }
 .lp-navwrap.is-scrolled { background: rgba(7, 13, 31, .86); }
-.lp-navwrap.is-open { background: transparent; border-color: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+/* Stesso colore del menu: a zoom alto le voci scorrono sotto la barra senza sovrapporsi al logo */
+.lp-navwrap.is-open { background: rgb(7, 13, 31); border-color: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .lp-nav { width: 100%; max-width: 1280px; margin: 0 auto; padding: 0 28px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .lp-nav-brand { display: inline-flex; align-items: center; }
 .lp-nav-brand img { height: 30px; width: auto; }
@@ -29,10 +36,11 @@ a:hover > .lp-chev, .co-btn:hover > .lp-chev { transform: translateX(3px); }
 .lp-burger.is-open span:nth-child(3) { width: 22px; transform: translateY(-7.5px) rotate(-45deg); }
 
 /* Menu a tutto schermo: da chiuso è inert e nascosto, quindi fuori dal Tab */
-.lp-menu { position: fixed; inset: 0; z-index: 55; display: flex; align-items: center; justify-content: center; padding: 96px 24px 48px; overflow-y: auto; background: rgba(7, 13, 31, .97); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); opacity: 0; visibility: hidden; transition: opacity .4s var(--lp-ease), visibility 0s linear .4s; }
+.lp-menu { position: fixed; inset: 0; z-index: 55; display: flex; padding: 96px 24px 48px; overflow-y: auto; background: rgba(7, 13, 31, .97); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); opacity: 0; visibility: hidden; transition: opacity .4s var(--lp-ease), visibility 0s linear .4s; }
 .lp-menu.is-open { opacity: 1; visibility: visible; transition: opacity .4s var(--lp-ease); }
 .lp-menu::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 45%; pointer-events: none; background: radial-gradient(60% 70% at 50% 100%, rgba(255, 157, 107, .12), transparent 70%), radial-gradient(50% 60% at 20% 100%, rgba(21, 101, 192, .22), transparent 70%); }
-.lp-menu-nav { position: relative; display: flex; flex-direction: column; align-items: center; gap: 40px; text-align: center; }
+/* margin auto e non align-items: center, che taglia le prime voci se il menu è più alto dello schermo */
+.lp-menu-nav { position: relative; margin: auto; display: flex; flex-direction: column; align-items: center; gap: 40px; text-align: center; }
 .lp-menu-main { display: flex; flex-direction: column; align-items: center; gap: 18px; }
 .lp-menu-main a { display: inline-block; padding: 4px 8px; font-size: clamp(1.75rem, 5vw, 2.6rem); font-weight: 500; letter-spacing: -0.03em; color: rgba(255, 255, 255, .7); transition: color .2s, transform .3s var(--lp-ease); }
 .lp-menu-main a:hover { color: #fff; transform: translateY(-2px); }
@@ -58,6 +66,8 @@ a:hover > .lp-chev, .co-btn:hover > .lp-chev { transform: translateX(3px); }
     radial-gradient(ellipse 80% 60% at 50% 42%, rgba(7, 13, 31, .05) 0%, rgba(7, 13, 31, .6) 100%),
     linear-gradient(180deg, rgba(7, 13, 31, .4) 0%, transparent 25%, transparent 62%, var(--bg) 100%); }
 .lp-hero-inner { position: relative; max-width: 900px; }
+/* Velo sfumato dietro ai testi: sul bagliore del tramonto il sottotitolo scendeva sotto 4,5:1 */
+:is(.lp-hero-inner, .lp-pagehero-in)::before { content: ""; position: absolute; inset: -24px; z-index: -1; pointer-events: none; border-radius: 40px; background: rgba(7, 13, 31, .3); filter: blur(24px); }
 .lp-hero-logo { display: flex; justify-content: center; margin-bottom: 32px; }
 .lp-hero-logo img { height: 76px; width: auto; max-width: 100%; }
 .lp-hero h1 { font-size: clamp(2.3rem, 5.6vw, 4.2rem); line-height: 1.1; font-weight: 300; letter-spacing: -0.03em; text-wrap: balance; text-shadow: 0 8px 32px rgba(0, 0, 0, .45); }
@@ -70,7 +80,7 @@ a:hover > .lp-chev, .co-btn:hover > .lp-chev { transform: translateX(3px); }
 .lp-intro p { margin: 20px auto 0; max-width: 620px; font-size: clamp(1rem, 1.4vw, 1.15rem); line-height: 1.65; color: var(--muted); text-wrap: balance; }
 
 /* Sezioni */
-.lp-section { max-width: 1160px; margin: 0 auto; padding: 130px 24px 0; scroll-margin-top: 80px; }
+.lp-section { max-width: 1160px; margin: 0 auto; padding: 130px 24px 0; }
 .lp-head { text-align: center; max-width: 680px; margin: 0 auto 56px; }
 .lp-head h2 { font-size: clamp(1.85rem, 3.8vw, 2.75rem); line-height: 1.12; font-weight: 500; letter-spacing: -0.03em; text-wrap: balance; }
 .lp-head p { margin-top: 16px; font-size: 1.05rem; line-height: 1.6; color: var(--muted); text-wrap: balance; }
@@ -107,7 +117,7 @@ a:hover > .lp-chev, .co-btn:hover > .lp-chev { transform: translateX(3px); }
 .lp-col li strong { display: block; color: var(--text); font-weight: 500; margin-bottom: 2px; }
 
 /* Fascia scura con linea sfumata sul bordo superiore */
-.lp-band { position: relative; margin-top: 140px; padding: 110px 24px 120px; scroll-margin-top: 68px; overflow: hidden;
+.lp-band { position: relative; margin-top: 140px; padding: 110px 24px 120px; overflow: hidden;
   background:
     radial-gradient(ellipse 60% 40% at 50% 0%, rgba(34, 184, 240, .12), transparent 70%),
     radial-gradient(ellipse 40% 35% at 20% 0%, rgba(255, 157, 107, .1), transparent 70%),
@@ -170,7 +180,7 @@ a:hover > .lp-chev, .co-btn:hover > .lp-chev { transform: translateX(3px); }
 .lp-team { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .lp-team > li { display: block; }
 .lp-member { display: flex; align-items: center; gap: 16px; padding: 22px; border: 1px solid var(--co-border); border-radius: 18px; background: var(--co-surface); }
-.lp-avatar { flex: none; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(135deg, var(--lp-blue), var(--lp-cyan)); color: #fff; font-weight: 600; letter-spacing: .02em; }
+.lp-avatar { flex: none; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(135deg, var(--lp-blue), #0d78ad); color: #fff; font-weight: 600; letter-spacing: .02em; }
 .lp-member h3 { font-size: 1.02rem; font-weight: 500; }
 .lp-member p { margin-top: 2px; color: var(--muted); font-size: .88rem; }
 
@@ -188,8 +198,8 @@ a:hover > .lp-chev, .co-btn:hover > .lp-chev { transform: translateX(3px); }
 .lp-faq details[open] { border-color: rgba(34, 184, 240, .35); }
 .lp-faq summary { cursor: pointer; padding: 20px 0; font-weight: 500; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
 .lp-faq summary::-webkit-details-marker { display: none; }
-.lp-faq summary::after { content: "+"; color: var(--accent); font-size: 1.3rem; line-height: 1; }
-.lp-faq details[open] summary::after { content: "\2212"; }
+.lp-faq summary::after { content: "+"; content: "+" / ""; color: var(--accent); font-size: 1.3rem; line-height: 1; }
+.lp-faq details[open] summary::after { content: "\2212"; content: "\2212" / ""; }
 .lp-faq details p { padding: 0 0 20px; color: var(--muted); line-height: 1.6; }
 
 /* Footer minimale centrato */
@@ -198,9 +208,10 @@ a:hover > .lp-chev, .co-btn:hover > .lp-chev { transform: translateX(3px); }
 .lp-footer .co-brand { padding: 0; color: var(--text) !important; }
 .lp-footer-about p { margin-top: 14px; color: var(--muted); font-size: .93rem; max-width: 46ch; }
 .lp-footer-cols { display: flex; flex-wrap: wrap; justify-content: center; gap: 40px 80px; margin-top: 48px; }
-.lp-footer h3 { font-size: .85rem; font-weight: 600; color: var(--text); margin-bottom: 14px; }
-.lp-footer li { margin-bottom: 10px; }
-.lp-footer li a { color: var(--muted); font-size: .93rem; transition: color .2s; }
+.lp-footer h2 { font-size: .85rem; font-weight: 600; color: var(--text); margin-bottom: 14px; }
+.lp-footer li { margin-bottom: 2px; }
+.lp-footer li a, .lp-soon { padding: 4px 0; }
+.lp-footer li a { display: inline-block; color: var(--muted); font-size: .93rem; transition: color .2s; }
 .lp-footer li a:hover { color: var(--text); }
 .lp-footer-copy { margin-top: 48px; color: var(--muted); font-size: .82rem; }
 .lp-soon { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: .93rem; }
@@ -219,12 +230,14 @@ a:hover > .lp-chev, .co-btn:hover > .lp-chev { transform: translateX(3px); }
 .lp-public :is(p, li, small) a:not(.co-btn) { color: var(--lp-cyan); text-decoration: underline; text-underline-offset: 3px; }
 .lp-public .co-auth-box { border-radius: 18px; }
 .lp-public .co-field input { font-size: 16px; }
+.lp-public .co-field input:not(:focus, [aria-invalid="true"]) { border-color: rgba(255, 255, 255, .38); }
+.lp-public .co-field input::placeholder { color: var(--muted); }
 .lp-public-auth .co-btn, .lp-public-auth .co-tab { min-height: 44px; }
 .lp-public .co-auth-note { color: rgba(255, 255, 255, .78); }
 .lp-public .lp-actions { display: flex; justify-content: center; }
 .lp:has(.lp-public) .lp-footer { margin-top: 96px; }
 
-/* Roadmap (home #roadmap e /roadmap): linea piena fino alla tappa in corso. Lo stato è scritto in testo, non solo col colore */
+/* Roadmap (home #roadmap e /roadmap): linea piena fino alla tappa in corso. La prossima tappa ha anche alone sul pallino e aria-current, non solo il colore */
 .lp-road-intro { color: var(--muted); font-size: 1.08rem; line-height: 1.6; text-wrap: balance; }
 .lp-road { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 24px; }
 .lp-road-step { position: relative; padding-top: 44px; }

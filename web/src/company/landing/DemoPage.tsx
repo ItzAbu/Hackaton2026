@@ -41,11 +41,12 @@ export function DemoPage() {
             <h2>{g.title}</h2>
             <p>{g.text}</p>
             <button type="button" className="co-btn co-btn-primary" disabled={busy !== null} onClick={() => start(g.role)}>
-              {busy === g.role ? "Preparazione…" : "Gioca la demo"}
+              {busy === g.role ? "Preparazione…" : <span>Gioca la demo<span className="lp-sr"> da {g.title.toLowerCase()}</span></span>}
             </button>
           </div>
         ))}
       </div>
+      <p className="lp-sr" role="status">{busy ? "Preparazione della partita…" : ""}</p>
       {error && <p className="co-error" role="alert">{error}</p>}
     </>
   );

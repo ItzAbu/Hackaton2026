@@ -20,7 +20,7 @@ export function PublicLayout({ title, sub, eyebrow, auth = false, children }: La
   return (
     <div className="lp">
       <LandingNav home="/" />
-      <main>
+      <main id="contenuto" tabIndex={-1}>
         <section className={`lp-hero lp-pagehero${auth ? " lp-pagehero-auth" : ""}`} aria-labelledby="lp-page-h1">
           <AuthBackdrop />
           <div className="lp-hero-shade" aria-hidden="true" />

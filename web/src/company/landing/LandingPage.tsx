@@ -103,7 +103,7 @@ export function LandingPage() {
   return (
     <div className="lp lp-home">
       <LandingNav />
-      <main>
+      <main id="contenuto" tabIndex={-1}>
         <section className="lp-hero" aria-labelledby="lp-h1">
           <AuthBackdrop />
           <div className="lp-hero-shade" aria-hidden="true" />
