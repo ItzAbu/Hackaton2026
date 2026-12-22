@@ -171,7 +171,7 @@ export interface GameState {
 
 /**
  * Aggiorna lo stato in base all'ora attuale (da chiamare a ogni richiesta):
- * pausa esaurita -> ripresa; stanze scadute -> timeout + sblocco; tutte chiuse -> fine partita;
+ * pausa esaurita -> ripresa; stanze con tutti gli enigmi risolti -> solved + sblocco; stanze scadute -> timeout + sblocco; tutte chiuse -> fine partita;
  * oltre il tempo massimo della partita (stanze + pausa) -> fine per tempo.
  */
 export async function refreshGame(db: Db, session: Session, now = new Date()): Promise<GameState> {
@@ -185,6 +185,17 @@ export async function refreshGame(db: Db, session: Session, now = new Date()): P
   let changed = false;
   for (const rs of rooms) {
     if (rs.status !== "playing" || !rs.startedAt) continue;
+    // Due risposte giuste in parallelo possono non vedersi a vicenda e lasciare aperta una stanza già risolta
+    const ids = parsePuzzleIds(rs);
+    const solved = await db.puzzleState.findMany({
+      where: { sessionId: s.id, puzzleId: { in: ids }, solvedAt: { not: null } },
+      select: { solvedAt: true },
+    });
+    if (ids.length > 0 && solved.length === ids.length) {
+      await closeRoom(db, s.id, rs.roomId, "solved", new Date(Math.max(...solved.map((p) => p.solvedAt!.getTime()))));
+      changed = true;
+      continue;
+    }
     if (roomRemainingSec(rs, s, now) > 0) continue;
     const at = roomExpiry(rs, s, now);
     await closeRoom(db, s.id, rs.roomId, "timeout", at > now ? now : at);

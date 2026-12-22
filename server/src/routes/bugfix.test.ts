@@ -4,7 +4,7 @@ import { buildApp } from "../app.js";
 import { signToken } from "../auth/plugin.js";
 import { prisma } from "../db/client.js";
 import { GAME_MAX_SEC } from "../services/game.js";
-import { consentAndStart, createCandidate, get, post, registerCompany } from "./test-helpers.js";
+import { consentAndStart, createCandidate, get, post, registerCompany, solveRoom } from "./test-helpers.js";
 
 const suffix = `${Date.now()}bf`;
 const prefix = `test-bf-${suffix}`;
@@ -36,6 +36,20 @@ afterAll(async () => {
 });
 
 describe("partita", () => {
+  it("stanza rimasta aperta con tutti gli enigmi risolti: si chiude come risolta, anche a tempo scaduto", async () => {
+    const { play } = await createCandidate(app, auth);
+    const sessionId = await consentAndStart(app, play);
+    await solveRoom(app, play, "stagista");
+    // stato lasciato da due risposte giuste in parallelo
+    const where = { sessionId_roomId: { sessionId, roomId: "stagista" } };
+    await prisma.roomState.update({ where, data: { status: "playing", finishedAt: null, startedAt: new Date(Date.now() - 3600_000) } });
+    await prisma.roomState.updateMany({ where: { sessionId, roomId: "junior-dev" }, data: { status: "locked" } });
+    const rooms = (await get(app, play)).json().rooms;
+    expect(rooms.slice(0, 3).map((r: any) => r.status)).toEqual(["solved", "available", "locked"]);
+    const last = await prisma.puzzleState.findFirstOrThrow({ where: { sessionId }, orderBy: { solvedAt: "desc" } });
+    expect((await prisma.roomState.findUniqueOrThrow({ where })).finishedAt).toEqual(last.solvedAt);
+  });
+
   it("remainingSec non supera il tempo globale residuo (stanza, pausa, ripresa)", async () => {
     const { play } = await createCandidate(app, auth);
     const sessionId = await consentAndStart(app, play);

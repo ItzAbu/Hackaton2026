@@ -12,7 +12,7 @@ import { isRoleId } from "../rooms/catalog.js";
 import { companyCreateLimit, companyLimit } from "../middleware/rate-limit.js";
 import { roleTotalPuzzles, gameResult } from "../services/results.js";
 import { pauseUsedMs, sessionTimeLimitSec } from "../services/game.js";
-import { buildMetrics, buildPuzzleStats, buildTimeline, deviceFromEvents } from "../telemetry/stats.js";
+import { buildMetrics, buildPuzzleStats, buildTimeline, deviceFromEvents, modeUsage, type EventLike } from "../telemetry/stats.js";
 import { candidateStatus, closeExpiredSessions, closeIfTimedOut, durationSec } from "../services/session.js";
 
 const MAX_CANDIDATES = 1000;
@@ -20,6 +20,21 @@ const MAX_CANDIDATES = 1000;
 // Link d'invito ridato all'azienda finché il candidato non ha iniziato (è già dentro il QR code)
 const openInviteUrl = (status: string, token: string) =>
   status === "invited" || status === "consented" ? `${config.webUrl}/play/${token}` : null;
+
+const toEvent = (e: { t: number; type: string; puzzleId: string | null; roomId: string | null; data: string }): EventLike => {
+  let data: Record<string, unknown> = {};
+  try {
+    const parsed = JSON.parse(e.data);
+    if (parsed && typeof parsed === "object") data = parsed as Record<string, unknown>;
+  } catch {
+    // dati illeggibili: trattati come vuoti
+  }
+  return { t: e.t, type: e.type, puzzleId: e.puzzleId, roomId: e.roomId, data };
+};
+
+/** Modalità della partita; se è ancora in corso si conta fino a ora. */
+const sessionMode = (s: { startedAt: Date | null; finishedAt: Date | null }, events: EventLike[]) =>
+  modeUsage(events, s.startedAt ? (s.finishedAt ?? new Date()).getTime() - s.startedAt.getTime() : 0);
 
 const createBody = z.object({
   name: z.string().trim().min(1).max(80),
@@ -68,6 +83,16 @@ export async function candidateRoutes(app: FastifyInstance) {
       prisma,
       list.flatMap((c) => (c.session ? [c.session] : [])),
     );
+    // Solo i cambi di modalità, non tutti gli eventi
+    const modeEvents = new Map<string, EventLike[]>();
+    for (const e of await prisma.event.findMany({
+      where: { type: "mode_change", sessionId: { in: list.flatMap((c) => (c.session?.startedAt ? [c.session.id] : [])) } },
+      orderBy: { t: "asc" },
+    })) {
+      const events = modeEvents.get(e.sessionId) ?? [];
+      events.push(toEvent(e));
+      modeEvents.set(e.sessionId, events);
+    }
     const candidates = [];
     for (const c of list) {
       const session = c.session ? (closedNow.get(c.session.id) ?? c.session) : null;
@@ -92,6 +117,7 @@ export async function candidateRoutes(app: FastifyInstance) {
         totalPuzzles: res ? res.totalPuzzles : roleTotalPuzzles(c.role),
         score: closed && res ? { total: res.total, max: res.max } : null,
         levelReached: res?.levelReached ?? 0,
+        mode: session ? sessionMode(session, modeEvents.get(session.id) ?? []).mode : null,
         inviteUrl: openInviteUrl(candidateStatus(c, session), c.inviteToken),
       });
     }
@@ -130,7 +156,7 @@ export async function candidateRoutes(app: FastifyInstance) {
     if (!session.startedAt) {
       return {
         candidate,
-        session: { ...base, device: null },
+        session: { ...base, device: null, mode: null, modesUsed: [] },
         score: null,
         puzzles: null,
         metrics: null,
@@ -146,16 +172,7 @@ export async function candidateRoutes(app: FastifyInstance) {
       prisma.event.findMany({ where: { sessionId: session.id }, orderBy: { t: "asc" } }),
       prisma.hintUse.findMany({ where: { sessionId: session.id }, orderBy: { createdAt: "asc" } }),
     ]);
-    const events = rawEvents.map((e) => {
-      let data: Record<string, unknown> = {};
-      try {
-        const parsed = JSON.parse(e.data);
-        if (parsed && typeof parsed === "object") data = parsed as Record<string, unknown>;
-      } catch {
-        // dati illeggibili: trattati come vuoti
-      }
-      return { t: e.t, type: e.type, puzzleId: e.puzzleId, roomId: e.roomId, data };
-    });
+    const events = rawEvents.map(toEvent);
     const sl = { startedAt: session.startedAt, finishedAt: session.finishedAt, timeLimitSec: base.timeLimitSec };
     // Statistiche e punteggi solo sugli enigmi estratti (v2) o sui 5 di dev-1 (partite vecchie)
     const res = gameResult(session, roomStates, states);
@@ -168,7 +185,7 @@ export async function candidateRoutes(app: FastifyInstance) {
     const pauseSec = Math.round(pauseUsedMs(session) / 1000);
     return {
       candidate,
-      session: { ...base, device: deviceFromEvents(events) },
+      session: { ...base, device: deviceFromEvents(events), ...sessionMode(session, events) },
       score: closed ? { total: res.total, max: res.max, bySkill: res.bySkill } : null,
       puzzles,
       metrics: buildMetrics(res.view, states, answers, events, sl, hints),

@@ -58,3 +58,7 @@ File: server/src/rooms
 ## 2026-12-22 11:34 - be-dashboard
 N02 panoramica per gioco, N03 CSV elenco candidati, N04 confronto onesto, N05 sintesi e colloquio per i due giochi, N10 spiegazione del punteggio (da montare)
 File: web/src/company
+
+## 2026-12-22 11:40 - be-dati
+B-V3: eventi v3, questionario, modalità, metriche, nuova informativa; pulizia demo dopo 24 h e richieste rifiutate dopo 180 giorni. Serve prisma db push (tabella Feedback)
+File: server/prisma/schema.prisma, server/src/telemetry, server/src/services, server/src/routes

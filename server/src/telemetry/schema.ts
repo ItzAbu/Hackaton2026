@@ -35,9 +35,22 @@ const dataSchemas = {
       avgFps: z.number().int().min(0).max(240),
     })
     .strict(),
+  mode_change: z.object({ mode: z.enum(["desktop", "mobile", "vr"]) }).strict(),
+  first_action: z.object({ msSinceOpen: ms }).strict(),
+  fullscreen_exit: empty,
+  fullscreen_enter: z.object({ msAway: ms }).strict(),
+  tech_issue: z.object({ kind: z.enum(["low_fps", "network", "xr_exit"]) }).strict(),
 } as const;
 
 export type EventType = keyof typeof dataSchemas;
+/** Tipi accettati solo con il consenso alla versione 3 (docs/dati.md). */
+export const V3_EVENT_TYPES: ReadonlySet<EventType> = new Set<EventType>([
+  "mode_change",
+  "first_action",
+  "fullscreen_exit",
+  "fullscreen_enter",
+  "tech_issue",
+]);
 export const EVENT_TYPES = Object.keys(dataSchemas) as EventType[];
 
 export interface ValidEvent {
@@ -75,6 +88,7 @@ export function validateEvent(raw: unknown, room?: Room | Room[]): ValidEvent | 
   const data = schema.safeParse(env.data.data ?? {});
   if (!data.success) return null;
   const { id, t, roomId, puzzleId } = env.data;
+  if (type === "first_action" && puzzleId === undefined) return null;
   if (room) {
     const rooms = Array.isArray(room) ? room : [room];
     const scope = roomId !== undefined ? rooms.filter((r) => r.id === roomId) : rooms;

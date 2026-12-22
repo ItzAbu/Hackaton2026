@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
+import { config } from "../config.js";
 import { prisma } from "../db/client.js";
-import { getRoom } from "../rooms/catalog.js";
+import { getRoom, roleRoomIds } from "../rooms/catalog.js";
+import { CONSENT_VERSION, coversV3Data } from "../services/consent.js";
 import { MAX_EVENTS_PER_SESSION, ingestEvents } from "./ingest.js";
 import { purgeExpired } from "./retention.js";
 import { PASTE_FIELDS, validateEvent } from "./schema.js";
-import { buildMetrics, buildPuzzleStats, buildTimeline, deviceFromEvents, type EventLike } from "./stats.js";
+import { buildMetrics, buildPuzzleStats, buildTimeline, deviceFromEvents, modeUsage, type EventLike } from "./stats.js";
 
 const ev = (type: string, data: unknown, extra: Record<string, unknown> = {}) => ({
   id: randomUUID(),
@@ -30,6 +32,11 @@ describe("validateEvent", () => {
     ["focus_gained", { msAway: 900 }],
     ["paste", { field: "numeric-text", chars: 12 }],
     ["session_meta", { device: "desktop", screenBand: "1280-1919", avgFps: 58 }],
+    ["mode_change", { mode: "vr" }],
+    ["first_action", { msSinceOpen: 1200 }, { puzzleId: "p1" }],
+    ["fullscreen_exit", undefined],
+    ["fullscreen_enter", { msAway: 900 }],
+    ["tech_issue", { kind: "low_fps" }],
   ];
   it.each(examples)("accetta %s", (type, data, extra) => {
     const r = validateEvent(ev(type, data, extra));
@@ -43,6 +50,13 @@ describe("validateEvent", () => {
     expect(validateEvent(ev("paste", { field: "a", chars: 3, content: "secret" }))).toBeNull();
     expect(validateEvent(ev("position_sample", { x: 1000, z: 0 }))).toBeNull();
     expect(validateEvent("niente")).toBeNull();
+  });
+  it("versione 3: valori fuori elenco, campi in più e first_action senza enigma", () => {
+    expect(validateEvent(ev("mode_change", { mode: "tablet" }))).toBeNull();
+    expect(validateEvent(ev("mode_change", { mode: "vr", headset: "x" }))).toBeNull();
+    expect(validateEvent(ev("tech_issue", { kind: "nausea" }))).toBeNull();
+    expect(validateEvent(ev("fullscreen_enter", {}))).toBeNull();
+    expect(validateEvent(ev("first_action", { msSinceOpen: 1 }))).toBeNull();
   });
   it("validazione legata alla stanza", () => {
     const r = getRoom("dev-1")!;
@@ -141,14 +155,51 @@ describe("stats", () => {
     const m = buildMetrics(room, states, answers, events, session);
     expect(m.accuracy).toBe(0.5);
     expect(m.puzzleOrder).toEqual(["p1", "p2", "p3"]);
-    expect(m.anomalies).toEqual({ focusLostCount: 1, focusLostMs: 5000, pasteCount: 1, pasteChars: 12 });
+    expect(m.anomalies).toEqual({ focusLostCount: 1, focusLostMs: 5000, pasteCount: 1, pasteChars: 12, fullscreenExitCount: null, fullscreenAwayMs: null });
+    expect(m.techIssues).toBeNull();
     expect(m.exploration.objectsInteracted).toBe(1);
     expect(m.exploration.areaCoverage).toBeGreaterThan(0);
     noNaN(m);
     const empty = buildMetrics(room, [], [], [], { ...session, finishedAt: null });
     expect(empty.accuracy).toBeNull();
     expect(empty.consistency).toBeNull();
+    expect(empty.process).toEqual({ avgFirstActionMs: null, reopenedPuzzles: null, avgRecoveryMs: null, solvedAfterHint: null });
     noNaN(empty);
+  });
+  it("metriche di processo, schermo intero e problemi tecnici", () => {
+    const v3 = [
+      E(0, "mode_change", { mode: "desktop" }),
+      E(1000, "puzzle_open", {}, "p1"),
+      E(2000, "first_action", { msSinceOpen: 1000 }, "p1"),
+      E(2500, "first_action", { msSinceOpen: 9999 }, "p1"), // seconda nella stessa apertura: ignorata
+      E(3000, "puzzle_close", {}, "p1"),
+      E(4000, "puzzle_open", {}, "p1"),
+      E(7000, "first_action", { msSinceOpen: 3000 }, "p1"),
+      E(8000, "puzzle_open", {}, "p2"),
+      E(9000, "fullscreen_exit"),
+      E(9500, "fullscreen_enter", { msAway: 500 }),
+      E(10000, "tech_issue", { kind: "network" }),
+    ];
+    const tries = [
+      { puzzleId: "p2", attempt: 1, correct: false, createdAt: new Date(start.getTime() + 10_000) },
+      { puzzleId: "p1", attempt: 1, correct: true, createdAt: new Date(start.getTime() + 12_000) },
+      { puzzleId: "p2", attempt: 2, correct: false, createdAt: new Date(start.getTime() + 14_000) },
+      { puzzleId: "p2", attempt: 3, correct: true, createdAt: new Date(start.getTime() + 20_000) },
+    ];
+    const m = buildMetrics(room, states, tries, v3, session);
+    // p1 risolto senza aiuti, p2 con un aiuto
+    expect(m.process).toEqual({ avgFirstActionMs: 2000, reopenedPuzzles: 1, avgRecoveryMs: 5000, solvedAfterHint: 1 });
+    expect(m.anomalies).toMatchObject({ fullscreenExitCount: 1, fullscreenAwayMs: 500 });
+    expect(m.techIssues).toEqual({ lowFps: 0, network: 1, xrExit: 0 });
+    const never = buildMetrics(room, states, tries, [E(0, "mode_change", { mode: "desktop" }), E(9, "fullscreen_exit")], session);
+    expect(never.anomalies).toMatchObject({ fullscreenExitCount: 1, fullscreenAwayMs: null });
+  });
+  it("modalità usata per più tempo", () => {
+    const M = (t: number, mode: string) => E(t, "mode_change", { mode });
+    expect(modeUsage([], 1000)).toEqual({ mode: null, modesUsed: [] });
+    expect(modeUsage([M(700, "desktop"), M(0, "desktop"), M(100, "vr")], 1000)).toEqual({ mode: "vr", modesUsed: ["desktop", "vr"] });
+    // un evento oltre la fine non aggiunge tempo
+    expect(modeUsage([M(0, "mobile"), M(5000, "vr")], 1000)).toEqual({ mode: "mobile", modesUsed: ["mobile", "vr"] });
   });
   it("deviceFromEvents", () => {
     expect(deviceFromEvents(events)).toEqual({ class: "desktop", screenBand: "1280-1919", avgFps: 58 });
@@ -165,7 +216,7 @@ describe("ingestEvents e retention (DB di sviluppo)", () => {
 
   async function mkSession(
     finishedAt: Date | null,
-    opts: { startedAt?: Date | null; inviteExpiresAt?: Date; noSession?: boolean } = {},
+    opts: { startedAt?: Date | null; inviteExpiresAt?: Date; noSession?: boolean; roomId?: string; consentVersion?: string } = {},
   ) {
     const company = await prisma.company.create({
       data: { name: "Test", email: `t-${randomUUID()}@test.local`, passwordHash: "x" },
@@ -183,8 +234,8 @@ describe("ingestEvents e retention (DB di sviluppo)", () => {
           : {
               session: {
                 create: {
-                  roomId: "dev-1",
-                  consentVersion: "v",
+                  roomId: opts.roomId ?? "dev-1",
+                  consentVersion: opts.consentVersion ?? "v",
                   consentedAt: new Date(),
                   startedAt: opts.startedAt === undefined ? new Date() : opts.startedAt,
                   finishedAt,
@@ -212,10 +263,12 @@ describe("ingestEvents e retention (DB di sviluppo)", () => {
     const { sessionId: old } = await mkSession(new Date(Date.now() - 200 * 86400_000));
     const { sessionId: recent } = await mkSession(new Date());
     await ingestEvents(prisma, old, [ev("room_enter", undefined)]);
+    await prisma.feedback.create({ data: { sessionId: old, clarity: 3, difficulty: 3, controls: 3 } });
     const n = await purgeExpired(prisma);
     expect(n).toBeGreaterThanOrEqual(1);
     expect(await prisma.session.findUnique({ where: { id: old } })).toBeNull();
     expect(await prisma.event.count({ where: { sessionId: old } })).toBe(0);
+    expect(await prisma.feedback.count({ where: { sessionId: old } })).toBe(0);
     expect(await prisma.session.findUnique({ where: { id: recent } })).not.toBeNull();
   });
 
@@ -233,6 +286,77 @@ describe("ingestEvents e retention (DB di sviluppo)", () => {
     expect(await exists(abandoned.candidateId)).toBe(false);
     expect(await exists(freshInvite.candidateId)).toBe(true);
     expect(await exists(stillOpen.candidateId)).toBe(true);
+  });
+
+  it("purgeExpired: demo dopo 24 ore, richieste rifiutate dopo 180 giorni, contatori scaduti", async () => {
+    const ago = (hours: number) => new Date(Date.now() - hours * 3600_000);
+    const mkCompany = async (email: string) => {
+      const c = await prisma.company.upsert({ where: { email }, update: {}, create: { name: "Test", email, passwordHash: "x" } });
+      return c.id;
+    };
+    const existed = await prisma.company.findUnique({ where: { email: config.demoCompanyEmail } });
+    const demoCo = await mkCompany(config.demoCompanyEmail);
+    if (!existed) created.push(demoCo);
+    const realCo = await mkCompany(`t-${randomUUID()}@test.local`);
+    created.push(realCo);
+    const mk = async (companyId: string, email: string, createdAt: Date) =>
+      (await prisma.candidate.create({
+        data: {
+          companyId, name: "T", email, createdAt, inviteToken: randomUUID(), inviteExpiresAt: new Date(Date.now() + 1e9),
+          session: { create: { roomId: "sviluppatore", consentVersion: "v", consentedAt: createdAt, startedAt: createdAt } },
+        },
+      })).id;
+    const oldDemo = await mk(demoCo, "demo-1@demo.invalid", ago(25));
+    const kept = [
+      await mk(demoCo, "demo-2@demo.invalid", ago(23)),
+      await mk(demoCo, "vero@example.com", ago(25)),
+      await mk(realCo, "demo-3@demo.invalid", ago(25)),
+    ];
+
+    const account = await prisma.candidateAccount.create({ data: { name: "T", email: `t-${randomUUID()}@test.local`, passwordHash: "x" } });
+    const request = (status: string, days: number) =>
+      prisma.companyRequest.create({ data: { accountId: account.id, companyName: "T", status, reviewedAt: ago(days * 24) } });
+    await request("rejected", 181);
+    const keptRequests = [(await request("rejected", 179)).id, (await request("approved", 181)).id];
+    const key = randomUUID();
+    await prisma.rateLimitHit.createMany({
+      data: [{ key: `${key}-old`, count: 1, resetAt: ago(1) }, { key: `${key}-new`, count: 1, resetAt: ago(-1) }],
+    });
+
+    await purgeExpired(prisma);
+    expect(await prisma.session.count({ where: { candidateId: oldDemo } })).toBe(0);
+    expect(await prisma.candidate.findUnique({ where: { id: oldDemo } })).toBeNull();
+    expect(await prisma.candidate.count({ where: { id: { in: kept } } })).toBe(3);
+    const left = await prisma.companyRequest.findMany({ where: { accountId: account.id } });
+    expect(left.map((r) => r.id).sort()).toEqual(keptRequests.sort());
+    expect((await prisma.rateLimitHit.findMany({ where: { key: { startsWith: key } } })).map((r) => r.key)).toEqual([`${key}-new`]);
+
+    await prisma.candidate.deleteMany({ where: { id: { in: kept } } });
+    await prisma.candidateAccount.delete({ where: { id: account.id } });
+    await prisma.rateLimitHit.deleteMany({ where: { key: { startsWith: key } } });
+  });
+
+  it("eventi v3 solo con il consenso alla versione 3", async () => {
+    expect(["2026-12-17", "2026-12-17-v2", "9999-sconosciuta", CONSENT_VERSION].map(coversV3Data)).toEqual([false, false, false, true]);
+    const batch = () => [ev("focus_lost", undefined), ev("mode_change", { mode: "vr" }), ev("fullscreen_exit", undefined)];
+    const { sessionId: old } = await mkSession(null, { consentVersion: "2026-12-17-v2" });
+    expect(await ingestEvents(prisma, old, batch())).toEqual({ accepted: 1, duplicates: 0, discarded: 2 });
+    const { sessionId: now } = await mkSession(null, { consentVersion: CONSENT_VERSION });
+    expect(await ingestEvents(prisma, now, batch())).toEqual({ accepted: 3, duplicates: 0, discarded: 0 });
+  });
+
+  it("tech_issue: al massimo uno al minuto per tipo, anche tra invii diversi", async () => {
+    const { sessionId: sid } = await mkSession(null, { consentVersion: CONSENT_VERSION });
+    const issue = (t: number, kind: string) => ev("tech_issue", { kind }, { t });
+    const first = issue(0, "network");
+    expect(await ingestEvents(prisma, sid, [first, issue(59_999, "network"), issue(10, "low_fps")])).toEqual({ accepted: 2, duplicates: 0, discarded: 1 });
+    expect(await ingestEvents(prisma, sid, [first, issue(30_000, "network"), issue(60_000, "network")])).toEqual({ accepted: 1, duplicates: 1, discarded: 1 });
+  });
+
+  it("senza stanze esplicite usa quelle del ruolo: elettricista", async () => {
+    const { sessionId: sid } = await mkSession(null, { roomId: "elettricista" });
+    const res = await ingestEvents(prisma, sid, [ev("room_enter", undefined, { roomId: roleRoomIds("elettricista")[0] })]);
+    expect(res).toEqual({ accepted: 1, duplicates: 0, discarded: 0 });
   });
 
   it("tetto di eventi per sessione", async () => {

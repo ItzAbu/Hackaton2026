@@ -22,7 +22,7 @@ import {
   toPublicRoom,
 } from "../rooms/catalog.js";
 import type { Room } from "../rooms/types.js";
-import { CONSENT_TEXT, CONSENT_VERSION } from "../services/consent.js";
+import { CONSENT_TEXT, CONSENT_VERSION, coversV3Data } from "../services/consent.js";
 import {
   closeRoom,
   currentRoomId,
@@ -49,6 +49,8 @@ const startBody = z.object({ language: z.string().max(40).optional() });
 const roleOf = (c: { role: string }) => (isRoleId(c.role) ? c.role : "sviluppatore");
 const answerBody = z.object({ puzzleId: z.string().min(1).max(50), answer: z.unknown() });
 const eventsBody = z.object({ sessionId: z.string().min(1).max(100), events: z.array(z.unknown()).min(1) });
+const vote = z.number().int().min(1).max(5);
+const feedbackBody = z.object({ clarity: vote, difficulty: vote, controls: vote }).strict();
 const hintBody = z.object({ puzzleId: z.string().min(1).max(50) });
 
 /** Numero casuale in [0, 1) da sorgente crittografica (estrazione degli enigmi non prevedibile). */
@@ -374,6 +376,25 @@ export async function playRoutes(app: FastifyInstance) {
     // roomId degli eventi: una delle stanze del ruolo (o dev-1 per le partite vecchie)
     const rooms = isLegacySession(session) ? [getRoom(session.roomId)].filter((r): r is Room => !!r) : roleRooms(session.roomId);
     return ingestEvents(prisma, session.id, body.events, rooms);
+  });
+
+  // Questionario facoltativo: una volta sola, non entra nel punteggio e l'azienda non lo riceve mai
+  app.post("/:token/feedback", cfg, async (request, reply) => {
+    const { token } = request.params as { token: string };
+    const body = parse(feedbackBody, request.body);
+    const session = requireSession(await load(token));
+    if (!coversV3Data(session.consentVersion)) {
+      throw new AppError(403, "consent_required", "Il consenso dato non comprende il questionario");
+    }
+    if (!session.finishedAt) throw new AppError(409, "conflict", "La partita non è finita");
+    try {
+      await prisma.feedback.create({ data: { sessionId: session.id, ...body } });
+    } catch (err) {
+      // La chiave unica sulla sessione fa passare un solo invio anche se sono contemporanei
+      if ((err as { code?: string }).code !== "P2002") throw err;
+      throw new AppError(409, "conflict", "Questionario già inviato");
+    }
+    return reply.status(204).send();
   });
 
   app.post("/:token/finish", cfg, async (request) => {

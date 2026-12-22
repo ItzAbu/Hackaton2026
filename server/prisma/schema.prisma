@@ -63,6 +63,16 @@ model Session {
   answers        Answer[]
   events         Event[]
   hints          HintUse[]
+  feedback       Feedback?
+}
+
+// Questionario facoltativo di fine partita (voti 1-5): solo medie per l'amministratore, mai all'azienda.
+model Feedback {
+  sessionId  String  @id
+  session    Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  clarity    Int
+  difficulty Int
+  controls   Int
 }
 
 // Stato di una stanza della partita (versione 2). Le sessioni vecchie (roomId "dev-1") non hanno righe qui.
@@ -141,6 +151,7 @@ model Event {
 
   @@unique([sessionId, eventId])
   @@index([sessionId, t])
+  @@index([sessionId, type])
 }
 
 // Account del candidato per il portale "I miei inviti". Facoltativo: si può giocare anche solo col link.

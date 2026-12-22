@@ -1,5 +1,6 @@
 // Funzioni pure: metriche sul COME si svolge il compito (nessuna emozione, stress o personalità).
 import type { Puzzle, SceneProp } from "../rooms/types.js";
+import { V3_EVENT_TYPES, type EventType } from "./schema.js";
 
 /**
  * Vista su cui si calcolano statistiche e metriche: una stanza del catalogo (partite vecchie) oppure,
@@ -148,7 +149,65 @@ export interface Metrics {
   consistency: number | null;
   puzzleOrder: string[];
   exploration: { objectsInteracted: number; objectsTotal: number; areaCoverage: number | null };
-  anomalies: { focusLostCount: number; focusLostMs: number; pasteCount: number; pasteChars: number };
+  anomalies: {
+    focusLostCount: number;
+    focusLostMs: number;
+    pasteCount: number;
+    pasteChars: number;
+    fullscreenExitCount: number | null;
+    fullscreenAwayMs: number | null;
+  };
+  process: ProcessMetrics;
+  techIssues: { lowFps: number; network: number; xrExit: number } | null;
+}
+
+/** Ogni campo è null se il dato manca, mai 0. */
+export interface ProcessMetrics {
+  avgFirstActionMs: number | null;
+  reopenedPuzzles: number | null;
+  avgRecoveryMs: number | null;
+  solvedAfterHint: number | null;
+}
+
+const avg = (v: number[]): number | null => (v.length > 0 ? Math.round(v.reduce((s, x) => s + x, 0) / v.length) : null);
+
+function buildProcess(states: StateLike[], answers: AnswerLike[], ordered: EventLike[]): ProcessMetrics {
+  // Aperture per enigma: due puzzle_open di fila sullo stesso enigma sono la stessa apertura (come in activeByPuzzle)
+  const opens = new Map<string, number>();
+  let current: string | null = null;
+  const firstActions: number[] = [];
+  const counted = new Set<string>();
+  for (const e of ordered) {
+    if (!e.puzzleId) continue;
+    if (e.type === "puzzle_open" && current !== e.puzzleId) {
+      current = e.puzzleId;
+      opens.set(current, (opens.get(current) ?? 0) + 1);
+      counted.delete(current);
+    } else if (e.type === "puzzle_close" && current === e.puzzleId) {
+      current = null;
+    } else if (e.type === "first_action" && !counted.has(e.puzzleId)) {
+      counted.add(e.puzzleId);
+      firstActions.push(num(e.data.msSinceOpen));
+    }
+  }
+
+  const recoveries: number[] = [];
+  const lastWrong = new Map<string, number>();
+  for (const a of [...answers].sort((x, y) => x.attempt - y.attempt)) {
+    const at = a.createdAt.getTime();
+    const wrongAt = lastWrong.get(a.puzzleId);
+    if (wrongAt !== undefined) recoveries.push(Math.max(0, at - wrongAt));
+    if (a.correct) lastWrong.delete(a.puzzleId);
+    else lastWrong.set(a.puzzleId, at);
+  }
+
+  return {
+    avgFirstActionMs: avg(firstActions),
+    reopenedPuzzles: opens.size > 0 ? [...opens.values()].filter((n) => n > 1).length : null,
+    avgRecoveryMs: avg(recoveries),
+    // Gli aiuti si danno solo prima della soluzione: risolto con aiuti = risolto dopo un aiuto
+    solvedAfterHint: states.length > 0 ? states.filter((s) => s.solvedAt && s.hintsUsed > 0).length : null,
+  };
 }
 
 export function buildMetrics(
@@ -221,6 +280,11 @@ export function buildMetrics(
   let focusLostMs = 0;
   let pasteCount = 0;
   let pasteChars = 0;
+  // Il client v3 manda sempre mode_change all'inizio: senza eventi v3 questi dati non sono stati raccolti
+  const v3 = ordered.some((e) => V3_EVENT_TYPES.has(e.type as EventType));
+  let fullscreenExitCount = 0;
+  const fullscreenAway: number[] = [];
+  const techIssues = { lowFps: 0, network: 0, xrExit: 0 };
   for (const e of ordered) {
     if (e.type === "object_interact" && typeof e.data.objectId === "string") {
       const a = areaOf(e);
@@ -237,6 +301,12 @@ export function buildMetrics(
     else if (e.type === "paste") {
       pasteCount++;
       pasteChars += num(e.data.chars);
+    } else if (e.type === "fullscreen_exit") fullscreenExitCount++;
+    else if (e.type === "fullscreen_enter") fullscreenAway.push(num(e.data.msAway));
+    else if (e.type === "tech_issue") {
+      if (e.data.kind === "low_fps") techIssues.lowFps++;
+      else if (e.data.kind === "network") techIssues.network++;
+      else if (e.data.kind === "xr_exit") techIssues.xrExit++;
     }
   }
 
@@ -253,7 +323,18 @@ export function buildMetrics(
       objectsTotal,
       areaCoverage: totalCells > 0 ? r2(Math.min(1, cells.size / totalCells)) : null,
     },
-    anomalies: { focusLostCount, focusLostMs, pasteCount, pasteChars },
+    anomalies: {
+      focusLostCount,
+      focusLostMs,
+      pasteCount,
+      pasteChars,
+      fullscreenExitCount: v3 ? fullscreenExitCount : null,
+      // Uscito e mai rientrato: la durata non si conosce
+      fullscreenAwayMs:
+        !v3 || (fullscreenExitCount > 0 && fullscreenAway.length === 0) ? null : fullscreenAway.reduce((s, x) => s + x, 0),
+    },
+    process: buildProcess(states, answers, ordered),
+    techIssues: v3 ? techIssues : null,
   };
 }
 
@@ -306,6 +387,19 @@ export function buildTimeline(
   for (const h of server.hints)
     out.push({ t: rel(h.createdAt), type: "hint_request", puzzleId: h.puzzleId, hintNumber: h.hintNumber });
   return out.sort((x, y) => x.t - y.t);
+}
+
+/** Modalità usata per più tempo (null se sconosciuta) e modalità usate, in ordine di primo uso. */
+export function modeUsage(events: EventLike[], endMs: number): { mode: string | null; modesUsed: string[] } {
+  const changes = sorted(events).filter((e) => e.type === "mode_change");
+  const at = (i: number) => Math.min(changes[i]?.t ?? endMs, endMs);
+  const totals = new Map<string, number>();
+  changes.forEach((e, i) => {
+    const mode = String(e.data.mode);
+    totals.set(mode, (totals.get(mode) ?? 0) + at(i + 1) - at(i));
+  });
+  const [top] = [...totals].sort((a, b) => b[1] - a[1]);
+  return { mode: top?.[0] ?? null, modesUsed: [...totals.keys()] };
 }
 
 export interface DeviceInfo {
