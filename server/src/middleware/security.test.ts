@@ -96,10 +96,15 @@ describe("log e proxy", () => {
 it("netlify.toml ha gli stessi header di sicurezza del server", async () => {
   const toml = readFileSync(new URL("../../../netlify.toml", import.meta.url), "utf8").split("[headers.values]")[1];
   const pages = Object.fromEntries([...toml.matchAll(/^\s*([A-Za-z-]+) = "(.*)"\r?$/gm)].map((m) => [m[1].toLowerCase(), m[2]]));
-  const { headers } = await app.inject("/api/health");
+  // Come in produzione (Netlify): CSP senza localhost e HSTS
+  const { isProduction } = config;
+  config.isProduction = true;
+  const prod = await buildApp({ logger: false });
+  config.isProduction = isProduction;
+  const { headers } = await prod.inject("/api/health");
+  await prod.close();
   const own = ["vary", "content-type", "content-length", "date", "connection", "access-control-allow-origin"];
   const server = Object.fromEntries(Object.entries(headers).filter(([k]) => !own.includes(k)));
-  // HSTS sul server c'è solo in produzione
-  expect(pages).toEqual({ ...server, "strict-transport-security": "max-age=15552000; includeSubDomains" });
+  expect(pages).toEqual(server);
   expect(pages["permissions-policy"]).toContain("xr-spatial-tracking=(self)");
 });

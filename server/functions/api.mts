@@ -1,4 +1,4 @@
-// Netlify Function (v2): tutte le /api/* passano all'app Fastify del server, senza aprire porte (app.inject).
+// Netlify Function (v2): tutte le /api/* (e i file pubblici della guida agentica) passano all'app Fastify del server, senza aprire porte (app.inject).
 import type { FastifyInstance } from "fastify";
 
 // Solo i campi del contesto Netlify che servono (niente dipendenza da @netlify/functions)
@@ -49,4 +49,4 @@ export default async (req: Request, context: NetlifyContext = {}): Promise<Respo
   return new Response(noBody ? null : new Uint8Array(res.rawPayload), { status: res.statusCode, headers });
 };
 
-export const config = { path: "/api/*" };
+export const config = { path: ["/api/*", "/agent-manifest.json", "/links.json", "/agents/*"] };
