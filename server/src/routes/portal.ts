@@ -9,6 +9,7 @@ import { isValidInviteToken } from "../middleware/rate-limit.js";
 import { ROLES, getRoom, isKnownRole, roleRoomIds } from "../rooms/catalog.js";
 import { isLegacySession } from "../services/game.js";
 import { candidateStatus, closeExpiredSessions } from "../services/session.js";
+import { gameOf } from "./play.js";
 import { reviewBody, reviewView } from "./review-shared.js";
 
 type Row = Candidate & { company: Company; session: Session | null };
@@ -27,11 +28,11 @@ function portalStatus(c: Row, session: Session | null): PortalStatus {
   return s;
 }
 
-// Titolo dell'invito: le partite v2 (e gli inviti non ancora iniziati) sono le 5 stanze del ruolo,
+// Titolo dell'invito: le partite v2 (e gli inviti non ancora iniziati) sono le stanze del gioco (5, o 2 nella demo),
 // quelle vecchie il titolo della loro stanza (dev-1)
-function roomTitle(role: string, session: Session | null): string {
+function roomTitle(c: Row, session: Session | null): string {
   if (!session?.startedAt || !isLegacySession(session)) {
-    const id = isKnownRole(role) ? role : "sviluppatore";
+    const id = session?.startedAt && isKnownRole(session.roomId) ? session.roomId : gameOf(c);
     return `${ROLES[id].title} · ${roleRoomIds(id).length} stanze`;
   }
   return getRoom(session.roomId)?.title ?? "";
@@ -43,7 +44,7 @@ function inviteView(c: Row, session: Session | null) {
   return {
     id: c.id,
     companyName: c.company.name,
-    roomTitle: roomTitle(c.role, session),
+    roomTitle: roomTitle(c, session),
     status,
     invitedAt: c.createdAt.toISOString(),
     expiresAt: c.inviteExpiresAt.toISOString(),

@@ -130,3 +130,7 @@ File: server/src/rooms/demo/rooms.ts, server/src/rooms/registry.ts, server/src/r
 ## 2026-12-22 16:21 - cervello
 Scelta la grafica A, La linea: carattere Barlow in locale, colori comuni aggiornati, via il font Outfit
 File: web/src/styles/design-tokens.css, docs/log/decisioni.md, docs/backlog.md
+
+## 2026-12-22 16:25 - cervello
+Portale: il titolo dell'invito conta le stanze del gioco vero, 2 per la demo
+File: server/src/routes/portal.ts, server/src/routes/play.ts

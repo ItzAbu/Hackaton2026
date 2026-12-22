@@ -53,7 +53,7 @@ const roleOf = (c: { role: string }) => (isKnownRole(c.role) ? c.role : "svilupp
  * Gioco (stanze ed enigmi) di una partita non ancora iniziata: le demo hanno le loro stanze.
  * Servono sia l'email demo sia l'azienda demo: un'azienda vera non può far giocare gli enigmi di prova.
  */
-const gameOf = (c: LoadedInvite): RoleId =>
+export const gameOf = (c: { email: string; role: string; company: { email: string } }): RoleId =>
   c.email.endsWith(DEMO_DOMAIN) && c.company.email === config.demoCompanyEmail ? (`demo-${roleOf(c)}` as RoleId) : roleOf(c);
 const answerBody = z.object({ puzzleId: z.string().min(1).max(50), answer: z.unknown() });
 const eventsBody = z.object({ sessionId: z.string().min(1).max(100), events: z.array(z.unknown()).min(1) });

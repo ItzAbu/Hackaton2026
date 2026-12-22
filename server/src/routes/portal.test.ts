@@ -91,6 +91,18 @@ describe("portale candidato", () => {
     expect(gone.statusCode).toBe(410);
   });
 
+  it("titolo dell'invito: 5 stanze per le selezioni, 2 per la demo", async () => {
+    const real = await invite(companyAuth, `titolo-${suffix}@example.com`);
+    const demo = (await post("/api/demo", {})).json().token as string;
+    for (const [token, rooms] of [[real.url.split("/play/")[1], 5], [demo, 2]] as const) {
+      const res = await post("/api/candidate/invites/claim", { link: `/play/${token}` }, other.headers);
+      expect(res.statusCode).toBe(200);
+      const list = (await get("/api/candidate/invites", other.headers)).json().invites;
+      expect(list.find((i: any) => i.playUrl.endsWith(token)).roomTitle).toMatch(new RegExp(`${rooms} stanze$`));
+    }
+    await prisma.candidate.deleteMany({ where: { inviteToken: demo } });
+  });
+
   it("recensione: 403 senza inviti conclusi, poi 200", async () => {
     expect((await get("/api/candidate/review", other.headers)).json()).toEqual({ review: null });
     expect((await put("/api/candidate/review", { rating: 5 }, other.headers)).statusCode).toBe(403);
