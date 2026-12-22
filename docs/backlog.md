@@ -118,6 +118,10 @@ Regole: al massimo 2 o 3 agenti insieme, solo per lavori grandi e su file divers
 - File: server/src/rooms/, server/src/services/game.ts, server/src/routes/demo.ts e test.
 - Accettazione: nessun enigma della demo compare in una partita vera; una prova più corta va bene, ma la pagina /demo deve dirlo.
 
+### P4b. Le aziende creano i propri giochi (utente, 22/12) · DA DISCUTERE, non partire
+- Proposta completa in docs/proposte/crea-giochi.md: stanze pronte, prove del nostro archivio o scritte dall'azienda, anteprima, versioni.
+- Dopo P4 e solo quando l'utente ha risposto alle domande in fondo alla proposta.
+
 ### P5. Decisione umana registrata · un agente Sonnet per server e web
 - Obiettivo: esito, motivo e chi ha deciso, nel dettaglio candidato.
 - Prima: scrivere il dato in docs/dati.md e nel contratto e avere l'ok dell'utente, perché è un dato nuovo.
@@ -132,6 +136,7 @@ Regole: al massimo 2 o 3 agenti insieme, solo per lavori grandi e su file divers
 - Come il Contabile: pagina /admin/developer, "Aggiungere un gioco". Parte dopo P3, perché tocca gli stessi file.
 
 ## In attesa dell'utente
+- Scelte sulla creazione dei giochi (docs/proposte/crea-giochi.md).
 - Un contabile che controlli i contenuti (elenco delle voci dubbie: co-4-02, co-4-05, co-4-06, co-5-01, co-5-04, co-5-07).
 - Prova sul Meta Quest 3 vero.
 - Servizio per l'invio delle email.

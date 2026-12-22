@@ -114,3 +114,7 @@ File: web/src/game, web/src/services/mock/contabile, web/src/company
 ## 2026-12-22 12:56 - cervello
 Pianificazione delle 13:00: backlog ripulito e ondata delle 15:40 con brief pronti
 File: docs/backlog.md
+
+## 2026-12-22 12:59 - cervello
+Proposta: creazione dei giochi da parte delle aziende, da discutere con l'utente
+File: docs/proposte/crea-giochi.md
