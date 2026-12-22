@@ -212,6 +212,11 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
 
   const fogK = isTouch() ? 0.7 : 1; // su telefono la nebbia si vede prima: meno geometria visibile
 
+  // Nel visore la pagina non si ridisegna e ResizeObserver tace: senza questa misura il Canvas, montato a sessione aperta, non parte
+  useEffect(() => {
+    window.dispatchEvent(new Event("resize"));
+  }, []);
+
   return (
     <div style={{ width: "100%", height: "100%", position: "relative" }}>
       <Canvas

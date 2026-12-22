@@ -20,6 +20,12 @@ function fakeHeadset() {
     const cy = Math.cos(yaw / 2), sy = Math.sin(yaw / 2), cp = Math.cos(pitch / 2), sp = Math.sin(pitch / 2);
     return new XRRigidTransform({ x: x + dx * Math.cos(yaw), y, z: z - dx * Math.sin(yaw) }, { x: cy * sp, y: sy * cp, z: -sy * sp, w: cy * cp });
   };
+  // Come sul Quest: in sessione la pagina non si ridisegna, quindi requestAnimationFrame e ResizeObserver tacciono fino all'uscita
+  const raf = window.requestAnimationFrame.bind(window), RealObserver = window.ResizeObserver;
+  let waiting = [];
+  const whenShown = (fn) => (ctl.session ? waiting.push(fn) : fn());
+  window.requestAnimationFrame = (cb) => raf((t) => whenShown(() => cb(t)));
+  window.ResizeObserver = class extends RealObserver { constructor(cb) { super((e, o) => whenShown(() => cb(e, o))); } };
   const near = 0.1, far = 60;
   const proj = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -(far + near) / (far - near), -1, 0, 0, (-2 * far * near) / (far - near), 0]);
   const frame = {
@@ -44,9 +50,9 @@ function fakeHeadset() {
     }
     updateRenderState(s) { Object.assign(this.renderState, s); }
     async requestReferenceSpace(type) { ctl.space = type; return {}; }
-    requestAnimationFrame(cb) { return window.requestAnimationFrame((t) => { if (!this.ended) { ctl.frames++; cb(t, frame); } }); }
+    requestAnimationFrame(cb) { return raf((t) => { if (!this.ended) { ctl.frames++; cb(t, frame); } }); }
     cancelAnimationFrame(id) { window.cancelAnimationFrame(id); }
-    async end() { if (this.ended) return; this.ended = true; ctl.session = null; this.dispatchEvent(new Event("end")); }
+    async end() { if (this.ended) return; this.ended = true; ctl.session = null; this.dispatchEvent(new Event("end")); const late = waiting; waiting = []; late.forEach((fn) => raf(fn)); }
   }
   window.XRWebGLBinding = undefined;
   window.XRWebGLLayer = class {

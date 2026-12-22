@@ -206,3 +206,7 @@ File: web/src/company/RoomEditorPage.tsx, web/src/company/RoomsPage.tsx, web/src
 ## 2026-12-22 22:53 - cervello
 Crea stanza, tappa 6: tre stanze create da zero e giocate nel browser dai pannelli, 10 enigmi su 10
 File: server/scripts/prova-partita.ts, server/scripts/stanze-di-prova.json
+
+## 2026-12-22 23:12 - cervello
+VR dal Quest 3 vero: la stanza non partiva entrando in VR dalle istruzioni (il Canvas aspettava ResizeObserver, fermo in sessione). Corretto; il visore simulato ora si ferma come quello vero
+File: web/src/game/engine/RoomScene.tsx, web/scripts/prova-xr.mjs
