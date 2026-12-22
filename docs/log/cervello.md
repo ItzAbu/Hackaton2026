@@ -6,3 +6,7 @@ File: CLAUDE.md, .claude/commands/cervello.md, .claude/agents/capo-frontend.md, 
 ## 2026-12-22 10:58 - cervello
 Branch di lavoro: main su GitHub al posto di hack_iisve; ogni passo con voce nello storico, commit e push
 File: CLAUDE.md, LEGGIMI.md, .claude/commands/cervello.md, docs/log/decisioni.md
+
+## 2026-12-22 10:59 - cervello
+Creati i team ricerca e update (piano startup, via dell'utente). Restano fermi contratto API e nuovi dati, in attesa dell'ok
+File: .claude/agents, CLAUDE.md

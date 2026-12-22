@@ -2,13 +2,15 @@
 
 Piattaforma web con cui le aziende valutano i candidati tramite giochi: per ogni ruolo c'è un'escape room 3D, con stanze di difficoltà crescente. Dettagli in docs/prodotto.md.
 
-Un progetto solo, un branch solo (`main`, che contiene già tutto `frontend` e `backend`): un cervello e due team.
+Un progetto solo, un branch solo (`main`, che contiene già tutto `frontend` e `backend`): un cervello e quattro team.
 
 | Ruolo | Chi è | Cartelle |
 | --- | --- | --- |
 | cervello | la sessione principale di Claude (`/cervello <obiettivo>`) | contratto, decisioni, configurazioni alla radice |
 | team frontend | `capo-frontend` con gli operatori fe-* | web/** (tranne web/src/company/**) |
 | team backend | `capo-backend` con gli operatori be-* | server/** e web/src/company/** |
+| team ricerca | `capo-ricerca` con ri-mercato e ri-numeri | docs/ricerca/** |
+| team update | `capo-update` con up-backlog | docs/backlog.md |
 
 La sessione principale è sempre il cervello: pianifica, delega ai capi, controlla e unisce; non scrive codice dell'app, tranne correzioni minime. Regole complete in .claude/commands/cervello.md. Ruflo tiene uno swarm e una memoria per team (namespace `cervello`, `frontend`, `backend`). Per questo progetto valgono queste regole e questi agenti, non quelli generici della cartella superiore (../CLAUDE.md, ../.team).
 
