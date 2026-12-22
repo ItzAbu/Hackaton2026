@@ -140,7 +140,7 @@ Ordine: 1, 2, poi 3 e 4 (file diversi), poi 5. Per una demo rapida, nelle tappe 
 | --- | --- | --- |
 | 1 | Ambienti con punti sicuri, controllo della bozza e trasformazione in stanza (funzioni pure, server/src/rooms/custom/) | FATTA |
 | 2 | Editor web: ambiente, arredi, attività, controlli (web/src/company/room-editor/) | ora, in parallelo |
-| 3 | Anteprima 3D giocabile dell'azienda | ora, in parallelo |
+| 3 | Anteprima 3D giocabile dell'azienda (web/src/company/room-preview/) | FATTA |
 | 4 | Tabella, indice delle stanze pubblicate, rotte | in corso |
 | 5 | Collegamento editor e rotte, stanze proprie dentro "Crea gioco", avviso nel report | dopo 4 |
 | 6 | Partita intera col server vero, telefono, visore | alla fine |

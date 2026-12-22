@@ -4,7 +4,7 @@ import { Color, type AmbientLight, type DirectionalLight, type Fog, type Hemisph
 import { reducedMotion } from "../anim";
 import type { LayoutDef } from "../layouts";
 
-/** Stato delle luci della stanza dell'elettricista: 1 = accese, 0 = spente. Lo leggono faretti e plafoniere (LampFace, CeilPanel). */
+/** Stato delle luci di una stanza da cantiere (def.site): 1 = accese, 0 = spente. Lo leggono faretti e plafoniere (LampFace, CeilPanel). */
 export const lamps = { k: 1 };
 
 type V3 = [number, number, number];
@@ -16,7 +16,7 @@ const OFF_TINT = "#5d6e80";
 const OFF_BG = "#1c2530";
 const OFF_LAMP = "#4a5560";
 
-/** Luci della stanza dell'elettricista: accese con i valori del layout, spente (penombra blu-grigia, nebbia più vicina)
+/** Luci di una stanza da cantiere (def.site): accese con i valori del layout, spente (penombra blu-grigia, nebbia più vicina)
  *  finché non sono risolti tutti gli enigmi. Un faro d'emergenza arancio resta acceso con le luci spente.
  *  Montare con key={room.id}: ogni stanza parte dal suo stato senza dissolvenza. */
 export function RoomLights({ def, lit }: { def: LayoutDef; lit: boolean }) {

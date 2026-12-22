@@ -218,7 +218,7 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
         gl={{ antialias: false, powerPreference: "low-power" }}
         camera={{ position: [0, 1.6, def.depth / 2 - 1.2], fov: 75, near: 0.1, far: 60 }}
       >
-        {room.role === "elettricista" ? (
+        {def.site ? (
           // cantiere: luci spente finché la stanza non è completata
           <RoomLights key={room.id} def={def} lit={lit} />
         ) : (

@@ -1,5 +1,9 @@
 // Controlli sui cinque layout del cantiere: dimensioni, corridoio e zona di partenza liberi, niente mobili sovrapposti.
 import { describe, expect, it } from "vitest";
+import { assistenzaCatalog } from "../../../services/mock/assistenza/catalog";
+import { contabileCatalog } from "../../../services/mock/contabile/catalog";
+import { elettricistaCatalog } from "../../../services/mock/elettricista/catalog";
+import { mockCatalog } from "../../../services/mock/mockCatalog";
 import { footprint, itemSize, LAYOUT_DEFS, LAYOUTS, NO_COLLIDE, resolveLayout, type Box } from "../layouts";
 
 const EXPECTED: Record<string, [number, number]> = {
@@ -74,3 +78,10 @@ for (const [id, [w, d]] of Object.entries(EXPECTED)) {
     });
   });
 }
+
+// RoomScene spegne le luci in base a def.site, non al ruolo: per i quattro giochi deve voler dire "solo l'elettricista"
+it("cantiere: tutte e sole le stanze dell'elettricista", () => {
+  const site = (rooms: { layout: string }[]) => rooms.map((r) => !!resolveLayout(r.layout).def.site);
+  expect(site(elettricistaCatalog)).toEqual(elettricistaCatalog.map(() => true));
+  expect(site([...mockCatalog, ...contabileCatalog, ...assistenzaCatalog, { layout: "reception" }])).not.toContain(true);
+});

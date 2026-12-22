@@ -1,0 +1,20 @@
+/* Anteprima 3D della bozza: usa le classi gm-* del gioco (candidate/game.css) dentro una <dialog> a tutto schermo. */
+.rp-preview { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; }
+.rp-stage { position: absolute; inset: 0; }
+.rp-preview .rp-stage:focus-visible { outline: none; }
+/* la barra resta sopra comandi a tocco e pannelli: l'uscita si vede sempre */
+.rp-preview .rp-bar { z-index: 60; grid-template-columns: minmax(0, 1fr) auto; }
+.rp-preview .rp-bar h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rp-actions { display: flex; gap: 10px; }
+.rp-preview .gm-pause { display: none; } /* niente tempo da fermare */
+.rp-preview .rp-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+
+@media (max-height: 500px) and (min-width: 480px) {
+  .rp-actions .gm-btn { min-height: 44px; padding: 6px 14px; }
+  .rp-preview .gm-dock { padding-top: 64px; }
+}
+@media (max-width: 720px) {
+  .rp-preview .rp-bar { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .rp-preview .gm-todo, .rp-preview .gm-dock { padding-top: 40px; }
+}
+:root:has(.rp-preview) { overflow: hidden; } /* la pagina sotto non scorre */

@@ -170,3 +170,7 @@ File: server/src/routes/custom-games.ts, server/prisma/schema.prisma, web/src/co
 ## 2026-12-22 21:23 - general-purpose (Opus)
 Crea stanza, tappa 1: ambienti con punti sicuri, controllo della bozza, trasformazione in stanza giocabile
 File: server/src/rooms/custom/environments.ts, server/src/rooms/custom/draft.ts, server/src/rooms/custom/compile.ts
+
+## 2026-12-22 21:25 - general-purpose (Opus)
+Crea stanza, tappa 3: anteprima 3D giocabile che non salva nulla; luci da cantiere legate all'ambiente, non al ruolo
+File: web/src/company/room-preview/RoomPreview.tsx, web/src/company/room-preview/PreviewStage.tsx, web/src/game/engine/RoomScene.tsx
