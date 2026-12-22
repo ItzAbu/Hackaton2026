@@ -67,6 +67,14 @@ export const SKILL_LABEL: Record<string, string> = {
   normativa: "Normativa",
   diagnosi: "Diagnosi",
   calcolo: "Calcolo",
+  complessita: "Complessità",
+  git: "Git",
+  asincrono: "Codice asincrono",
+  sql: "SQL",
+  http: "HTTP",
+  concorrenza: "Concorrenza",
+  architettura: "Architettura",
+  incidenti: "Gestione degli incidenti",
 };
 export type Role = "sviluppatore" | "elettricista";
 export const ROLE_LABEL: Record<Role, string> = { sviluppatore: "Sviluppatore", elettricista: "Elettricista" };

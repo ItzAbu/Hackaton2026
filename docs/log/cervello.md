@@ -54,3 +54,7 @@ File: web/src/company/reports
 ## 2026-12-22 11:26 - be-scoring
 SEC-1: id e ordine degli enigmi sequence, match e choice non rivelano più la soluzione. Riavviare il server senza partite in corso
 File: server/src/rooms
+
+## 2026-12-22 11:34 - be-dashboard
+N02 panoramica per gioco, N03 CSV elenco candidati, N04 confronto onesto, N05 sintesi e colloquio per i due giochi, N10 spiegazione del punteggio (da montare)
+File: web/src/company

@@ -1,7 +1,7 @@
 // Sintesi della prova: frasi descrittive SOLO sul compito svolto.
 // Niente giudizi su carattere, emozioni o idoneità: decide una persona (docs/dati.md).
 import { skillName as niceSkill } from "./format";
-import { DEV_ROOMS, roomTitle } from "./rooms";
+import { DEV_ROOMS, detailRoomTitle } from "./rooms";
 import type { CandidateDetail, PuzzleResult } from "./types";
 
 // Argomento degli enigmi della vecchia stanza dev-1 (docs/room-schema.md). Gli enigmi estratti
@@ -20,7 +20,7 @@ export interface Insights {
 }
 
 // Dentro una frase la competenza va in minuscolo ("lettura del codice").
-const skillName = (s: string) => { const n = niceSkill(s); return n.charAt(0).toLowerCase() + n.slice(1); };
+const skillName = (s: string) => { const n = niceSkill(s); return /^.[A-Z]/.test(n) ? n : n.charAt(0).toLowerCase() + n.slice(1); }; // "SQL" resta maiuscolo
 const isOld = (id: string) => /^p\d+$/.test(id);
 
 // "l'enigma 3 (argomento)" per la stanza vecchia, "l'enigma «titolo» (livello 3)" per quelli estratti.
@@ -50,9 +50,9 @@ export function buildInsights(d: CandidateDetail): Insights {
   const lv = d.levelReached;
   if (lv != null) {
     const last = DEV_ROOMS.length;
-    if (lv >= last) strengths.push(`Ha risolto tutte le ${last} stanze, fino a ${roomTitle(last)}.`);
-    else if (lv >= 3) strengths.push(`Ha raggiunto il livello ${lv} su ${last} (${roomTitle(lv)}).`);
-    else toExplore.push(lv === 0 ? "Non ha risolto nessuna stanza." : `Si è fermato al livello ${lv} su ${last} (${roomTitle(lv)}).`);
+    if (lv >= last) strengths.push(`Ha risolto tutte le ${last} stanze, fino a ${detailRoomTitle(d, last)}.`);
+    else if (lv >= 3) strengths.push(`Ha raggiunto il livello ${lv} su ${last} (${detailRoomTitle(d, lv)}).`);
+    else toExplore.push(lv === 0 ? "Non ha risolto nessuna stanza." : `Si è fermato al livello ${lv} su ${last} (${detailRoomTitle(d, lv)}).`);
   }
 
   if (puzzles && puzzles.length > 0) {

@@ -4,6 +4,8 @@ import { ROLE_LABEL, STATUS_LABEL, roleName, mmss, shortDate } from "./format";
 import { isConcluded, rankMap } from "./benchmark";
 import { InvitePanel } from "./InvitePanel";
 import { copyText } from "./InviteCard";
+import { listTable } from "./listCsv";
+import { downloadCsv, toCsv } from "./reports/csv";
 import { levelLabel } from "./rooms";
 import { navigate } from "./router";
 import type { CandidateListItem, CandidateStatus, CreatedCandidate } from "./types";
@@ -225,8 +227,16 @@ export function ListPage() {
               >
                 Confronta ({selected.length})
               </button>
+              <button
+                type="button"
+                className="co-btn co-btn-secondary"
+                disabled={visible.length === 0}
+                onClick={() => downloadCsv("candidati.csv", toCsv(listTable(visible)))}
+              >
+                Scarica CSV
+              </button>
               <span className="co-caption">
-                Spunta da 2 a 4 candidati conclusi. La posizione è un confronto con i candidati conclusi della tua azienda, non una norma generale.
+                Spunta da 2 a 4 candidati conclusi. La posizione è un confronto con i candidati conclusi dello stesso gioco nella tua azienda, non una norma generale.
               </span>
             </div>
 
@@ -321,7 +331,7 @@ export function ListPage() {
                               <span>{c.solvedCount ?? 0}/{c.totalPuzzles}</span>
                             </span>
                           </td>
-                          <td>{c.levelReached == null ? "-" : levelLabel(c.levelReached)}</td>
+                          <td>{c.levelReached == null ? "-" : levelLabel(c.levelReached, c.role)}</td>
                           <td>{c.durationSec == null ? "-" : mmss(c.durationSec)}</td>
                           <td>
                             {c.score ? (

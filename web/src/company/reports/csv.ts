@@ -47,7 +47,7 @@ export function downloadCsv(filename: string, csv: string): void {
 }
 
 /** Data e ora locali in formato italiano (gg/mm/aaaa hh:mm); vuoto se manca o non è valida. */
-function formatDate(iso: string | null | undefined): string | undefined {
+export function formatDate(iso: string | null | undefined): string | undefined {
   if (!iso) return undefined;
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return undefined;

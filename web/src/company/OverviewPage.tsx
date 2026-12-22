@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { api } from "./api";
 import { funnel, isConcluded, puzzleStats, type PuzzleStat } from "./benchmark";
-import { mmss } from "./format";
+import { ROLE_LABEL, mmss } from "./format";
 import { Link } from "./router";
 import type { CandidateDetail, CandidateListItem, CandidateStatus } from "./types";
 import { Onboarding } from "./Onboarding";
@@ -96,14 +96,32 @@ const STATUS_NAME: Record<CandidateStatus, string> = {
 const ORDER: CandidateStatus[] = ["invited", "consented", "playing", "finished", "expired"];
 const BINS = ["0-20%", "20-40%", "40-60%", "60-80%", "80-100%"];
 
-function ScoreDistribution({ counts }: { counts: number[] }) {
+type Role = keyof typeof ROLE_LABEL;
+const roleOf = (c: CandidateListItem): Role => c.role ?? "sviluppatore";
+
+/** Punteggi percentuali delle sole partite chiuse, con media e conteggi per fascia. */
+function scoreSummary(list: CandidateListItem[]) {
+  const pcts = list
+    .filter((c) => c.score && isConcluded(c))
+    .map((c) => (c.score!.max > 0 ? c.score!.total / c.score!.max : 0));
+  const bins = [0, 0, 0, 0, 0];
+  pcts.forEach((p) => { bins[Math.min(4, Math.floor(p * 5))] += 1; });
+  return {
+    avg: pcts.length ? `${Math.round((pcts.reduce((a, b) => a + b, 0) / pcts.length) * 100)}%` : "-",
+    bins,
+    scored: pcts.length,
+  };
+}
+
+function ScoreDistribution({ counts, role }: { counts: number[]; role?: Role }) {
+  const titleId = useId();
   const W = 420, H = 200, m = { l: 32, r: 8, t: 14, b: 28 };
   const max = Math.max(1, ...counts);
   const ih = H - m.t - m.b;
   const slot = (W - m.l - m.r) / counts.length;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="co-dist-t" className="co-svg">
-      <title id="co-dist-t">Distribuzione dei punteggi per fascia percentuale</title>
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby={titleId} className="co-svg">
+      <title id={titleId}>Distribuzione dei punteggi per fascia percentuale{role ? `, ${ROLE_LABEL[role]}` : ""}</title>
       <line x1={m.l} x2={W - m.r} y1={m.t + ih} y2={m.t + ih} className="co-axisline" />
       {[0, 0.5, 1].map((f) => (
         <text key={f} x={m.l - 6} y={m.t + ih - f * ih + 4} textAnchor="end" className="co-axis">
@@ -161,6 +179,7 @@ function StatusBar({ counts, total }: { counts: Record<CandidateStatus, number>;
 export function OverviewPage() {
   const [rows, setRows] = useState<CandidateListItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [choice, setChoice] = useState<Role | "all">("all");
 
   const load = useCallback(async () => {
     setError(null);
@@ -177,26 +196,38 @@ export function OverviewPage() {
     void load();
   }, [load]);
 
+  // Il selettore serve solo se ci sono almeno due giochi: altrimenti la scelta non conta.
+  const roles = useMemo(
+    () => (Object.keys(ROLE_LABEL) as Role[]).filter((r) => (rows ?? []).some((c) => roleOf(c) === r)),
+    [rows],
+  );
+  const selected = roles.length > 1 ? choice : "all";
+  const shown = useMemo(
+    () => (rows ?? []).filter((c) => selected === "all" || roleOf(c) === selected),
+    [rows, selected],
+  );
+
   const stats = useMemo(() => {
-    const list = rows ?? [];
     const counts: Record<CandidateStatus, number> = { invited: 0, consented: 0, playing: 0, finished: 0, expired: 0 };
-    list.forEach((c) => { counts[c.status] = (counts[c.status] ?? 0) + 1; });
+    shown.forEach((c) => { counts[c.status] = (counts[c.status] ?? 0) + 1; });
     const started = counts.playing + counts.finished + counts.expired;
-    const closed = list.filter((c) => c.score && (c.status === "finished" || c.status === "expired"));
-    const pcts = closed.map((c) => (c.score!.max > 0 ? c.score!.total / c.score!.max : 0));
-    const bins = [0, 0, 0, 0, 0];
-    pcts.forEach((p) => { bins[Math.min(4, Math.floor(p * 5))] += 1; });
-    const durs = list.map((c) => c.durationSec).filter((d): d is number => d != null);
+    const durs = shown.map((c) => c.durationSec).filter((d): d is number => d != null);
     return {
       counts,
       completion: started > 0 ? (counts.finished + counts.expired) / started : null,
-      avgScore: pcts.length ? pcts.reduce((a, b) => a + b, 0) / pcts.length : null,
       avgDur: durs.length ? durs.reduce((a, b) => a + b, 0) / durs.length : null,
-      bins,
-      scored: pcts.length,
-      recent: [...list].sort((a, b) => latestDate(b).localeCompare(latestDate(a))).slice(0, 6),
+      recent: [...shown].sort((a, b) => latestDate(b).localeCompare(latestDate(a))).slice(0, 6),
     };
-  }, [rows]);
+  }, [shown]);
+
+  // Punteggi di giochi diversi non si mescolano: con "Tutti" un gruppo per gioco.
+  const scoreGroups = useMemo(
+    () => (selected === "all" && roles.length > 1 ? roles : [undefined]).map((role) => ({
+      role,
+      ...scoreSummary(role ? shown.filter((c) => roleOf(c) === role) : shown),
+    })),
+    [shown, selected, roles],
+  );
 
   if (error) return <ErrorBox message={error} onRetry={() => void load()} />;
 
@@ -219,18 +250,32 @@ export function OverviewPage() {
 
   const { counts } = stats;
   const kpis: { label: string; value: string }[] = [
-    { label: "Candidati totali", value: String(rows.length) },
+    { label: "Candidati totali", value: String(shown.length) },
     { label: "Invitati in attesa", value: String(counts.invited + counts.consented) },
     { label: "In gioco", value: String(counts.playing) },
     { label: "Completati", value: String(counts.finished) },
     { label: "Tasso di completamento", value: stats.completion == null ? "-" : `${Math.round(stats.completion * 100)}%` },
-    { label: "Punteggio medio", value: stats.avgScore == null ? "-" : `${Math.round(stats.avgScore * 100)}%` },
+    ...scoreGroups.map((g) => ({
+      label: g.role ? `Punteggio medio ${ROLE_LABEL[g.role]}` : "Punteggio medio",
+      value: g.avg,
+    })),
     { label: "Durata media", value: stats.avgDur == null ? "-" : mmss(stats.avgDur) },
   ];
 
   return (
     <div className="co-stack">
       <Onboarding rows={rows} />
+      {roles.length > 1 && (
+        <div className="co-toolbar">
+          <label className="co-field">
+            <span>Gioco</span>
+            <select value={choice} onChange={(e) => setChoice(e.target.value as Role | "all")}>
+              <option value="all">Tutti</option>
+              {roles.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
+            </select>
+          </label>
+        </div>
+      )}
       <div className="co-kpis co-kpis-flex">
         {kpis.map((k) => (
           <div className="co-kpi" key={k.label}>
@@ -243,20 +288,25 @@ export function OverviewPage() {
       <div className="co-grid-cards">
         <section className="co-card" aria-labelledby="co-h-dist">
           <h2 className="co-h2" id="co-h-dist">Distribuzione dei punteggi</h2>
-          {stats.scored === 0 ? (
-            <p className="co-muted">Nessuna partita chiusa: il grafico comparirà con i primi risultati.</p>
-          ) : (
-            <ScoreDistribution counts={stats.bins} />
-          )}
+          {scoreGroups.map((g) => (
+            <div key={g.role ?? "all"}>
+              {g.role && <h3 className="co-caption">{ROLE_LABEL[g.role]}</h3>}
+              {g.scored === 0 ? (
+                <p className="co-muted">Nessuna partita chiusa: il grafico comparirà con i primi risultati.</p>
+              ) : (
+                <ScoreDistribution counts={g.bins} role={g.role} />
+              )}
+            </div>
+          ))}
         </section>
         <section className="co-card" aria-labelledby="co-h-stat">
           <h2 className="co-h2" id="co-h-stat">Stato dei candidati</h2>
-          <StatusBar counts={counts} total={rows.length} />
+          <StatusBar counts={counts} total={shown.length} />
         </section>
       </div>
 
-      <Funnel rows={rows} />
-      <HardPuzzles rows={rows} />
+      <Funnel rows={shown} />
+      <HardPuzzles key={selected} rows={shown} />
 
       <section className="co-card" aria-labelledby="co-h-recent">
         <div className="co-row-between">

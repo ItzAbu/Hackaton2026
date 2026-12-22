@@ -98,6 +98,13 @@ Percorsi: `company/` = web/src/company/, `server/` = server/src/, `game/` e `can
 | F20 | Gioco elettricista sul server | server/rooms/role-elettricista/rooms.ts |
 | F21 | Contratto e dati v3 (annulla il relay VR del Piano 2) | git 724c677 |
 
+## Richieste dell'utente del 22/12 (dopo l'ondata in corso)
+
+- **R1, P1, Opus:** direzione visiva unica in docs/design.md e rifacimento del frontend a blocchi (home e demo, accessi, azienda, candidato, admin), perché non sembri fatto con l'IA.
+- **R2, P1, Sonnet:** togliere dal codice le parti che danno per scontati solo due ruoli (server, dashboard, gioco).
+- **R3, P1, Opus:** gioco Contabile. Poi R4 Assistenza clienti e R5 Project manager.
+- **R6:** sito acceso in rete privata; in pubblico solo dopo la conferma dell'utente.
+
 ## Prossima ondata
 
 Dieci task, file tutti diversi. Regole comuni a ogni brief: repository C:\Users\compu\Desktop\Hackaton-2027\Progetto-GitHub, branch main; italiano per commenti e testi, inglese per i nomi; niente commit, niente ruflo/npx per orchestrare, niente dipendenze nuove; non toccare file fuori da quelli elencati; il punteggio è solo un supporto, niente giudizi sulla persona; registrare la modifica con `node tools/log.mjs`. Le verifiche web si fanno con `cd web && npm run typecheck && npm run lint && npm test`; test pesanti uno alla volta.

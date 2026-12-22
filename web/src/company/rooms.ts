@@ -1,6 +1,6 @@
-// Stanze del ruolo "sviluppatore" e linguaggi (docs/api-contract.md, versione 2).
+// Stanze (elenco completo dello "sviluppatore", titoli dell'"elettricista") e linguaggi (docs/api-contract.md, versione 2).
 // Nessun testo di enigma né soluzione: solo dati pubblici del contratto.
-import type { RoomStatus } from "./types";
+import type { CandidateDetail, RoomStatus } from "./types";
 
 export interface RoomInfo {
   id: string;
@@ -51,11 +51,19 @@ export const ROOM_STATUS_LABEL: Record<RoomStatus, string> = {
   timeout: "tempo scaduto",
 };
 
-export const roomTitle = (level: number): string => DEV_ROOMS.find((r) => r.level === level)?.title ?? `Livello ${level}`;
+// Titoli del ruolo "elettricista", nell'ordine dei livelli (server/src/rooms/role-elettricista/rooms.ts).
+const ELECTRIC_TITLES = ["Apprendista", "Aiuto elettricista", "Elettricista qualificato", "Elettricista specializzato", "Responsabile tecnico"];
 
-/** "3/5 · Mid Developer"; stringa vuota se il dato manca (partite vecchie). */
-export function levelLabel(level: number | null | undefined): string {
+export const roomTitle = (level: number, role?: string | null): string =>
+  (role === "elettricista" ? ELECTRIC_TITLES[level - 1] : DEV_ROOMS[level - 1]?.title) ?? `Livello ${level}`;
+
+/** Titolo della stanza per un candidato: prima quello arrivato dal server, poi quello del ruolo. */
+export const detailRoomTitle = (d: CandidateDetail, level: number): string =>
+  d.rooms?.find((r) => r.level === level)?.title ?? roomTitle(level, d.candidate.role);
+
+/** "3/5 · Mid Developer"; "-" se il dato manca (partite vecchie). */
+export function levelLabel(level: number | null | undefined, role?: string | null): string {
   if (level == null) return "-";
   if (level <= 0) return `0/${DEV_ROOMS.length} · nessuna`;
-  return `${level}/${DEV_ROOMS.length} · ${roomTitle(level)}`;
+  return `${level}/${DEV_ROOMS.length} · ${roomTitle(level, role)}`;
 }

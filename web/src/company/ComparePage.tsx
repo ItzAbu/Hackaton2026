@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { setFlag } from "./localstore";
 import { api } from "./api";
-import { STATUS_LABEL, mmss, pct, skillName } from "./format";
+import { STATUS_LABEL, mmss, pct, roleName, skillName } from "./format";
 import { levelLabel, languageName } from "./rooms";
 import { Link } from "./router";
 import type { CandidateDetail } from "./types";
@@ -118,11 +118,16 @@ export function ComparePage() {
     void load();
   }, [ids, load]);
 
+  // Ruolo assente = sviluppatore. Tra giochi diversi le prove non sono confrontabili.
+  const mixedRoles = new Set(details?.map((d) => d.candidate.role ?? "sviluppatore")).size > 1;
+  const mixedLanguages = new Set(details?.flatMap((d) => d.language || [])).size > 1;
+
   const rows = useMemo<Row[]>(() => {
     if (!details) return [];
     const sc = (d: CandidateDetail) => (d.score && d.score.max > 0 ? d.score.total / d.score.max : null);
     const skills = [...new Set(details.flatMap((d) => d.score?.bySkill.map((s) => s.skill) ?? []))];
     const out: Row[] = [];
+    out.push({ label: "Gioco", values: details.map((d) => roleName(d.candidate.role)) });
     out.push({
       label: "Punteggio totale",
       values: details.map((d) => (d.score ? `${d.score.total}/${d.score.max} (${Math.round((sc(d) ?? 0) * 100)}%)` : null)),
@@ -144,7 +149,7 @@ export function ComparePage() {
     // Campi della versione 2: la riga compare solo se almeno una partita li ha.
     const lv = details.map((d) => d.levelReached ?? null);
     if (lv.some((x) => x != null)) {
-      out.push({ label: "Livello raggiunto", values: lv.map((x) => (x == null ? null : levelLabel(x))), best: bestOf(lv, "max") });
+      out.push({ label: "Livello raggiunto", values: lv.map((x, i) => (x == null ? null : levelLabel(x, details[i].candidate.role))), best: bestOf(lv, "max") });
     }
     if (details.some((d) => d.language)) {
       out.push({ label: "Linguaggio", values: details.map((d) => languageName(d.language)) });
@@ -166,8 +171,8 @@ export function ComparePage() {
         d.metrics ? `${d.metrics.anomalies.focusLostCount} + ${d.metrics.anomalies.pasteCount}` : null,
       ),
     });
-    return out;
-  }, [details]);
+    return mixedRoles ? out.map((r) => ({ ...r, best: undefined })) : out;
+  }, [details, mixedRoles]);
 
   if (ids.length === 0) {
     return (
@@ -199,6 +204,16 @@ export function ComparePage() {
   return (
     <div className="co-stack">
       <p className="co-notice" role="note">Il confronto aiuta a preparare i colloqui: la decisione resta a una persona.</p>
+      {mixedRoles ? (
+        <p className="co-notice" role="note">
+          Attenzione: questi candidati hanno giocato a giochi diversi. Punteggi, livelli, competenze e tempi non sono
+          confrontabili, quindi nessun valore è evidenziato come migliore.
+        </p>
+      ) : mixedLanguages ? (
+        <p className="co-notice" role="note">
+          I candidati hanno usato linguaggi di programmazione diversi: tienine conto nel confronto.
+        </p>
+      ) : null}
 
       <section className="co-card" aria-labelledby="co-h-cmp">
         <h2 className="co-h2" id="co-h-cmp">Confronto fianco a fianco</h2>
@@ -242,7 +257,7 @@ export function ComparePage() {
             </tbody>
           </table>
         </div>
-        <p className="co-caption">Il valore migliore è in grassetto con un segno a sinistra, solo per punteggio, competenze, enigmi risolti, precisione e aiuti usati (meno è meglio, e solo tra chi ha risolto almeno un enigma). Durata e anomalie non sono evidenziate: da sole non dicono chi ha lavorato meglio. Anomalie = finestra lasciata + incolla.</p>
+        <p className="co-caption">{!mixedRoles && "Il valore migliore è in grassetto con un segno a sinistra, solo per punteggio, competenze, enigmi risolti, precisione e aiuti usati (meno è meglio, e solo tra chi ha risolto almeno un enigma). Durata e anomalie non sono evidenziate: da sole non dicono chi ha lavorato meglio. "}Anomalie = finestra lasciata + incolla.</p>
       </section>
 
       <section className="co-card" aria-labelledby="co-h-cmpchart">
