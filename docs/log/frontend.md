@@ -335,3 +335,7 @@ File: web/src/game/engine/xr, web/src/game/engine/Player.tsx, web/src/game/engin
 ## 2026-12-22 11:43 - capo-frontend
 Tolta la VR con due telefoni (stereo, giroscopio, /pad, relay, qrcode e ws): era temporanea; aggiunta playMode()
 File: web/src/App.tsx, web/src/candidate, web/src/services, web/vite.config.ts, web/package.json, web/src/game/input/playMode.ts
+
+## 2026-12-22 12:20 - Claude (R1)
+Nuova direzione visiva 'Il quadro' (docs/design.md) applicata al sito pubblico: home, demo, roadmap, accesso e pagine informative. Il sito sembrava generico; testi della home riportati a ciò che esiste oggi.
+File: docs/design.md, web/src/styles/design-tokens.css, web/src/company/landing/

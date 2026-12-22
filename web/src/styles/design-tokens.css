@@ -1,0 +1,28 @@
+/* Token della direzione visiva "Il quadro" (docs/design.md). Prefisso --se-: non toccano gli stili esistenti. */
+:root {
+  /* Colore */
+  --se-cabinet: #d5d9d5;      /* lamiera, dal RAL 7035: fondo di ogni pagina */
+  --se-plate: #e8ebe8;        /* piastra avvitata: comandi e quadro */
+  --se-sheet: #ffffff;        /* foglio: tutto ciò che si legge o si compila */
+  --se-seam: #a3aba6;         /* giunto tra due pannelli */
+  --se-edge: #747d78;         /* bordo di campi e pulsanti (3:1 su foglio e lamiera) */
+  --se-ink: #0b1f4d;          /* navy del marchio: testo e titoli */
+  --se-ink-2: #3c4860;        /* testo secondario */
+  --se-blue: #1565c0;         /* blu del marchio: azioni e nastro */
+  --se-blue-deep: #0d4a94;    /* link e stato premuto */
+  --se-lamp: #f5c400;         /* giallo di segnalazione: solo "acceso", "adesso", "selezionato" */
+  --se-ok: #1c6841;
+  --se-err: #a3261b;
+
+  /* Caratteri: solo di sistema */
+  --se-font-sign: "Bahnschrift", "DIN Condensed", "DIN Alternate", "Roboto Condensed", "Arial Narrow", sans-serif;
+  --se-font-text: Verdana, "DejaVu Sans", Roboto, sans-serif;
+
+  /* Forme */
+  --se-radius: 3px;
+  --se-gap: 24px;
+  --se-page: 1200px;
+
+  /* Movimento: lo scatto di un interruttore */
+  --se-snap: 140ms cubic-bezier(.3, 0, .2, 1);
+}

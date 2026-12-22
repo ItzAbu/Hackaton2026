@@ -25,10 +25,10 @@ const PHASES: Phase[] = [
   },
 ];
 
-// Prossima tappa: evidenziata, la linea è piena fino a qui. Da spostare avanti quando una tappa è raggiunta.
+// Prossima tappa: con la spia accesa. Da spostare avanti quando una tappa è raggiunta.
 const CURRENT = 0;
 
-/** Linea di avanzamento con le tappe (orizzontale, verticale su telefono). Usata nella home e in /roadmap. */
+/** Registro delle tappe, una riga per data. Usata nella home e in /roadmap. */
 export function Roadmap({ headingLevel = 3 }: { headingLevel?: 2 | 3 }) {
   const H = headingLevel === 2 ? "h2" : "h3";
   return (
@@ -39,10 +39,8 @@ export function Roadmap({ headingLevel = 3 }: { headingLevel?: 2 | 3 }) {
           className={`lp-road-step ${i < CURRENT ? "is-done" : i === CURRENT ? "is-current" : "is-next"}`}
           aria-current={i === CURRENT ? "step" : undefined}
         >
-          <span className="lp-road-dot" aria-hidden="true" />
-          <H className="lp-road-h">
-            <span className="lp-road-tag">{phase.label}</span>
-          </H>
+          <H className="lp-road-h">{phase.label}</H>
+          {i === CURRENT && <p className="lp-road-now">Prossima tappa</p>}
           <ul className="lp-road-list">
             {phase.items.map((item) => (
               <li key={item}>{item}</li>
@@ -58,7 +56,7 @@ export function RoadmapPage() {
   return (
     <>
       <p className="lp-road-intro">
-        Le tappe principali, con la data prevista. È evidenziata la prossima.
+        Le tappe principali, con la data prevista. La spia gialla segna la prossima.
       </p>
       <Roadmap headingLevel={2} />
     </>

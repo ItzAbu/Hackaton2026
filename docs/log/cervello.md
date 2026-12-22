@@ -90,3 +90,7 @@ File: web/src/App.tsx
 ## 2026-12-22 12:17 - esperto
 R2+R3: ruoli dal registro in un posto solo; gioco Contabile sul server (36 enigmi, 5 stanze), spento finché mancano le stanze 3D
 File: server/src/rooms, server/src/routes, server/src/services/game.ts, docs/room-schema.md, docs/api-contract.md
+
+## 2026-12-22 12:21 - esperto
+R1 blocco 1: direzione visiva in docs/design.md e sito pubblico rifatto (home, demo, roadmap, accessi)
+File: web/src/company/landing, docs/design.md

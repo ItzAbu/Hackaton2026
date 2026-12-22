@@ -1,11 +1,7 @@
 // Demo pubblica (/demo): si sceglie uno dei due giochi, il server crea una partita di prova (POST /api/demo)
 // e si apre il gioco vero su /play/<token>. Le soluzioni restano sul server come per gli inviti normali.
 import { useState } from "react";
-
-const GAMES = [
-  { role: "sviluppatore", title: "Sviluppatore", text: "Codice da correggere, log da leggere e scelte tecniche, in un ufficio in 3D." },
-  { role: "elettricista", title: "Elettricista", text: "Cablaggi, misure col tester e sicurezza, in un cantiere a luci spente." },
-] as const;
+import { GAMES } from "./games";
 
 export function DemoPage() {
   const [busy, setBusy] = useState<string | null>(null);
@@ -32,18 +28,23 @@ export function DemoPage() {
   return (
     <>
       <p className="lp-road-intro">
-        Scegli un gioco e prova un'escape room come la vedrebbe un candidato. La partita di prova non conta
-        per nessuna selezione.
+        Scegli un gioco e provalo come lo vedrebbe un candidato. La partita di prova non conta per nessuna
+        selezione.
       </p>
       <div className="lp-demo">
         {GAMES.map((g) => (
-          <div key={g.role} className="lp-card lp-demo-card">
-            <h2>{g.title}</h2>
-            <p>{g.text}</p>
-            <button type="button" className="co-btn co-btn-primary" disabled={busy !== null} onClick={() => start(g.role)}>
-              {busy === g.role ? "Preparazione…" : <span>Gioca la demo<span className="lp-sr"> da {g.title.toLowerCase()}</span></span>}
-            </button>
-          </div>
+          <section key={g.role} className="lp-door" aria-labelledby={`lp-demo-${g.role}`}>
+            <img src={g.rooms[1].image} width={960} height={540} alt={`Schermata del gioco ${g.title}`} />
+            <div className="lp-door-in">
+              <h2 id={`lp-demo-${g.role}`}>{g.title}</h2>
+              <p className="lp-door-place">{g.place}</p>
+              <p>{g.text}</p>
+              <p>Cinque stanze, da {g.rooms[0].title} a {g.rooms[4].title}: 50 minuti al massimo.</p>
+              <button type="button" className="co-btn co-btn-primary lp-btn-lg" disabled={busy !== null} onClick={() => start(g.role)}>
+                {busy === g.role ? "Preparazione…" : <span>Gioca la demo<span className="lp-sr"> da {g.title.toLowerCase()}</span></span>}
+              </button>
+            </div>
+          </section>
         ))}
       </div>
       <p className="lp-sr" role="status">{busy ? "Preparazione della partita…" : ""}</p>

@@ -1,5 +1,5 @@
-// Parti condivise dalle pagine pubbliche: barra superiore con menu a tutto schermo, footer, animazione d'ingresso.
-import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
+// Parti condivise dalle pagine pubbliche: barra superiore con menu a tutto schermo e footer.
+import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { COMPANY_LEGAL_NAME, PRODUCT_NAME } from "../brand";
 import { BrandLogo } from "../brand/Logo";
 import { getToken } from "../api";
@@ -7,42 +7,7 @@ import { Link } from "../router";
 
 const hasCandidateToken = () => !!localStorage.getItem("candidateToken");
 
-/** Freccia piccola dei pulsanti e dei titoli. */
-export function Chevron() {
-  return (
-    <svg className="lp-chev" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-      <path d="M6 3l5 5-5 5" />
-    </svg>
-  );
-}
-
 const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/** Mostra i figli con una dissolvenza quando entrano nello schermo (se il movimento è ammesso). */
-export function Reveal({ children, className = "", delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [shown, setShown] = useState(() => typeof IntersectionObserver === "undefined" || reduced());
-  useEffect(() => {
-    const el = ref.current;
-    if (shown || !el) return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setShown(true);
-          io.disconnect();
-        }
-      },
-      { threshold: 0.12, rootMargin: "0px 0px -6% 0px" },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, [shown]);
-  return (
-    <div ref={ref} className={`lp-reveal${shown ? " lp-in" : ""} ${className}`} style={delay ? { transitionDelay: `${delay}ms` } : undefined}>
-      {children}
-    </div>
-  );
-}
 
 /** Contenitore che scorre la pagina (.co-app in routes.tsx); null se scorre la finestra. */
 const scroller = (el: Element | null) => el?.closest<HTMLElement>(".co-app") ?? null;
@@ -123,7 +88,15 @@ export function LandingNav({ home = "" }: { home?: string }) {
           <Link to="/" className="lp-nav-brand">
             <BrandLogo height={30} />
           </Link>
+          {/* Schermi larghi: le voci principali sono in vista e il pulsante del menu sparisce (landing.css) */}
+          <nav className="lp-nav-links" aria-label="Principale" onClick={onMenuClick}>
+            {SECTIONS.map(([label, href]) => (
+              <a key={label} href={`${home}${href}`}>{label}</a>
+            ))}
+            <Link to="/demo">Prova un gioco</Link>
+          </nav>
           <div className="lp-nav-cta">
+            {(user || !company) && <Link to={user ? "/candidate" : "/login"} className="lp-nav-login">{user ? "Area utente" : "Accedi"}</Link>}
             {company ? (
               <Link to="/company" className="co-btn co-btn-secondary lp-btn-sm">Area aziende</Link>
             ) : (
@@ -175,7 +148,7 @@ export function LandingFooter() {
         <Link to="/" className="co-brand">
           <BrandLogo height={40} />
         </Link>
-        <p>{COMPANY_LEGAL_NAME} · Recruiting gamificato con escape room virtuali, sfide pratiche e realtà virtuale.</p>
+        <p>Escape room 3D per valutare le competenze pratiche dei candidati.</p>
       </div>
       <div className="lp-footer-cols">
         <div>

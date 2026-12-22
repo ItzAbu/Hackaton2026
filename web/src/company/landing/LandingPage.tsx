@@ -1,67 +1,63 @@
 import { useEffect } from "react";
 import "./landing.css";
 import { COMPANY_LEGAL_NAME, PRODUCT_NAME, TAGLINE } from "../brand";
-import { BrandLogo } from "../brand/Logo";
-import { Icon, type IconName } from "../icons";
+import { skillName } from "../format";
+import { PLANS, formatPrice, type Plan } from "../plans";
 import { Link } from "../router";
-import { AuthBackdrop } from "../AuthBackdrop";
-import { Chevron, LandingFooter, LandingNav, Reveal } from "./parts";
+import { LandingFooter, LandingNav } from "./parts";
 import { Roadmap } from "./RoadmapPage";
+import { RoomPanel } from "./RoomPanel";
 
 const DEMO_LINK = "/candidate/register?next=company";
 
-// Report di esempio per la vetrina: dati fittizi, sempre etichettati "Esempio" in pagina.
-const EXAMPLE_ROWS: { name: string; score: number }[] = [
-  { name: "Candidato A", score: 82 },
-  { name: "Candidato B", score: 67 },
-  { name: "Candidato C", score: 54 },
-];
-const EXAMPLE_SKILLS: { label: string; value: number }[] = [
-  { label: "Problem solving", value: 78 },
-  { label: "Precisione", value: 64 },
-  { label: "Uso degli aiuti", value: 41 },
+// Scheda di esempio: dati fittizi, sempre etichettati "Esempio" in pagina.
+const EXAMPLE_SKILLS: [string, number][] = [
+  ["sicurezza", 86],
+  ["circuiti", 74],
+  ["diagnosi", 61],
+  ["calcolo", 55],
+  ["normativa", 38],
 ];
 
-const COMPANY_STEPS: { t: string; d: string }[] = [
+type Item = { t: string; d: string };
+
+const REPORT_PARTS: Item[] = [
+  { t: "Punteggio per competenza", d: "Lo calcola il server da correttezza, errori e aiuti usati, con le stesse regole per tutti." },
+  { t: "Enigma per enigma", d: "Cosa è stato risolto, in quanti tentativi e con quanti aiuti." },
+  { t: "Domande per il colloquio", d: "Spunti legati al ruolo e alle competenze emerse nella partita." },
+  { t: "Confronto tra candidati", d: "Affiancati, a parità di gioco. L'elenco si scarica in CSV." },
+];
+
+const COMPANY_STEPS: Item[] = [
   { t: "Crea l'account e chiedi l'accesso", d: "Ti registri come utente e chiedi l'accesso per la tua azienda: lo approva l'amministratore." },
-  { t: "Scegli il piano e il gioco", d: "Scegli il piano, poi seleziona le sfide o gli scenari VR più adatti al ruolo." },
+  { t: "Scegli il piano e il gioco", d: "Oggi puoi scegliere tra Sviluppatore ed Elettricista." },
   { t: "Invita i candidati", d: "Inserisci nome ed email e ottieni un link personale per ogni candidato." },
-  { t: "Leggi il report completo", d: "Ricevi report sulle reali capacità di problem solving dei candidati." },
+  { t: "Leggi il report", d: "Lo trovi nella tua area quando il candidato ha finito, prima di incontrarlo." },
 ];
 
-const CANDIDATE_STEPS: { t: string; d: string }[] = [
-  { t: "Iscriviti gratuitamente", d: "Crei il tuo account in pochi secondi, oppure giochi direttamente dal link ricevuto dall'azienda." },
-  { t: "Affronta sfide pratiche", d: "Escape room e prove coinvolgenti, direttamente dal browser." },
-  { t: "Metti in mostra il tuo talento", d: "Dimostri quello che sai fare, oltre il CV." },
+const CANDIDATE_STEPS: Item[] = [
+  { t: "Apri il link dell'azienda", d: "Funziona senza account. Se ne crei uno, gratuito, ritrovi lì tutti i tuoi inviti." },
+  { t: "Leggi cosa viene misurato", d: "Vedi quali dati si raccolgono e perché. La partita parte solo con il tuo consenso." },
+  { t: "Gioca le stanze", d: "Dal browser, senza installare nulla. Ogni stanza ha un tempo limite, mostrato prima di iniziare." },
 ];
 
-const BENEFITS: { icon: IconName; title: string; text: string }[] = [
-  { icon: "shield", title: "Valutazione oggettiva e meritocratica", text: "Meno bias legati al CV: contano le competenze dimostrate sul campo." },
-  { icon: "cube", title: "Esperienza coinvolgente e innovativa", text: "Gamification e realtà virtuale rendono la selezione stimolante." },
-  { icon: "team", title: "Multisettoriale e scalabile via cloud", text: "Una soluzione adatta ad aziende di qualsiasi settore e dimensione." },
-  { icon: "chart", title: "Reportistica dettagliata", text: "Report pronti per il team HR, inclusi in tutti i piani." },
+const PLAN_TARGET: Record<Plan["id"], string> = {
+  starter: "Ideale per piccole imprese e startup.",
+  pro: "Ideale per PMI in crescita.",
+  enterprise: "Ideale per grandi aziende.",
+};
+
+const planRows = (p: Plan): string[] => [
+  p.candidatesPerMonth === null ? "Candidati illimitati" : `Fino a ${p.candidatesPerMonth} candidati al mese`,
+  p.games === null ? "Giochi illimitati" : `Massimo ${p.games} giochi`,
+  p.vr ? "Supporto visori VR incluso" : "Fruizione da browser, senza VR",
 ];
 
-const PLANS: { name: string; price: string; target: string; rows: [string, boolean][]; pro?: boolean }[] = [
-  {
-    name: "Starter",
-    price: "€490",
-    target: "Ideale per piccole imprese e startup.",
-    rows: [["Fino a 50 candidati al mese", true], ["Massimo 3 giochi", true], ["Fruizione da browser, senza VR", false], ["Reportistica completa inclusa", true]],
-  },
-  {
-    name: "Pro",
-    price: "€1.490",
-    target: "Ideale per PMI in crescita.",
-    pro: true,
-    rows: [["Fino a 250 candidati al mese", true], ["Massimo 8 giochi", true], ["Supporto visori VR incluso", true], ["Reportistica completa inclusa", true]],
-  },
-  {
-    name: "Enterprise",
-    price: "€3.990",
-    target: "Ideale per grandi aziende.",
-    rows: [["Candidati illimitati", true], ["Giochi illimitati", true], ["Supporto visori VR incluso", true], ["Reportistica completa inclusa", true]],
-  },
+const TRUST: Item[] = [
+  { t: "Consenso prima di giocare", d: "Il candidato vede cosa viene misurato e perché. Senza consenso non parte alcun dato." },
+  { t: "Cosa non si raccoglie", d: "Niente webcam, microfono, schermo, IP né stime di emozioni o personalità." },
+  { t: "Conservati 180 giorni", d: "Poi i dati vengono cancellati in automatico. La cancellazione anticipata è possibile a richiesta." },
+  { t: "Decide una persona", d: "Il punteggio è un supporto: non esclude nessuno in automatico." },
 ];
 
 const TEAM: { name: string; role: string }[] = [
@@ -71,15 +67,6 @@ const TEAM: { name: string; role: string }[] = [
   { name: "Francesco Muzi", role: "Back-end Developer" },
   { name: "Matteo Scoccianti", role: "Front-end Developer & Business Planner" },
   { name: "Federico Russo", role: "Public Relations (PR)" },
-];
-
-const initials = (n: string) => n.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();
-
-const TRUST: { icon: IconName; title: string; text: string }[] = [
-  { icon: "shield", title: "Consenso prima di giocare", text: "Il candidato vede cosa viene misurato e perché. Senza consenso non parte alcun dato." },
-  { icon: "eye", title: "Cosa non si raccoglie", text: "Niente webcam, microfono, schermo, IP né stime di emozioni o personalità." },
-  { icon: "clock", title: "Conservati 180 giorni", text: "Poi i dati vengono cancellati in automatico. La cancellazione anticipata è possibile a richiesta." },
-  { icon: "users", title: "Decide una persona", text: "Il punteggio è un supporto: non esclude nessuno in automatico." },
 ];
 
 const FAQ: { q: string; a: string }[] = [
@@ -93,6 +80,29 @@ const FAQ: { q: string; a: string }[] = [
   { q: "Serve un account per giocare?", a: "No. Basta il link d'invito. L'account utente è gratuito e serve a ritrovare tutti gli inviti in un posto solo." },
 ];
 
+function Defs({ items, className = "" }: { items: Item[]; className?: string }) {
+  return (
+    <dl className={`lp-defs ${className}`}>
+      {items.map((r) => (
+        <div key={r.t}><dt>{r.t}</dt><dd>{r.d}</dd></div>
+      ))}
+    </dl>
+  );
+}
+
+function Steps({ title, items }: { title: string; items: Item[] }) {
+  return (
+    <div>
+      <h3>{title}</h3>
+      <ol className="lp-steps">
+        {items.map((s) => (
+          <li key={s.t}><strong>{s.t}</strong>{s.d}</li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 export function LandingPage() {
   useEffect(() => {
     document.title = `${PRODUCT_NAME} · ${TAGLINE}`;
@@ -101,245 +111,161 @@ export function LandingPage() {
   }, []);
 
   return (
-    <div className="lp lp-home">
+    <div className="lp">
       <LandingNav />
       <main id="contenuto" tabIndex={-1}>
         <section className="lp-hero" aria-labelledby="lp-h1">
-          <AuthBackdrop />
-          <div className="lp-hero-shade" aria-hidden="true" />
-          <div className="lp-hero-inner">
-            <Reveal>
-              <div className="lp-hero-logo"><BrandLogo height={110} /></div>
-              <h1 id="lp-h1">Trasforma la selezione del personale in un&apos;esperienza immersiva</h1>
-              <p className="lp-sub">
-                Valuta le reali competenze pratiche dei candidati con escape room virtuali, sfide interattive e realtà virtuale.
-              </p>
-              <div className="lp-hero-cta">
-                <Link to={DEMO_LINK} className="co-btn co-btn-primary lp-btn-lg">
-                  Richiedi una demo <Chevron />
-                </Link>
-                <Link to="/demo" className="co-btn co-btn-secondary lp-btn-lg">Prova un gioco</Link>
-                <Link to="/candidate/register" className="co-btn co-btn-secondary lp-btn-lg">Partecipa gratis</Link>
-              </div>
-            </Reveal>
-          </div>
-        </section>
-
-        <section className="lp-intro" aria-labelledby="lp-intro-h">
-          <Reveal>
-            <h2 id="lp-intro-h">Un&apos;escape room per ogni ruolo</h2>
-            <p>
-              Recruiting gamificato con escape room 3D, sfide pratiche e realtà virtuale. Per ogni ruolo stanze di difficoltà crescente, giocabili dal browser: conta quello che il candidato sa fare, non solo il CV.
+          <div>
+            <h1 id="lp-h1">Prima del colloquio, cinque stanze da risolvere</h1>
+            <p className="lp-sub">
+              {PRODUCT_NAME} mette i candidati in un&apos;escape room 3D costruita sul loro mestiere. Loro risolvono problemi
+              tipici del ruolo, dal browser e in 50 minuti al massimo. Tu leggi com&apos;è andata, competenza per competenza.
             </p>
-          </Reveal>
+            <div className="lp-actions">
+              <Link to={DEMO_LINK} className="co-btn co-btn-primary lp-btn-lg">Richiedi una demo</Link>
+              <Link to="/demo" className="co-btn co-btn-secondary lp-btn-lg">Prova un gioco</Link>
+            </div>
+            <p className="lp-hero-note">
+              Sei un candidato? <Link to="/candidate/register">Partecipa gratis</Link>
+            </p>
+          </div>
+          <RoomPanel />
         </section>
 
-        <section className="lp-section lp-showcase" aria-labelledby="lp-show">
-          <Reveal className="lp-head">
-            <h2 id="lp-show">Il report per il team HR</h2>
-            <p>Un esempio di come si presentano i risultati: dati fittizi, a scopo illustrativo.</p>
-          </Reveal>
-          <Reveal className="lp-tilt-stage">
-            <div className="lp-tilt">
-              <div className="lp-card lp-card-main">
-                <div className="lp-card-head">
-                  <span>Report di esempio</span>
-                  <span className="lp-tag">Esempio</span>
-                </div>
-                <ul className="lp-rows">
-                  {EXAMPLE_ROWS.map((r) => (
-                    <li key={r.name}>
-                      <div className="lp-row-top"><span>{r.name}</span><span>{r.score}%</span></div>
-                      <div className="lp-track"><i style={{ width: `${r.score}%` }} /></div>
-                    </li>
-                  ))}
-                </ul>
-                <p className="lp-card-foot">Punteggi fittizi. Il punteggio supporta la decisione, non la sostituisce.</p>
+        <section className="lp-section" aria-labelledby="lp-show">
+          <div className="lp-head">
+            <h2 id="lp-show">Cosa leggi quando la partita finisce</h2>
+          </div>
+          <div className="lp-report">
+            <div className="lp-sheet">
+              <div className="lp-sheet-head">
+                <h3>Candidato A</h3>
+                <span className="lp-tape">Esempio</span>
               </div>
-              <div className="lp-card lp-card-float">
-                <div className="lp-card-head">
-                  <span>Competenze</span>
-                  <span className="lp-tag">Esempio</span>
-                </div>
-                <ul className="lp-rows">
-                  {EXAMPLE_SKILLS.map((s) => (
-                    <li key={s.label}>
-                      <div className="lp-row-top"><span>{s.label}</span><span>{s.value}%</span></div>
-                      <div className="lp-track"><i style={{ width: `${s.value}%` }} /></div>
-                    </li>
+              <table className="lp-scores">
+                <caption>Gioco Elettricista, punteggio per competenza. Dati fittizi.</caption>
+                <tbody>
+                  {EXAMPLE_SKILLS.map(([skill, value]) => (
+                    <tr key={skill}>
+                      <th scope="row">{skillName(skill)}</th>
+                      <td>
+                        <div className="lp-score">
+                          <span className="lp-gauge" aria-hidden="true"><i style={{ width: `${value}%` }} /></span>
+                          {value}%
+                        </div>
+                      </td>
+                    </tr>
                   ))}
-                </ul>
-              </div>
+                </tbody>
+              </table>
+              <p className="lp-sheet-foot">Il punteggio supporta la decisione, non la sostituisce.</p>
             </div>
-          </Reveal>
+            <Defs items={REPORT_PARTS} />
+          </div>
         </section>
 
         <section id="come-funziona" className="lp-section" aria-labelledby="lp-steps">
-          <Reveal className="lp-head">
+          <div className="lp-head">
             <h2 id="lp-steps">Come funziona</h2>
-            <p>Per le aziende e per i candidati, senza installare nulla.</p>
-          </Reveal>
+          </div>
           <div className="lp-cols">
-            <Reveal>
-              <div className="lp-col">
-                <span className="lp-col-tag">Per le aziende</span>
-                <h3>Dalla scelta del piano al report</h3>
-                <ol>
-                  {COMPANY_STEPS.map((s) => (
-                    <li key={s.t}><strong>{s.t}</strong>{s.d}</li>
-                  ))}
-                </ol>
-              </div>
-            </Reveal>
-            <Reveal delay={90}>
-              <div className="lp-col lp-col-b">
-                <span className="lp-col-tag">Per i candidati</span>
-                <h3>Gratis, dal browser</h3>
-                <ol>
-                  {CANDIDATE_STEPS.map((s) => (
-                    <li key={s.t}><strong>{s.t}</strong>{s.d}</li>
-                  ))}
-                </ol>
-              </div>
-            </Reveal>
+            <Steps title="Per le aziende" items={COMPANY_STEPS} />
+            <Steps title="Per i candidati" items={CANDIDATE_STEPS} />
           </div>
         </section>
 
-        <section id="perche" className="lp-band" aria-labelledby="lp-why">
-          <div className="lp-band-in">
-            <Reveal className="lp-head">
-              <h2 id="lp-why">Perché scegliere {PRODUCT_NAME}</h2>
-            </Reveal>
-            <ul className="lp-trust">
-              {BENEFITS.map((t, i) => (
-                <li key={t.title}>
-                  <Reveal delay={i * 70} className="lp-trust-card">
-                    <span className="lp-step-icon"><Icon name={t.icon} size={22} /></span>
-                    <h3>{t.title}</h3>
-                    <p>{t.text}</p>
-                  </Reveal>
-                </li>
-              ))}
-            </ul>
+        <section id="perche" className="lp-section lp-split" aria-labelledby="lp-why">
+          <div className="lp-head">
+            <h2 id="lp-why">Cosa aggiunge al CV, e cosa no</h2>
+          </div>
+          <div className="lp-prose">
+            <p>
+              Un CV dice cosa una persona ha studiato e dove ha lavorato. Una partita mostra come affronta un guasto, un errore
+              nel codice o una regola di sicurezza quando ha il problema davanti e il tempo che scorre.
+            </p>
+            <p>
+              Non misura tutto: carattere, motivazione ed esperienza restano materia del colloquio. E i giochi pronti oggi sono
+              due, Sviluppatore ed Elettricista. Se cerchi un altro ruolo, per ora non siamo lo strumento giusto.
+            </p>
           </div>
         </section>
 
         <section id="prezzi" className="lp-section" aria-labelledby="lp-price">
-          <Reveal className="lp-head">
+          <div className="lp-head">
             <h2 id="lp-price">Prezzi</h2>
-            <p>Tre piani annuali scalabili. La reportistica completa è inclusa in tutti.</p>
-          </Reveal>
+            <p>Tre piani annuali. La reportistica completa è inclusa in tutti. Per i candidati è gratis.</p>
+          </div>
           <ul className="lp-plans">
-            {PLANS.map((p, i) => (
-              <li key={p.name}>
-                <Reveal delay={i * 80} className="lp-plan-wrap">
-                  <div className={`lp-plan${p.pro ? " lp-plan-pro" : ""}`}>
-                    {p.pro && <span className="lp-plan-badge">Consigliato</span>}
-                    <h3>{p.name}</h3>
-                    <p className="lp-plan-for">{p.target}</p>
-                    <p className="lp-plan-price">{p.price}<span>/ anno</span></p>
-                    <ul>
-                      {p.rows.map(([r, ok]) => (
-                        <li key={r} className={ok ? "" : "lp-no"}>{r}</li>
-                      ))}
-                    </ul>
-                    <Link to={DEMO_LINK} className={`co-btn ${p.pro ? "co-btn-primary" : "co-btn-secondary"}`}>
-                      Scegli {p.name} <Chevron />
-                    </Link>
-                  </div>
-                </Reveal>
+            {PLANS.map((p) => (
+              <li key={p.id} className="lp-plan">
+                <div className="lp-plan-name">
+                  <h3>{p.name}</h3>
+                  {p.recommended && <span className="lp-tape">Consigliato</span>}
+                  <p>{PLAN_TARGET[p.id]}</p>
+                </div>
+                <ul className="lp-plan-rows">
+                  {planRows(p).map((r) => <li key={r}>{r}</li>)}
+                </ul>
+                <p className="lp-plan-price">{formatPrice(p.yearlyPriceEur)}</p>
+                <Link to={DEMO_LINK} className={`co-btn ${p.recommended ? "co-btn-primary" : "co-btn-secondary"}`}>Scegli {p.name}</Link>
               </li>
             ))}
           </ul>
         </section>
 
-        <section id="roadmap" className="lp-section" aria-labelledby="lp-road-title">
-          <Reveal className="lp-head">
-            <h2 id="lp-road-title">Roadmap</h2>
-            <p>Le tappe principali, con la data prevista. È evidenziata la prossima.</p>
-          </Reveal>
-          <Reveal>
-            <Roadmap />
-          </Reveal>
+        <section id="trasparenza" className="lp-section lp-split" aria-labelledby="lp-trust">
+          <div className="lp-head">
+            <h2 id="lp-trust">Trasparenza e dati</h2>
+            <p>Raccogliamo solo ciò che serve a valutare come si svolge il compito.</p>
+            <p><Link to="/privacy">Leggi tutti i dettagli su privacy e dati</Link></p>
+          </div>
+          <Defs items={TRUST} className="lp-defs-2" />
         </section>
 
-        <section id="chi-siamo" className="lp-section" aria-labelledby="lp-team">
-          <Reveal className="lp-head">
+        <section id="roadmap" className="lp-section lp-split" aria-labelledby="lp-road-title">
+          <div className="lp-head">
+            <h2 id="lp-road-title">Roadmap</h2>
+            <p>Le tappe principali, con la data prevista. La spia gialla segna la prossima.</p>
+          </div>
+          <Roadmap />
+        </section>
+
+        <section id="chi-siamo" className="lp-section lp-split" aria-labelledby="lp-team">
+          <div className="lp-head">
             <h2 id="lp-team">Chi siamo</h2>
             <p>Il team di {COMPANY_LEGAL_NAME}</p>
-          </Reveal>
+          </div>
           <ul className="lp-team">
-            {TEAM.map((m, i) => (
-              <li key={m.name}>
-                <Reveal delay={(i % 3) * 70} className="lp-member">
-                  <span className="lp-avatar" aria-hidden="true">{initials(m.name)}</span>
-                  <div>
-                    <h3>{m.name}</h3>
-                    <p>{m.role}</p>
-                  </div>
-                </Reveal>
-              </li>
+            {TEAM.map((m) => (
+              <li key={m.name}><h3>{m.name}</h3><p>{m.role}</p></li>
             ))}
           </ul>
         </section>
 
-        <section id="contatti" className="lp-section" aria-labelledby="lp-contact">
-          <Reveal>
-            <div className="lp-contact">
-              <h2 id="lp-contact" className="lp-contact-h">Richiedi una demo</h2>
-              <p>
-                Vuoi vedere {PRODUCT_NAME} in azione? Crea il tuo account e richiedi l&apos;accesso per la tua azienda. Ci trovi anche a eventi e conferenze dedicati al mondo HR.
-              </p>
-              <div className="lp-hero-cta">
-                <Link to={DEMO_LINK} className="co-btn co-btn-primary lp-btn-lg">
-                  Richiedi una demo <Chevron />
-                </Link>
-              </div>
-            </div>
-          </Reveal>
-        </section>
-
-        <section id="trasparenza" className="lp-section" aria-labelledby="lp-trust">
-          <Reveal className="lp-head">
-            <h2 id="lp-trust">Trasparenza e dati</h2>
-            <p>Raccogliamo solo ciò che serve a valutare come si svolge il compito, e lo diciamo con chiarezza.</p>
-          </Reveal>
-          <ul className="lp-trust">
-            {TRUST.map((t, i) => (
-              <li key={t.title}>
-                <Reveal delay={i * 70} className="lp-trust-card">
-                  <span className="lp-step-icon"><Icon name={t.icon} size={22} /></span>
-                  <h3>{t.title}</h3>
-                  <p>{t.text}</p>
-                </Reveal>
-              </li>
-            ))}
-          </ul>
-          <Reveal className="lp-center">
-            <Link to="/privacy" className="lp-textlink">
-              Leggi tutti i dettagli su privacy e dati <Chevron />
-            </Link>
-          </Reveal>
-        </section>
-
-        {/* Chiusura della pagina: di nuovo tramonto e montagne, come nella testata */}
-        <div className="lp-finale">
-        <section id="faq" className="lp-section lp-faq-sec" aria-labelledby="lp-faq">
-          <Reveal className="lp-head">
+        <section id="faq" className="lp-section lp-split" aria-labelledby="lp-faq">
+          <div className="lp-head">
             <h2 id="lp-faq">Domande frequenti</h2>
-            <p>Le risposte alle domande più comuni, per aziende e candidati.</p>
-          </Reveal>
-          <Reveal className="lp-faq">
+          </div>
+          <div className="lp-faq">
             {FAQ.map((f) => (
               <details key={f.q}>
                 <summary>{f.q}</summary>
                 <p>{f.a}</p>
               </details>
             ))}
-          </Reveal>
+          </div>
         </section>
-        <AuthBackdrop />
-        </div>
+
+        <section id="contatti" className="lp-contact" aria-labelledby="lp-contact">
+          <div className="lp-contact-in">
+            <h2 id="lp-contact">Vuoi usarlo per la tua azienda?</h2>
+            <p>Crea il tuo account e richiedi l&apos;accesso. Prima, se vuoi, gioca tu una partita di prova.</p>
+            <div className="lp-actions">
+              <Link to={DEMO_LINK} className="co-btn lp-btn-lg lp-btn-light">Richiedi una demo</Link>
+              <Link to="/demo" className="co-btn lp-btn-lg lp-btn-line">Prova un gioco</Link>
+            </div>
+          </div>
+        </section>
       </main>
       <LandingFooter />
     </div>
