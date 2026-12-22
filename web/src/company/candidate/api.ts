@@ -115,7 +115,6 @@ export const candidateApi = {
   register: (name: string, email: string, password: string) =>
     request<{ token: string; account: Account; emailSent: boolean }>("POST", "/register", { name, email, password }, false),
   me: () => request<{ account: Account }>("GET", "/me"),
-  verify: (code: string) => request<{ verified: boolean }>("POST", "/verify", { code }, false),
   resend: () => request<{ emailSent: boolean }>("POST", "/verify/resend"),
   invites: () => request<{ invites: Invite[] }>("GET", "/invites"),
   claim: (link: string) => request<{ invite: Invite }>("POST", "/invites/claim", { link }),

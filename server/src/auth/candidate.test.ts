@@ -36,6 +36,7 @@ async function build() {
 const post = (url: string, payload: unknown, headers?: Record<string, string>) =>
   app.inject({ method: "POST", url, payload: payload as any, headers });
 const auth = () => ({ authorization: `Bearer ${token}` });
+const mailCode = (to: string) => /code=([A-Za-z0-9_-]+)/.exec(outbox.filter((m) => m.to === to).pop()!.text)![1];
 
 beforeAll(async () => {
   app = await build();
@@ -79,22 +80,44 @@ describe("account candidato", () => {
   });
 
   it("codice sbagliato 400", async () => {
-    const res = await post("/api/candidate/verify", { code: randomBytes(24).toString("base64url") });
+    const res = await post("/api/candidate/verify", { code: randomBytes(24).toString("base64url") }, auth());
     expect(res.statusCode).toBe(400);
     expect(res.json().error).toBe("validation_error");
   });
 
+  it("chi apre il link senza essere l'account registrato non lo verifica", async () => {
+    const code = mailCode(email);
+    // la vittima apre il link senza accesso
+    expect((await post("/api/candidate/verify", { code })).statusCode).toBe(401);
+    // la vittima è collegata con un altro account
+    const other = await post("/api/candidate/register", { name: "Altra", email: `test-cand-${suffix}-altra@example.com`, password });
+    const otherAuth = { authorization: `Bearer ${other.json().token}` };
+    const res = await post("/api/candidate/verify", { code }, otherAuth);
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error).toBe("validation_error");
+    const rows = await prisma.candidateAccount.findMany({ where: { email: { startsWith: `test-cand-${suffix}` } } });
+    expect(rows.map((r) => r.emailVerifiedAt)).toEqual([null, null]);
+  });
+
+  it("codice scaduto 400, con il reinvio il vecchio codice non vale più", async () => {
+    const old = mailCode(email);
+    await prisma.candidateAccount.update({ where: { id: accountId }, data: { verifyExpiresAt: new Date(Date.now() - 1000) } });
+    expect((await post("/api/candidate/verify", { code: old }, auth())).statusCode).toBe(400);
+    expect((await post("/api/candidate/verify/resend", {}, auth())).statusCode).toBe(200);
+    expect(mailCode(email)).not.toBe(old);
+    expect((await post("/api/candidate/verify", { code: old }, auth())).statusCode).toBe(400);
+  });
+
   it("verifica con il codice dell'email", async () => {
-    const mail = outbox.filter((m) => m.to === email).pop()!;
-    const code = /code=([A-Za-z0-9_-]+)/.exec(mail.text)![1];
-    const res = await post("/api/candidate/verify", { code });
+    const code = mailCode(email);
+    const res = await post("/api/candidate/verify", { code }, auth());
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ verified: true });
     const me = await app.inject({ method: "GET", url: "/api/candidate/me", headers: auth() });
     expect(me.json().account.emailVerified).toBe(true);
-    // il codice è monouso
-    const again = await post("/api/candidate/verify", { code });
-    expect(again.statusCode).toBe(400);
+    // link riaperto: account già verificato
+    const again = await post("/api/candidate/verify", { code }, auth());
+    expect(again.statusCode).toBe(409);
     // reinvio su account già verificato
     const resend = await post("/api/candidate/verify/resend", {}, auth());
     expect(resend.statusCode).toBe(409);

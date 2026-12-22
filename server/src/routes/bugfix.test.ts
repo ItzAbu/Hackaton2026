@@ -124,7 +124,8 @@ describe("registrazione e limiti", () => {
   });
 
   it("verifica: il limite è per codice, non globale", async () => {
-    const verify = (code: string) => post(app, "/api/candidate/verify", { code });
+    const a = await makeAccount("verifica");
+    const verify = (code: string) => post(app, "/api/candidate/verify", { code }, a.headers);
     for (let i = 0; i < 30; i++) expect((await verify("stesso")).statusCode).toBe(400);
     expect((await verify("stesso")).statusCode).toBe(429);
     expect((await verify("altro")).statusCode).toBe(400);

@@ -212,7 +212,7 @@ model Review {
   updatedAt          DateTime          @updatedAt
 }
 
-// Contatori del rate limit condivisi tra istanze (Netlify). key = prefisso del limite + SHA-256: niente email o IP in chiaro.
+// Contatori del rate limit condivisi tra istanze (Netlify). key = prefisso del limite + HMAC: niente email o IP in chiaro.
 model RateLimitHit {
   key     String   @id
   count   Int

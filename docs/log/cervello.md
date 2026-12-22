@@ -70,3 +70,7 @@ File: server/src/middleware, server/src/auth/login-routes.ts, server/src/app.ts,
 ## 2026-12-22 11:42 - be-dashboard, cervello
 B-D1: come si è svolta la prova nel dettaglio candidato, con i dati v3 e la spiegazione del punteggio montata
 File: web/src/company/DetailPage.tsx, web/src/company/detail-facts.ts
+
+## 2026-12-22 12:07 - esperto
+SEC-2: la verifica email richiede l'accesso all'account giusto; il cambio password dell'azienda vale anche per il proprietario
+File: server/src/auth, web/src/company/candidate

@@ -34,6 +34,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await prisma.company.deleteMany({ where: { email: { startsWith: prefix } } });
+  await prisma.candidateAccount.deleteMany({ where: { email: { startsWith: prefix } } });
   await app.close();
   await prisma.$disconnect();
 });
@@ -64,6 +65,26 @@ describe("impostazioni azienda", () => {
     expect(oldLogin.statusCode).toBe(401);
     const newLogin = await post(app, "/api/login", { email, password: newPassword });
     expect(newLogin.statusCode).toBe(200);
+  });
+
+  it("il cambio password vale anche per l'account proprietario, non per gli altri", async () => {
+    const email = `${prefix}-owner@example.com`;
+    const auth = await registerCompany(app, email);
+    const { passwordHash } = await prisma.company.findUniqueOrThrow({ where: { email } });
+    // Come dopo l'approvazione: stessa email e stessa password
+    const owner = await prisma.candidateAccount.create({ data: { name: "Titolare", email, passwordHash } });
+    await prisma.company.update({ where: { email }, data: { ownerAccountId: owner.id } });
+    const other = await prisma.candidateAccount.create({ data: { name: "Altro", email: `${prefix}-altro@example.com`, passwordHash } });
+
+    const wrong = await post(app, "/api/auth/password", { currentPassword: "sbagliata-123", newPassword }, auth);
+    expect(wrong.statusCode).toBe(400);
+    expect((await prisma.candidateAccount.findUniqueOrThrow({ where: { id: owner.id } })).passwordHash).toBe(passwordHash);
+
+    expect((await post(app, "/api/auth/password", { currentPassword: oldPassword, newPassword }, auth)).statusCode).toBe(204);
+    expect((await post(app, "/api/login", { email, password: oldPassword })).statusCode).toBe(401);
+    const login = await post(app, "/api/login", { email, password: newPassword });
+    expect(Object.keys(login.json()).sort()).toEqual(["candidate", "company"]);
+    expect((await prisma.candidateAccount.findUniqueOrThrow({ where: { id: other.id } })).passwordHash).toBe(passwordHash);
   });
 
   it("senza token 401 su entrambi gli endpoint", async () => {

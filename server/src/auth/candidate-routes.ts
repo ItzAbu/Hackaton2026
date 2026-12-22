@@ -48,7 +48,7 @@ async function issueVerification(account: { id: string; name: string; email: str
     subject: "Conferma il tuo indirizzo email",
     text:
       `Ciao ${account.name},\n\n` +
-      `per confermare il tuo indirizzo email apri questo link (valido 48 ore):\n${link}\n\n` +
+      `per confermare il tuo indirizzo email apri questo link e accedi con il tuo account (valido 48 ore):\n${link}\n\n` +
       `Se non hai creato tu l'account, ignora questo messaggio.`,
   });
 }
@@ -78,16 +78,18 @@ export async function candidateAuthRoutes(app: FastifyInstance) {
     return { account: publicAccount(account) };
   });
 
-  app.post("/verify", { config: { rateLimit: verifyCodeLimit } }, async (request) => {
+  // Il codice da solo non basta: senza accesso, chi apre il link verificherebbe l'account registrato da altri con la sua email
+  app.post("/verify", { config: { rateLimit: verifyCodeLimit }, preHandler: app.authenticateCandidate }, async (request) => {
     const body = parse(verifyBody, request.body);
-    const account = await prisma.candidateAccount.findUnique({ where: { verifyTokenHash: sha256(body.code) } });
-    if (!account || !account.verifyExpiresAt || account.verifyExpiresAt.getTime() < Date.now()) {
-      throw new AppError(400, "validation_error", "Codice di verifica errato o scaduto");
-    }
-    await prisma.candidateAccount.update({
-      where: { id: account.id },
+    const account = await prisma.candidateAccount.findUnique({ where: { id: request.candidateAccountId } });
+    if (!account) throw new AppError(401, "unauthorized", "Token non valido");
+    if (account.emailVerifiedAt) throw new AppError(409, "conflict", "Email già verificata");
+    const verified = await prisma.candidateAccount.updateMany({
+      where: { id: account.id, verifyTokenHash: sha256(body.code), verifyExpiresAt: { gte: new Date() } },
       data: { emailVerifiedAt: new Date(), verifyTokenHash: null, verifyExpiresAt: null },
     });
+    // Stesso errore anche per il codice di un altro account: non si rivela che esiste
+    if (verified.count !== 1) throw new AppError(400, "validation_error", "Codice di verifica errato o scaduto");
     return { verified: true };
   });
 

@@ -43,7 +43,12 @@ export async function authRoutes(app: FastifyInstance) {
     if (!(await verifyPassword(body.currentPassword, company.passwordHash))) {
       throw new AppError(400, "invalid_password", "La password attuale non è corretta");
     }
-    await prisma.company.update({ where: { id: company.id }, data: { passwordHash: await hashPassword(body.newPassword) } });
+    const data = { passwordHash: await hashPassword(body.newPassword) };
+    // Anche l'account proprietario apre l'area azienda: la vecchia password non deve restare valida lì
+    await prisma.$transaction([
+      prisma.company.update({ where: { id: company.id }, data }),
+      prisma.candidateAccount.updateMany({ where: { ownedCompany: { id: company.id } }, data }),
+    ]);
     return reply.status(204).send();
   });
 }

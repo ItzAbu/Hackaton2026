@@ -28,7 +28,7 @@ Chiavi di localStorage separate: `companyToken`, `candidateToken`, `adminToken`.
 Una sola pagina di accesso per tutti. Body `{ "email", "password" }` (email senza spazi e in minuscolo, password 1-200).
 200 → solo i token validi: `{ "admin"?: "...", "company"?: "...", "candidate"?: "..." }`.
 - Se email e password sono di un amministratore: solo `admin` (4 ore).
-- Altrimenti `candidate` se la password è quella dell'account utente; `company` se è quella dell'azienda con quella email, oppure se l'account autenticato possiede un'azienda. Le due password possono differire.
+- Altrimenti `candidate` se la password è quella dell'account utente; `company` se è quella dell'azienda con quella email, oppure se l'account autenticato possiede un'azienda. Il cambio password dell'azienda (`POST /api/auth/password`) aggiorna anche l'account proprietario; le due password possono differire solo se l'azienda non è collegata a quell'account.
 - 401 unauthorized "Email o password non corretti" · 429 (5 al minuto per email).
 
 È l'unico login: gli endpoint di login per ruolo sono stati rimossi (404).
@@ -50,10 +50,10 @@ Body `{ "name": "Mario Bianchi", "email": "mario@example.com", "password": "alme
 
 ### GET /api/candidate/me → 200 `{ account }` · 401
 
-### POST /api/candidate/verify
-Body `{ "code": "<codice dal link dell'email>" }` (nessun token richiesto: il link arriva per email).
-200 `{ "verified": true }` · 400 validation_error (codice errato o scaduto, validità 48 ore).
-Link nell'email: `<WEB_URL>/candidate/verify?code=<codice>`.
+### POST /api/candidate/verify (token)
+Body `{ "code": "<codice dal link dell'email>" }`. Il codice vale solo per l'account collegato: chi riceve l'email per un account creato da altri non può confermarlo aprendo il link.
+200 `{ "verified": true }` · 400 validation_error (codice errato, scaduto dopo 48 ore o di un altro account) · 401 senza accesso · 409 conflict se già verificata.
+Link nell'email: `<WEB_URL>/candidate/verify?code=<codice>`. Senza accesso la pagina passa dal login (`?next=/candidate/verify`) e tiene il codice in sessionStorage, mai nell'indirizzo del login.
 
 ### POST /api/candidate/verify/resend (token) → 200 `{ emailSent }` · 409 conflict se già verificata · 429 (max 3 all'ora).
 
@@ -103,7 +103,7 @@ Come per il candidato; PUT consentito sempre (l'azienda è cliente). Nessun vinc
 Body `{ "name": string }` (spazi tolti, 1–120 caratteri). 200 `{ "company": { id, name, email } }` · 400 nome vuoto · 401.
 
 ### POST /api/auth/password (token azienda)
-Body `{ "currentPassword": string, "newPassword": string }` (nuova: almeno 10, massimo 200 caratteri). 204 · 400 `invalid_password` se la password attuale non è corretta, o validazione · 401 · 429 (max 5 al minuto per sessione). Le altre sessioni già aperte restano valide fino alla scadenza del token (12 ore).
+Body `{ "currentPassword": string, "newPassword": string }` (nuova: almeno 10, massimo 200 caratteri). Aggiorna insieme la password dell'azienda e quella dell'account utente proprietario, se esiste. 204 · 400 `invalid_password` se la password attuale non è corretta, o validazione · 401 · 429 (max 5 al minuto per sessione). Le altre sessioni già aperte restano valide fino alla scadenza del token (12 ore).
 
 ## 4. Amministrazione — `/api/admin`
 
