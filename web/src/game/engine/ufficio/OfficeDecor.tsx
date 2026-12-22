@@ -1,8 +1,9 @@
-// Arredi a parete delle stanze del contabile. Fronte verso +z, retro sul muro.
+// Arredi a parete delle stanze del contabile e dell'assistenza clienti. Fronte verso +z, retro sul muro.
 import { useMemo } from "react";
 import { itemSize, type Item, type Palette } from "../layouts";
 import { B } from "../props";
 import { binderRow, Boxes, type Cell } from "./Boxes";
+import { supportCells } from "./assistenzaCells";
 import type { OfficeKind } from "./layouts";
 
 const PAPER = "#f7f3e6";
@@ -102,6 +103,7 @@ function cellsOf(kind: OfficeKind, w: number, d: number, h: number, pal: Palette
       const a = (i * Math.PI) / 6;
       return [Math.sin(a) * w * 0.38, Math.cos(a) * w * 0.38, 0.045, i % 3 ? 0.01 : 0.018, i % 3 ? 0.026 : 0.045, 0.004, INK, -a];
     });
+    default: return supportCells(kind, w, d, h, pal);
   }
 }
 

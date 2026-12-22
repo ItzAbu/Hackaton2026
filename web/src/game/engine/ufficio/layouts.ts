@@ -2,12 +2,15 @@
 // Gli arredi qui stanno solo a parete, a soffitto o per terra (tappeti): gli unici ingombri sono le prop.
 import type { Item, LayoutDef } from "../layouts";
 
-export type OfficeKind = "clock" | "mailslots" | "calendar" | "chart" | "pie" | "painting" | "binders" | "notice";
+/** arredi dell'assistenza clienti (assistenzaCells.ts) */
+export type SupportKind = "parcels" | "headsets" | "station" | "shifts" | "bubbles" | "hatch";
+export type OfficeKind = "clock" | "mailslots" | "calendar" | "chart" | "pie" | "painting" | "binders" | "notice" | SupportKind;
 
 /** [larghezza, profondità, altezza]: la quota `y` è il centro dell'oggetto. */
 export const OFFICE_SIZES: Record<OfficeKind, [number, number, number]> = {
   clock: [0.44, 0.06, 0.44], mailslots: [1.6, 0.24, 0.9], calendar: [1.2, 0.03, 0.9], chart: [1.4, 0.04, 0.95],
   pie: [0.95, 0.04, 0.95], painting: [1.2, 0.05, 0.8], binders: [2, 0.28, 0.42], notice: [1.2, 0.04, 0.8],
+  parcels: [2.4, 0.28, 2.2], headsets: [1.4, 0.12, 0.42], station: [1.35, 0.28, 1.25], shifts: [1.8, 0.04, 1.0], bubbles: [1.7, 0.08, 0.95], hatch: [2.8, 0.28, 1.5],
 };
 export const OFFICE_KINDS = Object.keys(OFFICE_SIZES) as OfficeKind[];
 export const isOfficeKind = (k: string): k is OfficeKind => k in OFFICE_SIZES;
@@ -21,10 +24,10 @@ const P = Math.PI;
 const H = P / 2;
 
 /** Oggetti appesi alle quattro pareti, rivolti verso la stanza. */
-const north = (k: Item["k"], x: number, y: number, depth: number, o: Partial<Item> = {}): Item => ({ k, x, y, z: -depth / 2 + 0.03, ...o });
-const south = (k: Item["k"], x: number, y: number, depth: number, o: Partial<Item> = {}): Item => ({ k, x, y, z: depth / 2 - 0.03, ry: P, ...o });
-const west = (k: Item["k"], z: number, y: number, width: number, o: Partial<Item> = {}): Item => ({ k, z, y, x: -width / 2 + 0.03, ry: H, ...o });
-const east = (k: Item["k"], z: number, y: number, width: number, o: Partial<Item> = {}): Item => ({ k, z, y, x: width / 2 - 0.03, ry: -H, ...o });
+export const north = (k: Item["k"], x: number, y: number, depth: number, o: Partial<Item> = {}): Item => ({ k, x, y, z: -depth / 2 + 0.03, ...o });
+export const south = (k: Item["k"], x: number, y: number, depth: number, o: Partial<Item> = {}): Item => ({ k, x, y, z: depth / 2 - 0.03, ry: P, ...o });
+export const west = (k: Item["k"], z: number, y: number, width: number, o: Partial<Item> = {}): Item => ({ k, z, y, x: -width / 2 + 0.03, ry: H, ...o });
+export const east = (k: Item["k"], z: number, y: number, width: number, o: Partial<Item> = {}): Item => ({ k, z, y, x: width / 2 - 0.03, ry: -H, ...o });
 
 /** Accettazione: luce calda, casellario della posta, orologio. */
 const ingresso: LayoutDef = {

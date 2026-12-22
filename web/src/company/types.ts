@@ -143,7 +143,7 @@ export interface CandidateDetail {
 }
 
 // Giochi e report aggregati (GET /api/company/games e /api/company/reports).
-export type RoleId = "sviluppatore" | "elettricista" | "contabile";
+export type RoleId = "sviluppatore" | "elettricista" | "contabile" | "assistenza";
 
 export interface GameRoom {
   id: string;

@@ -143,6 +143,7 @@ export type Answer =
 export type LayoutId = "reception" | "open-space" | "sala-riunioni" | "sala-server" | "ufficio-direzione"
   | "cantiere-ingresso" | "cantiere-openspace" | "cantiere-riunioni" | "cantiere-locale-tecnico" | "cantiere-direzione"
   | "contabile-ingresso" | "contabile-archivio" | "contabile-ufficio" | "contabile-riunioni" | "contabile-direzione"
+  | "assistenza-accoglienza" | "assistenza-resi" | "assistenza-centralino" | "assistenza-turni" | "assistenza-direzione"
   | (string & {});
 
 export interface Room {

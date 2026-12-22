@@ -1,17 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameApi } from "../../gameApi";
-import { itemSize, LAYOUT_DEFS, NO_COLLIDE, PROP_SIZE } from "../../../game/engine/layouts";
+import { isSiteKind, itemSize, LAYOUT_DEFS, NO_COLLIDE, PROP_SIZE } from "../../../game/engine/layouts";
+import { OFFICE_KINDS } from "../../../game/engine/ufficio/layouts";
 import { mockSecrets } from "../mockCatalog";
+import { assistenzaCatalog } from "../assistenza/catalog";
 import { contabileCatalog } from "./catalog";
 
-const T = "demo-contabile";
+// I due giochi d'ufficio hanno le stesse regole: arredi solo a parete, prove pratiche e teoriche, niente linguaggio.
+const GAMES = [["contabile", "Contabile", contabileCatalog], ["assistenza", "Assistenza clienti", assistenzaCatalog]] as const;
 const VIEWS = { ledger: "match", documents: "choice", calculator: "numeric", procedure: "sequence" } as const;
 
-describe("catalogo contabile", () => {
+describe.each(GAMES)("catalogo %s", (_role, _title, catalog) => {
   it("5 stanze con prove pratiche e teoriche, soluzioni accettate, viste coerenti con il tipo", () => {
-    const pool = contabileCatalog.flatMap((r) => r.pool);
+    const pool = catalog.flatMap((r) => r.pool);
     expect(new Set(pool.map((p) => p.id)).size).toBe(pool.length);
-    for (const r of contabileCatalog) {
+    for (const r of catalog) {
       expect(r.pool.length).toBeGreaterThan(r.pick);
       expect(r.props.filter((p) => p.slot)).toHaveLength(r.pick);
       expect(new Set(r.pool.map((p) => "view" in p.data && !!p.data.view)).size, r.id).toBe(2);
@@ -24,10 +27,12 @@ describe("catalogo contabile", () => {
   });
 });
 
-// Altezza delle prop che coprono il muro alle loro spalle
-const TALL: Record<string, number> = { "filing-cabinet": 1.62, "ledger-shelf": 2.12, "calculator-desk": 1.2, safe: 1.12, whiteboard: 2.42, desk: 1.38, cabinet: 1.42, plant: 1.6 };
+it("nessun arredo d'ufficio ha il nome di uno del cantiere", () => expect(OFFICE_KINDS.filter(isSiteKind)).toEqual([]));
 
-describe.each(contabileCatalog.map((r) => [r.layout, r] as const))("arredi di %s", (layout, room) => {
+// Altezza delle prop che coprono il muro alle loro spalle
+const TALL: Record<string, number> = { "filing-cabinet": 1.62, "ledger-shelf": 2.12, "calculator-desk": 1.2, safe: 1.12, whiteboard: 2.42, desk: 1.38, cabinet: 1.42, plant: 1.6, terminal: 1.5, "log-monitor": 2.45 };
+
+describe.each([...contabileCatalog, ...assistenzaCatalog].map((r) => [r.layout, r] as const))("arredi di %s", (layout, room) => {
   it("niente ingombri a terra e niente oggetti a parete sovrapposti tra loro, alle prop o alla porta", () => {
     const L = LAYOUT_DEFS[layout];
     expect(L.items.filter((i) => !NO_COLLIDE.has(i.k))).toEqual([]);
@@ -62,19 +67,20 @@ describe.each(contabileCatalog.map((r) => [r.layout, r] as const))("arredi di %s
   });
 });
 
-describe("mockApi con token demo-contabile", () => {
+describe.each(GAMES)("mockApi con token demo-%s", (role, title, catalog) => {
+  const T = `demo-${role}`;
   let api: GameApi;
   beforeEach(async () => {
     vi.resetModules();
     api = (await import("../mockApi")).mockApi;
   });
   it("si gioca fino in fondo, senza linguaggio e senza soluzioni nella risposta", async () => {
-    expect((await api.getPlay(T)).role).toEqual({ id: "contabile", title: "Contabile", usesLanguages: false });
+    expect((await api.getPlay(T)).role).toEqual({ id: role, title, usesLanguages: false });
     await api.consent(T, "2026-12-17");
     await api.start(T);
-    for (const c of contabileCatalog) {
+    for (const c of catalog) {
       const room = await api.getRoom(T, c.id);
-      expect(room.role).toBe("contabile");
+      expect(room.role).toBe(role);
       expect(JSON.stringify(room)).not.toContain("solution");
       for (const p of room.puzzles) await api.devSolve!(T, c.id, p.id);
     }

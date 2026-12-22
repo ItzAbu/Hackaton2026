@@ -3,15 +3,17 @@ import { ApiError, type Answer, type AnswerResult, type Language, type LanguageI
 import type { GameApi } from "../gameApi";
 import { validateCode } from "./mockCheck";
 import { LANGUAGES, mockCatalog, mockSecrets, type CatalogPuzzle, type CatalogRoom } from "./mockCatalog";
+import { assistenzaCatalog } from "./assistenza/catalog";
 import { contabileCatalog } from "./contabile/catalog";
 import { elettricistaCatalog } from "./elettricista/catalog";
 
 // Giochi distinti con lo stesso motore: il token sceglie il gioco ("demo-<ruolo>...", altrimenti sviluppatore).
 interface Game { role: RoleInfo; rooms: CatalogRoom[]; languages: Language[] }
-const GAMES: Record<"sviluppatore" | "elettricista" | "contabile", Game> = {
+const GAMES: Record<"sviluppatore" | "elettricista" | "contabile" | "assistenza", Game> = {
   sviluppatore: { role: { id: "sviluppatore", title: "Sviluppatore", usesLanguages: true }, rooms: mockCatalog, languages: LANGUAGES },
   elettricista: { role: { id: "elettricista", title: "Elettricista", usesLanguages: false }, rooms: elettricistaCatalog, languages: [] },
   contabile: { role: { id: "contabile", title: "Contabile", usesLanguages: false }, rooms: contabileCatalog, languages: [] },
+  assistenza: { role: { id: "assistenza", title: "Assistenza clienti", usesLanguages: false }, rooms: assistenzaCatalog, languages: [] },
 };
 let game: Game = GAMES.sviluppatore;
 const rooms = () => game.rooms;
@@ -40,7 +42,7 @@ const state = {
   finishedAt: 0,
   sessionId: "mock-session",
   rooms: new Map<string, RoomState>(
-    [mockCatalog, elettricistaCatalog, contabileCatalog].flatMap((cat) =>
+    [mockCatalog, elettricistaCatalog, contabileCatalog, assistenzaCatalog].flatMap((cat) =>
       cat.map((r, i): [string, RoomState] => [r.id, { status: i === 0 ? "available" : "locked", startedAt: 0, pauseAtStart: 0 }])),
   ),
   receivedIds: new Set<string>(),
@@ -82,7 +84,7 @@ function unlockNext(id: string) {
 function refresh() {
   // budget di pausa esaurito: il server riprende da solo
   if (state.pausedAt && pauseUsedMs() >= PAUSE_BUDGET_MS) endPause();
-  for (const c of [...mockCatalog, ...elettricistaCatalog, ...contabileCatalog]) {
+  for (const c of [...mockCatalog, ...elettricistaCatalog, ...contabileCatalog, ...assistenzaCatalog]) {
     const s = state.rooms.get(c.id)!;
     if (s.status === "playing" && remainingSec(c, s) === 0) {
       s.status = "timeout";

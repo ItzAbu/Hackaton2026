@@ -10,7 +10,7 @@ Percorsi: `company/` = web/src/company/, `server/` = server/src/, `game/` e `can
 
 ## IN CORSO
 
-P7, stanze 3D di Assistenza clienti (un agente Opus).
+Voci 2, 4 e 5 dell'ondata delle 17:30 (un agente Opus).
 
 ## APERTE
 
@@ -89,7 +89,7 @@ P7, stanze 3D di Assistenza clienti (un agente Opus).
 ## Ondata delle 17:30
 
 In ordine, senza bisogno di altri ok:
-1. **P7** stanze 3D di Assistenza clienti; poi partita intera con server/scripts/prova-partita.ts.
+1. **P7** FATTO: Assistenza clienti giocata per intero col server vero, 18 enigmi su 18. Resta spenta finché una persona del mestiere non controlla le domande. Piccolo ritocco possibile: nella stanza dei resi gli scaffali con enigma mostrano faldoni, non pacchi.
 2. **Prove su schermi piccoli**: tastiera, telefono in verticale e orizzontale per ogni tipo di enigma nella nuova grafica (cervello).
 3. **G09** FATTO: contratto allineato al server (accesso, registrazione, demo, giochi e report).
 4. **Lavagna di pausa del visore** nella nuova grafica e pannelli che non scorrono a 1280x720 (con P7 finito, stessi file).
@@ -121,10 +121,6 @@ Regole: al massimo 2 o 3 agenti insieme, solo per lavori grandi e su file divers
 - Fatto: medie dei questionari nell'admin, tolto AuthBackdrop.tsx. Tolto anche il font Outfit.
 - Prova da tastiera e menu su telefono nella nuova grafica.
 - Sito in HTTPS nella rete di casa per il Quest 3, quando l'utente ha il visore.
-
-### P7. Quarto gioco: Assistenza clienti (R4) · server FATTO, resta il web
-- Fatto: 36 enigmi in 5 stanze sul server, spento. Misure e oggetti in docs/room-schema.md.
-- Resta, dopo la grafica A (stessi file): scene 3D, nome del ruolo, etichetta e domande di colloquio per `comprensione`, demo locale, partita intera con server/scripts/prova-partita.ts.
 
 ## In attesa dell'utente
 - Scelte sulla creazione dei giochi (docs/proposte/crea-giochi.md).

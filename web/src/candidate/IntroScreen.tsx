@@ -135,6 +135,9 @@ export function IntroScreen({ api, token, info, onStarted }: {
         {info.role?.id === "contabile" && (
           <li>Trovi prove teoriche e prove pratiche: confrontare documenti, compilare il registro, fare i conti con la calcolatrice, ordinare le fasi di una procedura. Nei numeri il punto separa le migliaia e la virgola i decimali.</li>
         )}
+        {info.role?.id === "assistenza" && (
+          <li>Trovi prove teoriche e prove pratiche: collegare le richieste, confrontare schede e documenti, calcolare importi, ordinare i passi di una procedura. Le regole aziendali che servono sono scritte nel testo. Nei numeri il punto separa le migliaia e la virgola i decimali.</li>
+        )}
         <li>I tentativi sono illimitati, ma errori e aiuti richiesti contano nella valutazione.</li>
         <li>Se ricarichi la pagina, la partita riprende dalla stanza in cui eri.</li>
       </ul>

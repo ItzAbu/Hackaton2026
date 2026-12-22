@@ -7,6 +7,7 @@ import {
 import { reducedMotion } from "./anim";
 import { pixelate } from "./textures";
 import { binderRow, Boxes, type Cell } from "./ufficio/Boxes";
+import { parcels } from "./ufficio/assistenzaCells";
 
 /** Corridoio d'ufficio anni '90 per il menu pre-gioco: camera che avanza lentissima in loop. Riempie il genitore, non intercetta il mouse. */
 
@@ -39,9 +40,18 @@ function speckle(g: CanvasRenderingContext2D, rnd: () => number, n: number, ligh
   }
 }
 
-/** corridoio degli uffici amministrativi (contabile): linoleum verde, pareti chiare, scaffali di faldoni */
-function useAssets(archive: boolean) {
+/** office = sviluppatore; archive = contabile (linoleum verde, scaffali di faldoni); support = assistenza clienti (moquette blu, scaffali di pacchi) */
+type Look = "office" | "archive" | "support";
+/** pavimento e pareti: fondo, macchie chiare, macchie scure */
+const LOOKS: Record<Look, { floor: [string, string, string]; wall: [string, string, string]; doors: [string, string][] }> = {
+  office: { floor: ["#6a3b3f", "#7b4a4e", "#57302f"], wall: ["#e6d9b4", "#efe4c4", "#d9cba3"], doors: [["#7a5a3a", "#5d6f5a"], ["#6b4f35", "#7a6a8a"]] },
+  archive: { floor: ["#5f6f66", "#6f8077", "#515f57"], wall: ["#dfe0d2", "#e9eadf", "#d0d2c2"], doors: [["#8a6a46", "#8a6a46"], ["#8a6a46", "#8a6a46"]] },
+  support: { floor: ["#48587c", "#56678d", "#3c4a6a"], wall: ["#d5e0da", "#e2eae4", "#c5d2cb"], doors: [["#2f7f7a", "#c9694a"], ["#c9694a", "#2f7f7a"]] },
+};
+
+function useAssets(look: Look) {
   const a = useMemo(() => {
+    const { floor: fl, wall: wl } = LOOKS[look];
     const geo = {
       box: new BoxGeometry(1, 1, 1),
       plane: new PlaneGeometry(1, 1),
@@ -50,14 +60,14 @@ function useAssets(archive: boolean) {
     };
     // texture scorrevoli: pavimento (moquette), pareti (intonaco crema), controsoffitto
     const floor = tex((g, r) => {
-      g.fillStyle = archive ? "#5f6f66" : "#6a3b3f";
+      g.fillStyle = fl[0];
       g.fillRect(0, 0, 32, 32);
-      speckle(g, r, 150, archive ? "#6f8077" : "#7b4a4e", archive ? "#515f57" : "#57302f");
+      speckle(g, r, 150, fl[1], fl[2]);
     }, W / 1.2, 60 / 1.2);
     const wallL = tex((g, r) => {
-      g.fillStyle = archive ? "#dfe0d2" : "#e6d9b4";
+      g.fillStyle = wl[0];
       g.fillRect(0, 0, 32, 32);
-      speckle(g, r, 40, archive ? "#e9eadf" : "#efe4c4", archive ? "#d0d2c2" : "#d9cba3");
+      speckle(g, r, 40, wl[1], wl[2]);
     }, 60 / 2, 1);
     const wallR = wallL.clone();
     wallR.needsUpdate = true;
@@ -95,7 +105,7 @@ function useAssets(archive: boolean) {
       winM: new MeshBasicMaterial({ color: "#fffdf0", fog: false }),
       haloM: new MeshBasicMaterial({ color: "#fff6d0", fog: false, transparent: true, opacity: 0.35, blending: AdditiveBlending, depthWrite: false, side: DoubleSide }),
     };
-  }, [archive]);
+  }, [look]);
   useEffect(
     () => () => {
       Object.values(a.geo).forEach((g) => g.dispose());
@@ -160,10 +170,11 @@ const BINDER_SHELF: Cell[] = [
   ...[0.08, 0.54, 1.0, 1.46, 1.94].map((y): Cell => [0, y, 0, 1.24, 0.03, 0.32, "#7d827f"]),
   ...[0.08, 0.54, 1.0, 1.46].flatMap((y, r) => binderRow(-0.62, 0.62, y + 0.015, 0.14, r + 1)),
 ];
+const PARCEL_SHELF = parcels(1.32, 1.96, 0.32, { metal: "#46586a", top: "#c9a878", accent: "#e07b28" });
 
 /** Un modulo di 4 m: due plafoniere, due porte (una per lato), un mobile e una pianta. Origine = estremità vicina, il modulo va verso -z. */
-function Module({ a, variant, archive }: { a: Assets; variant: 0 | 1; archive: boolean }) {
-  const doorCols = archive ? ["#8a6a46", "#8a6a46"] : variant === 0 ? ["#7a5a3a", "#5d6f5a"] : ["#6b4f35", "#7a6a8a"];
+function Module({ a, variant, look }: { a: Assets; variant: 0 | 1; look: Look }) {
+  const doorCols = LOOKS[look].doors[variant];
   return (
     <group>
       {[-1, -3].map((z) => (
@@ -178,7 +189,9 @@ function Module({ a, variant, archive }: { a: Assets; variant: 0 | 1; archive: b
       {variant === 0 ? (
         <>
           <FilingCabinet a={a} side={-1} z={-3} />
-          {archive ? <group position={[W / 2 - 0.17, 0, -1.2]} rotation={[0, -Math.PI / 2, 0]}><Boxes cells={BINDER_SHELF} /></group> : <Plant a={a} side={1} z={-1} />}
+          {look === "archive" && <group position={[W / 2 - 0.17, 0, -1.2]} rotation={[0, -Math.PI / 2, 0]}><Boxes cells={BINDER_SHELF} /></group>}
+          {look === "support" && <group position={[W / 2 - 0.03, 0.98, -1.2]} rotation={[0, -Math.PI / 2, 0]}><Boxes cells={PARCEL_SHELF} /></group>}
+          {look === "office" && <Plant a={a} side={1} z={-1} />}
         </>
       ) : (
         <>
@@ -198,8 +211,8 @@ function scrollTextures(a: Assets, ds: number) {
   a.ceil.offset.y -= ds / 0.6;
 }
 
-function Scene({ still, archive }: { still: boolean; archive: boolean }) {
-  const a = useAssets(archive);
+function Scene({ still, look }: { still: boolean; look: Look }) {
+  const a = useAssets(look);
   const mods = useRef<(Group | null)[]>([]);
   const dist = useRef(0);
 
@@ -243,7 +256,7 @@ function Scene({ still, archive }: { still: boolean; archive: boolean }) {
       ))}
       {Array.from({ length: N }, (_, i) => (
         <group key={i} ref={(g) => { mods.current[i] = g; }}>
-          <Module a={a} variant={(i % 2) as 0 | 1} archive={archive} />
+          <Module a={a} variant={(i % 2) as 0 | 1} look={look} />
         </group>
       ))}
       {/* parete di fondo con finestra luminosa */}
@@ -258,7 +271,7 @@ function Scene({ still, archive }: { still: boolean; archive: boolean }) {
   );
 }
 
-export function OfficeCorridorBackdrop({ archive = false }: { archive?: boolean }) {
+export function OfficeCorridorBackdrop({ look = "office" }: { look?: Look }) {
   const still = useMemo(() => reducedMotion(), []);
   return (
     <div style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", overflow: "hidden" }} aria-hidden>
@@ -269,7 +282,7 @@ export function OfficeCorridorBackdrop({ archive = false }: { archive?: boolean 
         gl={{ antialias: false, powerPreference: "low-power" }}
         camera={{ position: [0, 1.62, 0], fov: 58, near: 0.1, far: 40, rotation: [0, 0, 0] }}
       >
-        <Scene still={still} archive={archive} />
+        <Scene still={still} look={look} />
       </Canvas>
     </div>
   );

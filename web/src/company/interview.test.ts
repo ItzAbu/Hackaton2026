@@ -10,6 +10,8 @@ const ELECTRIC_SKILLS = ["sicurezza", "circuiti", "logica", "calcolo", "normativ
 
 const ACCOUNTANT_SKILLS = ["precisione", "calcolo", "controllo", "normativa", "priorita", "logica"];
 
+const SUPPORT_SKILLS = ["comprensione", "controllo", "precisione", "priorita", "calcolo", "normativa", "logica"];
+
 const detail = (role: RoleId, skills: string[], solved: boolean): CandidateDetail => ({
   candidate: { id: "c", name: "Prova", email: "p@example.com", status: "finished", createdAt: "2026-12-01", role },
   session: null,
@@ -25,6 +27,7 @@ describe("sintesi e colloquio per ruolo", () => {
     expect(roomTitle(2)).toBe("Junior Developer");
     expect(levelLabel(3, "elettricista")).toBe("3/5 · Elettricista qualificato");
     expect(levelLabel(5, "contabile")).toBe("5/5 · Responsabile amministrativo");
+    expect(levelLabel(4, "assistenza")).toBe("4/5 · Referente di turno");
     const d = detail("elettricista", [], true);
     expect(buildInsights(d).toExplore.join()).toContain("Aiuto elettricista");
     expect(buildInterviewQuestions(d)[0].text).toContain("Aiuto elettricista");
@@ -37,6 +40,7 @@ describe("sintesi e colloquio per ruolo", () => {
     ["elettricista", ELECTRIC_SKILLS],
     ["sviluppatore", DEV_SKILLS],
     ["contabile", ACCOUNTANT_SKILLS],
+    ["assistenza", SUPPORT_SKILLS],
   ] as const)("%s: una domanda per ogni competenza, risolta o no", (role, skills) => {
     for (const solved of [true, false]) {
       const links = buildInterviewQuestions(detail(role, [...skills], solved)).map((q) => q.link);

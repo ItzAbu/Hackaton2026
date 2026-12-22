@@ -37,7 +37,7 @@ try {
   await until("[...document.querySelectorAll('button')].some(b=>b.textContent.includes('Inizia'))", "istruzioni"); if (role === "sviluppatore") await click("button", "Python"); await sleep(300); await click("button", "Inizia");
   const total = (await call("GET", `/play/${token}`)).rooms.length;
   for (let n = 1; n <= total; n++) {
-    await until("!!window.__escapeTest && !document.querySelector('.pz-root')", "stanza " + n); await sleep(2500);
+    await until("!!window.__escapeTest && !document.querySelector('.pz-root')", "stanza " + n); await sleep(2500); await shot(`vera-${role}-stanza-${n}`);
     const info = await call("GET", `/play/${token}`); const room = await call("GET", `/play/${token}/rooms/${info.session.currentRoomId}`);
     for (const p of room.puzzles) {
       const prop = room.scene.props.find((x: any) => x.puzzleId === p.id); const sol: any = findPuzzle(p.id)!.solution; const view = p.data?.view ?? "";

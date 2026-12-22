@@ -117,7 +117,7 @@ server/src/rooms/layout.test.ts controlla ingombri e raggiungibilità con queste
 **Stanze demo** (`server/src/rooms/demo/`): riusano layout, oggetti e tempo dei livelli 1 e 2 di ogni ruolo; hanno `game: "demo-<ruolo>"` (solo server), id `demo-<stanza>` ed enigmi propri senza `pick`.
 
 ## Ruolo `assistenza` (22/12/2026): assistenza clienti
-Catalogo in server/src/rooms/role-assistenza/rooms.ts. Spento (`available: false`) finché mancano le scene nel web e una persona del mestiere non ha controllato i contenuti. Solo tipi di oggetto e viste già esistenti.
+Catalogo in server/src/rooms/role-assistenza/rooms.ts. Spento (`available: false`) finché una persona del mestiere non ha controllato i contenuti; le scene sono in web/src/game/engine/ufficio/assistenza.ts. Solo tipi di oggetto e viste già esistenti.
 
 | Livello | id | layout | Misure | Tempo | Enigmi |
 | --- | --- | --- | --- | --- | --- |

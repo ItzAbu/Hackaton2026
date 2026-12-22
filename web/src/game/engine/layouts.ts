@@ -1,6 +1,7 @@
 import type { PatternKind } from "./textures";
 import { CANTIERE_DEFS, CANTIERE_PROP_SIZE, isSiteKind, SITE_NO_COLLIDE, SITE_SIZES, type SiteKind, type SiteSpec } from "./cantiere/layouts";
 import { isOfficeKind, OFFICE_KINDS, OFFICE_PROP_SIZE, OFFICE_SIZES, UFFICIO_DEFS, type OfficeKind } from "./ufficio/layouts";
+import { ASSISTENZA_DEFS } from "./ufficio/assistenza";
 
 export type Kind =
   | "counter" | "chair" | "plant" | "desk" | "divider" | "cabinet" | "table" | "screen"
@@ -190,6 +191,7 @@ export const LAYOUT_DEFS: Record<string, LayoutDef> = {
   "ufficio-direzione": direzione,
   ...CANTIERE_DEFS,
   ...UFFICIO_DEFS,
+  ...ASSISTENZA_DEFS,
 };
 
 export function resolveLayout(id: string): { id: string; def: LayoutDef } {

@@ -21,14 +21,14 @@ class BackdropBoundary extends Component<{ children: ReactNode }, { failed: bool
   }
 }
 
-/** Sfondo delle schermate fuori dalla stanza: corridoio 3D (cantiere per l'elettricista, uffici amministrativi per il contabile); senza WebGL, fondo pieno. */
+/** Sfondo delle schermate fuori dalla stanza: corridoio 3D (cantiere per l'elettricista, uffici amministrativi per il contabile, servizio clienti per l'assistenza); senza WebGL, fondo pieno. */
 function OfficeBackdrop({ role }: { role?: string }) {
   const webgl = useMemo(() => hasWebGL(), []);
   return (
     <div aria-hidden className="gm-backdrop">
       {webgl && (
         <BackdropBoundary>
-          {role === "elettricista" ? <SiteCorridorBackdrop /> : <OfficeCorridorBackdrop archive={role === "contabile"} />}
+          {role === "elettricista" ? <SiteCorridorBackdrop /> : <OfficeCorridorBackdrop look={role === "contabile" ? "archive" : role === "assistenza" ? "support" : "office"} />}
         </BackdropBoundary>
       )}
     </div>

@@ -2,6 +2,7 @@
 // dentro la stanza, non dentro i mobili, e raggiungibili a piedi dal punto di partenza.
 import { describe, expect, it } from "vitest";
 import { mockCatalog } from "./mockCatalog";
+import { assistenzaCatalog } from "./assistenza/catalog";
 import { contabileCatalog } from "./contabile/catalog";
 import { elettricistaCatalog } from "./elettricista/catalog";
 import { LAYOUT_DEFS, NO_COLLIDE, PROP_SIZE, footprint, itemSize, type Box } from "../../game/engine/layouts";
@@ -10,7 +11,7 @@ const R = 0.3; // raggio del giocatore (Player.tsx)
 const REACH = 2.3; // il dito arriva a 2.5 m: un po' di margine
 const overlap = (a: Box, b: Box) => a.minX < b.maxX && a.maxX > b.minX && a.minZ < b.maxZ && a.maxZ > b.minZ;
 
-for (const room of [...mockCatalog, ...elettricistaCatalog, ...contabileCatalog]) {
+for (const room of [...mockCatalog, ...elettricistaCatalog, ...contabileCatalog, ...assistenzaCatalog]) {
   const L = LAYOUT_DEFS[room.layout];
   // Layout non ancora creato dal motore (es. cantiere-*): si salta con un messaggio, i controlli partono appena esiste.
   if (!L) {

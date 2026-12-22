@@ -60,6 +60,7 @@ const SKILL_DEEPER: Record<string, string> = {
   precisione: "Quali abitudini ti aiutano a tenere in ordine documenti e registrazioni?",
   controllo: "Racconta un errore trovato durante un controllo: che cosa ti ha insospettito e come l'hai corretto?",
   priorita: "Racconta una chiusura o una scadenza difficile: come hai diviso il lavoro?",
+  comprensione: "Racconta una richiesta che all'inizio sembrava chiedere altro: quali domande hai fatto per chiarirla?",
 };
 
 // Competenze degli altri ruoli senza corrispondente tra quelle dello sviluppatore.
@@ -71,6 +72,7 @@ Object.assign(SKILL_STRUGGLE, {
   precisione: "Devi registrare molti documenti simili in poco tempo: come eviti errori e doppioni?",
   controllo: "Due saldi che dovrebbero coincidere non tornano: da dove parti per trovare la differenza?",
   priorita: "Arrivano insieme più scadenze e una richiesta urgente: come decidi da cosa partire e chi avvisi?",
+  comprensione: "Un cliente scrive un messaggio lungo con più domande: come ti assicuri di aver capito e di rispondere a tutte?",
 });
 
 // Le stesse competenze, in giochi diversi, parlano di lavori diversi.
@@ -84,6 +86,14 @@ const ROLE_STRUGGLE: Record<string, Record<string, string>> = {
     calcolo: "Devi calcolare un'imposta o un saldo: di quali dati hai bisogno e come verifichi il risultato?",
     normativa: "Hai un dubbio su un termine o su un obbligo fiscale: dove controlli prima di procedere?",
   },
+  assistenza: {
+    precisione: "Devi seguire una procedura con molti passaggi mentre parli con il cliente: come eviti di saltarne uno?",
+    controllo: "Quello che dice il cliente e quello che c'è nella scheda non coincidono: come procedi?",
+    priorita: "Hai più richieste aperte con scadenze diverse: come decidi quale prendere per prima?",
+    calcolo: "Un cliente rende solo una parte dell'ordine: di quali dati hai bisogno per calcolare il rimborso?",
+    normativa: "Una persona chiede informazioni sull'ordine di un'altra: come decidi che cosa puoi dire?",
+    logica: "Arrivano molte segnalazioni simili nello stesso giorno: come ragioni per trovare la causa comune?",
+  },
 };
 const ROLE_DEEPER: Record<string, Record<string, string>> = {
   elettricista: {
@@ -94,6 +104,14 @@ const ROLE_DEEPER: Record<string, Record<string, string>> = {
     logica: "Come spiegheresti a un collega il ragionamento con cui hai trovato la registrazione sbagliata?",
     calcolo: "Quali controlli fai su un conteggio prima di consegnarlo o di pagare?",
     normativa: "Come ti tieni aggiornato sulle regole fiscali e come le spieghi a chi non è del mestiere?",
+  },
+  assistenza: {
+    precisione: "Che cosa scrivi nella nota di una pratica perché un collega possa continuarla senza richiamare il cliente?",
+    controllo: "Racconta un errore che hai trovato prima che arrivasse al cliente: come te ne sei accorto?",
+    priorita: "Racconta una giornata con molte più richieste del solito: come hai diviso il lavoro?",
+    calcolo: "Come spieghi a un cliente, passo per passo, un rimborso diverso da quello che si aspettava?",
+    normativa: "Un cliente chiede un'eccezione a una regola aziendale: come spieghi la regola e a chi ti rivolgi se il caso non è previsto?",
+    logica: "Racconta un problema che si ripeteva: come hai trovato la causa e che cosa è cambiato dopo?",
   },
 };
 

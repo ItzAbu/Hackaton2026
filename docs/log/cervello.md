@@ -146,3 +146,7 @@ File: web/src/company, web/src/candidate, web/src/game/puzzles, web/src/game/tel
 ## 2026-12-22 17:25 - cervello
 Nuovo piano delle 17:30, contratto allineato alle rotte vere, pulsante Riprova quando il gioco non si carica
 File: docs/backlog.md, docs/api-contract.md, docs/api-sito.md, web/src/candidate/CandidateFlow.tsx
+
+## 2026-12-22 17:51 - general-purpose (Opus), cervello
+Quarto gioco Assistenza clienti: 5 stanze 3D, demo locale, nomi e domande di colloquio; partita intera col server vero. Ancora spento
+File: web/src/game/engine/ufficio/assistenza.ts, web/src/services/mock/assistenza/catalog.ts, server/scripts/prova-partita.ts
