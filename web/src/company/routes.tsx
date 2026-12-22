@@ -23,6 +23,7 @@ import { getToken, setUnauthorizedHandler } from "./api";
 import { Link, navigate, usePathname } from "./router";
 import { goLogin } from "./access";
 import { AuthPage } from "./candidate/AuthPage";
+import { ResetPage } from "./candidate/ResetPage";
 import { CandidateApp } from "./candidate/CandidateApp";
 import { AdminApp } from "./admin/AdminApp";
 
@@ -69,6 +70,7 @@ export default function CompanyRoutes() {
 
   if (oldLogin) return null;
   if (path === "/login") return <div className="co-app"><AuthPage mode="login" /></div>;
+  if (path === "/reset") return <div className="co-app"><ResetPage /></div>;
   if (path === "/candidate" || path.startsWith("/candidate/")) return <div className="co-app"><CandidateApp path={path} /></div>;
   if (path === "/admin" || path.startsWith("/admin/")) return <div className="co-app"><AdminApp path={path} /></div>;
   return <CompanyArea path={path} />;

@@ -34,6 +34,8 @@ const API_PER_IP = 6000; // al minuto: 100 candidati, ognuno al massimo di playL
 const loginPerIp = ipLimit(100, MINUTE);
 const verifyPerIp = ipLimit(300, HOUR);
 const demoPerIp = ipLimit(60, HOUR);
+const forgotPerIp = ipLimit(100, HOUR);
+const resetPerIp = ipLimit(100, HOUR);
 
 // Controlla l'IP prima di calcolare la chiave: oltre il limite lo store non viene toccato
 const afterIp = (check: (req: FastifyRequest) => void, key: (req: FastifyRequest) => string) => (req: FastifyRequest) => {
@@ -137,6 +139,18 @@ export const verifyCodeLimit = {
   keyGenerator: afterIp(
     verifyPerIp,
     (req) => "cand-verify:" + createHash("sha256").update(String((req.body as any)?.code ?? "")).digest("hex"),
+  ),
+};
+
+// Recupero password: 3 email all'ora per indirizzo; il cambio col codice ha una chiave per codice, come la verifica
+export const forgotLimit = { hook: "preHandler" as const, max: 3, timeWindow: "1 hour", keyGenerator: afterIp(forgotPerIp, emailKey("password-forgot")) };
+export const resetLimit = {
+  hook: "preHandler" as const,
+  max: 10,
+  timeWindow: "1 hour",
+  keyGenerator: afterIp(
+    resetPerIp,
+    (req) => "password-reset:" + createHash("sha256").update(String((req.body as any)?.code ?? "")).digest("hex"),
   ),
 };
 

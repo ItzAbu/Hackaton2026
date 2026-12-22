@@ -13,6 +13,9 @@ const smtpUrl = process.env.SMTP_URL;
 const from = process.env.MAIL_FROM ?? "SkillEscape <no-reply@localhost>";
 const transport = smtpUrl ? nodemailer.createTransport(smtpUrl) : null;
 
+/** Le email arrivano davvero ai destinatari? In locale senza SMTP finiscono solo nel log. */
+export const mailReady = transport !== null;
+
 // In test le email finiscono qui invece che nel log
 export const outbox: Mail[] = [];
 

@@ -94,3 +94,7 @@ File: server/src/rooms, server/src/routes, server/src/services/game.ts, docs/roo
 ## 2026-12-22 12:21 - esperto
 R1 blocco 1: direzione visiva in docs/design.md e sito pubblico rifatto (home, demo, roadmap, accessi)
 File: web/src/company/landing, docs/design.md
+
+## 2026-12-22 12:25 - cervello
+Recupero password: link firmato via email, vale un'ora e una volta sola; risposta uguale per email registrate e no
+File: server/src/auth/reset-routes.ts, web/src/company/candidate/ResetPage.tsx

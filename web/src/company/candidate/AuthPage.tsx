@@ -139,6 +139,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
               {busy ? "Attendi..." : mode === "login" ? "Accedi" : "Crea account"}
             </button>
           </form>
+          {mode === "login" && <p className="co-caption co-top"><Link to="/reset">Password dimenticata?</Link></p>}
           </>}
         </div>
     </PublicLayout>

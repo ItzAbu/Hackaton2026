@@ -31,6 +31,11 @@ Una sola pagina di accesso per tutti. Body `{ "email", "password" }` (email senz
 - Altrimenti `candidate` se la password è quella dell'account utente; `company` se è quella dell'azienda con quella email, oppure se l'account autenticato possiede un'azienda. Il cambio password dell'azienda (`POST /api/auth/password`) aggiorna anche l'account proprietario; le due password possono differire solo se l'azienda non è collegata a quell'account.
 - 401 unauthorized "Email o password non corretti" · 429 (5 al minuto per email).
 
+### Recupero password
+- `POST /api/password/forgot` body `{ "email" }` → 200 `{ "mailAvailable": boolean }`, uguale per email registrate e no (`mailAvailable` dice solo se il server può spedire email) · 429 (3 all'ora per email). Il link `<WEB_URL>/reset?code=...` vale un'ora e una volta sola.
+- `POST /api/password/reset` body `{ "code", "newPassword" }` (10-200) → 204 · 400 link non valido, scaduto o già usato · 429. Aggiorna l'account e l'azienda che possiede.
+- Gli amministratori non hanno recupero: la password si reimposta con `npm run admin:create`. Le sessioni già aperte restano valide fino alla scadenza (12 ore).
+
 È l'unico login: gli endpoint di login per ruolo sono stati rimossi (404).
 
 ## 3. Portale candidato — `/api/candidate`

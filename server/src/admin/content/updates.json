@@ -3,9 +3,16 @@
   "summary": "Aggiornamenti sul lavoro del progetto.",
   "sections": [
     {
+      "id": "in-corso",
+      "title": "In corso",
+      "text": "Gioco Contabile: domande pronte sul server, stanze 3D in costruzione; i contenuti vanno controllati da un contabile prima dell'uso con candidati veri. Nuova grafica per area azienda, area candidato e admin.",
+      "figures": [],
+      "table": null
+    },
+    {
       "id": "2026-12-22",
       "title": "Fatto il 22/12/2026",
-      "text": "Lavoro riorganizzato: un coordinatore e due team (frontend e backend). Il ramo di lavoro è main su GitHub e ogni passo viene registrato nello storico. Creati i team di ricerca e di aggiornamento per il piano startup. Possono lavorare fino a 10-12 agenti insieme, con i test pesanti uno alla volta, e il piano si rifà ogni 4-5 attività. Restano fermi, in attesa di approvazione, le modifiche al contratto API e i nuovi dati.",
+      "text": "Sito pubblico rifatto con le stanze vere del gioco. Il gioco funziona nel browser del Meta Quest 3 (provato solo con un visore simulato, manca la prova sul visore vero). Nuovi dati di gioco approvati e raccolti: modalità, prima azione, uscite dallo schermo intero, problemi tecnici e questionario finale facoltativo. Per le aziende: perché quel punteggio, svolgimento della prova, panoramica per gioco, esportazione CSV, confronto e domande di colloquio per ruolo. Sicurezza: enigmi che non rivelano le soluzioni, verifica email e cambio password corretti, indirizzi IP mai salvati.",
       "figures": [],
       "table": null
     }
