@@ -134,3 +134,7 @@ File: web/src/styles/design-tokens.css, docs/log/decisioni.md, docs/backlog.md
 ## 2026-12-22 16:25 - cervello
 Portale: il titolo dell'invito conta le stanze del gioco vero, 2 per la demo
 File: server/src/routes/portal.ts, server/src/routes/play.ts
+
+## 2026-12-22 16:31 - be-scoring
+P7 parte server: gioco Assistenza clienti, 5 stanze e 36 enigmi, spento finché mancano scene e controllo del mestiere
+File: server/src/rooms/role-assistenza/rooms.ts, server/src/rooms/registry.ts

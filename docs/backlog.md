@@ -121,12 +121,15 @@ Regole: al massimo 2 o 3 agenti insieme, solo per lavori grandi e su file divers
 - Prova da tastiera e menu su telefono nella nuova grafica.
 - Sito in HTTPS nella rete di casa per il Quest 3, quando l'utente ha il visore.
 
-### P7. Quarto gioco: Assistenza clienti (R4) · un agente Opus per il server, poi uno per le stanze
-- Come il Contabile: pagina /admin/developer, "Aggiungere un gioco". Parte dopo P3, perché tocca gli stessi file.
+### P7. Quarto gioco: Assistenza clienti (R4) · server FATTO, resta il web
+- Fatto: 36 enigmi in 5 stanze sul server, spento. Misure e oggetti in docs/room-schema.md.
+- Resta, dopo la grafica A (stessi file): scene 3D, nome del ruolo, etichetta e domande di colloquio per `comprensione`, demo locale, partita intera con server/scripts/prova-partita.ts.
 
 ## In attesa dell'utente
 - Scelte sulla creazione dei giochi (docs/proposte/crea-giochi.md).
 - Un contabile che controlli i contenuti (elenco delle voci dubbie: co-4-02, co-4-05, co-4-06, co-5-01, co-5-04, co-5-07).
+- Una persona dell'assistenza clienti che controlli i contenuti (prima as-2-01, as-2-04, as-3-07, as-4-06, as-5-05).
+- Un elettricista che controlli i 6 enigmi della demo.
 - Prova sul Meta Quest 3 vero.
 - Servizio per l'invio delle email.
 - Ok al dato nuovo di P5.

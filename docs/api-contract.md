@@ -222,6 +222,17 @@ Stesso flusso, `usesLanguages: false` (nessun linguaggio, `languages: []`). Finc
 | 4 | `co-senior` | Contabile senior | `contabile-riunioni` | 12 min | 4 |
 | 5 | `co-responsabile` | Responsabile amministrativo | `contabile-direzione` | 14 min | 4 |
 
+### Stanze del ruolo "assistenza" (22/12/2026, non ancora disponibile)
+Assistenza clienti. Stesse regole del contabile: `usesLanguages: false`, `available: false` nel registro, quindi `400` in `POST /candidates` e `POST /demo` e assente da `GET /company/games`. Competenza nuova: `comprensione` (Comprensione della richiesta).
+
+| Livello | id | Titolo | layout | Tempo | Enigmi |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `as-operatore` | Operatore | `assistenza-accoglienza` | 6 min | 3 |
+| 2 | `as-esperto` | Operatore esperto | `assistenza-resi` | 8 min | 3 |
+| 3 | `as-specialista` | Specialista | `assistenza-centralino` | 10 min | 4 |
+| 4 | `as-referente` | Referente di turno | `assistenza-turni` | 12 min | 4 |
+| 5 | `as-responsabile` | Responsabile assistenza | `assistenza-direzione` | 14 min | 4 |
+
 Competenze (`skill`): `precisione`, `calcolo`, `controllo`, `normativa`, `logica`, `priorita`.
 
 Stato di una stanza (`RoomStatus`): `locked` | `available` | `playing` | `solved` | `timeout`.

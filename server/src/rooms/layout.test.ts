@@ -10,8 +10,10 @@ const L_ENGINE: any = existsSync(url) ? await import(/* @vite-ignore */ url.href
 
 // Misure di docs/room-schema.md per ciò che il motore non ha ancora: appena arriva nel web vale il motore.
 const PLANNED_LAYOUTS = Object.fromEntries(
-  Object.entries({ ingresso: [10, 8], archivio: [12, 10], ufficio: [12, 10], riunioni: [10, 8], direzione: [12, 10] })
-    .map(([k, [width, depth]]) => [`contabile-${k}`, { width, depth, items: [] }]),
+  Object.entries({
+    "contabile-ingresso": [10, 8], "contabile-archivio": [12, 10], "contabile-ufficio": [12, 10], "contabile-riunioni": [10, 8], "contabile-direzione": [12, 10],
+    "assistenza-accoglienza": [10, 8], "assistenza-resi": [12, 10], "assistenza-centralino": [12, 10], "assistenza-turni": [10, 8], "assistenza-direzione": [12, 10],
+  }).map(([k, [width, depth]]) => [k, { width, depth, items: [] }]),
 );
 const PLANNED_PROPS = { "filing-cabinet": [1.0, 0.6], "ledger-shelf": [1.6, 0.4], "calculator-desk": [1.8, 0.8], safe: [0.8, 0.7] };
 

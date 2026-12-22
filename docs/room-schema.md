@@ -115,3 +115,24 @@ Catalogo in server/src/rooms/role-contabile/rooms.ts. Nel registro (server/src/r
 server/src/rooms/layout.test.ts controlla ingombri e raggiungibilità con queste misure e, quando i layout arrivano nel web, con quelle del motore.
 
 **Stanze demo** (`server/src/rooms/demo/`): riusano layout, oggetti e tempo dei livelli 1 e 2 di ogni ruolo; hanno `game: "demo-<ruolo>"` (solo server), id `demo-<stanza>` ed enigmi propri senza `pick`.
+
+## Ruolo `assistenza` (22/12/2026): assistenza clienti
+Catalogo in server/src/rooms/role-assistenza/rooms.ts. Spento (`available: false`) finché mancano le scene nel web e una persona del mestiere non ha controllato i contenuti. Solo tipi di oggetto e viste già esistenti.
+
+| Livello | id | layout | Misure | Tempo | Enigmi |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `as-operatore` | `assistenza-accoglienza` | 10 × 8 | 6 min | 3 |
+| 2 | `as-esperto` | `assistenza-resi` | 12 × 10 | 8 min | 3 |
+| 3 | `as-specialista` | `assistenza-centralino` | 12 × 10 | 10 min | 4 |
+| 4 | `as-referente` | `assistenza-turni` | 10 × 8 | 12 min | 4 |
+| 5 | `as-responsabile` | `assistenza-direzione` | 12 × 10 | 14 min | 4 |
+
+Posizione degli oggetti (* = ospita un enigma):
+
+| layout | oggetti: x, z, parete |
+| --- | --- |
+| `assistenza-accoglienza` | *`terminal` -4.5, -1.2, O; *`filing-cabinet` 4.65, -1.8, E; *`whiteboard` 4.75, 1, E; `desk` -4.5, 1.6, O; `plant` -2.2, -3.6, N |
+| `assistenza-resi` | *`calculator-desk` -5.55, -1.5, O; *`ledger-shelf` 5.75, -2, E; *`filing-cabinet` 5.65, 1.2, E; `cabinet` -5.65, 1.5, O; `ledger-shelf` 3, -4.75, N; `plant` -3, -4.6, N |
+| `assistenza-centralino` | *`terminal` -5.5, -2.2, O; *`filing-cabinet` -5.65, 0.8, O; *`log-monitor` 5.5, -2, E; *`calculator-desk` 5.55, 1.5, E; `desk` 3, -4.5, N; `cabinet` -3, -4.65, N; `plant` -5.5, 4.5, N |
+| `assistenza-turni` | *`whiteboard` -4.75, -1, O; *`filing-cabinet` -4.65, 1.7, O; *`log-monitor` 4.5, -1.5, E; *`calculator-desk` 4.55, 1.4, E; `desk` 2.9, -3.45, N; `plant` -2.4, -3.6, N |
+| `assistenza-direzione` | *`log-monitor` -5.5, -2, O; *`whiteboard` -5.75, 1.4, O; *`calculator-desk` 5.55, -2, E; *`ledger-shelf` 5.75, 1.2, E; `desk` -3, -4.5, N; `filing-cabinet` 3.2, -4.65, N; `plant` 5.5, 4.5, N |
