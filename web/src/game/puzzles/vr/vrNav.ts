@@ -1,5 +1,5 @@
 /**
- * Navigazione degli enigmi in VR con un joystick a sei tasti (su, giù, sinistra, destra, Usa, Indietro).
+ * Navigazione degli enigmi nel visore: pressioni (su, giù, sinistra, destra, Usa, Indietro) e puntatore.
  * Logica pura, senza React né three.js. La correttezza non si calcola qui: la decide solo il server.
  */
 import type { Answer, Puzzle } from "../../../types/api";
@@ -47,6 +47,12 @@ export interface NavState {
   reading: boolean;
 }
 
+/** Righe di codice visibili accanto alle risposte: se sono di più si leggono tutte in "Leggi tutto". */
+export const CODE_ROWS = { choice: 2, numeric: 4 };
+export function codeOf(puzzle: Puzzle): string[] | undefined {
+  return puzzle.type === "choice" || puzzle.type === "numeric" ? puzzle.data.code : undefined;
+}
+
 /** Oltre questa lunghezza il testo non sta in 3 righe del pannello. */
 export const LONG_PROMPT = 90;
 
@@ -61,7 +67,8 @@ export interface NavResult {
 
 export function createNav(puzzle: Puzzle): NavState {
   const nav = createNavBase(puzzle);
-  const long = puzzle.prompt.length > LONG_PROMPT || puzzle.prompt.split("\n").length > 2;
+  const rows = puzzle.type === "numeric" ? CODE_ROWS.numeric : CODE_ROWS.choice;
+  const long = puzzle.prompt.length > LONG_PROMPT || puzzle.prompt.split("\n").length > 2 || (codeOf(puzzle)?.length ?? 0) > rows;
   return nav.kind === "flat" ? nav : { ...nav, hasMore: long };
 }
 
@@ -95,7 +102,7 @@ function createNavBase(puzzle: Puzzle): NavState {
   }
 }
 
-/** codefix: applica il testo scritto sul joystick alla riga (1-based) e la segna come modificata. */
+/** codefix: applica il testo scritto alla riga (1-based) e la segna come modificata. */
 export function applyEdit(s: NavState, line: number, text: string): NavState {
   const i = line - 1;
   if (s.kind !== "codefix" || i < 0 || i >= s.lines.length) return s;
@@ -171,6 +178,21 @@ export function navPress(s: NavState, p: PadPress): NavResult {
     default:
       return p === "use" ? { state: s, effect: "flat", changed: false } : none(s);
   }
+}
+
+/** Puntatore WebXR: porta il cursore sulla riga puntata; con una voce presa la trascina fin lì. */
+export function pointTo(s: NavState, cursor: number, col: 0 | 1 = s.col): NavResult {
+  if (s.reading) return none(s);
+  if (!(s.kind === "sequence" && s.grabbed)) {
+    return none(cursor === s.cursor && col === s.col ? s : { ...s, cursor, col });
+  }
+  if (cursor < 0 || cursor >= s.ids.length) return none(s);
+  let r = none(s);
+  while (r.state.cursor !== cursor) {
+    const step = navPress(r.state, cursor < r.state.cursor ? "up" : "down");
+    r = { ...step, changed: true };
+  }
+  return r;
 }
 
 function pressList(s: NavState, p: PadPress): NavResult {

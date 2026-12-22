@@ -8,3 +8,5 @@ export { getSettings, setSensitivity, onSettingsChange, SENSITIVITY_MIN, SENSITI
 export type { Settings } from "./settings";
 export { OfficeCorridorBackdrop } from "./OfficeCorridorBackdrop";
 export { SiteCorridorBackdrop } from "./cantiere/SiteCorridorBackdrop";
+export { XrBoard } from "./xr/XrBoard";
+export type { XrBoardProps } from "./xr/XrBoard";

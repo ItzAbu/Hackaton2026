@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { touchInput } from "../game/engine/touchInput";
-import { padStick, vrState } from "../game/engine/vr/vrState";
 
 /** Solo sviluppo, con `?mock&debug` nell'indirizzo: mostra lo stato dei comandi a tocco per capire i problemi sul telefono vero. */
 export function TouchDebug() {
@@ -30,7 +29,7 @@ export function TouchDebug() {
       }}
     >
       {`touch ${touchInput.active ? "SI" : "no"}  move ${f(touchInput.moveX)},${f(touchInput.moveY)}  look ${f(touchInput.lookDX)},${f(touchInput.lookDY)}\n`}
-      {`pointerLock ${lock}  vr ${vrState.active ? "SI" : "no"}  pad ${f(padStick.mx)},${f(padStick.my)}  fs ${document.fullscreenElement ? "SI" : "no"}`}
+      {`pointerLock ${lock}  fs ${document.fullscreenElement ? "SI" : "no"}`}
     </div>
   );
 }

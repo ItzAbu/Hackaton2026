@@ -327,3 +327,11 @@ File: web/src/candidate/pad/PadScreen.tsx, web/src/game/engine/pointerLock.ts, w
 ## 2026-12-18 05:40 - capo-team + fe-3d
 Nona prova: forbici a pugno con lame in alto, soffitto cantiere senza pannelli bianchi, timer che scorre in pausa, marchio SkillEscape (azienda che invita invariata); tolti pauseController e site.slab
 File: web/src/game/engine/cantiere/ToolsInHand.tsx, web/src/game/engine/Hand.tsx, web/src/game/engine/cantiere/SiteShell.tsx, web/src/game/engine/cantiere/siteTextures.ts, web/src/game/engine/cantiere/layouts.ts, web/src/candidate/GameScreen.tsx, web/src/candidate/PauseMenu.tsx, web/src/candidate/IntroScreen.tsx, web/src/candidate/OfficeShell.tsx, web/index.html
+
+## 2026-12-22 11:43 - capo-frontend
+F-Q1: gioco in WebXR per Meta Quest 3 (controller, pannello enigmi col raggio, tastiera, regola dei 30 s) e prova con visore simulato
+File: web/src/game/engine/xr, web/src/game/engine/Player.tsx, web/src/game/engine/RoomScene.tsx, web/src/game/puzzles/vr, web/src/candidate, web/scripts/prova-xr.mjs
+
+## 2026-12-22 11:43 - capo-frontend
+Tolta la VR con due telefoni (stereo, giroscopio, /pad, relay, qrcode e ws): era temporanea; aggiunta playMode()
+File: web/src/App.tsx, web/src/candidate, web/src/services, web/vite.config.ts, web/package.json, web/src/game/input/playMode.ts

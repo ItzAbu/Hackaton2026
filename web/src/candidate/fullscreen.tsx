@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { INK, PAPER, SANS, MONO, pxButton } from "./pixelStyle";
+import { INK, PAPER, SANS, MONO, pxButton, pxButtonSecondary } from "./pixelStyle";
+import { onXrChange, xrState } from "../game/engine/xr/xrState";
 
 export const FULLSCREEN_GRACE_SEC = 30;
 
@@ -45,13 +46,25 @@ function tryLandscape(): void {
   }
 }
 
+/** "Fuori" dalla prova: mai in sessione XR; con hold (apertura o chiusura dal gioco) solo a pagina nascosta. */
+export function isOutside(
+  xr: { active: boolean; hold: boolean },
+  page: { supported: boolean; fullscreen: boolean; hidden: boolean },
+): boolean {
+  if (xr.active) return false;
+  if (xr.hold) return page.hidden;
+  return page.supported ? !page.fullscreen : page.hidden;
+}
+
+const pageState = () => ({ supported: fullscreenSupported(), fullscreen: isFullscreen(), hidden: document.visibilityState === "hidden" });
+
 /**
  * Guardia dello schermo intero. Se `enabled` e il candidato esce dallo schermo intero parte il conto
  * alla rovescia (scadenza assoluta con Date.now(): continua anche senza focus). Alla scadenza chiama onExpire una volta.
  * Dove lo schermo intero non è supportato (iPhone) "fuori" vuol dire pagina nascosta (app in background, altra scheda).
  */
 export function useFullscreenGuard(enabled: boolean, onExpire: () => void) {
-  const [outside, setOutside] = useState(() => enabled && (fullscreenSupported() ? !isFullscreen() : document.visibilityState === "hidden"));
+  const [outside, setOutside] = useState(() => enabled && isOutside(xrState, pageState()));
   const [secondsLeft, setSecondsLeft] = useState(FULLSCREEN_GRACE_SEC);
   const deadline = useRef<number | null>(null);
   const expired = useRef(false);
@@ -65,9 +78,10 @@ export function useFullscreenGuard(enabled: boolean, onExpire: () => void) {
       deadline.current = null;
       return;
     }
-    const isOut = () => (fullscreenSupported() ? !isFullscreen() : document.visibilityState === "hidden");
     const sync = () => {
-      if (!isOut()) {
+      // conto già partito e richiesta XR in corso: non si azzera (un rifiuto non regala altri 30 s)
+      if (deadline.current !== null && xrState.hold && isOutside({ active: false, hold: false }, pageState())) return;
+      if (!isOutside(xrState, pageState())) {
         deadline.current = null;
         setOutside(false);
         setSecondsLeft(FULLSCREEN_GRACE_SEC);
@@ -94,7 +108,9 @@ export function useFullscreenGuard(enabled: boolean, onExpire: () => void) {
     };
     document.addEventListener("fullscreenchange", sync);
     document.addEventListener("visibilitychange", onVisibility);
+    const offXr = onXrChange(sync);
     return () => {
+      offXr();
       window.clearInterval(id);
       document.removeEventListener("fullscreenchange", sync);
       document.removeEventListener("visibilitychange", onVisibility);
@@ -112,8 +128,8 @@ export function useFullscreenGuard(enabled: boolean, onExpire: () => void) {
  * chiede lo schermo intero in modo sincrono; in modalità "visibility" (niente schermo intero) "Riprendi" chiude solo l'overlay.
  */
 export function FullscreenOverlay({
-  secondsLeft, onReturn, mode = "fullscreen",
-}: { secondsLeft: number; onReturn: () => void; mode?: "fullscreen" | "visibility" }) {
+  secondsLeft, onReturn, mode = "fullscreen", onVr,
+}: { secondsLeft: number; onReturn: () => void; mode?: "fullscreen" | "visibility"; onVr?: () => void }) {
   const visibility = mode === "visibility";
   return (
     <div
@@ -152,6 +168,11 @@ export function FullscreenOverlay({
         <button style={{ ...pxButton, fontSize: 24, padding: "16px 36px" }} onClick={onReturn} autoFocus>
           {visibility ? "Riprendi" : "Torna a schermo intero"}
         </button>
+        {onVr && (
+          <button style={{ ...pxButtonSecondary, fontSize: 18, padding: "12px 24px", marginTop: 14 }} onClick={onVr}>
+            Rientra in VR con il visore
+          </button>
+        )}
       </div>
     </div>
   );

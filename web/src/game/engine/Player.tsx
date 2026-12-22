@@ -1,20 +1,22 @@
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Quaternion, Raycaster, Vector2, Vector3, type Camera, type Group, type Object3D } from "three";
+import { Quaternion, Raycaster, Vector2, Vector3, type Camera, type Group, type Intersection, type Object3D } from "three";
 import type { Box } from "./layouts";
 import { getBinds, onBindsChange } from "./keybinds";
 import { setActiveCanvas } from "./pointerLock";
 import { getSettings, onSettingsChange } from "./settings";
 import { PORTAL_ID, PORTAL_W } from "./Portal";
-import { touchInput } from "./touchInput";
-import { padStick, takePresses, vrState } from "./vr/vrState";
-import { gyroQuat } from "./vr/gyro";
+import { resetTouchInput, touchInput } from "./touchInput";
+import { clearPresses, pushPress, takePresses } from "./vr/vrState";
+import { useXrPresenting } from "./xr/XrBinder";
+import { XrHands, type XrView } from "./xr/XrHands";
+import { readXrInput, XR_INPUT_START } from "./xr/xrInput";
+import { blocked, followHead, gazeMove, rigFor, slide, snapTurn, stickWalk, yawOf } from "./xr/xrMotion";
+import { xrPointer } from "./xr/xrState";
 
 const SPEED = 3; // m/s
-const TURN = (30 * Math.PI) / 180; // giro a scatti col secondo telefono
-const UP = new Vector3(0, 1, 0);
+const TURN = (30 * Math.PI) / 180; // giro a scatti nel visore
 const EYE = 1.6;
-const RADIUS = 0.3;
 const REACH = 2.5;
 const SENS = 0.0022;
 const PITCH_MAX = (80 * Math.PI) / 180;
@@ -39,6 +41,8 @@ export interface PlayerProps {
   onLockChange?: (locked: boolean) => void;
   onHover: (id: string | null) => void;
   onMoving: (moving: boolean) => void;
+  /** tasto B o Y del visore fuori dalla pausa */
+  onPause?: () => void;
 }
 
 function useLatest<T>(v: T) {
@@ -49,13 +53,6 @@ function useLatest<T>(v: T) {
   return r;
 }
 
-function blocked(x: number, z: number, boxes: Box[]) {
-  for (const b of boxes) {
-    if (x > b.minX - RADIUS && x < b.maxX + RADIUS && z > b.minZ - RADIUS && z < b.maxZ + RADIUS) return true;
-  }
-  return false;
-}
-
 function findPropId(o: Object3D | null): string | null {
   for (let n: Object3D | null = o; n; n = n.parent) {
     const id = (n.userData as { propId?: string }).propId;
@@ -64,13 +61,27 @@ function findPropId(o: Object3D | null): string | null {
   return null;
 }
 
+/** Prop o portale a cui appartiene il punto colpito. */
+function hitId(hit: Intersection | undefined): string | null {
+  if (!hit) return null;
+  return (hit.object.userData as { portal?: boolean }).portal ? PORTAL_ID : findPropId(hit.object);
+}
+
+/** Portale: dentro la larghezza del vano ed entro 0.4 m dal piano della porta. */
+function inPortal(x: number, z: number, portal: PlayerProps["portal"]): boolean {
+  if (!portal) return false;
+  const dx = x - portal.x;
+  const dz = z - portal.z;
+  const c = Math.cos(portal.rotY);
+  const sn = Math.sin(portal.rotY);
+  return Math.abs(dx * c - dz * sn) < PORTAL_W / 2 && dx * sn + dz * c < 0.4;
+}
+
 /** Oggetto (prop o portale) colpito dal raggio che parte da ndc: null se nulla. */
 function pickId(root: Group, ray: Raycaster, ndc: Vector2, camera: Camera): string | null {
   camera.updateMatrixWorld();
   ray.setFromCamera(ndc, camera);
-  const hit = ray.intersectObjects(root.children, true)[0];
-  if (!hit) return null;
-  return (hit.object.userData as { portal?: boolean }).portal ? PORTAL_ID : findPropId(hit.object);
+  return hitId(ray.intersectObjects(root.children, true)[0]);
 }
 
 /** Prima persona: pointer lock, WASD/frecce, collisioni e mirino. Tasti e mouse servono solo a muovere la camera. */
@@ -87,9 +98,14 @@ export function Player(props: PlayerProps) {
   const centre = useMemo(() => new Vector2(0, 0), []);
   const ndc = useMemo(() => new Vector2(), []);
   const vrTmp = useMemo(() => ({ yawQ: new Quaternion(), fwd: new Vector3() }), []);
+  const presenting = useXrPresenting();
+  const rigRef = useRef<Group>(null);
+  const xrView = useRef<XrView>({ hand: "right", hot: false, reach: REACH });
   const st = useRef({
     yaw: 0, pitch: 0, x: 0, z: 0, locked: false, moving: false, touchOn: false,
-    vrOn: false, vrYaw: 0, vrCal: false, vrLastYaw: 0, // VR: giro extra attorno a Y (secondo telefono) sopra al giroscopio
+    // visore XR: rig, posizione per la telemetria (tx, tz: solo levetta) e yaw della testa nello spazio fisico
+    xrOn: false, xrCal: false, xrPaused: false, rig: { x: 0, z: 0, yaw: 0 }, tx: 0, tz: 0, headYaw: 0,
+    xrIn: XR_INPUT_START, xrSpace: null as XRReferenceSpace | null,
 
     hover: null as string | null, tPos: 0, tRay: 0, lastPos: 0,
     keys: new Set<string>(),
@@ -104,7 +120,9 @@ export function Player(props: PlayerProps) {
     s.z = depth / 2 - 1.2;
     s.yaw = 0;
     s.pitch = 0;
-    s.vrYaw = 0;
+    s.tx = s.x;
+    s.tz = s.z;
+    s.xrCal = false;
     const camera = get().camera;
     camera.rotation.order = "YXZ";
     camera.position.set(s.x, EYE, s.z);
@@ -145,7 +163,7 @@ export function Player(props: PlayerProps) {
     };
     const onDown = (e: MouseEvent) => {
       if (e.button !== 0 || latest.current.paused) return;
-      if (touchInput.active || vrState.active) return; // a tocco o in VR niente pointer lock: ci pensano tap, bottone "Usa" o il secondo telefono
+      if (touchInput.active) return; // a tocco niente pointer lock: ci pensano tap e bottone "Usa"
       if (document.pointerLockElement !== el) {
         try {
           void Promise.resolve(el.requestPointerLock()).catch(() => {});
@@ -199,6 +217,9 @@ export function Player(props: PlayerProps) {
       s.z = z;
       s.yaw = yaw;
       s.pitch = pitch;
+      s.tx = x;
+      s.tz = z;
+      s.xrCal = false;
       get().camera.position.set(x, EYE, z);
     };
     t.pose = () => {
@@ -224,11 +245,182 @@ export function Player(props: PlayerProps) {
     if (document.pointerLockElement === gl.domElement) document.exitPointerLock();
   }, [paused, gl]);
 
-  useFrame((_, delta) => {
+  /** Avvisa se ci si muove e, ogni 500 ms di movimento, invia la posizione indicata. */
+  const report = (moved: boolean, x: number, z: number) => {
+    const s = st.current;
+    const p = latest.current;
+    const now = performance.now();
+    if (moved !== s.moving) {
+      s.moving = moved;
+      p.onMoving(moved);
+    }
+    if (moved && now - s.lastPos >= POS_EVERY_MS) {
+      s.lastPos = now;
+      p.onPosition?.(Math.round(x * 100) / 100, Math.round(z * 100) / 100);
+    }
+  };
+  const setHover = (id: string | null) => {
+    const s = st.current;
+    if (id === s.hover) return;
+    s.hover = id;
+    latest.current.onHover(id);
+  };
+  const clickHovered = () => {
+    const id = st.current.hover;
+    if (id === PORTAL_ID) latest.current.onPortal();
+    else if (id) latest.current.onPropClick(id);
+  };
+
+  /** Uscita dal visore: camera di nuovo libera, dalla posizione della telemetria (senza i passi fisici). */
+  const leaveXr = (camera: Camera) => {
+    const s = st.current;
+    const p = latest.current;
+    s.xrOn = false;
+    s.xrSpace = null;
+    camera.removeFromParent();
+    const stuck = blocked(s.tx, s.tz, p.boxes);
+    s.x = stuck ? 0 : s.tx;
+    s.z = stuck ? p.depth / 2 - 1.2 : s.tz;
+    s.pitch = 0;
+    camera.scale.set(1, 1, 1);
+    camera.rotation.order = "YXZ";
+    camera.rotation.set(0, s.yaw, 0);
+    camera.position.set(s.x, EYE, s.z);
+    s.keys.clear();
+    resetTouchInput();
+    clearPresses();
+    xrPointer.tracked = false;
+    xrPointer.hitDist = null;
+    setHover(null);
+  };
+  const leaveRef = useLatest(leaveXr);
+  // smontaggio in sessione: la camera non deve restare figlia di un rig che non c'è più
+  useEffect(
+    () => () => {
+      if (st.current.xrOn) leaveRef.current(get().camera);
+    },
+    [get, leaveRef],
+  );
+
+  /** Un frame nel visore. Testa e controller restano qui: a onPosition arriva solo tx, tz. */
+  const xrFrame = (frame: XRFrame | undefined, dt: number, camera: Camera) => {
+    const s = st.current;
+    const p = latest.current;
+    const rig = rigRef.current;
+    const session = gl.xr.getSession();
+    const space = gl.xr.getReferenceSpace();
+    if (!rig || !session || !space) return;
+    if (!s.xrOn) {
+      s.xrOn = true;
+      s.xrCal = false;
+      s.xrIn = XR_INPUT_START;
+      s.tx = s.x;
+      s.tz = s.z;
+      s.keys.clear();
+      clearPresses();
+      setHover(null);
+    }
+    if (camera.parent !== rig) rig.add(camera);
+    if (s.xrSpace !== space) {
+      s.xrSpace = space;
+      // ricentratura dal menu del visore: lo spazio fisico cambia origine, il giocatore resta dov'è
+      space.addEventListener?.("reset", () => {
+        s.xrCal = false;
+      });
+    }
+    const head = frame?.getViewerPose(space)?.transform;
+    if (!frame || !head) {
+      xrPointer.tracked = false;
+      return;
+    }
+
+    const { x: hx, z: hz } = head.position;
+    camera.position.set(hx, head.position.y, hz);
+    camera.quaternion.set(head.orientation.x, head.orientation.y, head.orientation.z, head.orientation.w);
+    vrTmp.fwd.set(0, 0, -1).applyQuaternion(camera.quaternion);
+    // guardando dritto in su o in giù la direzione non è affidabile: vale l'ultima
+    if (Math.hypot(vrTmp.fwd.x, vrTmp.fwd.z) > 0.1) s.headYaw = yawOf(vrTmp.fwd.x, vrTmp.fwd.z);
+    if (!s.xrCal) {
+      s.xrCal = true;
+      s.rig = rigFor(s.yaw - s.headYaw, hx, hz, s.x, s.z);
+    } else {
+      followHead(s, hx, hz, p);
+    }
+
+    if (p.paused !== s.xrPaused) {
+      s.xrPaused = p.paused;
+      // pressioni avanzate dal pannello appena chiuso; alla pausa la distanza passa a chi apre il pannello
+      if (!p.paused) clearPresses();
+      else xrPointer.hitDist = null;
+    }
+    const input = readXrInput(session.inputSources, s.xrIn);
+    s.xrIn = input.state;
+    input.presses.forEach(pushPress);
+    // in pausa restano in coda solo i tasti del pannello
+    const presses = takePresses((k) => !p.paused || !["up", "down", "use", "back"].includes(k));
+
+    let moved = false;
+    if (!p.paused) {
+      for (const k of presses) {
+        if (k === "turnLeft" || k === "turnRight") s.rig = snapTurn(s.rig, s.x, s.z, k === "turnLeft" ? TURN : -TURN);
+      }
+      if (input.mx || input.my) {
+        const { vx, vz } = gazeMove(s.rig.yaw + s.headYaw, input.my, input.mx, SPEED * dt);
+        moved = stickWalk(s, vx, vz, p);
+      }
+    }
+    s.yaw = s.rig.yaw + s.headYaw;
+    rig.position.set(s.rig.x, 0, s.rig.z);
+    rig.rotation.y = s.rig.yaw;
+    rig.updateMatrixWorld(true);
+
+    // raggio della mano attiva
+    const source = Array.from(session.inputSources).find((q) => q.handedness === input.hand);
+    const aim = source && frame.getPose(source.targetRaySpace, space)?.transform;
+    xrPointer.tracked = !!aim;
+    if (aim) {
+      const { position: o, orientation: q } = aim;
+      xrPointer.origin.set(o.x, o.y, o.z).applyMatrix4(rig.matrixWorld);
+      vrTmp.yawQ.set(q.x, q.y, q.z, q.w);
+      xrPointer.dir.set(0, 0, -1).applyQuaternion(vrTmp.yawQ).transformDirection(rig.matrixWorld);
+    }
+
+    const use = !p.paused && presses.includes("use");
+    s.tRay += dt;
+    if (s.tRay >= 0.1 || use) {
+      s.tRay = 0;
+      const root = p.occluders.current;
+      let hit: Intersection | undefined;
+      if (root && aim && !p.paused) {
+        ray.setFromCamera(centre, camera); // imposta anche ray.camera, che serve agli sprite
+        ray.set(xrPointer.origin, xrPointer.dir);
+        hit = ray.intersectObjects(root.children, true)[0];
+      }
+      if (!p.paused) xrPointer.hitDist = hit?.distance ?? null;
+      setHover(hitId(hit));
+    }
+    xrView.current.hand = input.hand;
+    xrView.current.hot = p.paused ? xrPointer.hitDist !== null : s.hover !== null;
+
+    if (!p.paused) {
+      if (presses.includes("back")) p.onPause?.();
+      else if (use) clickHovered();
+      if (inPortal(s.x, s.z, p.portal)) p.onPortal();
+    }
+    report(moved, s.tx, s.tz);
+  };
+
+  useFrame((_, delta, frame?: XRFrame) => {
     const s = st.current;
     const p = latest.current;
     const dt = Math.min(delta, 0.1);
     const camera = get().camera;
+
+    if (gl.xr.isPresenting) {
+      xrFrame(frame, dt, camera);
+      return;
+    }
+    if (s.xrOn) leaveXr(camera);
 
     // controlli a tocco: "agganciato" senza pointer lock
     const touch = touchInput.active;
@@ -244,54 +436,14 @@ export function Player(props: PlayerProps) {
       touchInput.lookDY = 0;
     }
 
-    // VR: vista dal giroscopio (con il giro extra del secondo telefono); senza dati si usa il mouse come prima
-    const vr = vrState.active;
-    if (vr !== s.vrOn) {
-      s.vrOn = vr;
-      s.vrCal = false;
-      // uscita dalla VR: si continua a guardare dove si guardava nel visore
-      if (!vr) {
-        s.yaw = s.vrLastYaw;
-        s.pitch = 0;
-        // niente residui della VR: sguardo accumulato, levetta remota, tasti in coda; la camera torna a yaw/pitch
-        touchInput.lookDX = 0;
-        touchInput.lookDY = 0;
-        padStick.mx = 0;
-        padStick.my = 0;
-        vrState.presses = [];
-        camera.rotation.order = "YXZ";
-      }
-      // all'uscita dalla VR non si segnala "mouse perso" (aprirebbe la pausa): i comandi touch riprendono da soli
-      if (vr || touch) p.onLockChange?.(true);
-    }
-    const g = vr ? gyroQuat() : null;
-    let yawMove = s.yaw; // yaw per il movimento: in VR è quello dello sguardo
-    if (g) {
-      // ricentratura all'ingresso: la direzione attuale del telefono diventa quella in cui guardava il giocatore
-      if (!s.vrCal) {
-        vrTmp.fwd.set(0, 0, -1).applyQuaternion(g);
-        s.vrYaw = s.yaw - Math.atan2(-vrTmp.fwd.x, -vrTmp.fwd.z);
-        s.vrCal = true;
-      }
-      vrTmp.yawQ.setFromAxisAngle(UP, s.vrYaw);
-      camera.quaternion.multiplyQuaternions(vrTmp.yawQ, g);
-      camera.getWorldDirection(vrTmp.fwd);
-      yawMove = Math.atan2(-vrTmp.fwd.x, -vrTmp.fwd.z);
-      s.vrLastYaw = yawMove;
-    } else {
-      camera.rotation.set(s.pitch, s.yaw, 0);
-    }
+    camera.rotation.set(s.pitch, s.yaw, 0);
 
     let moved = false;
     if (!p.paused) {
-      // joystick (touch o secondo telefono) se in uso, altrimenti tasti WASD/frecce
+      // joystick a schermo se in uso, altrimenti tasti WASD/frecce
       let f = 0;
       let r = 0;
-      if (vr && (padStick.mx || padStick.my)) {
-        // VR: levetta del telefono-joystick
-        f = padStick.my;
-        r = padStick.mx;
-      } else if (touch && (touchInput.moveX || touchInput.moveY)) {
+      if (touch && (touchInput.moveX || touchInput.moveY)) {
         // joystick a schermo
         f = touchInput.moveY;
         r = touchInput.moveX;
@@ -303,24 +455,11 @@ export function Player(props: PlayerProps) {
       }
       if (f || r) {
         // con i tasti la lunghezza è 1 o √2 (diagonale normalizzata); il joystick parziale cammina piano
-        const len = Math.max(1, Math.hypot(f, r));
-        const sin = Math.sin(yawMove);
-        const cos = Math.cos(yawMove);
-        const k = (SPEED * dt) / len;
-        const vx = (-sin * f + cos * r) * k;
-        const vz = (-cos * f - sin * r) * k;
-        const lx = p.width / 2 - RADIUS - 0.05;
-        const lz = p.depth / 2 - RADIUS - 0.05;
-        const nx = Math.max(-lx, Math.min(lx, s.x + vx));
-        if (!blocked(nx, s.z, p.boxes)) {
-          if (nx !== s.x) moved = true;
-          s.x = nx;
-        }
-        const nz = Math.max(-lz, Math.min(lz, s.z + vz));
-        if (!blocked(s.x, nz, p.boxes)) {
-          if (nz !== s.z) moved = true;
-          s.z = nz;
-        }
+        const { vx, vz } = gazeMove(s.yaw, f, r, SPEED * dt);
+        const to = slide(s.x, s.z, vx, vz, p);
+        moved = to.x !== s.x || to.z !== s.z;
+        s.x = to.x;
+        s.z = to.z;
         camera.position.set(s.x, EYE, s.z);
       }
     }
@@ -328,10 +467,7 @@ export function Player(props: PlayerProps) {
     // tocco: bottone "Usa" e tocco breve sulla scena (solo prop o portale)
     if (touchInput.use) {
       touchInput.use = false;
-      if (!p.paused) {
-        if (s.hover === PORTAL_ID) p.onPortal();
-        else if (s.hover) p.onPropClick(s.hover);
-      }
+      if (!p.paused) clickHovered();
     }
     if (touchInput.tap) {
       const t = touchInput.tap;
@@ -346,38 +482,8 @@ export function Player(props: PlayerProps) {
       }
     }
 
-    // VR: tasti del secondo telefono ("Usa" come il tocco su ciò che si punta, giro a scatti di 30 gradi)
-    if (vr && !p.paused) {
-      for (const k of takePresses((k) => k === "use" || k === "turnLeft" || k === "turnRight")) {
-        if (k === "use") {
-          if (s.hover === PORTAL_ID) p.onPortal();
-          else if (s.hover) p.onPropClick(s.hover);
-        } else {
-          s.vrYaw += k === "turnLeft" ? TURN : -TURN;
-        }
-      }
-    }
-
-    // portale: dentro la larghezza del vano ed entro 0.4 m dal piano della porta
-    if (p.portal && !p.paused) {
-      const dx = s.x - p.portal.x;
-      const dz = s.z - p.portal.z;
-      const c = Math.cos(p.portal.rotY);
-      const sn = Math.sin(p.portal.rotY);
-      const lateral = dx * c - dz * sn;
-      const dist = dx * sn + dz * c;
-      if (Math.abs(lateral) < PORTAL_W / 2 && dist < 0.4) p.onPortal();
-    }
-
-    const now = performance.now();
-    if (moved !== s.moving) {
-      s.moving = moved;
-      p.onMoving(moved);
-    }
-    if (moved && now - s.lastPos >= POS_EVERY_MS) {
-      s.lastPos = now;
-      p.onPosition?.(Math.round(s.x * 100) / 100, Math.round(s.z * 100) / 100);
-    }
+    if (!p.paused && inPortal(s.x, s.z, p.portal)) p.onPortal();
+    report(moved, s.x, s.z);
 
     // oggetto puntato dal centro dello schermo (10 volte al secondo)
     s.tRay += dt;
@@ -385,12 +491,9 @@ export function Player(props: PlayerProps) {
       s.tRay = 0;
       let id: string | null = null;
       const root = p.occluders.current;
-      if (root && (s.locked || touch || vr) && !p.paused) id = pickId(root, ray, centre, camera);
-      if (id !== s.hover) {
-        s.hover = id;
-        p.onHover(id);
-      }
+      if (root && (s.locked || touch) && !p.paused) id = pickId(root, ray, centre, camera);
+      setHover(id);
     }
   });
-  return null;
+  return <group ref={rigRef}>{presenting && <XrHands view={xrView} />}</group>;
 }

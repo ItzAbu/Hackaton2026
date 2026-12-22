@@ -27,7 +27,9 @@ try {
     if (d.method === "Runtime.consoleAPICalled" && ["error", "warning"].includes(d.params.type)) logs.push(`[console.${d.params.type}] ` + d.params.args.map((a) => a.value ?? a.description ?? "").join(" ").slice(0, 600));
     if (d.method === "Runtime.exceptionThrown") logs.push("[eccezione] " + (d.params.exceptionDetails.exception?.description ?? d.params.exceptionDetails.text).slice(0, 1200)); });
   await send("Emulation.setDeviceMetricsOverride",{width:1280,height:720,deviceScaleFactor:1,mobile:false}); await send("Runtime.enable"); await send("Page.enable");
-  await send("Page.navigate", { url: process.argv[3] || "http://127.0.0.1:5173/play/demo?mock" }); await sleep(4000);
+  await send("Page.navigate", { url: process.argv[3] || "http://127.0.0.1:5173/play/demo?mock" });
+  for (let i = 0; i < 80 && !(await ev("!!document.querySelector('input[type=checkbox]')")); i++) await sleep(500); // la prima compilazione può durare
+  await sleep(500);
   console.log("1", await click("input[type=checkbox]", ""));
   await sleep(300);
   console.log("2", await click("button", "Accetta"));

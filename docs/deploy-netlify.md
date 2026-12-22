@@ -18,7 +18,7 @@ Sito (web/dist) sulla CDN di Netlify; le `/api/*` vanno alla funzione `server/fu
 4. Pubblica (push sul branch collegato o "Trigger deploy"). Prova: `https://<sito>/api/health` deve rispondere `{"ok":true}`.
 
 ## Cosa NON funziona su Netlify
-- **Joystick VR**: il WebSocket `/api/pad` non è possibile con le Netlify Functions. Serve un servizio a parte.
+- **VR**: gira nel browser del Meta Quest 3 (WebXR), basta l'HTTPS di Netlify.
 - **Limiti di tentativi** (login, registrazione, demo): sono in memoria e valgono per singola istanza della funzione, quindi sono più deboli. Un task separato li porterà nel database.
 - La ricerca testuale dell'admin (candidati, aziende) su Postgres distingue maiuscole e minuscole (su SQLite no).
 - `netlify dev` in locale: le pagine e l'instradamento delle /api funzionano, ma la funzione si ferma con un errore della CLI (`require()` di `content-disposition`, modulo solo ESM). Il pacchetto di produzione, provato da solo, funziona.

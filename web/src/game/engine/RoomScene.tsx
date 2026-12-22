@@ -11,19 +11,11 @@ import { isTouch } from "../input/device";
 import { Player } from "./Player";
 import { PropView } from "./PropView";
 import { Shell } from "./Shell";
-import { onVrChange, vrState } from "./vr/vrState";
-import { startGyro, stopGyro } from "./vr/gyro";
-import { VrRenderer } from "./vr/VrRenderer";
-import { VrReticle } from "./vr/VrReticle";
+import { FlatOnly, XrBinder } from "./xr/XrBinder";
 
 
 /** pixel reali dello schermo, al massimo 1.5 per tenere leggero il rendering */
 const DPR = isTouch() ? 0.75 : 1; // qualità ridotta: un pixel dello schermo per pixel disegnato (telefoni e tablet meno)
-const SCREEN_DPR = typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
-/** In VR ogni occhio ha metà schermo: risoluzione più alta, massima mentre è aperto il pannello di un enigma (scena ferma, testo da leggere). */
-function vrDpr(panelOpen: boolean): number {
-  return Math.min(SCREEN_DPR, panelOpen ? 2 : 1.25);
-}
 
 /** durata dell'animazione prima di aprire il pannello (la porta gestisce già i suoi stati) */
 const ANIM_MS: Record<string, number> = {
@@ -50,7 +42,7 @@ function FpsMeter({ onFps }: { onFps?: (n: number) => void }) {
   return null;
 }
 
-export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused, onPosition, onFps, onLockChange, overlay3d }: RoomSceneProps) {
+export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused, onPosition, onFps, onLockChange, onPause, overlay3d }: RoomSceneProps) {
   // solo in sviluppo: previewLayout(id) forza un altro layout nella scena corrente
   const [preview, setPreview] = useState<string | null>(null);
   const { id: layoutId, def } = resolveLayout(preview ?? room.scene.layout);
@@ -173,24 +165,6 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
     };
   }, []);
 
-  // VR: il giroscopio del telefono nel visore gira la testa solo mentre la modalità è attiva
-  const [vr, setVrOn] = useState(vrState.active);
-  const [panelOpen, setPanelOpen] = useState(vrState.panelOpen);
-  useEffect(() => {
-    const sync = () => {
-      setVrOn(vrState.active);
-      setPanelOpen(vrState.panelOpen);
-      if (vrState.active) startGyro();
-      else stopGyro();
-    };
-    sync();
-    const off = onVrChange(sync);
-    return () => {
-      off();
-      stopGyro();
-    };
-  }, []);
-
   const handleLock = (l: boolean) => {
     if (!l) {
       setHoverId(null);
@@ -204,7 +178,7 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
   return (
     <div style={{ width: "100%", height: "100%", position: "relative" }}>
       <Canvas
-        dpr={vr ? vrDpr(panelOpen) : DPR}
+        dpr={DPR}
         gl={{ antialias: false, powerPreference: "low-power" }}
         camera={{ position: [0, 1.6, def.depth / 2 - 1.2], fov: 75, near: 0.1, far: 60 }}
       >
@@ -241,15 +215,16 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
           onLockChange={handleLock}
           onHover={setHoverId}
           onMoving={setMoving}
+          onPause={onPause}
         />
-        <Hands moving={moving && !paused} aiming={pointing && !paused} boards={boards} paused={paused} role={room.role} />
-        <VrRenderer />
-        <VrReticle />
+        <XrBinder />
+        <FlatOnly>
+          <Hands moving={moving && !paused} aiming={pointing && !paused} boards={boards} paused={paused} role={room.role} />
+        </FlatOnly>
         <FpsMeter onFps={onFps} />
         {overlay3d}
       </Canvas>
-      {/* in VR il mirino è quello 3D di VrReticle, uno per occhio */}
-      {!vr && <HandOverlay aiming={pointing && !paused} />}
+      <HandOverlay aiming={pointing && !paused} />
       {fadeRoom === room.id && (
         <div
           aria-hidden

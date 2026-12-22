@@ -1,16 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { endXr, requestXr, useXrActive, useXrSupported, xrState } from "../game/engine/xr/xrState";
 import type { GameApi } from "../services";
 import { FullscreenOverlay, fullscreenSupported, requestFullscreenNow, useFullscreenGuard } from "./fullscreen";
 import { TouchControls } from "./TouchControls";
 import { TouchDebug, touchDebugOn } from "./TouchDebug";
-import { VrSetup } from "./vr/VrSetup";
-import { newPadCode, usePadGame, useVrState } from "./vr/usePadGame";
-import { setVr } from "../game/engine/vr/vrState";
-import { resetTouchInput } from "../game/engine/touchInput";
 import { useTouchMode } from "../game/input/device";
 import { ApiError, type Answer, type AnswerResult, type FinishResult, type Room, type RoomSummary } from "../types/api";
 import { Centered } from "../pages/Centered";
-import { RoomScene, actionForCode, keyLabel, lockPointer } from "../game/engine";
+import { RoomScene, XrBoard, actionForCode, keyLabel, lockPointer } from "../game/engine";
 import { PuzzlePanel } from "../game/puzzles";
 import { VrPuzzlePanel } from "../game/puzzles/vr/VrPuzzlePanel";
 import { themeForProp } from "../game/contracts";
@@ -110,6 +107,7 @@ export function GameScreen(props: GameScreenProps) {
         } else if (e instanceof ApiError && e.status === 410 && e.code === "room_closed") {
           // stanza già chiusa (ripresa dopo ricaricamento): si passa al risultato
           const s = cb.current.rooms.find((x) => x.id === roomId);
+          endXr(true);
           cb.current.onRoomDone({
             roomId, level: s?.level ?? 0, title: s?.title ?? "", reason: s?.status === "solved" ? "solved" : "timeout",
             solved: s?.status === "solved" ? s.puzzleCount : 0, total: s?.puzzleCount ?? 0, nextRoomId: null,
@@ -124,6 +122,12 @@ export function GameScreen(props: GameScreenProps) {
   }, [api, token, roomId, attempt, runFinish]);
 
   const current = load && load.key === attempt ? load : null;
+
+  // sessione chiesta dalle istruzioni ma stanza non caricata: nel visore non ci sarebbe nulla
+  const noScene = closing || !!current?.error;
+  useEffect(() => {
+    if (noScene) endXr();
+  }, [noScene]);
 
   if (closing) {
     return (
@@ -173,11 +177,6 @@ function GameView({
   // Pausa: stato esplicito. Si apre solo col tasto di pausa o quando il browser toglie il mouse (Esc).
   const [pauseOpen, setPauseOpen] = useState(initialRoom.paused);
   const [pauseNotice, setPauseNotice] = useState<string | null>(null);
-  // modalità VR: codice per il telefono-joystick (creato al primo accesso, poi resta per la partita)
-  const [vrSetupOpen, setVrSetupOpen] = useState(false);
-  // in VR un enigma a scrittura libera chiede di togliere il telefono dal visore: si mostra il pannello 2D
-  const [flatPuzzleId, setFlatPuzzleId] = useState<string | null>(null);
-  const [padCode, setPadCode] = useState<string | null>(null);
   const pauseOpenRef = useRef(initialRoom.paused);
   const lockedRef = useRef(false);
   const suppressLockPauseRef = useRef(false);
@@ -217,7 +216,7 @@ function GameView({
     setLocked(l);
     // mouse perso mentre si gioca e non per colpa nostra (Esc del browser): si apre la pausa,
     // tranne se Esc ha fatto uscire anche dallo schermo intero: allora c'è l'overlay e il gioco non si ferma.
-    if (!l && was && !suppressLockPauseRef.current && !pauseOpenRef.current) {
+    if (!l && was && !suppressLockPauseRef.current && !pauseOpenRef.current && !xrState.active) {
       if (fullscreenRule) {
         // fullscreenchange e pointerlockchange arrivano in ordine non garantito
         window.setTimeout(() => {
@@ -243,6 +242,7 @@ function GameView({
   );
 
   const runFinish = useCallback(async () => {
+    endXr(true);
     setEnding(true);
     setEndError(null);
     try {
@@ -255,14 +255,22 @@ function GameView({
   // Chiusura di un pannello con un clic: il lock va chiesto in modo sincrono nel gesto.
   // Se il browser lo rifiuta basta cliccare sulla scena: la pausa non si apre da sola.
   function closePanel() {
-    lockPointer();
+    relock();
     changeFocus(null);
+    // nel visore l'avviso della porta compare quando il pannello si chiude
+    if (xrState.active && roomSolvedRef.current && !doorOpened) showBubble("Porta sbloccata! Raggiungila e usala per aprirla");
+  }
+
+  /** In VR immersiva il mouse non va agganciato. */
+  function relock() {
+    if (!xrState.active) lockPointer();
   }
 
   const endRoom = useCallback(
     async (reason: Reason) => {
       if (endedRef.current) return;
       endedRef.current = true;
+      endXr(true); // dopo endedRef: la chiusura dal gioco non apre la pausa
       setEnding(true);
       changeFocus(null);
       track("room_exit", { reason });
@@ -381,11 +389,21 @@ function GameView({
     return () => window.removeEventListener("keydown", onKey);
   }, [pauseKeysOff]);
 
-  function continueGame() {
+  function closePause() {
     pauseOpenRef.current = false;
     setPauseOpen(false);
     setConfirmExit(false);
-    lockPointer(); // sincrono nel clic; se fallisce non si riapre nulla
+  }
+
+  function continueGame() {
+    closePause();
+    relock(); // sincrono nel clic; se fallisce non si riapre nulla
+  }
+
+  async function enterXr() {
+    const session = requestXr(); // SINCRONO nel clic
+    if (await session) closePause();
+    else setPauseNotice("Il visore non ha aperto la sessione VR.");
   }
 
   function confirmExitNow() {
@@ -405,7 +423,7 @@ function GameView({
 
   function returnToFullscreen() {
     void requestFullscreenNow(); // sincrono nel clic
-    if (!openPuzzle && !pauseOpenRef.current) lockPointer();
+    if (!openPuzzle && !pauseOpenRef.current) relock();
   }
 
   function applyResult(puzzleId: string, res: AnswerResult) {
@@ -472,37 +490,43 @@ function GameView({
   const plate: React.CSSProperties = { ...pxBox, padding: 0, overflow: "hidden" };
   const hudLabel: React.CSSProperties = { fontFamily: MONO, fontSize: 11, fontWeight: 800, letterSpacing: 1.5, textTransform: "uppercase", color: SOFT, marginBottom: 3 };
   const menuOpen = pauseOpen && !openPuzzle && !ending;
+  const xrActive = useXrActive();
+  const xrSupported = useXrSupported();
+  // uscita dal visore a partita in corso: si apre la pausa, un enigma aperto passa al pannello 2D
+  const wasXrRef = useRef(xrActive);
+  useEffect(() => {
+    const was = wasXrRef.current;
+    wasXrRef.current = xrActive;
+    if (was && !xrActive && !endedRef.current && !openPuzzle) openPause();
+  }, [xrActive, openPuzzle]);
   const paused = !!openPuzzle || confirmExit || menuOpen;
   const showInvite = !locked && !menuOpen && !openPuzzle && !ending && !fs.outside;
   // controlli a tocco: solo su telefono/tablet, fuori da pausa, enigmi e chiusura
-  // telefono-joystick: in VR il joystick remoto sostituisce i controlli a schermo e l'HUD 2D
-  const vrNow = useVrState();
-  const pad = usePadGame({
-    code: padCode,
-    paused: menuOpen,
-    puzzle: !!openPuzzle,
-    onPause: openPause,
-    onPadLost: () => {
-      openPause();
-      setPauseNotice("Joystick scollegato");
-    },
-    onExitVr: () => exitVr(),
-  });
-  function openVrSetup() {
-    setPadCode((c) => c ?? newPadCode());
-    setVrSetupOpen(true);
+  let xrBoard: React.ReactNode = null;
+  if (xrActive && menuOpen) {
+    xrBoard = confirmExit ? (
+      <XrBoard
+        title="Terminare la prova?"
+        lines={["Le stanze che non hai superato restano incomplete."]}
+        buttons={[{ label: "Sì, termina", onPress: confirmExitNow }, { label: "Annulla", onPress: () => setConfirmExit(false) }]}
+        onBack={() => setConfirmExit(false)}
+      />
+    ) : (
+      <XrBoard
+        title="Pausa"
+        lines={[`Tempo rimasto: ${fmtTime(left)}`, `Enigmi risolti ${solvedCount} di ${room.puzzles.length}`, ...(pauseNotice ? [pauseNotice] : [])]}
+        buttons={[
+          { label: "Continua", onPress: continueGame },
+          { label: "Esci dalla VR", onPress: () => endXr() },
+          { label: "Termina prova", onPress: () => setConfirmExit(true) },
+        ]}
+        onBack={continueGame}
+      />
+    );
+  } else if (xrActive && !openPuzzle && !ending && bubble) {
+    xrBoard = <XrBoard title={bubble} />;
   }
-  // uscita unica dalla VR: menu di pausa e bottone "exitVr" del telefono-joystick.
-  // Prima si spegne la VR (così la caduta del pad non apre la pausa "Joystick scollegato"), poi si scollega il pad.
-  function exitVr() {
-    setVr({ active: false, padConnected: false, panelOpen: false });
-    resetTouchInput();
-    pad.disconnect();
-    setPadCode(null);
-    if (pauseOpenRef.current) continueGame();
-    setVrSetupOpen(false);
-  }
-  const showTouch = touch && !paused && !ending && !vrNow.active;
+  const showTouch = touch && !paused && !ending && !xrActive;
   const hintTouch = "Joystick: cammina · Trascina: guarda · Tocca un oggetto o Usa: interagisci";
   const hintTouchShort = "Joystick: cammina · Trascina: guarda · Usa: interagisci";
   const doneRooms = rooms.filter((r) => r.level < room.level || (r.level === room.level && doorOpen)).length;
@@ -526,7 +550,8 @@ function GameView({
           onPosition={setPosition}
           onFps={setFps}
           onLockChange={onLockChange}
-          overlay3d={vrNow.active && openPuzzle && flatPuzzleId !== openPuzzle.id ? (
+          onPause={openPause}
+          overlay3d={xrActive && openPuzzle ? (
             <VrPuzzlePanel
               key={openPuzzle.id}
               puzzle={openPuzzle}
@@ -534,17 +559,12 @@ function GameView({
               requestHint={() => hint(openPuzzle.id)}
               onClose={closePanel}
               track={track}
-              onNeedsFlat={() => setFlatPuzzleId(openPuzzle.id)}
-              // il pannello conta le righe da 1, il protocollo del joystick da 0
-              onEditRequest={(line, text) => pad.requestEdit(line - 1, text)}
-              editResult={pad.editResult ? { ...pad.editResult, line: pad.editResult.line + 1 } : undefined}
             />
-          ) : null}
+          ) : xrBoard}
         />
       </SceneErrorBoundary>
 
       <div style={{ position: "absolute", inset: 0, pointerEvents: "none", padding: 12 }}>
-        {!vrNow.active && (<>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
           <div style={{ ...plate, width: 250, ...(touch ? { transform: "scale(0.72)", transformOrigin: "top left" } : null) }} role="group" aria-label="Stato della stanza">
             <div style={{ background: PAPER, color: INK, padding: "6px 12px", borderBottom: `3px solid ${ACCENT}` }}>
@@ -634,13 +654,9 @@ function GameView({
           </div>
         )}
 
-        </>)}
-
         {menuOpen && (
           <PauseMenu
-            onVr={openVrSetup}
-            vrActive={vrNow.active}
-            onExitVr={exitVr}
+            onXr={() => void enterXr()}
             confirmExit={confirmExit}
             ending={ending}
             notice={pauseNotice}
@@ -651,7 +667,7 @@ function GameView({
           />
         )}
 
-        {openPuzzle && (!vrNow.active || flatPuzzleId === openPuzzle.id) && (
+        {openPuzzle && !xrActive && (
           <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
             <div style={{ pointerEvents: "auto", maxHeight: "90%", overflow: "auto", maxWidth: "95%" }}>
               <PuzzlePanel
@@ -671,28 +687,12 @@ function GameView({
       {showTouch && <TouchControls onPause={openPause} />}
       {touchDebugOn && <TouchDebug />}
 
-      {vrSetupOpen && padCode && (
-        <VrSetup
-          code={padCode}
-          peerConnected={pad.peer}
-          onClose={() => {
-            // tornati indietro senza entrare in VR: niente collegamento aperto, la prossima volta codice nuovo
-            pad.disconnect();
-            setPadCode(null);
-            setVrSetupOpen(false);
-          }}
-          onEnter={() => {
-            setVrSetupOpen(false);
-            continueGame();
-          }}
-        />
-      )}
-
       {fs.outside && !ending && (
         <FullscreenOverlay
           secondsLeft={fs.secondsLeft}
           mode={fullscreenSupported() ? "fullscreen" : "visibility"}
           onReturn={fullscreenSupported() ? returnToFullscreen : fs.dismiss}
+          onVr={xrSupported ? () => void enterXr() : undefined}
         />
       )}
 

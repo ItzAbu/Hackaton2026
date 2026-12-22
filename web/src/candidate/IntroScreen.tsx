@@ -7,6 +7,8 @@ import { startMusic } from "../game/audio";
 import { MONO } from "./pixelStyle";
 import { fullscreenSupported, requestFullscreenNow } from "./fullscreen";
 import { useTouchMode } from "../game/input/device";
+import { endXr, requestXr, useXrSupported } from "../game/engine/xr/xrState";
+import { XR_HELP } from "./xrText";
 
 /** Illustrazione dei comandi a tocco: joystick, trascina per guardare, Usa, Pausa. */
 function ControlsTouch() {
@@ -98,6 +100,7 @@ export function IntroScreen({ api, token, info, onStarted }: {
   const [error, setError] = useState<string | null>(null);
   const [language, setLanguage] = useState<LanguageId | null>(null);
   const touch = useTouchMode();
+  const xr = useXrSupported();
   // senza schermo intero (iPhone) la regola è quella di uscita dall'app o cambio scheda
   const noFullscreen = !fullscreenSupported();
 
@@ -116,6 +119,27 @@ export function IntroScreen({ api, token, info, onStarted }: {
       // se il browser non lo supporta o lo rifiuta la prova parte senza la regola
       onStarted(started, language ?? undefined, await fs);
     } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Impossibile avviare la partita. Riprova.");
+      setBusy(false);
+    }
+  }
+
+  async function startXr() {
+    if (!ready) return;
+    const session = requestXr(); // SINCRONO nel gesto; niente schermo intero
+    startMusic();
+    setBusy(true);
+    setError(null);
+    if (!(await session)) {
+      setError("Il visore non ha aperto la sessione VR. Riprova, oppure usa Inizia.");
+      setBusy(false);
+      return;
+    }
+    try {
+      // true: la regola dei 30 s vale anche uscendo dalla VR
+      onStarted(await api.start(token, language ?? undefined), language ?? undefined, true);
+    } catch (e) {
+      endXr();
       setError(e instanceof ApiError ? e.message : "Impossibile avviare la partita. Riprova.");
       setBusy(false);
     }
@@ -205,6 +229,18 @@ export function IntroScreen({ api, token, info, onStarted }: {
         >
           {busy ? "Avvio..." : "Inizia"}
         </button>
+        {xr && (
+          <>
+            <button
+              style={{ ...docButton, fontSize: 20, padding: "16px 28px", marginLeft: 12, marginTop: 8, opacity: disabled ? 0.55 : 1, cursor: disabled ? "not-allowed" : "pointer" }}
+              onClick={startXr}
+              disabled={disabled}
+            >
+              Entra in VR con il visore
+            </button>
+            <p style={{ margin: "12px 0 0", color: OFFICE.soft }}>{XR_HELP}</p>
+          </>
+        )}
       </div>
     </OfficeShell>
   );

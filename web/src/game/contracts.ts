@@ -23,6 +23,8 @@ export interface RoomSceneProps {
   onFps?: (avgFps: number) => void;
   /** il giocatore ha agganciato/rilasciato il mouse (per mostrare "clicca per giocare"). */
   onLockChange?: (locked: boolean) => void;
+  /** nel visore (WebXR): tasto B o Y premuto mentre si gioca, per aprire la pausa. */
+  onPause?: () => void;
   /** elementi 3D extra da disegnare dentro la scena (es. il pannello degli enigmi in modalità VR). */
   overlay3d?: ReactNode;
 }

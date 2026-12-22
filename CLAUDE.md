@@ -38,7 +38,7 @@ Stack: web = Vite, React, TypeScript, three.js con @react-three/fiber; server = 
 - Home: tolta "Perché adesso", roadmap con linea di avanzamento, sfondo lungo tutta la pagina. Schede senza barra di scorrimento. Dashboard e admin con la stessa grafica della home; corretta la stampa bianca del dettaglio candidato.
 
 ### Aperto
-- Branch frontend e backend uniti: Fase 0 e Fase A del Piano 2 fatte (task 1-3, vedi docs/stato-backend.md); resta il link in web/src/pages/HomePage.tsx:24 da portare su /login. Per la VR manca sul server il relay (POST /api/play/:token/pad, WebSocket /api/pad).
+- Branch frontend e backend uniti: Fase 0 e Fase A del Piano 2 fatte (task 1-3, vedi docs/stato-backend.md); resta il link in web/src/pages/HomePage.tsx:24 da portare su /login. La VR usa il Meta Quest 3: il relay per il telefono non serve più.
 - Eventi di uscita dallo schermo intero: dato nuovo, serve l'accordo di entrambi.
 - Favicon mancante in web/index.html (frontend): richiesta in docs/stato-backend.md.
 - Prova online spenta il 18/12 su richiesta: nessun tunnel Cloudflare. Server locale sulla 3100 (server/prisma/public.db, web/dist) riavviato con il login unico.
@@ -57,7 +57,7 @@ Fase A, rotte del login:
 - Indietro, ricarica e barra finale senza cicli; il link in web/src/pages/HomePage.tsx va su /login.
 - Togliere i 3 vecchi endpoint di login (tentativi di password: 5 al minuto per email in tutto).
 Fase B, VR:
-- Relay sul server: POST /api/play/:token/pad (codice a 4 cifre emesso dal server, legato alla sessione, con scadenza) e WebSocket /api/pad (formato in web/src/services/padProtocol.ts).
+- (annullato il 22/12) Relay per il telefono joystick: sostituito dal Meta Quest 3.
 - Sicurezza del relay: un solo joystick per codice, limite ai codici sbagliati, 256 byte e 60 msg/s, nulla salvato, codice oscurato nei log.
 - Gioco: codice chiesto al server (GameScreen.tsx); pulsante VR anche nelle istruzioni.
 - Dato nuovo: modalità desktop | mobile | vr della partita (in docs/dati.md con l'accordo di entrambi).
@@ -121,5 +121,5 @@ Ok necessari: modifiche ai file del frontend (HomePage.tsx, GameScreen.tsx); cam
 - Interfacce interne tra le parti del frontend: web/src/game/contracts.ts.
 - Gioco dell'elettricista: sfondo da cantiere, forbici a due dita e stanze a luci spente valgono SOLO per `room.role === "elettricista"` (sviluppatore invariato). Codice in web/src/game/engine/cantiere/: `SiteCorridorBackdrop.tsx` (sfondo pre-gioco e tra stanze, scelto in candidate/OfficeShell.tsx), `ToolsInHand.tsx` (forbici e nastro), `RoomLights.tsx` (luci spente, accese quando tutti gli enigmi della stanza sono risolti, stanza sempre leggibile).
 - Mobile: con `pointer: coarse` (game/input/device.ts) si gioca coi controlli touch (candidate/TouchControls.tsx → engine/touchInput.ts → Player.tsx); senza schermo intero (iPhone) la regola dei 30 s usa la visibilità della pagina. Prova in emulazione mobile via CDP (Emulation.setTouchEmulationEnabled, 844×390).
-- Modalità VR: telefono nel visore (engine/vr/: stereo + giroscopio, niente WebXR perché iPhone non lo ha) e secondo telefono come joystick su /pad/<codice> via WebSocket `/api/pad` (formato in services/padProtocol.ts; in sviluppo relay in web/vite.config.ts). Pannello enigmi 3D in puzzles/vr/.
+- Modalità VR: WebXR nel browser del Meta Quest 3 (serve HTTPS: in sviluppo `npm run dev:lan`), senza telefoni. Motore in engine/xr/, pannello enigmi 3D in puzzles/vr/, prova con visore simulato in web/scripts/prova-xr.mjs. Mai salvare movimenti di testa, mani o controller.
 - Un lavoro è finito solo dopo la prova nel browser (web/scripts/prova-browser.mjs), non basta che tsc e i test passino.

@@ -1,9 +1,20 @@
 #- **NUOVO, informativo: la pausa non ferma più il tempo.** Richiesta del team: aprendo il menu di pausa il timer della stanza continua a scendere. Il client non chiama più gli endpoint di pausa/ripresa del contratto v2 (restano nel contratto, solo non usati); nessun dato nuovo, anzi meno dati (niente pause registrate). Se il server calcola il tempo togliendo le pause, il risultato non cambia perché non ne arrivano.
-**Modalità VR (telefono nel visore + secondo telefono come joystick).**
-- Fatto: in pausa "Modalità VR" (solo telefono/tablet) → QR + codice di 4 cifre; il secondo telefono apre /pad/<codice> (joystick, Usa, Indietro, Gira ◀▶, Pausa) e si collega via WebSocket `/api/pad` (in sviluppo: relay nel server Vite, web/vite.config.ts). "Entra in VR": vista stereo, giroscopio (permesso iOS nel clic), mirino 3D, ricentratura sulla direzione del giocatore; enigmi in un pannello 3D navigabile col joystick; negli enigmi di codice si sceglie la riga nel pannello e la correzione si scrive sul telefono-joystick (messaggi edit/text), il testo compare nel pannello. Codice: engine/vr/, puzzles/vr/, candidate/pad/, candidate/vr/, services/padProtocol.ts e padLink.ts. Provato con due telefoni emulati (Edge headless, due browser): abbinamento, stereo, movimento dal joystick remoto, pannello 3D. tsc, lint e 172 test verdi.
-- Da fare: prova con due telefoni veri e un Cardboard (`npx vite --host`); il testo del pannello 3D è piccolo (ingrandire font/piano dopo la prova vera); manca il relay sul server vero (richiesta al backend); il bottone VR non c'è ancora nelle istruzioni, solo nella pausa.
+**VR con il visore (WebXR, Meta Quest 3), entrambi i giochi.** Sostituisce la vecchia VR con due telefoni, tolta il 22/12 (stereo, giroscopio, /pad, relay in vite.config.ts, qrcode e ws): il relay `/api/pad` sul server NON serve più.
+- Fatto: "Entra in VR con il visore" nelle istruzioni, in pausa, tra le stanze e nel conto dei 30 s, solo se il browser supporta `immersive-vr`. Levetta sinistra cammina verso lo sguardo, destra gira a scatti di 30 gradi, grilletto usa, B o Y chiude o mette in pausa. Pannello enigmi e pausa in 3D col raggio; codice con la tastiera di sistema del visore, altrimenti tastiera 3D. A fine stanza la sessione si chiude, si legge il risultato e si rientra con un clic.
+- Regola dei 30 s: ferma in sessione, parte quando il candidato esce dalla VR; non parte se è il gioco a chiudere a fine stanza. Nessun evento nuovo.
+- Privacy: testa, mani e controller restano nel browser. position_sample cambia solo con la levetta, mai con i passi fisici.
+- Codice: engine/xr/ (xrState sessione, xrInput controller, xrMotion collisioni, XrBinder, XrHands, XrBoard), engine/vr/vrState.ts (coda delle pressioni), puzzles/vr/ (pannello e vrKeyboard). `playMode()` in game/input/playMode.ts dice "desktop" | "mobile" | "vr": non è ancora inviato, aspetta il contratto.
+- Verifica: `node web/scripts/prova-xr.mjs <cartella-temporanea> [url]` (visore SIMULATO in Edge, immagini nella cartella).
+- **Da provare a mano sul Quest 3** (serve HTTPS: `npm run dev:lan` in web/, poi https://<ip-del-pc>:5180/play/demo?mock dal browser del visore, accettando il certificato):
+  1. ingresso dalle istruzioni e dalla pausa; pavimento e altezza giusti, in piedi e da seduti; ricentratura dal menu Meta;
+  2. levette, scatti, grilletto e B/Y su entrambi i controller; comfort della camminata a 3 m/s;
+  3. enigmi di codice: la tastiera di sistema si apre? Se non compare, il grilletto passa alla tastiera 3D;
+  4. leggibilità del pannello e bordi seghettati (il canvas non ha antialias); stanze buie dell'elettricista;
+  5. fluidità (72 Hz) nelle 5 stanze;
+  6. uscita col tasto Meta, visore tolto e rimesso, conto dei 30 s, rientro; passaggio tra le stanze;
+  7. passi fisici contro muri e mobili.
+- Limiti: nel visore non ci sono le mani 3D (portablocco, forbici) ma due impugnature; la dissolvenza bianca del portale non si vede; il bottone può comparire anche su telefoni Android con WebXR, dove senza controller non si cammina.
 
-- **NUOVO, da confermare: relay per il joystick della modalità VR.** `POST /api/play/:token/pad` (codice di 4 cifre) e WebSocket `/api/pad?code=&role=game|pad` che inoltra i messaggi senza salvarli. Dettagli in docs/log/decisioni.md (2026-12-18) e formato in web/src/services/padProtocol.ts; in sviluppo c'è un relay nel server Vite.
  Stato team frontend
 
 ## Fatto

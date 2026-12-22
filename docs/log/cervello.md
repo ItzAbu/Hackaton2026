@@ -74,3 +74,7 @@ File: web/src/company/DetailPage.tsx, web/src/company/detail-facts.ts
 ## 2026-12-22 12:07 - esperto
 SEC-2: la verifica email richiede l'accesso all'account giusto; il cambio password dell'azienda vale anche per il proprietario
 File: server/src/auth, web/src/company/candidate
+
+## 2026-12-22 12:12 - capo-frontend
+F-Q1: Meta Quest 3 con WebXR nei due giochi, tolta la VR con due telefoni. Provato con visore simulato, manca il visore vero
+File: web/src/game/engine/xr, web/src/candidate, web/scripts/prova-xr.mjs

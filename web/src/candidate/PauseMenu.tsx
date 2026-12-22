@@ -4,6 +4,8 @@ import { SOFT, pxBox, pxButton, pxButtonSecondary } from "./pixelStyle";
 import { useBinds } from "./useBinds";
 import { SettingsSection } from "./MusicControls";
 import { useTouchMode } from "../game/input/device";
+import { useXrSupported } from "../game/engine/xr/xrState";
+import { XR_HELP } from "./xrText";
 
 const ACTION_NAMES: Record<Action, string> = {
   forward: "Avanti",
@@ -21,15 +23,14 @@ export interface PauseMenuProps {
   onAskExit: () => void;
   onConfirmExit: () => void;
   onCancelExit: () => void;
-  /** apre la schermata "Modalità VR" (solo su telefono/tablet) */
-  onVr?: () => void;
-  vrActive?: boolean;
-  onExitVr?: () => void;
+  /** entra nella VR immersiva del visore (mostrato solo se supportata) */
+  onXr?: () => void;
 }
 
 export function PauseMenu(p: PauseMenuProps) {
   const [page, setPage] = useState<"main" | "binds" | "commands">("main");
   const binds = useBinds();
+  const xr = useXrSupported();
   // su telefono/tablet i comandi sono fissi (joystick e tocco): niente personalizzazione dei tasti
   const touch = useTouchMode();
   const [capture, setCapture] = useState<{ action: Action; index: number } | null>(null);
@@ -102,6 +103,7 @@ export function PauseMenu(p: PauseMenuProps) {
           <li>Clic con il dito puntato: interagisci</li>
           <li>{legend(binds.pause)} o Esc: apre la pausa</li>
           <li>Se il mouse non si aggancia, clicca sulla scena</li>
+          {xr && <li>{XR_HELP}</li>}
         </ul>
         <button style={pxButton} onClick={() => setPage("main")}>Indietro</button>
       </>
@@ -114,8 +116,7 @@ export function PauseMenu(p: PauseMenuProps) {
         {p.notice && <p role="alert" style={{ color: "#ff8a7a" }}>{p.notice}</p>}
         <div style={{ display: "grid", gap: 10 }}>
           <button style={pxButton} onClick={p.onContinue}>Continua</button>
-          {touch && p.onVr && !p.vrActive && <button style={pxButtonSecondary} onClick={p.onVr}>Modalità VR</button>}
-          {p.vrActive && p.onExitVr && <button style={pxButtonSecondary} onClick={p.onExitVr}>Esci dalla VR</button>}
+          {xr && p.onXr && <button style={pxButtonSecondary} onClick={p.onXr}>Entra in VR con il visore</button>}
           {!touch && <button style={pxButtonSecondary} onClick={() => setPage("binds")}>Tasti</button>}
           <button style={pxButtonSecondary} onClick={() => setPage("commands")}>Comandi</button>
           <button style={pxButtonSecondary} onClick={p.onAskExit} disabled={p.ending}>Termina prova</button>

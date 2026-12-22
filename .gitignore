@@ -36,3 +36,5 @@ guida_configurazione_kimi_e_ccr.md
 .swarm/
 .claude-flow/
 .claude/memory.db*
+
+*.tsbuildinfo

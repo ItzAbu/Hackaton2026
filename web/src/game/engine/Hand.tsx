@@ -5,7 +5,6 @@ import { ClipboardModel, newClipState, SheetFlight, slotTarget } from "./Clipboa
 import { markerHeld, newCueVal, readCue, reducedMotion } from "./anim";
 import { pixelate, setMaxAnisotropy } from "./textures";
 import { FIST_ROLL, ScissorsModel, TapeHand } from "./cantiere/ToolsInHand";
-import { vrState } from "./vr/vrState";
 
 const SLEEVE = "#7fb2e0";
 const CUFF = "#dfeaf5";
@@ -521,16 +520,13 @@ export function Hands({ moving, aiming, boards, paused, role }: { moving: boolea
     api.current?.set(out, marker);
 
     // secondo passaggio: scena principale, poi mani sopra azzerando solo la profondità
-    // in VR (vista stereo in VrRenderer) niente mani: il passaggio non si fa
-    if (!vrState.active) {
-      const auto = r.autoClear;
-      r.autoClear = false;
-      r.clear();
-      r.render(mainScene, mainCam);
-      r.clearDepth();
-      r.render(handScene, hc);
-      r.autoClear = auto;
-    }
+    const auto = r.autoClear;
+    r.autoClear = false;
+    r.clear();
+    r.render(mainScene, mainCam);
+    r.clearDepth();
+    r.render(handScene, hc);
+    r.autoClear = auto;
   }, 1);
 
   return createPortal(

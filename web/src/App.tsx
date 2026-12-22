@@ -3,7 +3,6 @@ import { CandidateFlow } from "./candidate/CandidateFlow";
 import { Loader } from "./company/Loader";
 import { HomePage } from "./pages/HomePage";
 import { MessagePage } from "./pages/MessagePage";
-import { PadScreen } from "./candidate/pad/PadScreen";
 
 // Rotte della dashboard aziende (squadra backend): caricate solo se il file esiste.
 const companyModules = import.meta.glob("./company/routes.tsx");
@@ -37,9 +36,6 @@ export function App() {
   const company = useCompanyRoutes();
 
   if (play) return <CandidateFlow token={decodeURIComponent(play[1])} />;
-  // telefono-joystick per la modalità VR: /pad/1234 (senza codice chiede le cifre)
-  const pad = /^\/pad(?:\/([^/]+))?\/?$/.exec(path);
-  if (pad) return <PadScreen initialCode={pad[1] ? decodeURIComponent(pad[1]) : ""} />;
   if (path === "/play" || path.startsWith("/play/")) {
     return <MessagePage title="Link non valido">Controlla di aver aperto il link completo.</MessagePage>;
   }

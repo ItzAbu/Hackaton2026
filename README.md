@@ -74,7 +74,7 @@ Stampa un indirizzo `https://...trycloudflare.com`. Funziona solo col PC acceso 
 - **Dati raccolti:** solo quelli elencati in `docs/dati.md`, con scopo e tempo di conservazione. Il server cancella da solo i dati scaduti (`purgeExpired`): **i test vanno sempre fatti su un database temporaneo**, mai su quello vero.
 - **Segreti:** mai nel codice. Stanno in `server/.env`, che git ignora. Anche i database (`*.db`) sono ignorati.
 - Il punteggio è solo un supporto alla decisione: la scelta sul candidato resta a una persona (GDPR art. 22). Niente riconoscimento delle emozioni, e in VR non si salvano i movimenti di testa e mani.
-- La modalità VR usa due telefoni: uno nel visore, l'altro come joystick su `/pad/<codice>` collegato via WebSocket `/api/pad` (in sviluppo il relay è in `web/vite.config.ts`).
+- La modalità VR usa WebXR nel browser del Meta Quest 3 (serve HTTPS: in sviluppo `npm run dev:lan`), senza telefoni.
 - Su telefono (`pointer: coarse`) si gioca coi controlli touch.
 
 ## Struttura
