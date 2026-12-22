@@ -40,6 +40,7 @@ export function GamesPage() {
       {toast.node}
       <p className="co-lead">
         Ogni gioco è un'escape room 3D pensata per un ruolo. Usa un gioco pronto oppure scegli tu le stanze e il loro ordine.
+        Puoi anche <Link to="/company/rooms">scrivere stanze tue</Link>.
       </p>
 
       <section aria-labelledby="co-h-own">
@@ -53,8 +54,8 @@ export function GamesPage() {
         ) : (
           <div className="co-grid-cards">
             {customGames.map((g) => {
-              const all = games.find((x) => x.id === g.role)?.rooms ?? [];
-              const rooms = g.roomIds.flatMap((id) => all.find((r) => r.id === id) ?? []);
+              const rooms = g.rooms;
+              const old = rooms.filter((r) => r.latestId).length;
               return (
                 <article key={g.id} className="co-card co-game">
                   <h3 className="co-h2">{g.name}</h3>
@@ -65,6 +66,11 @@ export function GamesPage() {
                     <li>durata massima {minutesLabel(rooms.reduce((n, r) => n + r.timeSec, 0))}</li>
                     <li>{g.candidates} {g.candidates === 1 ? "candidato invitato" : "candidati invitati"}</li>
                   </ul>
+                  {old > 0 && (
+                    <p className="co-notice">
+                      {old === 1 ? "Una stanza è" : `${old} stanze sono`} in una versione vecchia: con Modifica la puoi aggiornare.
+                    </p>
+                  )}
                   <div className="co-actions">
                     <button type="button" className="co-btn co-btn-primary" onClick={() => navigate(`/company/candidates?game=${g.id}&new=1`)}>
                       Invita<span className="co-sr"> a {g.name}</span>

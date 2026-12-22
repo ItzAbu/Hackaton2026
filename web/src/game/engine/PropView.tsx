@@ -9,6 +9,7 @@ import { PortalView } from "./Portal";
 type DoorState = "locked" | "unlocked" | "open";
 import { BlueprintTable, CableReel, ElectricalPanel, JunctionBox, Ladder, WorkLight, Workbench } from "./cantiere/props";
 import { CalculatorDesk, FilingCabinet, LedgerShelf, Safe } from "./ufficio/props";
+import { Checkout, DisplayStand, PalletStack, ShippingDesk } from "./ufficio/commercioProps";
 import { Cabinet, Desk, Door, FakeShadow, Generic, LogMonitor, Plant, ServerRack, Terminal, Whiteboard } from "./props";
 
 function Body({ prop, doorState, anim }: { prop: RoomProp; doorState: DoorState; anim: RefObject<AnimVal> }) {
@@ -37,6 +38,10 @@ function Body({ prop, doorState, anim }: { prop: RoomProp; doorState: DoorState;
     case "ledger-shelf": return <LedgerShelf anim={anim} />;
     case "calculator-desk": return <CalculatorDesk anim={anim} />;
     case "safe": return <Safe anim={anim} />;
+    case "shipping-desk": return <ShippingDesk anim={anim} />;
+    case "pallet": return <PalletStack anim={anim} />;
+    case "checkout": return <Checkout anim={anim} />;
+    case "display-stand": return <DisplayStand anim={anim} />;
     default: return <Generic />;
   }
 }
@@ -68,6 +73,7 @@ function Indicator({ y }: { y: number }) {
 const INDICATOR_Y: Record<string, number> = { "log-monitor": 2.6, "server-rack": 2.45, whiteboard: 2.5, terminal: 1.85,
   "electrical-panel": 2.55, "junction-box": 2.0, "cable-reel": 1.25, workbench: 2.2, "blueprint-table": 1.4, ladder: 1.95, "work-light": 2.1,
   "filing-cabinet": 1.95, "ledger-shelf": 2.45, "calculator-desk": 1.6, safe: 1.5,
+  "shipping-desk": 2.0, pallet: 1.8, checkout: 2.0, "display-stand": 2.05,
 };
 
 export function PropView({

@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import "./company.css";
 import { ComparePage } from "./ComparePage";
 import { DetailPage } from "./DetailPage";
@@ -8,6 +8,7 @@ import { GamesPage } from "./GamesPage";
 import { HelpPage } from "./HelpPage";
 import { ListPage } from "./ListPage";
 import { NotFound } from "./NotFound";
+import { Loader } from "./Loader";
 import { OverviewPage } from "./OverviewPage";
 import { PrivacyPage } from "./PrivacyPage";
 import { LandingPage } from "./landing/LandingPage";
@@ -16,6 +17,7 @@ import { RoadmapPage } from "./landing/RoadmapPage";
 import { DemoPage } from "./landing/DemoPage";
 import { Shell } from "./Shell";
 import { PositionsPage, TeamPage } from "./SoonPages";
+import { RoomsPage } from "./RoomsPage";
 import { SettingsPage } from "./SettingsPage";
 import { ReportsPage } from "./reports/ReportsPage";
 import { ReviewPage } from "./ReviewPage";
@@ -27,6 +29,14 @@ import { AuthPage } from "./candidate/AuthPage";
 import { ResetPage } from "./candidate/ResetPage";
 import { CandidateApp } from "./candidate/CandidateApp";
 import { AdminApp } from "./admin/AdminApp";
+
+// Porta con sé gli strumenti del gioco: si scarica solo quando serve
+const RoomEditorPage = lazy(() =>
+  import("./RoomEditorPage").then(
+    (m) => ({ default: m.RoomEditorPage }),
+    () => ({ default: () => <p className="co-alert co-alert-err" role="alert">Editor non caricato. Controlla la connessione e ricarica la pagina.</p> }),
+  ),
+);
 
 function pageFor(path: string): ReactNode {
   let m: RegExpExecArray | null;
@@ -41,6 +51,10 @@ function pageFor(path: string): ReactNode {
     return <GameEditorPage key={m[1]} id={decodeURIComponent(m[1])} />;
   if ((m = /^\/company\/games\/([^/]+)$/.exec(path)))
     return <GameDetailPage key={m[1]} id={decodeURIComponent(m[1])} />;
+  if (path === "/company/rooms") return <RoomsPage />;
+  // Senza key: dopo il primo salvataggio cambia l'indirizzo ma non la bozza aperta
+  if (path === "/company/rooms/new" || (m = /^\/company\/rooms\/([^/]+)\/edit$/.exec(path)))
+    return <Suspense fallback={<Loader />}><RoomEditorPage id={m ? decodeURIComponent(m[1]) : undefined} /></Suspense>;
   if (path === "/company/positions") return <PositionsPage />;
   if (path === "/company/reports") return <ReportsPage />;
   if (path === "/company/review") return <ReviewPage />;

@@ -86,6 +86,15 @@ const ROLE_STRUGGLE: Record<string, Record<string, string>> = {
     calcolo: "Devi calcolare un'imposta o un saldo: di quali dati hai bisogno e come verifichi il risultato?",
     normativa: "Hai un dubbio su un termine o su un obbligo fiscale: dove controlli prima di procedere?",
   },
+  personalizzato: {
+    sicurezza: "Prima di iniziare un lavoro che può essere pericoloso, quali controlli fai e perché?",
+    diagnosi: "Qualcosa smette di funzionare solo ogni tanto: come procedi per trovare la causa?",
+    calcolo: "Devi fare un calcolo che serve a un collega: di quali dati hai bisogno e come verifichi il risultato?",
+    normativa: "Hai un dubbio su che cosa prevede una regola: dove controlli prima di procedere?",
+    controllo: "Due informazioni che dovrebbero coincidere sono diverse: da dove parti per capire quale è giusta?",
+    precisione: "Devi seguire una procedura con molti passaggi: come eviti di saltarne uno?",
+    comprensione: "Ricevi una richiesta lunga e poco chiara: come ti assicuri di aver capito che cosa serve?",
+  },
   assistenza: {
     precisione: "Devi seguire una procedura con molti passaggi mentre parli con il cliente: come eviti di saltarne uno?",
     controllo: "Quello che dice il cliente e quello che c'è nella scheda non coincidono: come procedi?",
@@ -105,6 +114,12 @@ const ROLE_DEEPER: Record<string, Record<string, string>> = {
     calcolo: "Quali controlli fai su un conteggio prima di consegnarlo o di pagare?",
     normativa: "Come ti tieni aggiornato sulle regole fiscali e come le spieghi a chi non è del mestiere?",
   },
+  personalizzato: {
+    sicurezza: "Ricordi una situazione in cui hai fermato un lavoro per sicurezza? Come l'hai gestita?",
+    diagnosi: "Racconta un guasto o un errore difficile da trovare: quali verifiche hai fatto e in che ordine?",
+    calcolo: "Quali controlli fai su un calcolo prima di considerarlo definitivo?",
+    normativa: "Come ti tieni aggiornato sulle regole del tuo lavoro e come le applichi quando qualcuno chiede altro?",
+  },
   assistenza: {
     precisione: "Che cosa scrivi nella nota di una pratica perché un collega possa continuarla senza richiamare il cliente?",
     controllo: "Racconta un errore che hai trovato prima che arrivasse al cliente: come te ne sei accorto?",
@@ -122,10 +137,11 @@ export function buildInterviewQuestions(d: CandidateDetail): InterviewQuestion[]
   const priority: InterviewQuestion[] = [];
   const deeper: InterviewQuestion[] = [];
   const puzzles = d.puzzles ?? [];
-  const role = d.candidate.role ?? "";
+  const ownRooms = new Set([...(d.rooms ?? []), ...(d.candidate.customGame?.rooms ?? [])].flatMap((r) => (r.custom ? [r.id] : [])));
   const skillOf = new Map<InterviewQuestion, string>();
 
   for (const p of puzzles) {
+    const role = p.roomId && ownRooms.has(p.roomId) ? "personalizzato" : (d.candidate.role ?? "");
     const n = /^p(\d+)$/.exec(p.puzzleId)?.[1] ?? String(p.level);
     const link = `Enigma ${n} (${skillName(p.skill)})`;
     const hard = !p.solved || p.wrongAttempts >= 2 || p.hintsUsed >= 2;

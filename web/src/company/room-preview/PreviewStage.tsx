@@ -3,17 +3,18 @@ import { TouchControls } from "../../candidate/TouchControls";
 import { lockPointer, RoomScene } from "../../game/engine";
 import { useTouchMode } from "../../game/input/device";
 import { PuzzlePanel } from "../../game/puzzles";
-import { ApiError, type Answer, type AnswerResult, type Room } from "../../types/api";
+import { ApiError, type Answer, type AnswerResult, type HintResult, type Room } from "../../types/api";
 import type { RoomPreviewProps } from "./RoomPreview";
 
 const noop = () => {};
 const BUBBLE_MS = 3000;
+const NOT_STARTED = { attempts: 0, solved: false, hintsUsed: 0 };
 
 /** Scena e attività dell'anteprima. Tentativi ed enigmi risolti vivono solo qui: rimontando si riparte da zero. */
-export default function PreviewStage({ room: source, checkAnswer }: Omit<RoomPreviewProps, "onClose">) {
+export default function PreviewStage({ room: source, checkAnswer, hintsOf }: Omit<RoomPreviewProps, "onClose">) {
   const touch = useTouchMode();
   const root = useRef<HTMLDivElement>(null);
-  const [progress, setProgress] = useState<Record<string, { attempts: number; solved: boolean }>>({});
+  const [progress, setProgress] = useState<Record<string, { attempts: number; solved: boolean; hintsUsed: number }>>({});
   const [openId, setOpenId] = useState<string | null>(null);
   const [locked, setLocked] = useState(false);
   const [done, setDone] = useState(false);
@@ -26,7 +27,7 @@ export default function PreviewStage({ room: source, checkAnswer }: Omit<RoomPre
   }, [bubble]);
 
   const room = useMemo<Room>(
-    () => ({ ...source, puzzles: source.puzzles.map((p) => ({ ...p, ...(progress[p.id] ?? { attempts: 0, solved: false }) })) }),
+    () => ({ ...source, puzzles: source.puzzles.map((p) => ({ ...p, ...(progress[p.id] ?? NOT_STARTED) })) }),
     [source, progress],
   );
   const solvedCount = room.puzzles.filter((p) => p.solved).length;
@@ -44,13 +45,23 @@ export default function PreviewStage({ room: source, checkAnswer }: Omit<RoomPre
   async function submit(id: string, answer: Answer): Promise<AnswerResult> {
     const { correct } = await checkAnswer(id, answer);
     const attempts = (progress[id]?.attempts ?? 0) + 1;
-    const next = { ...progress, [id]: { attempts, solved: correct || !!progress[id]?.solved } };
+    const next = { ...progress, [id]: { ...(progress[id] ?? NOT_STARTED), attempts, solved: correct || !!progress[id]?.solved } };
     setProgress((old) => ({ ...old, [id]: next[id] }));
     const count = room.puzzles.filter((p) => next[p.id]?.solved).length;
     return {
       correct, attempts, puzzleSolved: next[id].solved, solvedCount: count, totalPuzzles: room.puzzles.length,
       roomSolved: count === room.puzzles.length, nextRoomId: null,
     };
+  }
+
+  function hint(id: string): HintResult {
+    const old = progress[id] ?? NOT_STARTED;
+    const hints = hintsOf(id);
+    const text = hints[old.hintsUsed];
+    if (text === undefined) throw new ApiError(0, "validation_error", "Non ci sono altri aiuti.");
+    const hintsUsed = old.hintsUsed + 1;
+    setProgress((p) => ({ ...p, [id]: { ...(p[id] ?? NOT_STARTED), hintsUsed } }));
+    return { hint: text, hintNumber: hintsUsed, hintsLeft: hints.length - hintsUsed };
   }
 
   function closePanel() {
@@ -112,9 +123,7 @@ export default function PreviewStage({ room: source, checkAnswer }: Omit<RoomPre
           key={open.id}
           puzzle={open}
           submit={(a) => submit(open.id, a)}
-          requestHint={async () => {
-            throw new ApiError(0, "validation_error", "Nell'anteprima il testo degli aiuti non è disponibile.");
-          }}
+          requestHint={async () => hint(open.id)}
           track={noop}
           onClose={closePanel}
         />

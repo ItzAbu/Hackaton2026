@@ -6,7 +6,7 @@ import { STATUS_LABEL, mmss, pct, skillName } from "./format";
 import { levelLabel, languageName } from "./rooms";
 import { Link } from "./router";
 import type { CandidateDetail } from "./types";
-import { ErrorBox, Loader, StatusBadge } from "./ui";
+import { ErrorBox, Loader, OwnRoomsNote, StatusBadge } from "./ui";
 
 // Quattro tonalità leggibili sul foglio bianco e con la lettera A-D in bianco sopra.
 const COLORS = ["#1565c0", "#9a5b00", "#0b1f4d", "#1c7a5c"];
@@ -160,7 +160,7 @@ export function ComparePage() {
     // Campi della versione 2: la riga compare solo se almeno una partita li ha.
     const lv = details.map((d) => d.levelReached ?? null);
     if (lv.some((x) => x != null)) {
-      out.push({ label: "Livello raggiunto", values: lv.map((x, i) => (x == null ? null : levelLabel(x, details[i].candidate.role, !!details[i].candidate.customGame))), best: bestOf(lv, "max") });
+      out.push({ label: "Livello raggiunto", values: lv.map((x, i) => (x == null ? null : levelLabel(x, details[i].candidate.role, details[i].candidate.customGame))), best: bestOf(lv, "max") });
     }
     if (details.some((d) => d.language)) {
       out.push({ label: "Linguaggio", values: details.map((d) => languageName(d.language)) });
@@ -225,6 +225,8 @@ export function ComparePage() {
           I candidati hanno usato linguaggi di programmazione diversi: tienine conto nel confronto.
         </p>
       ) : null}
+
+      <OwnRoomsNote rooms={details.flatMap((d): { title: string; custom?: true }[] => d.rooms ?? d.candidate.customGame?.rooms ?? [])} />
 
       <section className="co-card" aria-labelledby="co-h-cmp">
         <h2 className="co-h2" id="co-h-cmp">Confronto fianco a fianco</h2>

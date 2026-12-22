@@ -19,7 +19,7 @@ export function listTable(rows: CandidateListItem[]): CsvTable {
       c.solvedCount,
       c.totalPuzzles,
       c.score && c.score.max > 0 ? Math.round((c.score.total / c.score.max) * 100) : null,
-      c.levelReached == null ? null : levelLabel(c.levelReached, c.role, !!c.customGame),
+      c.levelReached == null ? null : levelLabel(c.levelReached, c.role, c.customGame),
     ]),
   };
 }

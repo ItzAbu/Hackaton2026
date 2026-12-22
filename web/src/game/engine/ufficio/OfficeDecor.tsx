@@ -1,10 +1,11 @@
-// Arredi a parete delle stanze del contabile e dell'assistenza clienti. Fronte verso +z, retro sul muro.
+// Arredi delle stanze di contabile, assistenza clienti, magazzino e negozio. Fronte verso +z, retro sul muro.
 import { useMemo } from "react";
 import { itemSize, type Item, type Palette } from "../layouts";
 import { B } from "../props";
 import { binderRow, Boxes, type Cell } from "./Boxes";
 import { supportCells } from "./assistenzaCells";
-import type { OfficeKind } from "./layouts";
+import { tradeCells } from "./commercioCells";
+import { isTradeKind, type OfficeKind } from "./layouts";
 
 const PAPER = "#f7f3e6";
 const INK = "#3a3f44";
@@ -86,6 +87,7 @@ function painting(w: number, h: number, c: string): Cell[] {
 }
 
 function cellsOf(kind: OfficeKind, w: number, d: number, h: number, pal: Palette, c?: string): Cell[] {
+  if (isTradeKind(kind)) return tradeCells(kind, w, d, h, pal);
   switch (kind) {
     case "mailslots": return mailslots(w, h, d, pal);
     case "calendar": return calendar(w, h, pal);
@@ -112,7 +114,7 @@ export function OfficeBody({ it, kind, pal }: { it: Item; kind: OfficeKind; pal:
   const cells = useMemo(() => cellsOf(kind, w, d, h, pal, it.c), [kind, w, d, h, pal, it.c]);
   return (
     <group position={[0, it.y ?? 1.7, 0]}>
-      <Boxes cells={cells} />
+      <Boxes cells={cells} matte={isTradeKind(kind)} />
       {kind === "clock" && (
         <>
           <mesh rotation={[Math.PI / 2, 0, 0]}>

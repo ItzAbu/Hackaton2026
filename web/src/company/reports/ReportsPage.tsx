@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Loader } from "../ui";
+import { Loader, OwnRoomsNote } from "../ui";
 import { api } from "../api";
 import { ROLE_LABEL, STATUS_LABEL, pct, skillName } from "../format";
 import type { CandidateListItem, CandidateStatus, Report, RoleId } from "../types";
@@ -144,6 +144,8 @@ export function ReportsPage() {
               </p>
             )}
           </div>
+
+          <OwnRoomsNote rooms={report.byRoom} />
 
           <div className="co-card">
             <h2 className="co-h2">Punteggio medio per competenza</h2>

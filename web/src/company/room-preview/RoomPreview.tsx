@@ -12,6 +12,8 @@ export interface RoomPreviewProps {
   /** stanza pubblica, come la riceve il candidato: senza soluzioni */
   room: Room;
   checkAnswer: (puzzleId: string, answer: Answer) => Promise<{ correct: boolean }>;
+  /** aiuti di un'attività, dalla bozza già in pagina */
+  hintsOf: (puzzleId: string) => string[];
   onClose: () => void;
 }
 
@@ -32,7 +34,7 @@ class PreviewErrorBoundary extends Component<{ children: ReactNode }, { failed: 
 }
 
 /** Anteprima 3D giocabile di una bozza: tutto resta in memoria e sparisce alla chiusura. */
-export function RoomPreview({ room, checkAnswer, onClose }: RoomPreviewProps) {
+export function RoomPreview({ room, checkAnswer, hintsOf, onClose }: RoomPreviewProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const exitBtn = useRef<HTMLButtonElement>(null);
   const [run, setRun] = useState(0); // "Ricomincia" rimonta la scena da zero
@@ -79,7 +81,7 @@ export function RoomPreview({ room, checkAnswer, onClose }: RoomPreviewProps) {
       </header>
       <PreviewErrorBoundary key={run}>
         <Suspense fallback={<div className="rp-center"><Loader label="Caricamento dell'anteprima" /></div>}>
-          <PreviewStage room={room} checkAnswer={checkAnswer} />
+          <PreviewStage room={room} checkAnswer={checkAnswer} hintsOf={hintsOf} />
         </Suspense>
       </PreviewErrorBoundary>
     </dialog>,

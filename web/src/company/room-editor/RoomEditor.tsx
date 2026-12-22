@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { skillName } from "../format";
 import { ActivityForm } from "./ActivityForm";
 import { ActivityPreview } from "./ActivityPreview";
@@ -14,13 +14,17 @@ import "./room-editor.css";
 export interface RoomEditorProps {
   environments: RoomEnvironment[];
   draft: RoomDraft;
-  /** Esito del controllo del server sulla bozza attuale. Gli errori bloccano la pubblicazione: dopo ogni modifica va rifatto o svuotato. */
-  problems: DraftProblem[];
+  /** Esito del controllo del server su questa bozza; null finché non è arrivato, e intanto non si pubblica. */
+  problems: DraftProblem[] | null;
+  /** Esiti di controllo, salvataggio e pubblicazione, sopra i pulsanti. */
+  notice?: ReactNode;
   onChange: (draft: RoomDraft) => void;
   onSave: () => void;
   onPublish: () => void;
   onPreview: () => void;
   saving: boolean;
+  /** La versione in pagina è già pubblicata e senza modifiche: non c'è niente da salvare o pubblicare. */
+  published?: boolean;
 }
 
 const STEPS = ["Ambiente", "Arredi", "Attività", "Controlli"];
@@ -33,7 +37,7 @@ const INTRO = [
 const TITLE = "heading";
 
 /** Editor di una stanza dell'azienda. Non chiama il server: riceve la bozza e avvisa chi lo usa. */
-export function RoomEditor({ environments, draft, problems, onChange, onSave, onPublish, onPreview, saving }: RoomEditorProps) {
+export function RoomEditor({ environments, draft, problems, notice, onChange, onSave, onPublish, onPreview, saving, published = false }: RoomEditorProps) {
   const [step, setStep] = useState(0);
   const [picked, setPicked] = useState("");
   const [confirmed, setConfirmed] = useState(false);
@@ -102,7 +106,7 @@ export function RoomEditor({ environments, draft, problems, onChange, onSave, on
     setPicked(current.point);
   }
 
-  const all = mergeProblems(problems, draftProblems(draft));
+  const all = mergeProblems(problems ?? [], draftProblems(draft));
   const errors = all.filter((p) => p.level === "error").length;
   /** Messaggio con il nome del campo davanti. */
   const named = (p: DraftProblem): string => {
@@ -251,7 +255,8 @@ export function RoomEditor({ environments, draft, problems, onChange, onSave, on
         <div className="re-two">
           <section className="co-card" aria-labelledby="re-h-problems">
             <h3 id="re-h-problems">Controlli</h3>
-            {all.length ? <ProblemList named={named} problems={all} onFix={fix} where={where} /> : <p className="co-top">Non risultano problemi.</p>}
+            {all.length ? <ProblemList named={named} problems={all} onFix={fix} where={where} /> : <p className="co-top">{problems ? "Non risultano problemi." : "I campi sono compilati."}</p>}
+            {!problems && <p className="co-muted co-top" role="status">Controllo in corso...</p>}
             <label className="re-confirm">
               <input type="checkbox" className="co-check" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
               <span>Confermo che le attività riguardano la mansione e non chiedono dati personali, salute, famiglia, età, origine, religione, opinioni politiche o sindacato.</span>
@@ -275,19 +280,20 @@ export function RoomEditor({ environments, draft, problems, onChange, onSave, on
         </div>
       )}
 
+      {notice}
       <div className="re-foot">
         {step > 0 && <button type="button" className="co-btn co-btn-secondary" onClick={() => go(step - 1)}>Indietro</button>}
-        <button type="button" className="co-btn co-btn-secondary" disabled={saving} onClick={onSave}>{saving ? "Salvo..." : "Salva bozza"}</button>
+        <button type="button" className="co-btn co-btn-secondary" disabled={saving || published} onClick={onSave}>{saving ? "Salvo..." : "Salva bozza"}</button>
         {step < 3 && <button type="button" className="co-btn co-btn-primary" onClick={() => go(step + 1)}>Avanti: {STEPS[step + 1].toLowerCase()}</button>}
         {step === 3 && (
           <>
-            <button type="button" className="co-btn co-btn-secondary" disabled={errors > 0} aria-describedby="re-why" onClick={onPreview}>Prova la stanza</button>
-            <button type="button" className="co-btn co-btn-primary" disabled={errors > 0 || !confirmed || saving} aria-describedby="re-why" onClick={onPublish}>Pubblica stanza</button>
+            <button type="button" className="co-btn co-btn-secondary" disabled={errors > 0 || !problems} aria-describedby="re-why" onClick={onPreview}>Prova la stanza</button>
+            <button type="button" className="co-btn co-btn-primary" disabled={errors > 0 || !problems || !confirmed || saving || published} aria-describedby="re-why" onClick={onPublish}>{published ? "Già pubblicata" : "Pubblica stanza"}</button>
           </>
         )}
       </div>
-      {step === 3 && (errors > 0 || !confirmed) && (
-        <p className="co-caption" id="re-why">{errors > 0 ? "Per provare o pubblicare la stanza correggi prima gli errori. La bozza si può salvare lo stesso." : "Per pubblicare serve la tua conferma sui contenuti."}</p>
+      {step === 3 && (errors > 0 || !problems || (!confirmed && !published)) && (
+        <p className="co-caption" id="re-why">{errors > 0 ? "Per provare o pubblicare la stanza correggi prima gli errori. La bozza si può salvare lo stesso." : !problems ? "Per provare o pubblicare la stanza aspetta la fine del controllo." : "Per pubblicare serve la tua conferma sui contenuti."}</p>
       )}
       <p className="co-sr" role="status" aria-live="polite">{said}</p>
     </div>

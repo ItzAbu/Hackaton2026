@@ -2,12 +2,13 @@ import { describe, expect, it } from "vitest";
 import { roomsText } from "../candidate/roomsText";
 import type { RoomSummary } from "../types/api";
 import { percentileOf, rankMap } from "./benchmark";
-import { gameOptions } from "./customGames";
+import { gameOptions, ownRoomsNote, withLatest } from "./customGames";
 import { buildInsights } from "./insights";
 import { buildInterviewQuestions } from "./interview";
 import { buildInviteMessage } from "./invite";
 import { listTable } from "./listCsv";
 import { reportTable } from "./reports/csv";
+import { buildLine } from "./line";
 import type { CandidateDetail, CandidateListItem, CustomGameInfo, Report } from "./types";
 
 const A = { id: "stagista", title: "Stagista", timeSec: 360 };
@@ -56,5 +57,48 @@ describe("giochi composti", () => {
     expect(buildInviteMessage({ ...base, customGame: game([B]) })).toContain("ha 1 stanza (fino a 14 minuti in tutto) con");
     const rooms = (...levels: number[]) => levels.map((level) => ({ level }) as RoomSummary);
     expect([roomsText(rooms(1, 2, 3)), roomsText(rooms(5, 1)), roomsText(rooms(3))]).toEqual(["3 stanze di difficoltà crescente", "2 stanze", "1 stanza"]);
+  });
+});
+
+describe("stanze scritte dall'azienda", () => {
+  const own = { id: "az-1", title: "Il mio quadro", timeSec: 600, custom: true as const };
+
+  it("livello, CSV e invito non usano titoli o argomenti di altre stanze", () => {
+    const row = listTable([{ ...item("x", 50, game([own])), role: "personalizzato", levelReached: 2 }]).rows[0]!;
+    expect(row.at(-1)).toBe("livello 2");
+    const report = { role: "personalizzato", byRoom: [{ roomId: own.id, title: own.title, custom: true }], rows: [{ candidateId: "x", name: "X", status: "finished", score: 1, rooms: [] }] } as unknown as Report;
+    expect(reportTable(report).headers).toContain("Il mio quadro (scritta dall'azienda) - stato");
+    expect(reportTable(report).rows[0]![0]).toBe("Un altro mestiere");
+    const text = buildInviteMessage({ name: "Ada", company: "Alfa", url: "u", expiresAt: "2026-12-30T10:00:00Z", role: "personalizzato", customGame: game([own]) });
+    expect(text).toContain("una breve prova online.");
+    expect(text).toContain("ha 1 stanza (fino a 10 minuti in tutto) con attività interattive preparate");
+  });
+
+  it("l'avviso nomina le stanze solo se il gioco ne ha anche di pronte", () => {
+    expect(ownRoomsNote([A, B])).toBeNull();
+    expect(ownRoomsNote([own])).toBe("Attività scritte dalla tua azienda, non verificate da SkillEscape.");
+    expect(ownRoomsNote([A, own])).toBe("Attività scritte dalla tua azienda, non verificate da SkillEscape: Il mio quadro.");
+  });
+
+  it("colloquio: domande adatte a ogni mestiere solo per gli enigmi delle stanze proprie", () => {
+    const puzzle = (roomId: string) => ({ puzzleId: `${roomId}-p1`, title: "T", level: 1, skill: "sicurezza", solved: false, wrongAttempts: 0, hintsUsed: 0, roomId });
+    const d = (roomId: string) => ({
+      candidate: { id: "c", name: "C", role: "sviluppatore", customGame: game([A, own]) }, puzzles: [puzzle(roomId)], rooms: [],
+    }) as unknown as CandidateDetail;
+    expect(JSON.stringify(buildInterviewQuestions(d(own.id)))).toContain("Prima di iniziare un lavoro");
+    expect(JSON.stringify(buildInterviewQuestions(d(A.id)))).toContain("una funzione che riceve dati");
+  });
+
+  it("la linea usa i tempi veri delle stanze proprie", () => {
+    const d = {
+      candidate: { customGame: game([A, own]) }, session: { timeLimitSec: 960, startedAt: null },
+      rooms: [{ id: A.id, level: 1 }, { id: own.id, level: 1 }],
+    } as unknown as CandidateDetail;
+    expect(buildLine(d).limits).toBe(true);
+    expect(buildLine(d).rooms.map((r) => r.share)).toEqual([360 / 960, 600 / 960]);
+  });
+
+  it("aggiorna le versioni vecchie lasciandole al loro posto", () => {
+    expect(withLatest(["stagista", "az-1"], [A, { ...own, latestId: "az-2" }])).toEqual(["stagista", "az-2"]);
   });
 });

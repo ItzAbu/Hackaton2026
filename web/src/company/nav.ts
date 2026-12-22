@@ -11,6 +11,7 @@ export const NAV: NavItem[] = [
   { to: "/company/compare", label: "Confronta" },
   { to: "/company/games", label: "Giochi" },
   { to: "/company/games/new", label: "Crea gioco" },
+  { to: "/company/rooms", label: "Le mie stanze" },
   { to: "/company/positions", label: "Posizioni", soon: true },
   { to: "/company/reports", label: "Report" },
   { to: "/company/team", label: "Team", soon: true },
@@ -46,6 +47,14 @@ export function describePath(path: string): { title: string; crumbs: { label: st
     };
   if ((m = /^\/company\/games\/([^/]+)$/.exec(path)))
     return { title: "Dettaglio gioco", crumbs: [home, { label: "Giochi", to: "/company/games" }, { label: roleName(m[1]) }], active: "/company/games" };
+  if (path === "/company/rooms/new" || /^\/company\/rooms\/[^/]+\/edit$/.test(path)) {
+    const isNew = path === "/company/rooms/new";
+    return {
+      title: isNew ? "Crea stanza" : "Modifica stanza",
+      crumbs: [home, { label: "Le mie stanze", to: "/company/rooms" }, { label: isNew ? "Crea stanza" : "Modifica" }],
+      active: "/company/rooms",
+    };
+  }
   const item = NAV.find((n) => n.to === path);
   if (item) return { title: item.label, crumbs: [home, { label: item.label }], active: path };
   return { title: "Pagina non trovata", crumbs: [home, { label: "Non trovata" }], active: "" };

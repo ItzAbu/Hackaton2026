@@ -1,6 +1,6 @@
 // Giochi composti dall'azienda: nome, chiave di confronto e testi. Le regole stanno sul server.
 import { roleName } from "./format";
-import type { CustomGameInfo, RoleId } from "./types";
+import type { CustomGame, CustomGameInfo, RoleId } from "./types";
 
 interface Played { role?: RoleId; customGame?: CustomGameInfo }
 
@@ -31,6 +31,26 @@ const VIEW_LABEL: Record<string, string> = {
   documents: "confronto di documenti",
   calculator: "calcolatrice",
 };
-export const viewsText = (views: string[]): string => views.map((v) => VIEW_LABEL[v] ?? v).join(", ") || "enigmi sullo schermo";
+export const viewsText = (views: string[], none = "enigmi sullo schermo"): string => views.map((v) => VIEW_LABEL[v] ?? v).join(", ") || none;
 
+/** Ruolo dei giochi fatti solo di stanze dell'azienda. */
+export const OWN_ROLE: RoleId = "personalizzato";
+export const MAX_ROOMS = 5;
+
+export const OWN_ROOMS_NOTE = "Attività scritte dalla tua azienda, non verificate da SkillEscape";
+/** Avviso per i risultati; con stanze miste dice quali sono dell'azienda. null se non ce ne sono. */
+export function ownRoomsNote(rooms: { title: string; custom?: true }[]): string | null {
+  const own = rooms.filter((r) => r.custom);
+  if (own.length === 0) return null;
+  return own.length === rooms.length ? `${OWN_ROOMS_NOTE}.` : `${OWN_ROOMS_NOTE}: ${[...new Set(own.map((r) => r.title))].join(", ")}.`;
+}
+
+export type PlayableRoom = CustomGame["rooms"][number];
+
+/** Le versioni vecchie diventano quelle pubblicate ora, allo stesso posto. */
+export const withLatest = (roomIds: string[], rooms: PlayableRoom[]): string[] =>
+  roomIds.map((id) => rooms.find((r) => r.id === id)?.latestId ?? id);
+
+export const activitiesCount = (n: number): string => `${n} attività`;
+export const puzzlesCount = (n: number): string => `${n} ${n === 1 ? "enigma" : "enigmi"}`;
 export const roomsCount = (n: number): string => `${n} ${n === 1 ? "stanza" : "stanze"}`;

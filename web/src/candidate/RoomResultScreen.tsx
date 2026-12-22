@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { GameApi } from "../services";
 import { ApiError, type FinishResult, type RoomSummary } from "../types/api";
 import { OfficeShell } from "./OfficeShell";
+import { puzzlesText } from "./roomsText";
 import { requestXr, useXrSupported, xrState } from "../game/engine/xr/xrState";
 import { FullscreenOverlay, requestFullscreenNow, useFullscreenGuard } from "./fullscreen";
 
@@ -126,7 +127,7 @@ export function RoomResultScreen({ api, token, role, outcome, fullscreenRule, on
       )}
       {rooms && next && (
         <>
-          <p style={{ marginTop: 22 }}>Prossima stanza: <strong>{next.title}</strong>, {next.puzzleCount} enigmi in {Math.round(next.timeLimitSec / 60)} minuti. Il suo tempo parte quando entri.</p>
+          <p style={{ marginTop: 22 }}>Prossima stanza: <strong>{next.title}</strong>, {puzzlesText(next.puzzleCount)} in {Math.round(next.timeLimitSec / 60)} minuti. Il suo tempo parte quando entri.</p>
           {error && <p role="alert" className="gm-err">{error}</p>}
           <div className="gm-actions">
             {fromXr && xr && (

@@ -39,8 +39,8 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
   const hasUser = !!localStorage.getItem("candidateToken");
 
   function logout() {
-    clearAllTokens();
-    navigate("/login");
+    // prima il cambio di pagina: con modifiche non salvate si può restare, ancora collegati
+    if (navigate("/login")) clearAllTokens();
   }
 
   return (

@@ -347,7 +347,7 @@ export function ListPage() {
                               <span>{c.solvedCount ?? 0}/{c.totalPuzzles}</span>
                             </span>
                           </td>
-                          <td>{c.levelReached == null ? "-" : levelLabel(c.levelReached, c.role, !!c.customGame)}</td>
+                          <td>{c.levelReached == null ? "-" : levelLabel(c.levelReached, c.role, c.customGame)}</td>
                           <td>{c.durationSec == null ? "-" : mmss(c.durationSec)}</td>
                           <td>
                             {c.score ? (

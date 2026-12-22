@@ -1,6 +1,6 @@
 // Stanze (elenco completo dello "sviluppatore", titoli degli altri ruoli) e linguaggi (docs/api-contract.md, versione 2).
 // Nessun testo di enigma né soluzione: solo dati pubblici del contratto.
-import type { CandidateDetail, RoomStatus } from "./types";
+import type { CandidateDetail, CustomGameInfo, RoomStatus } from "./types";
 
 export interface RoomInfo {
   id: string;
@@ -65,10 +65,13 @@ export const roomTitle = (level: number, role?: string | null): string =>
 export const detailRoomTitle = (d: CandidateDetail, level: number): string =>
   d.rooms?.find((r) => r.level === level)?.title ?? roomTitle(level, d.candidate.role);
 
-/** "3/5 · Mid Developer"; "-" se il dato manca (partite vecchie). Nei giochi composti le stanze non sono 5: "3 · Mid Developer". */
-export function levelLabel(level: number | null | undefined, role?: string | null, custom = false): string {
+/** "3/5 · Mid Developer"; "-" se il dato manca (partite vecchie). Nei giochi composti le stanze non sono 5: "3 · Mid Developer".
+ * Con stanze scritte dall'azienda il livello non ha un titolo: più stanze possono avere lo stesso. */
+export function levelLabel(level: number | null | undefined, role?: string | null, custom?: CustomGameInfo): string {
   if (level == null) return "-";
-  if (custom) return level <= 0 ? "nessuna" : `${level} · ${roomTitle(level, role)}`;
+  if (custom && level <= 0) return "nessuna";
+  if (custom?.rooms.some((r) => r.custom)) return `livello ${level}`;
+  if (custom) return `${level} · ${roomTitle(level, role)}`;
   if (level <= 0) return `0/${DEV_ROOMS.length} · nessuna`;
   return `${level}/${DEV_ROOMS.length} · ${roomTitle(level, role)}`;
 }

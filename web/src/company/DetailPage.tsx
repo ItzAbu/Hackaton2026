@@ -13,7 +13,7 @@ import { ScoreExplanation } from "./ScoreExplanation";
 import { detailRoomTitle } from "./rooms";
 import { InviteCard } from "./InviteCard";
 import { clearNotes, setFlag } from "./localstore";
-import { ErrorBox, Loader, Progress, StatusBadge, useToast } from "./ui";
+import { ErrorBox, Loader, OwnRoomsNote, Progress, StatusBadge, useToast } from "./ui";
 
 type TabId = "summary" | "puzzles" | "metrics" | "interview" | "timeline";
 const TABS: { id: TabId; label: string }[] = [
@@ -94,8 +94,9 @@ function groupByRoom(data: CandidateDetail, puzzles: PuzzleResult[]): { key: str
   }
   const out = [...map.entries()].map(([k, rows]) => {
     const i = data.rooms?.findIndex((r) => r.id === k) ?? -1;
-    const level = data.rooms?.[i]?.level ?? rows[0].level;
-    return { key: k || "other", i, title: `Livello ${level}, ${detailRoomTitle(data, level)}`, rows };
+    const room = data.rooms?.[i];
+    const level = room?.level ?? rows[0].level;
+    return { key: k || "other", i, title: `Livello ${level}, ${room?.title ?? detailRoomTitle(data, level)}`, rows };
   });
   out.sort((a, b) => a.i - b.i);
   return out;
@@ -258,6 +259,8 @@ export function DetailPage({ id }: { id: string }) {
         </div>
         {actionError && <p className="co-alert co-alert-err" role="alert">{actionError}</p>}
       </section>
+
+      <OwnRoomsNote rooms={data.rooms?.length ? data.rooms : (candidate.customGame?.rooms ?? [])} />
 
       <div className="co-tabs co-noprint" role="tablist" aria-label="Sezioni del dettaglio">
         {TABS.map((t, i) => (

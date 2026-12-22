@@ -1,3 +1,5 @@
+import type { Answer, Room } from "../types/api";
+import type { DraftProblem, RoomDraft, RoomEnvironment } from "./room-editor/types";
 import type {
   AuthResponse,
   CandidateDetail,
@@ -6,6 +8,8 @@ import type {
   Company,
   CreatedCandidate,
   CustomGame,
+  CustomRoomDetail,
+  CustomRoomItem,
   Game,
   Report,
   RoleId,
@@ -20,10 +24,13 @@ export const clearToken = (): void => localStorage.removeItem(TOKEN_KEY);
 export class ApiError extends Error {
   status: number;
   code: string;
-  constructor(status: number, code: string, message: string) {
+  /** Solo per le stanze dell'azienda: che cosa correggere. */
+  problems?: DraftProblem[];
+  constructor(status: number, code: string, message: string, problems?: DraftProblem[]) {
     super(message);
     this.status = status;
     this.code = code;
+    this.problems = problems;
   }
 }
 
@@ -56,12 +63,12 @@ async function request<T>(method: string, path: string, body?: unknown, auth = t
     // corpo non JSON
   }
   if (!res.ok) {
-    const d = (data ?? {}) as { error?: string; message?: string };
+    const d = (data ?? {}) as { error?: string; message?: string; problems?: DraftProblem[] };
     if (res.status === 401 && auth) {
       clearToken();
       onUnauthorized();
     }
-    throw new ApiError(res.status, d.error ?? "error", d.message ?? `Errore ${res.status}`);
+    throw new ApiError(res.status, d.error ?? "error", d.message ?? `Errore ${res.status}`, d.problems);
   }
   return data as T;
 }
@@ -119,6 +126,18 @@ export const api = {
   updateCustomGame: (id: string, g: Pick<CustomGame, "name" | "role" | "roomIds">) =>
     request<CustomGame>("PUT", `/company/custom-games/${encodeURIComponent(id)}`, g),
   archiveCustomGame: (id: string) => request<void>("DELETE", `/company/custom-games/${encodeURIComponent(id)}`),
+  roomEnvironments: () => request<{ environments: RoomEnvironment[] }>("GET", "/company/room-environments"),
+  customRooms: () => request<{ rooms: CustomRoomItem[] }>("GET", "/company/custom-rooms"),
+  customRoom: (id: string) => request<CustomRoomDetail>("GET", `/company/custom-rooms/${encodeURIComponent(id)}`),
+  createCustomRoom: (draft: RoomDraft) => request<CustomRoomDetail>("POST", "/company/custom-rooms", { draft }),
+  /** Di una stanza pubblicata crea la bozza della versione dopo, con un id nuovo. */
+  updateCustomRoom: (id: string, draft: RoomDraft) => request<CustomRoomDetail>("PUT", `/company/custom-rooms/${encodeURIComponent(id)}`, { draft }),
+  publishCustomRoom: (id: string) => request<CustomRoomDetail>("POST", `/company/custom-rooms/${encodeURIComponent(id)}/publish`, { confirmed: true }),
+  archiveCustomRoom: (id: string) => request<void>("DELETE", `/company/custom-rooms/${encodeURIComponent(id)}`),
+  checkCustomRoom: (draft: RoomDraft) => request<{ problems: DraftProblem[] }>("POST", "/company/custom-rooms/check", { draft }),
+  previewCustomRoom: (draft: RoomDraft) => request<Room>("POST", "/company/custom-rooms/preview", { draft }),
+  previewAnswer: (draft: RoomDraft, puzzleId: string, answer: Answer) =>
+    request<{ correct: boolean }>("POST", "/company/custom-rooms/preview/answer", { draft, puzzleId, answer }),
   report: (q: { role: RoleId; customGameId?: string; status?: CandidateStatus; from?: string; to?: string }) => {
     const p = new URLSearchParams({ role: q.role });
     if (q.customGameId) p.set("customGameId", q.customGameId);

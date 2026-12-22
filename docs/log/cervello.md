@@ -198,3 +198,7 @@ File: web/src/candidate/GameScreen.tsx, web/src/candidate/CandidateFlow.tsx, web
 ## 2026-12-22 22:27 - cervello
 Limite di creazione delle aziende con un contatore suo: sfogliare le pagine non blocca più gli inviti
 File: server/src/middleware/rate-limit.ts, server/src/routes/invite-link.test.ts
+
+## 2026-12-22 22:51 - general-purpose (Opus), cervello
+Crea stanza, tappa 5: le aziende creano stanze e attività, le provano, le pubblicano e le mettono nei giochi; ambienti magazzino e negozio; bozze non salvate legate all'azienda
+File: web/src/company/RoomEditorPage.tsx, web/src/company/RoomsPage.tsx, web/src/game/engine/ufficio/commercio.ts, server/src/rooms/custom/environments.ts

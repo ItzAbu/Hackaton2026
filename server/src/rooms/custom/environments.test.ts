@@ -7,8 +7,8 @@ import { decorBoxes, overlap, placementProblems, unreachable, type Box, type Pla
 const url = new URL("../../../../web/src/game/engine/layouts.ts", import.meta.url);
 const ENGINE: any = existsSync(url) ? await import(/* @vite-ignore */ url.href) : null;
 
-it("quattro ambienti con sei punti, id unici e ogni attività possibile in almeno un ambiente", () => {
-  expect(ENVIRONMENTS.map((e) => e.id)).toEqual(["cantiere", "ufficio", "archivio", "assistenza"]);
+it("sei ambienti con sei punti, id unici e ogni attività possibile in almeno un ambiente", () => {
+  expect(ENVIRONMENTS.map((e) => e.id)).toEqual(["cantiere", "ufficio", "archivio", "assistenza", "magazzino", "negozio"]);
   for (const e of ENVIRONMENTS) {
     expect(new Set(e.points.map((p) => p.id)).size).toBe(6);
     for (const p of e.points) expect(new Set(p.props.map((x) => x.type)).size).toBe(p.props.length);

@@ -1,17 +1,19 @@
 import { useState, type CSSProperties, type FormEvent } from "react";
 import { api } from "./api";
-import { roomsCount, viewsText } from "./customGames";
-import { minutesLabel } from "./format";
+import { MAX_ROOMS, OWN_ROLE, activitiesCount, puzzlesCount, roomsCount, viewsText, withLatest, type PlayableRoom } from "./customGames";
+import { minutesLabel, roleName } from "./format";
 import { Link, navigate } from "./router";
-import type { CustomGame, Game } from "./types";
+import type { CustomGame, CustomRoomItem, Game } from "./types";
 import { ErrorBox, Loader } from "./ui";
+import { useCustomRooms } from "./useCustomRooms";
 import { useGames } from "./useGames";
 
-/** Crea (senza id) o modifica un gioco fatto di stanze già pronte dello stesso ruolo. */
+/** Crea (senza id) o modifica un gioco fatto di stanze pronte dello stesso ruolo e di stanze scritte dall'azienda. */
 export function GameEditorPage({ id }: { id?: string }) {
   const { games, customGames, error, reload } = useGames();
-  if (error) return <ErrorBox message={error} onRetry={reload} />;
-  if (!games) return <Loader />;
+  const own = useCustomRooms();
+  if (error ?? own.error) return <ErrorBox message={(error ?? own.error)!} onRetry={() => { if (error) reload(); if (own.error) own.reload(); }} />;
+  if (!games || !own.rooms) return <Loader />;
   const game = customGames.find((g) => g.id === id);
   if (id && !game) {
     return (
@@ -22,23 +24,33 @@ export function GameEditorPage({ id }: { id?: string }) {
       </div>
     );
   }
-  return <Editor games={games} game={game} />;
+  return <Editor games={games} own={own.rooms} game={game} />;
 }
 
-function Editor({ games, game }: { games: Game[]; game?: CustomGame }) {
+function Editor({ games, own, game }: { games: Game[]; own: CustomRoomItem[]; game?: CustomGame }) {
   const [name, setName] = useState(game?.name ?? "");
   const [role, setRole] = useState<string>(game?.role ?? new URLSearchParams(location.search).get("role") ?? "");
-  const base = games.find((g) => g.id === role) ?? games[0]!;
+  const base = games.find((g) => g.id === role) ?? (role === OWN_ROLE ? undefined : games[0]);
+  const readyRooms = base?.rooms ?? [];
   const [roomIds, setRoomIds] = useState<string[]>(game?.roomIds ?? []);
   const [said, setSaid] = useState("");
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  const chosen = roomIds.flatMap((id) => base.rooms.find((r) => r.id === id) ?? []);
+  const saved = game?.rooms ?? [];
+  const ownRooms = own.flatMap((r) => r.published ?? []);
+  // Le stanze già nel gioco (anche archiviate o in una versione vecchia) si conoscono solo da `saved`
+  const known: PlayableRoom[] = [...saved, ...readyRooms, ...ownRooms.map((r) => ({ ...r, custom: true as const }))];
+  const chosen = roomIds.flatMap((id) => known.find((r) => r.id === id) ?? []);
+  const full = roomIds.length >= MAX_ROOMS;
   const total = chosen.reduce((n, r) => n + r.timeSec, 0);
 
   function toggle(id: string, title: string) {
     const on = roomIds.includes(id);
+    if (!on && full) {
+      setSaid(`Hai già scelto ${MAX_ROOMS} stanze: togline una.`);
+      return;
+    }
     setRoomIds(on ? roomIds.filter((x) => x !== id) : [...roomIds, id]);
     setSaid(on ? `${title} tolta.` : `${title} aggiunta in posizione ${roomIds.length + 1}.`);
   }
@@ -52,6 +64,20 @@ function Editor({ games, game }: { games: Game[]; game?: CustomGame }) {
     setSaid(`${chosen[i].title} ora in posizione ${j + 1} di ${next.length}.`);
   }
 
+  /** Passa alla versione pubblicata ora; se è già nell'elenco la vecchia si toglie. */
+  function update(room: PlayableRoom) {
+    const next = withLatest(roomIds, [room]);
+    setRoomIds(next.filter((id, i) => next.indexOf(id) === i));
+    setSaid(`${room.title} aggiornata alla versione pubblicata.`);
+  }
+
+  function changeRole(next: string) {
+    const kept = roomIds.filter((id) => known.find((r) => r.id === id)?.custom);
+    setRole(next);
+    setRoomIds(kept);
+    setSaid(kept.length < roomIds.length ? "Ruolo cambiato: le stanze pronte scelte sono state tolte." : "Ruolo cambiato.");
+  }
+
   async function save(e: FormEvent) {
     e.preventDefault();
     if (roomIds.length === 0) {
@@ -61,7 +87,7 @@ function Editor({ games, game }: { games: Game[]; game?: CustomGame }) {
     setSaving(true);
     setErr(null);
     try {
-      const body = { name: name.trim(), role: base.id, roomIds };
+      const body = { name: name.trim(), role: base?.id ?? OWN_ROLE, roomIds };
       await (game ? api.updateCustomGame(game.id, body) : api.createCustomGame(body));
       navigate("/company/games");
     } catch (x) {
@@ -72,7 +98,7 @@ function Editor({ games, game }: { games: Game[]; game?: CustomGame }) {
 
   return (
     <form className="co-stack" onSubmit={(e) => void save(e)}>
-      <p className="co-lead">Scegli da 1 a {base.rooms.length} stanze già pronte e mettile nell'ordine che preferisci.</p>
+      <p className="co-lead">Scegli da 1 a {MAX_ROOMS} stanze, pronte o scritte da te, e mettile nell'ordine che preferisci.</p>
       {game && game.candidates > 0 && (
         <p className="co-notice" role="note">
           Gli inviti già creati restano con le stanze di prima. Se cambi le stanze o l'ordine, i risultati vecchi e nuovi non si confrontano tra loro.
@@ -87,39 +113,49 @@ function Editor({ games, game }: { games: Game[]; game?: CustomGame }) {
           </label>
           <label className="co-field">
             <span>Ruolo</span>
-            <select value={base.id} onChange={(e) => { setRole(e.target.value); setRoomIds([]); setSaid("Ruolo cambiato: scegli di nuovo le stanze."); }}>
+            <select value={base?.id ?? OWN_ROLE} onChange={(e) => changeRole(e.target.value)}>
               {games.map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
+              <option value={OWN_ROLE}>{roleName(OWN_ROLE)}</option>
             </select>
           </label>
         </div>
-        <p className="co-caption co-top">Il nome lo vede solo la tua azienda. Se cambi ruolo, le stanze scelte si azzerano.</p>
+        <p className="co-caption co-top">Il nome lo vede solo la tua azienda. Se cambi ruolo restano solo le stanze scritte da te. "{roleName(OWN_ROLE)}" usa solo le tue.</p>
       </section>
 
-      <section className="co-card" aria-labelledby="co-h-rooms">
+      <section className="co-card" aria-labelledby="co-h-mine">
+        <h2 className="co-h2" id="co-h-mine">Le mie stanze</h2>
+        {ownRooms.length === 0 ? (
+          <p className="co-muted">
+            {own.length === 0 ? "Non hai ancora scritto stanze." : "Le tue stanze sono ancora in bozza: qui compaiono quelle pubblicate."}{" "}
+            <Link to={own.length === 0 ? "/company/rooms/new" : "/company/rooms"}>{own.length === 0 ? "Crea stanza" : "Vai alle tue stanze"}</Link>
+          </p>
+        ) : (
+          <ul className="co-list">
+            {ownRooms.map((r) => {
+              const older = chosen.find((c) => c.latestId === r.id);
+              return (
+                <RoomRow key={r.id} title={r.title} on={roomIds.includes(r.id)} full={full}
+                  onToggle={older ? undefined : () => toggle(r.id, r.title)}
+                  info={`${minutesLabel(r.timeSec)}, ${activitiesCount(r.puzzleCount)}: ${viewsText(r.views, "domande a scelta")}.${older ? " Nel gioco c'è una versione vecchia: aggiornala qui sotto." : ""}`} />
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      {base && <section className="co-card" aria-labelledby="co-h-rooms">
         <h2 className="co-h2" id="co-h-rooms">Stanze pronte</h2>
         <ul className="co-list">
-          {base.rooms.map((r, i) => {
-            const on = roomIds.includes(r.id);
-            return (
-              <li key={r.id} className="co-list-row">
-                <span>
-                  <strong>{r.title}</strong>
-                  <span className="co-caption co-block">
-                    Livello {i + 1}, {minutesLabel(r.timeSec)}, {r.puzzleCount} enigmi. Attività: {viewsText(r.views)}.
-                  </span>
-                </span>
-                <button type="button" className="co-btn co-btn-secondary" onClick={() => toggle(r.id, r.title)}>
-                  {on ? "Togli" : "Aggiungi"}<span className="co-sr"> {r.title}</span>
-                </button>
-              </li>
-            );
-          })}
+          {base.rooms.map((r, i) => (
+            <RoomRow key={r.id} title={r.title} on={roomIds.includes(r.id)} full={full} onToggle={() => toggle(r.id, r.title)}
+              info={`Livello ${i + 1}, ${minutesLabel(r.timeSec)}, ${puzzlesCount(r.puzzleCount)}. Attività: ${viewsText(r.views)}.`} />
+          ))}
         </ul>
         <p className="co-caption">
           Gli enigmi sono estratti a caso per ogni candidato
           {base.rooms.some((r) => r.views.length > 0) ? ": non tutte le attività elencate escono in ogni partita." : "."}
         </p>
-      </section>
+      </section>}
 
       <section className="co-card co-match" aria-labelledby="co-h-order">
         <header>
@@ -142,9 +178,23 @@ function Editor({ games, game }: { games: Game[]; game?: CustomGame }) {
             <ol className="co-list co-top">
               {chosen.map((r, i) => (
                 <li key={r.id} className="co-list-row">
-                  <span>{i + 1}. <strong>{r.title}</strong></span>
+                  <span>
+                    {i + 1}. <strong>{r.title}</strong>
+                    {r.latestId && <span className="co-caption co-block">Versione vecchia: ne hai pubblicata una più recente.</span>}
+                    {r.archived && <span className="co-caption co-block">Archiviata: resta nel gioco, ma se la togli non la puoi rimettere.</span>}
+                  </span>
                   {/* aria-disabled e non disabled: arrivati in cima o in fondo il focus resta sul pulsante */}
                   <span className="co-actions">
+                    {r.latestId && (
+                      <button type="button" className="co-btn co-btn-secondary" onClick={() => update(r)}>
+                        Aggiorna<span className="co-sr"> {r.title}</span>
+                      </button>
+                    )}
+                    {r.custom && !ownRooms.some((o) => o.id === r.id) && (
+                      <button type="button" className="co-btn co-btn-secondary" onClick={() => toggle(r.id, r.title)}>
+                        Togli<span className="co-sr"> {r.title}</span>
+                      </button>
+                    )}
                     <button type="button" className="co-btn co-btn-secondary" aria-disabled={i === 0} onClick={() => move(i, -1)}>
                       Sposta su<span className="co-sr"> {r.title}</span>
                     </button>
@@ -168,5 +218,21 @@ function Editor({ games, game }: { games: Game[]; game?: CustomGame }) {
         <Link to="/company/games" className="co-btn co-btn-secondary">Annulla</Link>
       </div>
     </form>
+  );
+}
+
+function RoomRow({ title, info, on, full, onToggle }: { title: string; info: string; on: boolean; full: boolean; onToggle?: () => void }) {
+  return (
+    <li className="co-list-row">
+      <span>
+        <strong>{title}</strong>
+        <span className="co-caption co-block">{info}</span>
+      </span>
+      {onToggle && (
+        <button type="button" className="co-btn co-btn-secondary" aria-disabled={!on && full} onClick={onToggle}>
+          {on ? "Togli" : "Aggiungi"}<span className="co-sr"> {title}</span>
+        </button>
+      )}
+    </li>
   );
 }

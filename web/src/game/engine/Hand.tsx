@@ -128,6 +128,9 @@ for (const k of ["electrical-panel", "junction-box", "workbench", "blueprint-tab
 // contabile: tira il cassetto o il registro, preme il totale, gira la manopola della cassaforte
 CUES["filing-cabinet"] = CUES["ledger-shelf"] = CUES.desk;
 CUES["calculator-desk"] = CUES.terminal;
+// magazzino e negozio: preme un tasto (l'etichetta esce, il cassetto scatta) oppure afferra una scatola
+CUES["shipping-desk"] = CUES.checkout = CUES.terminal;
+CUES.pallet = CUES["display-stand"] = CUES.desk;
 CUES.safe = [
   { t: 0, k: null },
   { t: 0.2, k: GRIP(TERM_REACH) },

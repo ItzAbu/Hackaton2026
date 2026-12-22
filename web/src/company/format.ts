@@ -84,7 +84,7 @@ export const SKILL_LABEL: Record<string, string> = {
   comprensione: "Comprensione della richiesta",
 };
 /** Solo nomi: quali giochi si possono proporre lo dice il server (useGames). */
-export const ROLE_LABEL: Record<RoleId, string> = { sviluppatore: "Sviluppatore", elettricista: "Elettricista", contabile: "Contabile", assistenza: "Assistenza clienti" };
+export const ROLE_LABEL: Record<RoleId, string> = { sviluppatore: "Sviluppatore", elettricista: "Elettricista", contabile: "Contabile", assistenza: "Assistenza clienti", personalizzato: "Un altro mestiere" };
 export const roleName = (r?: string | null): string => ROLE_LABEL[(r ?? "sviluppatore") as RoleId] ?? String(r);
 export const skillName = (s: string): string => SKILL_LABEL[s] ?? s;
 

@@ -24,6 +24,7 @@ const ANIM_MS: Record<string, number> = {
   terminal: 400, "log-monitor": 400, whiteboard: 300, "server-rack": 450, cabinet: 450, desk: 350, plant: 250,
   "electrical-panel": 450, "junction-box": 400, workbench: 400, "blueprint-table": 450, "cable-reel": 450,
   "filing-cabinet": 600, "ledger-shelf": 600, "calculator-desk": 550, safe: 900,
+  "shipping-desk": 550, pallet: 500, checkout: 500, "display-stand": 500,
 };
 
 function FpsMeter({ onFps }: { onFps?: (n: number) => void }) {

@@ -209,7 +209,7 @@ h3.co-caption, h4.co-caption { margin: 0 0 6px; font-size: 1.125rem; line-height
 .co-badge-expired { --lamp: var(--se-ink); }
 
 /* ===== Tabelle ===== */
-.co-scroll { overflow-x: auto; }
+.co-scroll { position: relative; overflow-x: auto; }
 .co-table { width: 100%; border-collapse: collapse; font-size: .9375rem; font-variant-numeric: tabular-nums; }
 .co-table th, .co-table td { padding: 11px 16px 11px 0; border-bottom: 1px solid var(--se-seam); text-align: left; vertical-align: middle; white-space: nowrap; }
 .co-table :is(th, td):last-child { padding-right: 0; }

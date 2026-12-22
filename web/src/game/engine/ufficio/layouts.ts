@@ -4,20 +4,32 @@ import type { Item, LayoutDef } from "../layouts";
 
 /** arredi dell'assistenza clienti (assistenzaCells.ts) */
 export type SupportKind = "parcels" | "headsets" | "station" | "shifts" | "bubbles" | "hatch";
-export type OfficeKind = "clock" | "mailslots" | "calendar" | "chart" | "pie" | "painting" | "binders" | "notice" | SupportKind;
+/** arredi di magazzino e negozio (commercioCells.ts) */
+export type TradeKind = "racks" | "goods" | "gondola" | "aisle" | "dock" | "backroom" | "forklift" | "marks";
+export type OfficeKind = "clock" | "mailslots" | "calendar" | "chart" | "pie" | "painting" | "binders" | "notice" | SupportKind | TradeKind;
+
+const TRADE_SIZES: Record<TradeKind, [number, number, number]> = {
+  racks: [2.4, 0.28, 3.9], goods: [2, 0.28, 2.5], gondola: [2.2, 0.8, 1.3], aisle: [3, 0.7, 2.3], dock: [2.8, 0.2, 3.2], backroom: [1.6, 0.24, 2.4], forklift: [2.9, 1.1, 2.3], marks: [3, 3, 0.012],
+};
+export const isTradeKind = (k: OfficeKind): k is TradeKind => k in TRADE_SIZES;
 
 /** [larghezza, profondità, altezza]: la quota `y` è il centro dell'oggetto. */
 export const OFFICE_SIZES: Record<OfficeKind, [number, number, number]> = {
   clock: [0.44, 0.06, 0.44], mailslots: [1.6, 0.24, 0.9], calendar: [1.2, 0.03, 0.9], chart: [1.4, 0.04, 0.95],
   pie: [0.95, 0.04, 0.95], painting: [1.2, 0.05, 0.8], binders: [2, 0.28, 0.42], notice: [1.2, 0.04, 0.8],
   parcels: [2.4, 0.28, 2.2], headsets: [1.4, 0.12, 0.42], station: [1.35, 0.28, 1.25], shifts: [1.8, 0.04, 1.0], bubbles: [1.7, 0.08, 0.95], hatch: [2.8, 0.28, 1.5],
+  ...TRADE_SIZES,
 };
 export const OFFICE_KINDS = Object.keys(OFFICE_SIZES) as OfficeKind[];
+/** Quelli in mezzo alla stanza: gli unici che fermano chi cammina. */
+const SOLID: ReadonlySet<OfficeKind> = new Set<OfficeKind>(["gondola", "aisle", "forklift"]);
+export const OFFICE_NO_COLLIDE = OFFICE_KINDS.filter((k) => !SOLID.has(k));
 export const isOfficeKind = (k: string): k is OfficeKind => k in OFFICE_SIZES;
 
-/** Ingombro [larghezza, profondità] delle prop del contabile: il retro sta contro il muro. */
+/** Ingombro [larghezza, profondità] delle prop di contabile, magazzino e negozio: il retro sta contro il muro. */
 export const OFFICE_PROP_SIZE: Record<string, [number, number]> = {
   "filing-cabinet": [1.0, 0.6], "ledger-shelf": [1.6, 0.4], "calculator-desk": [1.8, 0.8], safe: [0.8, 0.7],
+  "shipping-desk": [2.0, 0.9], pallet: [1.3, 0.9], checkout: [2.0, 0.9], "display-stand": [1.3, 0.65],
 };
 
 const P = Math.PI;

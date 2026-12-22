@@ -10,7 +10,7 @@ const room = (level: number, from: number | null, to: number | null, status: Roo
   durationSec: from == null || to == null ? null : to - from, solvedCount: 0, totalPuzzles: 1, score: 0, maxScore: 100,
 });
 const detail = (rooms: RoomResult[], timeLimitSec: number, extra: Partial<CandidateDetail> = {}) =>
-  ({ session: { startedAt: iso(0), timeLimitSec }, rooms, puzzles: [], timeline: [], ...extra }) as unknown as CandidateDetail;
+  ({ candidate: {}, session: { startedAt: iso(0), timeLimitSec }, rooms, puzzles: [], timeline: [], ...extra }) as unknown as CandidateDetail;
 const puzzle = (id: string, roomId: string, solved: boolean) => ({ puzzleId: id, roomId, title: id, solved });
 
 describe("linea della partita", () => {

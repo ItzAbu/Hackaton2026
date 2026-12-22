@@ -1,11 +1,18 @@
 // Piccoli componenti condivisi dalle pagine dei dati.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { STATUS_LABEL } from "./format";
+import { ownRoomsNote } from "./customGames";
 import type { CandidateStatus } from "./types";
 export { Loader } from "./Loader";
 
 export function StatusBadge({ status }: { status: CandidateStatus }) {
   return <span className={`co-badge co-badge-pill co-badge-${status}`}>{STATUS_LABEL[status] ?? status}</span>;
+}
+
+/** Accanto ai risultati: dice quali stanze ha scritto l'azienda. */
+export function OwnRoomsNote({ rooms }: { rooms: { title: string; custom?: true }[] }) {
+  const text = ownRoomsNote(rooms);
+  return text && <p className="co-notice" role="note">{text}</p>;
 }
 
 export function Progress({ value, max, label }: { value: number; max: number; label: string }) {

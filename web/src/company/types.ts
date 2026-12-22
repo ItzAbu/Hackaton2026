@@ -1,4 +1,5 @@
 // Tipi della dashboard aziende, dal contratto docs/api-contract.md.
+import type { DraftProblem, RoomDraft } from "./room-editor/types";
 
 export type CandidateStatus = "invited" | "consented" | "playing" | "finished" | "expired";
 
@@ -28,7 +29,7 @@ export interface CreatedCandidate {
 export interface CustomGameInfo {
   id: string | null;
   name: string;
-  rooms: { id: string; title: string; timeSec: number }[];
+  rooms: { id: string; title: string; timeSec: number; custom?: true }[];
 }
 
 export interface CandidateListItem {
@@ -67,6 +68,8 @@ export interface RoomResult {
   totalPuzzles: number;
   score: number;
   maxScore: number;
+  /** Stanza scritta dall'azienda. */
+  custom?: true;
 }
 
 export type PlayMode = "desktop" | "mobile" | "vr";
@@ -152,7 +155,8 @@ export interface CandidateDetail {
 }
 
 // Giochi e report aggregati (GET /api/company/games e /api/company/reports).
-export type RoleId = "sviluppatore" | "elettricista" | "contabile" | "assistenza";
+/** "personalizzato": solo giochi composti da stanze dell'azienda. */
+export type RoleId = "sviluppatore" | "elettricista" | "contabile" | "assistenza" | "personalizzato";
 
 export interface GameRoom {
   id: string;
@@ -172,10 +176,25 @@ export interface CustomGame {
   name: string;
   role: RoleId;
   roomIds: string[];
+  /** Le stanze di roomIds, nello stesso ordine. latestId: c'è una versione pubblicata più recente. */
+  rooms: { id: string; title: string; timeSec: number; custom?: true; archived?: true; latestId?: string }[];
   /** Inviti creati con questo gioco. */
   candidates: number;
   createdAt: string;
 }
+
+/** Stanza scritta dall'azienda (GET /api/company/custom-rooms): ultima versione e, in `published`, quella usabile nei giochi. */
+export interface CustomRoom {
+  id: string;
+  rootId: string;
+  version: number;
+  title: string;
+  status: "draft" | "published";
+  publishedAt: string | null;
+  createdAt: string;
+}
+export interface CustomRoomItem extends CustomRoom { published: (GameRoom & { version: number }) | null }
+export interface CustomRoomDetail extends CustomRoom { draft: RoomDraft; problems: DraftProblem[] }
 
 export interface Game {
   id: RoleId;
@@ -193,6 +212,7 @@ export interface ReportRoom {
   avgScore: number | null;
   /** 0..1 */
   completionRate: number;
+  custom?: true;
 }
 
 export interface ReportRow {

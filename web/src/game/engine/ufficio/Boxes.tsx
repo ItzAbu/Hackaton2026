@@ -5,8 +5,9 @@ import { Color, Object3D, type InstancedMesh } from "three";
 export type Cell = [number, number, number, number, number, number, string, number?];
 
 /** Tante scatole ferme in una sola istanza GPU: un faldone in più non costa un disegno in più.
+ *  `matte`: materiale senza riflessi, più leggero, per le scene con molte scatole vicine.
  *  `cells` va creato una volta sola (costante di modulo o useMemo). */
-export function Boxes({ cells, metal = 0, rough = 0.85 }: { cells: Cell[]; metal?: number; rough?: number }) {
+export function Boxes({ cells, metal = 0, rough = 0.85, matte }: { cells: Cell[]; metal?: number; rough?: number; matte?: boolean }) {
   const ref = useRef<InstancedMesh>(null);
   useLayoutEffect(() => {
     const m = ref.current;
@@ -28,7 +29,7 @@ export function Boxes({ cells, metal = 0, rough = 0.85 }: { cells: Cell[]; metal
   return (
     <instancedMesh key={cells.length} ref={ref} args={[undefined, undefined, cells.length]}>
       <boxGeometry />
-      <meshStandardMaterial roughness={rough} metalness={metal} />
+      {matte ? <meshLambertMaterial /> : <meshStandardMaterial roughness={rough} metalness={metal} />}
     </instancedMesh>
   );
 }

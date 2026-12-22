@@ -57,7 +57,10 @@ export function formatDate(iso: string | null | undefined): string | undefined {
 
 /** Un candidato per riga: ruolo, esito, dati di contatto e tempi (dalla lista candidati, uniti per id) e, per ogni stanza, punteggio (%) e stato. Con un gioco composto c'è anche il suo nome. */
 export function reportTable(report: Report, candidates: CandidateListItem[] = [], customName?: string): CsvTable {
-  const roomHeaders = report.byRoom.flatMap((r) => [`${r.title} - punteggio (%)`, `${r.title} - stato`]);
+  const roomHeaders = report.byRoom.flatMap((r) => {
+    const title = r.custom ? `${r.title} (scritta dall'azienda)` : r.title;
+    return [`${title} - punteggio (%)`, `${title} - stato`];
+  });
   const byId = new Map(candidates.map((c) => [c.id, c]));
   return {
     headers: [

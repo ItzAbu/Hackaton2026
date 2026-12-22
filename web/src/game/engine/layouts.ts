@@ -1,7 +1,8 @@
 import type { PatternKind } from "./textures";
 import { CANTIERE_DEFS, CANTIERE_PROP_SIZE, isSiteKind, SITE_NO_COLLIDE, SITE_SIZES, type SiteKind, type SiteSpec } from "./cantiere/layouts";
-import { isOfficeKind, OFFICE_KINDS, OFFICE_PROP_SIZE, OFFICE_SIZES, UFFICIO_DEFS, type OfficeKind } from "./ufficio/layouts";
+import { isOfficeKind, OFFICE_NO_COLLIDE, OFFICE_PROP_SIZE, OFFICE_SIZES, UFFICIO_DEFS, type OfficeKind } from "./ufficio/layouts";
 import { ASSISTENZA_DEFS } from "./ufficio/assistenza";
+import { COMMERCIO_DEFS } from "./ufficio/commercio";
 
 export type Kind =
   | "counter" | "chair" | "plant" | "desk" | "divider" | "cabinet" | "table" | "screen"
@@ -192,6 +193,7 @@ export const LAYOUT_DEFS: Record<string, LayoutDef> = {
   ...CANTIERE_DEFS,
   ...UFFICIO_DEFS,
   ...ASSISTENZA_DEFS,
+  ...COMMERCIO_DEFS,
 };
 
 export function resolveLayout(id: string): { id: string; def: LayoutDef } {
@@ -214,7 +216,7 @@ export const SIZES: Record<Kind, [number, number, number]> = {
   frame: [1.1, 0.05, 0.8], window: [3, 0.05, 1.4], armchair: [0.8, 0.8, 0.9], tray: [1, 0.5, 0.1],
 };
 
-export const NO_COLLIDE: ReadonlySet<Kind> = new Set<Kind>(["rug", "frame", "screen", "window", "tray", ...SITE_NO_COLLIDE, ...OFFICE_KINDS]);
+export const NO_COLLIDE: ReadonlySet<Kind> = new Set<Kind>(["rug", "frame", "screen", "window", "tray", ...SITE_NO_COLLIDE, ...OFFICE_NO_COLLIDE]);
 
 export { isOfficeKind, isSiteKind };
 

@@ -28,6 +28,10 @@ const PROPS = {
   "ledger-shelf": { name: "Scaffale dei registri", kinds: ["ledger", "documents", "choice"] },
   cabinet: { name: "Armadio", kinds: ["documents", "choice"] },
   safe: { name: "Cassaforte", kinds: ["calculator", "procedure", "choice"] },
+  "shipping-desk": { name: "Banco spedizioni", kinds: ["documents", "procedure", "ledger", "calculator", "choice"] },
+  pallet: { name: "Bancale", kinds: ["ledger", "documents", "procedure", "choice"] },
+  checkout: { name: "Banco cassa", kinds: ["calculator", "documents", "procedure", "choice"] },
+  "display-stand": { name: "Espositore", kinds: ["ledger", "documents", "choice"] },
   plant: { name: "Pianta", kinds: [] },
   ladder: { name: "Scala", kinds: [] },
   "work-light": { name: "Faro da cantiere", kinds: [] },
@@ -44,6 +48,8 @@ const SHALLOW: PropType[] = ["whiteboard", "ledger-shelf"];
 const SITE: PropType[] = ["workbench", "blueprint-table", "desk", "cable-reel", "cabinet", "ladder", "work-light"];
 /** Bassi: stanno anche sotto i ripiani appesi alla parete. */
 const LOW: PropType[] = ["calculator-desk", "desk", "terminal", "filing-cabinet", "safe", "cabinet", "plant"];
+const STOCK: PropType[] = ["shipping-desk", "pallet", "terminal", "desk", "filing-cabinet", "cabinet"];
+const SHOP: PropType[] = ["checkout", "display-stand", "calculator-desk", "terminal", "filing-cabinet", "safe", "plant"];
 const TALL: PropType[] = ["log-monitor", "server-rack"];
 
 // La porta è in fondo (nord) e si parte dal lato opposto: ovest = sinistra, est = destra.
@@ -101,6 +107,30 @@ export const ENVIRONMENTS: RoomEnvironment[] = [
       point("fondo-destra", FRONT_RIGHT, 3, -4.54, 0, LOW),
       point("destra-fondo", RIGHT_FAR, 5.75, -2, E, SHALLOW),
       point("destra-vicino", RIGHT_NEAR, 5.54, 1.4, E, [...LOW, ...TALL]),
+    ],
+  },
+  {
+    id: "magazzino", name: "Magazzino", description: "Un magazzino con scaffali di pacchi, portone di carico e muletto.",
+    layout: "magazzino", width: 14, depth: 10,
+    points: [
+      point("sinistra-fondo", LEFT_FAR, -6.54, -2.6, W, STOCK),
+      point("sinistra-vicino", LEFT_NEAR, -6.54, 2.2, W, STOCK),
+      point("fondo-sinistra", FRONT_LEFT, -3.7, -4.54, 0, [...STOCK, "whiteboard"]),
+      point("fondo-destra", FRONT_RIGHT, 3.7, -4.54, 0, STOCK),
+      point("destra-fondo", RIGHT_FAR, 6.54, -2.8, E, STOCK),
+      point("destra-vicino", RIGHT_NEAR, 6.54, 2.6, E, [...STOCK, "whiteboard"]),
+    ],
+  },
+  {
+    id: "negozio", name: "Negozio", description: "Un negozio con banco cassa, espositori, scaffali di prodotti e retro.",
+    layout: "negozio", width: 12, depth: 10,
+    points: [
+      point("sinistra-fondo", LEFT_FAR, -5.54, -2.6, W, SHOP),
+      point("sinistra-vicino", LEFT_NEAR, -5.54, 1.8, W, SHOP),
+      point("fondo-sinistra", FRONT_LEFT, -3.4, -4.54, 0, SHOP),
+      point("fondo-destra", FRONT_RIGHT, 3.4, -4.54, 0, SHOP),
+      point("destra-fondo", RIGHT_FAR, 5.54, -2.6, E, SHOP),
+      point("destra-vicino", RIGHT_NEAR, 5.54, 2.4, E, SHOP),
     ],
   },
 ];
