@@ -315,4 +315,9 @@ export const mockApi: GameApi = {
       message: `Grazie Giulia! Hai risolto ${n} enigmi su ${total} in ${roomsSolved} stanze su ${rooms().length}. L'azienda ti contatterà.`,
     };
   },
+  async feedback(t) {
+    selectGame(t);
+    await wait();
+    if (!state.finishedAt) throw new ApiError(409, "conflict", "Partita non finita.");
+  },
 };

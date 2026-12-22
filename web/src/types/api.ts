@@ -201,6 +201,18 @@ export interface EventDataMap {
     screenBand: "<768" | "768-1279" | "1280-1919" | ">=1920";
     avgFps: number;
   };
+  mode_change: { mode: "desktop" | "mobile" | "vr" };
+  first_action: { msSinceOpen: number };
+  fullscreen_exit: Record<string, never>;
+  fullscreen_enter: { msAway: number };
+  tech_issue: { kind: "low_fps" | "network" | "xr_exit" };
+}
+
+/** Questionario finale facoltativo: voti interi da 1 a 5. */
+export interface Feedback {
+  clarity: number;
+  difficulty: number;
+  controls: number;
 }
 
 export type GameEventType = keyof EventDataMap;

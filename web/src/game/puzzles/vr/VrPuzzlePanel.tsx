@@ -62,6 +62,7 @@ interface Session {
   hintBusy: boolean;
   changes: number;
   openedAt: number;
+  acted: boolean;
   needsCenter: boolean;
   dirty: boolean;
   /** scorrimento, zone dell'ultimo disegno, tasto puntato, scrittura */
@@ -85,7 +86,7 @@ function errorText(e: unknown): string {
 function makeSession(puzzle: PuzzlePanelProps["puzzle"]): Session {
   return {
     id: puzzle.id, nav: createNav(puzzle), status: null, hint: null, solved: puzzle.solved,
-    busy: false, hintBusy: false, changes: 0, openedAt: performance.now(), needsCenter: true, dirty: true,
+    busy: false, hintBusy: false, changes: 0, openedAt: performance.now(), acted: false, needsCenter: true, dirty: true,
     scroll: 0, maxScroll: 0, zones: [], hover: null, writing: null,
   };
 }
@@ -171,9 +172,17 @@ export function VrPuzzlePanel(props: PuzzlePanelProps) {
     }
   };
 
+  /** Prima azione dopo l'apertura (come il pannello 2D). */
+  const markAction = (s: Session) => {
+    if (s.acted || s.solved) return;
+    s.acted = true;
+    propsRef.current.track("first_action", { msSinceOpen: Math.round(performance.now() - s.openedAt) }, { puzzleId: pid });
+  };
+
   const doHint = async (s: Session) => {
     const p = propsRef.current;
     if (s.hintBusy) return;
+    markAction(s);
     s.hintBusy = true;
     try {
       const r = await p.requestHint();
@@ -189,6 +198,7 @@ export function VrPuzzlePanel(props: PuzzlePanelProps) {
 
   const applyWrite = (s: Session, line: number, text: string) => {
     s.nav = applyEdit(s.nav, line, text);
+    markAction(s);
     s.changes += 1;
     if (s.status?.kind === "err") s.status = null;
     s.dirty = true;
@@ -252,6 +262,7 @@ export function VrPuzzlePanel(props: PuzzlePanelProps) {
     s.nav = r.state;
     s.dirty = true;
     if (r.changed) {
+      markAction(s);
       s.changes += 1;
       if (s.status?.kind === "err") s.status = null;
     }

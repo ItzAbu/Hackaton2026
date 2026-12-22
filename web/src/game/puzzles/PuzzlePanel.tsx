@@ -21,6 +21,7 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track, theme
   const openedAt = useRef(0);
   const opened = useRef(false);
   const closed = useRef(false);
+  const acted = useRef(false);
   const mounted = useRef(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef(track);
@@ -68,14 +69,24 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track, theme
     return () => window.removeEventListener("keydown", h);
   }, [close]);
 
+  /** Prima azione dopo l'apertura: scelta, scrittura, incolla o aiuto. */
+  const markAction = () => {
+    if (acted.current || solved) return;
+    acted.current = true;
+    track("first_action", { msSinceOpen: Math.round(performance.now() - openedAt.current) }, { puzzleId: pid });
+  };
+
   const onAnswer = (a: Answer | null, counted = true) => {
+    markAction();
     answerRef.current = a;
     setComplete(a !== null);
     if (counted) changes.current += 1;
     if (status?.kind === "err") setStatus(null);
   };
-  const onPaste = (chars: number, field?: string) =>
+  const onPaste = (chars: number, field?: string) => {
+    markAction();
     track("paste", { field: field ?? `${puzzle.type}-text`, chars }, { puzzleId: pid });
+  };
 
   const doSubmit = async () => {
     const a = answerRef.current;
@@ -109,6 +120,7 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track, theme
 
   const doHint = async () => {
     if (hintBusy) return;
+    markAction();
     setHintBusy(true);
     setHintError(null);
     try {

@@ -3,7 +3,7 @@ import { isTouch } from "./device";
 
 export type PlayMode = "desktop" | "mobile" | "vr";
 
-/** Come si sta giocando adesso: "vr" solo a sessione XR aperta. Non si invia ancora: aspetta il contratto. */
+/** Come si sta giocando adesso: "vr" solo a sessione XR aperta. Si invia con mode_change. */
 export function playMode(): PlayMode {
   if (xrState.active) return "vr";
   return isTouch() ? "mobile" : "desktop";

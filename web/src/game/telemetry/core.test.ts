@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameApi } from "../../services/gameApi";
 import { ApiError, type GameEvent } from "../../types/api";
+import { requestXr } from "../engine/xr/xrState";
 import { TelemetryCore } from "./core";
 
 type Send = (token: string, sessionId: string, events: GameEvent[]) => Promise<{ accepted: number; duplicates: number; discarded: number }>;
@@ -24,7 +25,7 @@ function makeCore(send: Send) {
 // All'avvio il core invia subito room_enter (coda non vuota): lo si lascia partire e si azzera il mock.
 async function settle(fn: ReturnType<typeof vi.fn>) {
   await vi.advanceTimersByTimeAsync(0);
-  expect(sentBatches(fn).flat().map((e) => e.type)).toEqual(["room_enter"]);
+  expect(sentBatches(fn).flat().map((e) => e.type)).toEqual(["room_enter", "mode_change"]);
   fn.mockClear();
   await vi.advanceTimersByTimeAsync(700);
 }
@@ -91,5 +92,31 @@ describe("TelemetryCore", () => {
     expect(samples).toHaveLength(2);
     expect(samples[0].data).toEqual({ x: 1.5, z: -2 });
     expect(samples[1].t - samples[0].t).toBe(2000);
+  });
+
+  it("modalità: una volta sola se non cambia, poi vr; uscita dal visore segnalata", async () => {
+    const { core, sendEvents } = makeCore(ok);
+    await settle(sendEvents);
+    let end = () => {};
+    const session = { addEventListener: (_: string, fn: () => void) => { end = fn; }, end: async () => {} };
+    vi.stubGlobal("navigator", { xr: { requestSession: async () => session } });
+    await requestXr();
+    end();
+    await core.flush();
+    vi.unstubAllGlobals();
+    expect(sentBatches(sendEvents).flat().map((e) => [e.type, e.data])).toEqual([
+      ["mode_change", { mode: "vr" }],
+      ["tech_issue", { kind: "xr_exit" }],
+      ["mode_change", { mode: "desktop" }],
+    ]);
+  });
+
+  it("fps bassi: un avviso al minuto", async () => {
+    const { core, sendEvents } = makeCore(ok);
+    await settle(sendEvents);
+    core.setFps(12);
+    core.setFps(12);
+    await core.flush();
+    expect(sentBatches(sendEvents).flat().filter((e) => e.type === "tech_issue")).toHaveLength(1);
   });
 });

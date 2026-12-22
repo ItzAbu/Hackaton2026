@@ -78,3 +78,7 @@ File: server/src/auth, web/src/company/candidate
 ## 2026-12-22 12:12 - capo-frontend
 F-Q1: Meta Quest 3 con WebXR nei due giochi, tolta la VR con due telefoni. Provato con visore simulato, manca il visore vero
 File: web/src/game/engine/xr, web/src/candidate, web/scripts/prova-xr.mjs
+
+## 2026-12-22 12:16 - cervello
+Il gioco invia i dati v3 (modalità, prima azione, schermo intero, problemi tecnici) e chiede il questionario finale facoltativo
+File: web/src/game/telemetry, web/src/candidate/FeedbackForm.tsx, web/src/game/puzzles

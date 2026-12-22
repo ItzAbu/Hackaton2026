@@ -31,6 +31,12 @@ function FpsMeter({ onFps }: { onFps?: (n: number) => void }) {
   const acc = useRef({ frames: 0, time: 0 });
   useFrame((_, dt) => {
     const a = acc.current;
+    // pagina rimasta ferma (altra scheda, finestra ridotta): non è lentezza del dispositivo
+    if (dt > 1) {
+      a.frames = 0;
+      a.time = 0;
+      return;
+    }
     a.frames++;
     a.time += dt;
     if (a.time >= 10) {

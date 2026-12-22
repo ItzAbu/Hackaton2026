@@ -142,7 +142,7 @@ export function CandidateFlow({ token }: { token: string }) {
       );
       break;
     case "end":
-      screen = <EndScreen result={state.result} languageName={langName} fullscreenClosed={state.fullscreenClosed} />;
+      screen = <EndScreen api={api} token={token} result={state.result} languageName={langName} fullscreenClosed={state.fullscreenClosed} />;
       break;
   }
 

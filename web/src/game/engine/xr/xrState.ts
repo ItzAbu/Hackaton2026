@@ -13,6 +13,8 @@ export const xrState = {
   active: false,
   /** sessione in apertura, o chiusa dal gioco a fine stanza: il candidato non è uscito da solo */
   hold: false,
+  /** l'ultima sessione si è chiusa dal visore, non dal gioco */
+  lost: false,
 };
 
 /** Raggio del controller attivo in coordinate del mondo, aggiornato dal Player a ogni frame. */
@@ -30,10 +32,11 @@ export function onXrChange(fn: () => void): () => void {
   return () => listeners.delete(fn);
 }
 
-function update(next: XRSession | null, hold: boolean): void {
+function update(next: XRSession | null, hold: boolean, lost = false): void {
   session = next;
   xrState.active = next !== null;
   xrState.hold = hold;
+  xrState.lost = lost;
   xrPointer.tracked = false;
   xrPointer.hitDist = null;
   clearPresses();
@@ -50,7 +53,7 @@ export function requestXr(): Promise<boolean> {
   return req.then(
     (s) => {
       s.addEventListener("end", () => {
-        if (session === s) update(null, false);
+        if (session === s) update(null, false, true);
       });
       update(s, false);
       return true;

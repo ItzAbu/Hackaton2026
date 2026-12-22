@@ -1,5 +1,7 @@
 import type { FinishResult } from "../types/api";
 import { Centered } from "../pages/Centered";
+import type { GameApi } from "../services";
+import { FeedbackForm } from "./FeedbackForm";
 import { pxTitle } from "./pixelStyle";
 
 function mmss(sec: number) {
@@ -9,7 +11,9 @@ function mmss(sec: number) {
 }
 
 // Mai il punteggio: il candidato vede solo enigmi, stanze e durata.
-export function EndScreen({ result, languageName, fullscreenClosed }: { result: FinishResult; languageName?: string; fullscreenClosed?: boolean }) {
+export function EndScreen({ api, token, result, languageName, fullscreenClosed }: {
+  api: GameApi; token: string; result: FinishResult; languageName?: string; fullscreenClosed?: boolean;
+}) {
   return (
     <Centered>
       <h1 style={pxTitle}>Grazie per aver partecipato</h1>
@@ -31,6 +35,7 @@ export function EndScreen({ result, languageName, fullscreenClosed }: { result: 
         <li>Puoi chiedere all'azienda spiegazioni sul risultato e una revisione fatta da una persona.</li>
         <li>Puoi chiedere la cancellazione dei tuoi dati in qualsiasi momento; altrimenti vengono cancellati dopo 180 giorni.</li>
       </ul>
+      <FeedbackForm api={api} token={token} />
       <p style={{ color: "var(--muted)", marginBottom: 0 }}>Puoi chiudere questa pagina.</p>
     </Centered>
   );

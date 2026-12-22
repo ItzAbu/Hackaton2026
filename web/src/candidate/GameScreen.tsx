@@ -421,6 +421,20 @@ function GameView({
     void endRoom("exit");
   });
 
+  // uscite e rientri dallo schermo intero (dove il browser lo supporta)
+  const fsOutside = fs.outside && fullscreenSupported();
+  const fsOutAt = useRef<number | null>(null);
+  useEffect(() => {
+    if (fsOutside && fsOutAt.current === null) {
+      fsOutAt.current = Date.now();
+      track("fullscreen_exit", {});
+    } else if (!fsOutside && fsOutAt.current !== null) {
+      // prova chiusa mentre era fuori: nessun rientro
+      if (!endedRef.current) track("fullscreen_enter", { msAway: Date.now() - fsOutAt.current });
+      fsOutAt.current = null;
+    }
+  }, [fsOutside, track]);
+
   function returnToFullscreen() {
     void requestFullscreenNow(); // sincrono nel clic
     if (!openPuzzle && !pauseOpenRef.current) relock();

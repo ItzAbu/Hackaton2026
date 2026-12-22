@@ -3,6 +3,8 @@
 import type { GameApi } from "../../services/gameApi";
 import { ApiError } from "../../types/api";
 import type { EventDataMap, GameEvent, GameEventType } from "../../types/api";
+import { onXrChange, xrState } from "../engine/xr/xrState";
+import { playMode } from "../input/playMode";
 
 const SEND_EVERY_MS = 5000;
 const POSITION_EVERY_MS = 2000;
@@ -10,6 +12,8 @@ const MAX_BATCH = 100;
 const MIN_GAP_MS = 600; // sotto il limite di 2 chiamate al secondo
 const MAX_QUEUE = 2000;
 const DISCARD_AFTER_MS = 60_000;
+const ISSUE_GAP_MS = 60_000; // tech_issue: al massimo uno al minuto per tipo
+const LOW_FPS = 20;
 
 const DEV = import.meta.env.DEV;
 function warn(...args: unknown[]) {
@@ -56,10 +60,14 @@ export class TelemetryCore {
   private timers: number[] = [];
   private readonly queueKey: string;
   private readonly metaKey: string;
+  private readonly modeKey: string;
+  private readonly issueAt = new Map<string, number>();
+  private offXr = () => {};
 
   constructor(private o: CoreOpts) {
     this.queueKey = `telemetry:queue:${o.sessionId}`;
     this.metaKey = `telemetry:meta:${o.sessionId}`;
+    this.modeKey = `telemetry:mode:${o.sessionId}`;
     this.loadQueue();
     this.start();
   }
@@ -85,6 +93,7 @@ export class TelemetryCore {
   }
 
   setFps(avgFps: number) {
+    if (avgFps < LOW_FPS) this.issue("low_fps");
     if (this.stopped || storageGet(this.metaKey) || !Number.isFinite(avgFps)) return;
     storageSet(this.metaKey, "1");
     const w = window.innerWidth;
@@ -102,6 +111,7 @@ export class TelemetryCore {
     if (this.stopped) return;
     for (const id of this.timers) window.clearInterval(id);
     this.timers = [];
+    this.offXr();
     window.removeEventListener("blur", this.onBlur);
     window.removeEventListener("focus", this.onFocus);
     window.removeEventListener("pagehide", this.onPageHide);
@@ -127,7 +137,27 @@ export class TelemetryCore {
     window.addEventListener("focus", this.onFocus);
     window.addEventListener("pagehide", this.onPageHide);
     document.addEventListener("visibilitychange", this.onVisibility);
+    this.syncMode();
+    this.offXr = onXrChange(() => {
+      if (xrState.lost) this.issue("xr_exit");
+      // hold: sessione in apertura o chiusa dal gioco a fine stanza, la modalità non è cambiata
+      if (!xrState.hold) this.syncMode();
+    });
     if (this.queue.length) void this.drain(false);
+  }
+
+  // ---- modalità e problemi tecnici ----
+  private syncMode() {
+    const mode = playMode();
+    if (storageGet(this.modeKey) === mode) return;
+    storageSet(this.modeKey, mode);
+    this.track("mode_change", { mode });
+  }
+  private issue(kind: EventDataMap["tech_issue"]["kind"]) {
+    const now = Date.now();
+    if (now - (this.issueAt.get(kind) ?? -Infinity) < ISSUE_GAP_MS) return;
+    this.issueAt.set(kind, now);
+    this.track("tech_issue", { kind });
   }
 
   // ---- focus ----
@@ -212,6 +242,7 @@ export class TelemetryCore {
             continue;
           }
           warn("invio fallito", e);
+          if (e instanceof ApiError && e.code === "network_error") this.issue("network");
           const now = Date.now();
           if (this.firstFailAt === 0) this.firstFailAt = now;
           if ((status === 400 || status === 403 || status === 410) && now - this.firstFailAt >= DISCARD_AFTER_MS) {

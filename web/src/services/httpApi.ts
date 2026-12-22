@@ -40,4 +40,5 @@ export const httpApi: GameApi = {
   resume: (token, roomId) => request("POST", `${r(token, roomId)}/resume`),
   sendEvents: (token, sessionId, events) => request("POST", `${p(token)}/events`, { sessionId, events }),
   finish: (token) => request("POST", `${p(token)}/finish`),
+  feedback: (token, votes) => request("POST", `${p(token)}/feedback`, votes),
 };
