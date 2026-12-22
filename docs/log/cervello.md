@@ -126,3 +126,7 @@ File: server/scripts/prova-partita.ts, server/src/admin/stats.ts, web/src/compan
 ## 2026-12-22 15:55 - cervello
 P4: la demo pubblica ha due stanze con enigmi propri, mai usati nelle selezioni vere; lo script di prova gioca anche la demo e i pannelli dei fili
 File: server/src/rooms/demo/rooms.ts, server/src/rooms/registry.ts, server/src/routes/play.ts, server/scripts/prova-partita.ts
+
+## 2026-12-22 16:21 - cervello
+Scelta la grafica A, La linea: carattere Barlow in locale, colori comuni aggiornati, via il font Outfit
+File: web/src/styles/design-tokens.css, docs/log/decisioni.md, docs/backlog.md

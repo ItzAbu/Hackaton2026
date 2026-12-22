@@ -160,3 +160,7 @@ Richiesta del team (TODOLIST.txt): un gioco con lo stesso stile per il ruolo di 
 - L'utente approva il cambio del contratto API e la raccolta di più informazioni dall'esperienza di gioco, compresa la modalità della partita (desktop, mobile, vr).
 - La VR con telefono e secondo telefono come joystick era temporanea: la sostituisce il visore (WebXR, Meta Quest 3). Il relay `/api/pad` non serve più.
 - Restano esclusi: movimenti grezzi di testa e mani (identificano la persona) ed emozioni.
+
+## 2026-12-22 - nuova grafica: proposta A, "La linea"
+- Scelta dell'utente tra due proposte. Vale per sito, area aziende, area utente, admin e pagina di gioco.
+- Carattere Barlow (licenza OFL) ospitato in locale; tolto Outfit. Sui telefoni in orizzontale il pannello degli enigmi sta al centro.

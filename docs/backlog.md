@@ -97,12 +97,11 @@ Regole: al massimo 2 o 3 agenti insieme, solo per lavori grandi e su file divers
 
 ### P1. FATTA: Contabile ed Elettricista giocati per intero nel browser con il server vero (server/scripts/prova-partita.ts). Il Contabile resta spento finché un contabile non controlla i contenuti.
 
-### P2. Due proposte di grafica più moderna (R9) · un agente Opus
-- Obiettivo: due direzioni diverse, partendo da docs/design.md, su due schermate sole: home e dettaglio candidato.
-- Accettazione: schermate a 1280 e 390 px di tutte e due, fuori dal sito finché l'utente non sceglie; contrasto AA; niente effetti che sembrano fatti con l'IA.
-- Poi: si chiede all'utente quale preferisce, e solo dopo si applica a tutto il sito.
+### P2. IN CORSO: grafica A "La linea", scelta dall'utente il 22/12
+- Carattere Barlow (OFL) in web/src/styles/fonts; sui telefoni in orizzontale il pannello degli enigmi sta al centro, preso dalla proposta B.
+- Un agente per il sito (web/src/company), uno per il gioco (web/src/candidate, web/src/game/puzzles).
 
-### P3. Pagina di gioco più moderna (R10) · un agente Opus, dopo la scelta in P2
+### P3. IN CORSO: pagina di gioco più moderna (R10), insieme a P2
 - File: web/src/candidate/, web/src/game/puzzles/ (stile), pannelli 3D del visore.
 - Accettazione: istruzioni, comandi a schermo, pausa, enigmi, passaggio tra stanze e fine coerenti con il sito; tre giochi giocabili su computer e telefono; velocità non peggiore di oggi.
 
@@ -118,7 +117,7 @@ Regole: al massimo 2 o 3 agenti insieme, solo per lavori grandi e su file divers
 - Prima: scrivere il dato in docs/dati.md e nel contratto e avere l'ok dell'utente, perché è un dato nuovo.
 
 ### P6. Lavori brevi · cervello
-- Fatto: medie dei questionari nell'admin, tolto AuthBackdrop.tsx. I font Outfit si tolgono dopo la scelta grafica.
+- Fatto: medie dei questionari nell'admin, tolto AuthBackdrop.tsx. Tolto anche il font Outfit.
 - Prova da tastiera e menu su telefono nella nuova grafica.
 - Sito in HTTPS nella rete di casa per il Quest 3, quando l'utente ha il visore.
 
