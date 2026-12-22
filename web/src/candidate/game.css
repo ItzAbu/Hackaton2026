@@ -265,3 +265,10 @@ button.gm-lang[aria-checked="true"] { font-weight: 600; border-color: var(--se-i
 @media (prefers-reduced-motion: reduce) {
   .gm-dock *, .gm-page *, .gm-game * { transition: none !important; animation: none !important; }
 }
+
+/* Stanza di prova: l'uscita resta sopra comandi e pannello; niente pausa (non c'è tempo da fermare) */
+.gm-game.gm-practice { z-index: 10; } /* copre la barra delle fasi, che altrimenti nasconde l'uscita */
+.gm-practice .gm-practice-bar { z-index: 60; grid-template-columns: auto 1fr auto; min-height: 64px; }
+.gm-practice .gm-pause { display: none; }
+.gm-practice-tip { top: 76px; margin: 0; text-align: center; }
+.gm-practice .pz-hints { display: none; } /* niente aiuti né valutazione nella prova */

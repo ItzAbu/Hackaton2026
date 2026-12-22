@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ApiError, type LanguageId, type PlayInfo, type StartResult } from "../types/api";
 import type { GameApi } from "../services";
 import { OfficeShell } from "./OfficeShell";
@@ -8,6 +8,10 @@ import { fullscreenSupported, requestFullscreenNow } from "./fullscreen";
 import { useTouchMode } from "../game/input/device";
 import { endXr, requestXr, useXrSupported } from "../game/engine/xr/xrState";
 import { XR_HELP } from "./xrText";
+import { SceneErrorBoundary } from "./SceneErrorBoundary";
+
+// la stanza di prova si scarica solo quando si apre
+const PracticeRoom = lazy(() => import("./PracticeRoom"));
 
 /** I comandi a tocco, disegnati come appaiono in gioco. */
 function ControlsTouch() {
@@ -59,6 +63,14 @@ export function IntroScreen({ api, token, info, onStarted }: {
   const [language, setLanguage] = useState<LanguageId | null>(null);
   const touch = useTouchMode();
   const xr = useXrSupported();
+  const [practice, setPractice] = useState(false);
+  const practiceBtn = useRef<HTMLButtonElement>(null);
+  const wasPractice = useRef(false);
+  // all'uscita dalla prova il focus torna al pulsante che l'ha aperta
+  useEffect(() => {
+    if (!practice && wasPractice.current) practiceBtn.current?.focus();
+    wasPractice.current = practice;
+  }, [practice]);
   // senza schermo intero (iPhone) la regola è quella di uscita dall'app o cambio scheda
   const noFullscreen = !fullscreenSupported();
 
@@ -104,6 +116,17 @@ export function IntroScreen({ api, token, info, onStarted }: {
   }
 
   const disabled = busy || !ready;
+
+  // al posto delle istruzioni: lo sfondo 3D si smonta e resta una sola scena
+  if (practice) {
+    return (
+      <SceneErrorBoundary>
+        <Suspense fallback={<div className="gm-alert"><p>Caricamento della prova...</p></div>}>
+          <PracticeRoom onExit={() => setPractice(false)} />
+        </Suspense>
+      </SceneErrorBoundary>
+    );
+  }
 
   return (
     <OfficeShell title="Prima di entrare" role={info.role?.id}>
@@ -168,6 +191,7 @@ export function IntroScreen({ api, token, info, onStarted }: {
         <button className="gm-btn gm-primary" onClick={start} disabled={disabled}>
           {busy ? "Avvio..." : "Inizia"}
         </button>
+        <button ref={practiceBtn} className="gm-btn" onClick={() => setPractice(true)} disabled={busy}>Prova i comandi</button>
         {xr && <button className="gm-btn" onClick={startXr} disabled={disabled}>Entra in VR con il visore</button>}
       </div>
       {error && <p role="alert" className="gm-err">{error}</p>}

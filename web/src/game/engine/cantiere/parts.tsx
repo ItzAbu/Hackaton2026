@@ -1,4 +1,7 @@
-import { AdditiveBlending, DoubleSide, Quaternion, Vector3 } from "three";
+import { useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import { AdditiveBlending, DoubleSide, Quaternion, Vector3, type Material } from "three";
+import { lamps } from "./RoomLights";
 import { glowTexture } from "./siteTextures";
 
 type V3 = [number, number, number];
@@ -20,21 +23,32 @@ export function Bar({ from, to, w = 0.04, t, c, metal = 0.15 }: { from: V3; to: 
   );
 }
 
+/** Opacità che segue le luci della stanza: a luci spente aloni e pozze spariscono. */
+function useLampOpacity<T extends Material>(opacity: number) {
+  const ref = useRef<T>(null);
+  useFrame(() => {
+    if (ref.current) ref.current.opacity = opacity * lamps.k;
+  });
+  return ref;
+}
+
 /** Alone additivo che guarda sempre la camera (nessuna luce vera: solo un bagliore). */
 export function Glow({ p, size, color, opacity = 0.6 }: { p: V3; size: number; color: string; opacity?: number }) {
+  const mat = useLampOpacity(opacity);
   return (
     <sprite position={p} scale={[size, size, 1]} raycast={noRay}>
-      <spriteMaterial map={glowTexture()} color={color} transparent opacity={opacity} blending={AdditiveBlending} depthWrite={false} fog={false} />
+      <spriteMaterial ref={mat} map={glowTexture()} color={color} transparent opacity={opacity} blending={AdditiveBlending} depthWrite={false} fog={false} />
     </sprite>
   );
 }
 
 /** Piano orizzontale chiaro sul pavimento sotto una lampada (finta pozza di luce). */
 export function Pool({ p, r, color, opacity = 0.16 }: { p: V3; r: number; color: string; opacity?: number }) {
+  const mat = useLampOpacity(opacity);
   return (
     <mesh position={p} rotation={[-Math.PI / 2, 0, 0]} raycast={noRay}>
       <circleGeometry args={[r, 16]} />
-      <meshBasicMaterial color={color} transparent opacity={opacity} blending={AdditiveBlending} depthWrite={false} side={DoubleSide} />
+      <meshBasicMaterial ref={mat} color={color} transparent opacity={opacity} blending={AdditiveBlending} depthWrite={false} side={DoubleSide} />
     </mesh>
   );
 }

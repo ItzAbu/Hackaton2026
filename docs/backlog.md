@@ -16,8 +16,6 @@ P4b passo 1: giochi composti dalle aziende con stanze già pronte (un agente Opu
 
 | ID | P | Team | Val | Diff | Voce e prova che è aperta | File | Accettazione | Ok |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| A19 | P3 | frontend | B | B | Aloni dei faretti accesi a stanza spenta (stato-frontend, non riverificato a vista) | game/engine/cantiere/ | si spengono con la stanza | dopo C01 |
-| A20 | P3 | frontend | B | B | Pulsante "Prova i comandi" assente (candidate/IntroScreen.tsx) | candidate/IntroScreen.tsx | prova senza far partire il tempo | dopo C01 |
 | A21 | P3 | frontend | B | M | Lingua inglese per i candidati | candidate/, game/ | testi di interfaccia tradotti | enigmi in inglese sono un lavoro a parte |
 | A22 | P3 | backend | B | B | docs/todo.md e docs/roadmap.md non spuntati per le voci fatte | docs/todo.md, docs/roadmap.md | spunte coerenti con questo file | ogni team le sue |
 

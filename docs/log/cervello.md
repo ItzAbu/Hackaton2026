@@ -158,3 +158,7 @@ File: web/src/game/engine/quality.ts, web/src/game/engine/cantiere/RoomLights.ts
 ## 2026-12-22 18:41 - cervello
 Lo script prova-partita gioca anche lo Sviluppatore, codice compreso: 18 enigmi su 18 col server vero
 File: server/scripts/prova-partita.ts, docs/backlog.md
+
+## 2026-12-22 21:09 - tre agenti, cervello
+Prova i comandi prima di iniziare, aloni spenti nelle stanze buie, bozza visiva e progetto tecnico di Crea stanza
+File: web/src/candidate/PracticeRoom.tsx, web/src/candidate/IntroScreen.tsx, web/src/game/engine/cantiere/parts.tsx, docs/proposte/crea-stanze.html, docs/proposte/crea-stanze.md
