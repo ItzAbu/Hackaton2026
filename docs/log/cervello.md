@@ -22,3 +22,7 @@ File: docs/ricerca/mercato.md, docs/ricerca/business-plan.md, docs/ricerca/scena
 ## 2026-12-22 11:09 - fe-ui
 F-U1: favicon nel sito e link Accedi su /login
 File: web/index.html, web/src/pages/HomePage.tsx, web/public/skillescape-mark.png
+
+## 2026-12-22 11:10 - cervello
+Contratto e dati versione 3: modalità, primo gesto, schermo intero, problemi tecnici, questionario facoltativo; annullato il joystick su telefono
+File: docs/api-contract.md, docs/dati.md

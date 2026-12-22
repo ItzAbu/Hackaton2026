@@ -47,6 +47,22 @@ Sono misure di **come si svolge il compito**. Non descrivono personalità, emozi
 
 Il codice inviato negli esercizi a modifica libera **non** viene salvato: si registra solo se la risposta era giusta. I tasti scelti dal candidato restano nel suo browser.
 
+## Aggiunte del gioco versione 3 (ok dell'utente, 22/12/2026)
+
+Valgono solo per chi ha accettato l'informativa `2026-12-22-v3` o successiva: per le partite con un consenso precedente il server scarta questi eventi.
+
+| Dato | Scopo | Conservazione |
+| --- | --- | --- |
+| Modalità della partita (`desktop`, `mobile`, `vr`) e suoi cambi: evento `mode_change` | confrontare i candidati a parità di condizioni, capire problemi tecnici | come la sessione (180 giorni) |
+| Tempo tra l'apertura di un enigma e la prima azione: evento `first_action` | distinguere lettura e ragionamento dall'esecuzione | come la sessione |
+| Uscite dallo schermo intero e rientri: eventi `fullscreen_exit` e `fullscreen_enter` | correttezza della prova, da chiarire con il candidato | come la sessione |
+| Problemi tecnici: evento `tech_issue` (tipo: fps bassi, rete, uscita dalla VR) | non penalizzare chi ha avuto problemi del dispositivo | come la sessione |
+| Questionario finale facoltativo, voti 1-5: chiarezza, difficoltà percepita, comodità dei comandi | migliorare il gioco. Non entra nel punteggio e l'azienda non lo vede: l'amministratore vede solo medie con almeno 5 risposte | come la sessione |
+
+Metriche nuove, calcolate dal server da eventi già raccolti (nessun dato in più): enigmi riaperti, tempo tra un errore e il tentativo successivo, enigmi risolti dopo un aiuto.
+
+Restano esclusi anche in VR: movimenti di testa, mani, occhi e controller, altezza della persona, forma della stanza reale e malessere fisico. I primi identificano la persona, l'ultimo riguarda la salute.
+
 ## Dati del sito (non raccolti dal gioco)
 
 Proposta del team backend del 17/12/2026: **da confermare con il frontend** (regola dei dati condivisi). Dettagli delle API in docs/api-sito.md.

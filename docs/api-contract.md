@@ -273,6 +273,34 @@ Campi comuni: `id` (uuid v4 generato dal client), `t` (intero, ms dall'avvio del
 | `paste` | `{ field: string, chars: int }` (mai il contenuto) |
 | `session_meta` | `{ device: "desktop" \| "mobile", screenBand: "<768" \| "768-1279" \| "1280-1919" \| ">=1920", avgFps: int }` |
 
+### Eventi della versione 3 (22/12/2026)
+Accettati solo se `consentVersion` della sessione è `2026-12-22-v3` o successiva, altrimenti scartati (`discarded`), senza errore.
+
+| `type` | `data` |
+| --- | --- |
+| `mode_change` | `{ mode: "desktop" \| "mobile" \| "vr" }`: una volta all'inizio e a ogni cambio |
+| `first_action` | `{ msSinceOpen: int }` (con `puzzleId`; una volta per apertura) |
+| `fullscreen_exit` | `{}` |
+| `fullscreen_enter` | `{ msAway: int }` |
+| `tech_issue` | `{ kind: "low_fps" \| "network" \| "xr_exit" }`: al massimo uno al minuto per tipo |
+
+`session_meta.device` non cambia (`desktop` | `mobile`): la modalità si legge da `mode_change`.
+
+### POST `/play/:token/feedback`
+Questionario facoltativo, solo a partita finita, una volta sola.
+- Body: `{ clarity: 1-5, difficulty: 1-5, controls: 1-5 }` (interi, nessun testo libero)
+- Risposta `204`; errori `400 validation_error`, `403 consent_required` (consenso precedente alla v3), `404`, `409 conflict` (partita non finita o già inviato), `410`
+- Non cambia il punteggio e non compare in nessuna risposta all'azienda.
+
+### Aggiunte della versione 3 al dettaglio e all'elenco
+- `GET /candidates` e `session` in `GET /candidates/:id`: `mode: "desktop" | "mobile" | "vr" | null`, la modalità usata per più tempo (`null` se sconosciuta). Nel dettaglio anche `modesUsed: string[]`.
+- `metrics.process`: `{ avgFirstActionMs, reopenedPuzzles, avgRecoveryMs, solvedAfterHint }`, ogni campo `null` se il dato manca (mai 0 al posto di "non disponibile").
+- `metrics.anomalies`: anche `fullscreenExitCount` e `fullscreenAwayMs` (`null` se non raccolti). `metrics.techIssues`: `{ lowFps, network, xrExit }` o `null`.
+- Nessuno di questi campi entra nel punteggio.
+
+### VR
+Si gioca dal browser del visore con WebXR. Il joystick su secondo telefono (`/play/:token/pad`, `/api/pad`) era una proposta temporanea ed è annullato.
+
 ## Regole
 - Il tempo lo misura il server, per stanza, dal primo `GET` della stanza, escluse le pause. Allo scadere la stanza va in `timeout` e si sblocca la successiva; alla fine dell'ultima (o con `finish`) la partita si chiude.
 - L'invito scade dopo 7 giorni se la partita non è iniziata. Una partita per invito.
