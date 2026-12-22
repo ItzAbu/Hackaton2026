@@ -7,6 +7,7 @@ import { loadCompanyRooms } from "../rooms/company-rooms.js";
 import { getRoom, roleRoomIds } from "../rooms/catalog.js";
 import type { RoomDraft } from "../rooms/custom/draft.js";
 import { ALL_ROOMS } from "../rooms/registry.js";
+import { ENVIRONMENTS } from "../rooms/custom/environments.js";
 import { consentAndStart, correctAnswer, get, post, registerCompany, solveRoom, wrongAnswer } from "./test-helpers.js";
 
 const prefix = `test-rooms-${Date.now()}`;
@@ -82,7 +83,7 @@ describe("bozze e permessi", () => {
   });
 
   it("crea, elenca, modifica, pubblica", async () => {
-    expect((await get(app, `${API}/room-environments`, auth)).json().environments).toHaveLength(4);
+    expect((await get(app, `${API}/room-environments`, auth)).json().environments).toHaveLength(ENVIRONMENTS.length);
     const d = await newDraft({ ...DRAFT, title: "" });
     expect(d).toMatchObject({ rootId: d.id, version: 1, status: "draft", publishedAt: null, problems: [{ path: "title", level: "error" }] });
     const bad = await publish(d.id);

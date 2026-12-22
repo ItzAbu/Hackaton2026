@@ -194,3 +194,7 @@ File: web/src/company/candidate/InboxPage.tsx, server/src/admin/candidates.ts, w
 ## 2026-12-22 22:09 - general-purpose (Opus), cervello
 Risposte giuste non più perse se cade la rete (U01), bozze e aiuti conservati (U02), riepilogo dopo la ricarica (U06); partita intera con tutte le conferme perse
 File: web/src/candidate/GameScreen.tsx, web/src/candidate/CandidateFlow.tsx, web/src/game/puzzles/PuzzlePanel.tsx, server/scripts/prova-partita.ts
+
+## 2026-12-22 22:27 - cervello
+Limite di creazione delle aziende con un contatore suo: sfogliare le pagine non blocca più gli inviti
+File: server/src/middleware/rate-limit.ts, server/src/routes/invite-link.test.ts

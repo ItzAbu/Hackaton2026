@@ -32,3 +32,12 @@ describe("link d'invito nell'elenco e nel dettaglio", () => {
     expect((await get(app, `/api/candidates/${id}`, auth)).json().candidate.inviteUrl).toBeNull();
   });
 });
+
+it("40 letture in un minuto non bloccano un invito nuovo; il limite di 30 creazioni resta", async () => {
+  const own = await registerCompany(app, `test-link-${suffix}-limiti@example.com`, "Test limiti Srl");
+  for (let i = 0; i < 40; i++) expect((await get(app, "/api/candidates", own)).statusCode).toBe(200);
+  const invite = () => app.inject({ method: "POST", url: "/api/candidates", headers: own, payload: { name: "Anna Neri", email: "anna@example.com" } });
+  expect((await invite()).statusCode).toBe(201);
+  const codes = await Promise.all(Array.from({ length: 30 }, () => invite().then((r) => r.statusCode)));
+  expect(codes.filter((c) => c === 429)).toHaveLength(1);
+});

@@ -107,7 +107,8 @@ export const registerGlobalGuard = registerWindowGuard;
 const companyKey = (req: FastifyRequest) =>
   "company:" + createHash("sha256").update(String(req.headers.authorization ?? "")).digest("hex").slice(0, 16);
 export const companyLimit = { max: 120, timeWindow: "1 minute", keyGenerator: companyKey };
-export const companyCreateLimit = { max: 30, timeWindow: "1 minute", keyGenerator: companyKey };
+// Contatore a parte: sfogliare le pagine non deve consumare il limite di inviti, stanze e giochi
+export const companyCreateLimit = { max: 30, timeWindow: "1 minute", keyGenerator: (req: FastifyRequest) => `create-${companyKey(req)}` };
 // Controllo della bozza mentre l'azienda scrive (circa uno al secondo): contatore a parte, non consuma quello generale
 export const companyCheckLimit = { max: 90, timeWindow: "1 minute", keyGenerator: (req: FastifyRequest) => `check-${companyKey(req)}` };
 // Cambio password: come il login, 5 tentativi al minuto per azienda (la password attuale va provata).
