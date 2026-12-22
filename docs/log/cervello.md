@@ -166,3 +166,7 @@ File: web/src/candidate/PracticeRoom.tsx, web/src/candidate/IntroScreen.tsx, web
 ## 2026-12-22 21:19 - general-purpose (Opus), cervello
 Crea gioco: l'azienda compone un gioco con 1-5 stanze pronte, lo usa negli inviti e nei report; partita composta giocata nel browser
 File: server/src/routes/custom-games.ts, server/prisma/schema.prisma, web/src/company/GameEditorPage.tsx, server/scripts/prova-partita.ts
+
+## 2026-12-22 21:23 - general-purpose (Opus)
+Crea stanza, tappa 1: ambienti con punti sicuri, controllo della bozza, trasformazione in stanza giocabile
+File: server/src/rooms/custom/environments.ts, server/src/rooms/custom/draft.ts, server/src/rooms/custom/compile.ts

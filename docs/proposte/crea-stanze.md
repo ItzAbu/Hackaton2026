@@ -138,10 +138,10 @@ Ordine: 1, 2, poi 3 e 4 (file diversi), poi 5. Per una demo rapida, nelle tappe 
 
 | Tappa | Contenuto | Quando |
 | --- | --- | --- |
-| 1 | Ambienti con punti sicuri, controllo della bozza e trasformazione in stanza (funzioni pure, server/src/rooms/custom/) | ora |
+| 1 | Ambienti con punti sicuri, controllo della bozza e trasformazione in stanza (funzioni pure, server/src/rooms/custom/) | FATTA |
 | 2 | Editor web: ambiente, arredi, attività, controlli (web/src/company/room-editor/) | ora, in parallelo |
 | 3 | Anteprima 3D giocabile dell'azienda | ora, in parallelo |
-| 4 | Tabella, indice delle stanze pubblicate, rotte | dopo i giochi composti: stessi file |
+| 4 | Tabella, indice delle stanze pubblicate, rotte | in corso |
 | 5 | Collegamento editor e rotte, stanze proprie dentro "Crea gioco", avviso nel report | dopo 4 |
 | 6 | Partita intera col server vero, telefono, visore | alla fine |
 
@@ -152,10 +152,11 @@ interface ActivityBase { title: string; prompt: string; skill: string; level: nu
 type Activity = ActivityBase & (
   | { kind: "wiring" | "ledger"; pairs: { left: string; right: string }[] }   // coppie giuste
   | { kind: "panel" | "documents" | "choice"; options: string[]; correct: number } // indice di quella giusta
-  | { kind: "multimeter" | "calculator"; value: number; tolerance: number; unit: string }
+  | { kind: "multimeter" | "calculator"; value: number | null; tolerance: number; unit: string }
   | { kind: "procedure"; steps: string[] });                                  // ordine giusto
 interface RoomDraft { title: string; environment: string; timeLimitMin: number; items: { point: string; prop: string; activity?: Activity }[] }
 ```
+**Campi non ancora compilati:** testi vuoti, `correct: -1`, `value: null` (il tipo è `number | null`). `level` c'è sempre, da 1 a 5. Sono errori di pubblicazione, non di salvataggio.
 **Ambiente** (`GET /api/company/room-environments`):
 ```ts
 interface RoomEnvironment { id: string; name: string; description: string; layout: string; width: number; depth: number;

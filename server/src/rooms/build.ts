@@ -2,11 +2,13 @@
 import { shuffledChoice, shuffledMatch, shuffledSequence } from "./shuffle.js";
 import type { Puzzle, PuzzleView, SceneProp } from "./types.js";
 
-type Head = { id: string; level: number; skill: string; title: string; prompt: string; hints: [string, string] };
+type Head = { id: string; level: number; skill: string; title: string; prompt: string; hints: string[] };
 const EXPECTED_SEC = [60, 90, 120, 150, 180];
+/** Tempo previsto di un enigma, dal livello (1-5). */
+export const expectedSec = (level: number): number => EXPECTED_SEC[level - 1] ?? 120;
 const head = (h: Head) => ({
   id: h.id, level: h.level, skill: h.skill, title: h.title, prompt: h.prompt, hints: h.hints,
-  expectedSec: EXPECTED_SEC[h.level - 1] ?? 120, points: 100,
+  expectedSec: expectedSec(h.level), points: 100,
 });
 export const H = (id: string, level: number, skill: string, title: string, prompt: string, ...hints: [string, string]): Head => ({
   id, level, skill, title, prompt, hints,
