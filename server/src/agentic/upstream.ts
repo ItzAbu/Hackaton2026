@@ -1,0 +1,51 @@
+// Parte comune al router del sito e al BYOK (docs/agentic-web.md). Mai loggare corpi né Authorization.
+import { z } from "zod";
+import { config } from "../config.js";
+import { AppError } from "../middleware/errors.js";
+
+export const BODY_LIMIT = 256 * 1024;
+
+// I campi non elencati vengono scartati, quindi non arrivano al fornitore
+export const chatSchema = z.object({
+  messages: z.array(z.looseObject({ role: z.string() })).min(1).max(60),
+  tools: z.array(z.looseObject({})).max(32).optional(),
+  tool_choice: z.union([z.string(), z.looseObject({})]).optional(),
+  temperature: z.number().min(0).max(2).optional(),
+  max_tokens: z.number().int().positive().optional(),
+  stream: z.boolean().optional(),
+});
+
+export const upstreamError = (err: unknown) =>
+  (err as Error)?.name === "TimeoutError"
+    ? new AppError(504, "upstream_timeout", "Il fornitore del modello non ha risposto in tempo")
+    : new AppError(502, "upstream_error", "Fornitore del modello non raggiungibile");
+
+// Header costruiti da zero (mai quelli in arrivo) e nessun redirect seguito
+export async function callUpstream(baseUrl: string, authorization: string, body: object) {
+  let res: Response;
+  try {
+    res = await fetch(`${baseUrl}/chat/completions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: authorization },
+      body: JSON.stringify(body),
+      redirect: "manual",
+      signal: AbortSignal.timeout(config.agentic.timeoutMs),
+    });
+  } catch (err) {
+    throw upstreamError(err);
+  }
+  if (!res.ok) {
+    await res.body?.cancel().catch(() => {});
+    // Solo lo stato: il corpo del fornitore può contenere chiavi o dettagli dell'account
+    throw new AppError(502, "upstream_error", `Il fornitore del modello ha risposto ${res.status}`);
+  }
+  return res;
+}
+
+export async function readJson(res: Response): Promise<any> {
+  try {
+    return await res.json();
+  } catch (err) {
+    throw upstreamError(err);
+  }
+}

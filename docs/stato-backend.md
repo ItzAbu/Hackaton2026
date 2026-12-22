@@ -24,11 +24,11 @@ Aggiornamento del cervello (23/12): `config.agentic`, i quattro plugin vuoti in 
   - CSP `connect-src 'self' https:`, fuori produzione anche `http://localhost:*` e `http://127.0.0.1:*`. Nel test di netlify.toml costruire un'app con `config.isProduction = true` (poi ripristinare) e confrontare senza aggiungere HSTS a mano. Fallisce finché il cervello non cambia netlify.toml.
   - functions/api.mts: `path: ["/api/*", "/agent-manifest.json", "/links.json", "/agents/*"]`.
   - Verifica: GET, HEAD, OPTIONS e header dei tre file; CORS invariato su /api/health; links.json con e senza peer; deny_origins.
-- [ ] **T2 MCP** (be-scoring, sonnet). File: server/src/agentic/mcp.ts + mcp.test.ts.
+- [x] **T2 MCP** (be-scoring, sonnet). Fatto: agentic/mcp.ts (POST /api/agentic/mcp, list_roles e list_rooms, 60/min per IP); 7/7 test in mcp.test.ts. File: server/src/agentic/mcp.ts + mcp.test.ts.
   - Contratto, sezione MCP. `ipLimit(60, 60_000)` (middleware/rate-limit.ts). Parser JSON proprio del plugin per rispondere -32700; GET = 405; notifications/initialized = 202 senza corpo.
   - Riusare `roomView` (routes/company-games.ts), `roleRoomIds`, `ROLES`, `isRoleId`, `getRoom`, `roomSummaryBase` (rooms/catalog.ts). Solo ruoli disponibili e stanze standard. `level` da roomSummaryBase, `practical` = almeno una vista.
   - Verifica: initialize (le due versioni e una ignota), tools/list, tools/call, max_level, -32601/-32602/-32700, preflight, 429; nessun testo di soluzioni o aiuti del catalogo (né domande) nelle risposte per tutti i ruoli.
-- [ ] **T3 router e BYOK** (be-core, sonnet; se bloccato `esperto`). File: server/src/agentic/llm.ts, byok.ts, llm.test.ts, byok.test.ts.
+- [x] **T3 router e BYOK** (be-core, 22/12): llm.ts, byok.ts e upstream.ts (parte comune) con 14 test su fornitore finto e typecheck ok; budget e limiti in memoria. Nessuna prova con un fornitore vero.
   - Contratto, sezioni router e BYOK. zod sul corpo, `bodyLimit: 256 * 1024`, errori con AppError, `ipLimit` (20/min e 200/giorno; BYOK 30/min), budget giornaliero in memoria azzerato a mezzanotte UTC (`shortcut:` per istanza).
   - Configurato = base URL, chiave e modello presenti, oppure base URL `mock`. `fetch` con `redirect: "manual"`, `AbortSignal.timeout(config.agentic.timeoutMs)`, header costruiti da zero (mai copiare quelli in arrivo). Streaming: `Readable.fromWeb`, leggendo `usage` dagli eventi per il budget.
   - BYOK: errori del router come quelli del sito (502 `upstream_error` con il solo stato).

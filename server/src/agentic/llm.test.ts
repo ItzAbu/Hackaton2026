@@ -1,0 +1,166 @@
+import { createServer, type IncomingHttpHeaders, type Server, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
+import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "vitest";
+import { buildApp } from "../app.js";
+import { config } from "../config.js";
+
+const saved = { ...config.agentic };
+let provider: Server;
+let baseUrl: string;
+let app: Awaited<ReturnType<typeof buildApp>>;
+let seen: { url?: string; headers: IncomingHttpHeaders; body: any }[] = [];
+let answer: (res: ServerResponse) => void;
+
+const json = (body: object, status = 200) => (res: ServerResponse) => {
+  res.writeHead(status, { "Content-Type": "application/json" }).end(JSON.stringify(body));
+};
+const SSE = 'data: {"choices":[{"delta":{"content":"ciao"}}]}\n\ndata: {"choices":[],"usage":{"total_tokens":50}}\n\ndata: [DONE]\n\n';
+
+beforeAll(async () => {
+  provider = createServer((req, res) => {
+    let raw = "";
+    req.on("data", (c) => (raw += c));
+    req.on("end", () => {
+      seen.push({ url: req.url, headers: req.headers, body: JSON.parse(raw) });
+      answer(res);
+    });
+  });
+  await new Promise<void>((r) => provider.listen(0, "127.0.0.1", r));
+  baseUrl = `http://127.0.0.1:${(provider.address() as AddressInfo).port}/v1`;
+});
+afterAll(() => {
+  provider.closeAllConnections();
+  provider.close();
+});
+beforeEach(async () => {
+  seen = [];
+  answer = json({ choices: [], usage: { total_tokens: 10 } });
+  Object.assign(config.agentic, saved, { llmBaseUrl: baseUrl, llmApiKey: "chiave-sito", llmModel: "modello-sito", llmMaxTokens: 1024 });
+  app = await buildApp({ logger: false });
+});
+afterEach(async () => {
+  app.server.closeAllConnections(); // il test con la porta vera lascia connessioni aperte
+  await app.close();
+  Object.assign(config.agentic, saved);
+});
+
+const ask = (payload: object = {}, headers: Record<string, string> = {}) =>
+  app.inject({ method: "POST", url: "/api/agentic/llm/chat/completions", headers, payload: { messages: [{ role: "user", content: "ciao" }], ...payload } });
+
+test("non configurato: 503", async () => {
+  config.agentic.llmApiKey = "";
+  const res = await ask();
+  expect([res.statusCode, res.json().error]).toEqual([503, "llm_not_configured"]);
+  expect(seen).toHaveLength(0);
+});
+
+test("modello e max_tokens imposti, header e campi in arrivo mai inoltrati", async () => {
+  const res = await ask({ model: "altro", max_tokens: 9999, n: 5 }, { authorization: "Bearer visitatore", cookie: "a=1" });
+  expect(res.statusCode).toBe(200);
+  expect(res.json().usage.total_tokens).toBe(10);
+  expect(seen[0].url).toBe("/v1/chat/completions");
+  expect(seen[0].headers.authorization).toBe("Bearer chiave-sito");
+  expect(seen[0].headers.cookie).toBeUndefined();
+  expect(seen[0].body).toEqual({ messages: [{ role: "user", content: "ciao" }], model: "modello-sito", max_tokens: 1024 });
+  await ask({ max_tokens: 7 });
+  expect(seen[1].body.max_tokens).toBe(7);
+});
+
+test("corpo non valido o troppo grande", async () => {
+  const msg = { role: "user", content: "x" };
+  for (const payload of [{ messages: [] }, { messages: Array(61).fill(msg) }, { tools: Array(33).fill({}) }]) {
+    const res = await ask(payload);
+    expect([res.statusCode, res.json().error]).toEqual([400, "validation_error"]);
+  }
+  expect((await ask({ messages: [{ role: "user", content: "x".repeat(300_000) }] })).statusCode).toBe(413);
+  expect(seen).toHaveLength(0);
+});
+
+test("errori del fornitore: 502 senza il suo corpo, redirect non seguito", async () => {
+  answer = json({ error: "segreto del fornitore" }, 401);
+  const res = await ask();
+  expect([res.statusCode, res.json().error]).toEqual([502, "upstream_error"]);
+  expect(res.body).toContain("401");
+  expect(res.body).not.toContain("segreto");
+
+  answer = (r) => r.writeHead(307, { Location: `${baseUrl}/altrove` }).end();
+  expect((await ask()).statusCode).toBe(502);
+  expect(seen).toHaveLength(2);
+});
+
+test("fornitore lento: 504", async () => {
+  config.agentic.timeoutMs = 100;
+  answer = () => {};
+  const res = await ask();
+  expect([res.statusCode, res.json().error]).toEqual([504, "upstream_timeout"]);
+});
+
+test("streaming inoltrato com'è, con include_usage e token nel budget", async () => {
+  config.agentic.dailyTokens = 40;
+  answer = (res) => res.writeHead(200, { "Content-Type": "text/event-stream" }).end(SSE);
+  const res = await ask({ stream: true });
+  expect(res.headers["content-type"]).toContain("text/event-stream");
+  expect(res.body).toBe(SSE);
+  expect(seen[0].body.stream_options).toEqual({ include_usage: true });
+  const over = await ask();
+  expect([over.statusCode, over.json().error]).toEqual([429, "budget_exhausted"]);
+  expect(Number(over.headers["retry-after"])).toBeGreaterThan(0);
+});
+
+test("i token si contano anche se il visitatore chiude lo stream", async () => {
+  config.agentic.dailyTokens = 40;
+  answer = (res) => {
+    res.writeHead(200, { "Content-Type": "text/event-stream" });
+    res.write(SSE.slice(0, 20));
+    setTimeout(() => res.end(SSE.slice(20)), 200);
+  };
+  const url = await app.listen({ port: 0, host: "127.0.0.1" });
+  const abort = new AbortController();
+  const res = await fetch(`${url}/api/agentic/llm/chat/completions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ messages: [{ role: "user", content: "ciao" }], stream: true }),
+    signal: abort.signal,
+  });
+  await res.body!.getReader().read();
+  abort.abort();
+  await new Promise((r) => setTimeout(r, 400));
+  expect((await ask()).json().error).toBe("budget_exhausted");
+});
+
+test("budget di richieste e limite per IP", async () => {
+  config.agentic.dailyRequests = 1;
+  expect((await ask()).statusCode).toBe(200);
+  expect((await ask()).json().error).toBe("budget_exhausted");
+  for (let i = 0; i < 18; i++) await ask();
+  const limited = await ask();
+  expect([limited.statusCode, limited.json().error]).toEqual([429, "rate_limited"]);
+  expect(limited.headers["retry-after"]).toBeDefined();
+});
+
+test("modo finto: chiamata a strumento, risposta finale, stream", async () => {
+  Object.assign(config.agentic, { llmBaseUrl: "mock", llmApiKey: "", llmModel: "" });
+  const tools = [
+    {
+      type: "function",
+      function: {
+        name: "list_rooms",
+        parameters: { type: "object", required: ["level", "role", "n"], properties: { level: { enum: ["a", "b"] }, role: { type: "string" }, n: { type: "integer" } } },
+      },
+    },
+  ];
+  const call = (await ask({ tools })).json().choices[0];
+  expect(call.finish_reason).toBe("tool_calls");
+  expect(call.message.tool_calls[0].function.name).toBe("list_rooms");
+  expect(JSON.parse(call.message.tool_calls[0].function.arguments)).toEqual({ level: "a", role: "ciao", n: 1 });
+
+  const messages = [{ role: "user", content: "ciao" }, call.message, { role: "tool", content: "r".repeat(700) }];
+  expect((await ask({ tools, messages })).json().choices[0].message.content).toBe("[mock] " + "r".repeat(600));
+  expect((await ask()).json().choices[0].message.content).toBe("[mock] ciao");
+
+  const stream = await ask({ tools, stream: true });
+  expect(stream.headers["content-type"]).toContain("text/event-stream");
+  expect(stream.body).toContain('"tool_calls":[{"index":0');
+  expect(stream.body.endsWith("data: [DONE]\n\n")).toBe(true);
+  expect(seen).toHaveLength(0);
+});

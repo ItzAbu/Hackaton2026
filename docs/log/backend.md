@@ -419,3 +419,11 @@ File: docs/stato-backend.md
 ## 2026-12-22 23:42 - be-core
 T1 guida agentica: file pubblici (manifest, rete, links.json), CORS aperto per file e MCP, CSP connect-src https:, percorsi Netlify; test 17/17
 File: server/src/agentic/public.ts, server/src/agentic/public.test.ts, server/src/app.ts, server/src/middleware/security.test.ts, server/.env.example, server/functions/api.mts
+
+## 2026-12-22 23:42 - be-scoring
+T2: catalogo stanze come MCP pubblico in sola lettura (list_roles, list_rooms), senza domande, soluzioni, aiuti o stanze aziendali
+File: server/src/agentic/mcp.ts, server/src/agentic/mcp.test.ts
+
+## 2026-12-22 23:43 - be-core
+T3 Agentic Web: router del modello del sito (limiti, budget, modo finto, streaming) e proxy BYOK, senza inoltrare header in arrivo
+File: server/src/agentic/llm.ts, server/src/agentic/byok.ts, server/src/agentic/upstream.ts, server/src/agentic/llm.test.ts, server/src/agentic/byok.test.ts, docs/stato-backend.md
