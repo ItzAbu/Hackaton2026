@@ -67,7 +67,7 @@ export function ReviewPage() {
         <form onSubmit={(e) => void submit(e)} className="co-top">
           <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
             <legend>Il tuo voto</legend>
-            <div role="radiogroup" aria-label="Voto da 1 a 5 stelle" style={{ display: "flex", gap: 4, marginTop: 6 }}>
+            <div role="radiogroup" aria-label="Voto da 1 a 5 stelle" className="co-stars">
               {[1, 2, 3, 4, 5].map((n) => (
                 <button
                   key={n}
@@ -76,15 +76,7 @@ export function ReviewPage() {
                   aria-checked={rating === n}
                   aria-label={`${n} ${n === 1 ? "stella" : "stelle"}: ${LABELS[n - 1]}`}
                   onClick={() => setRating(n)}
-                  style={{
-                    background: "none",
-                    border: 0,
-                    cursor: "pointer",
-                    fontSize: 32,
-                    lineHeight: 1,
-                    padding: 4,
-                    color: n <= rating ? "#f5b94a" : "rgba(255,255,255,.3)",
-                  }}
+                  className={`co-star${n <= rating ? " co-star-on" : ""}`}
                 >
                   <span aria-hidden="true">{n <= rating ? "★" : "☆"}</span>
                 </button>

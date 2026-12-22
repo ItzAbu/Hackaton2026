@@ -13,7 +13,7 @@ import { ScoreExplanation } from "./ScoreExplanation";
 import { detailRoomTitle } from "./rooms";
 import { InviteCard } from "./InviteCard";
 import { clearNotes, setFlag } from "./localstore";
-import { CandAvatar, ErrorBox, Loader, Progress, StatusBadge, useToast } from "./ui";
+import { ErrorBox, Loader, Progress, StatusBadge, useToast } from "./ui";
 
 type TabId = "summary" | "puzzles" | "metrics" | "interview" | "timeline";
 const TABS: { id: TabId; label: string }[] = [
@@ -243,7 +243,6 @@ export function DetailPage({ id }: { id: string }) {
 
       <section className="co-card co-detail-head" aria-label="Candidato">
         <div className="co-person co-person-lg">
-          <CandAvatar name={candidate.name} large />
           <div>
             <h2 className="co-title co-title-sm">{candidate.name}</h2>
             <p className="co-muted">{candidate.email} · {roleName(candidate.role)}</p>

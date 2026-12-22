@@ -102,3 +102,7 @@ File: server/src/auth/reset-routes.ts, web/src/company/candidate/ResetPage.tsx
 ## 2026-12-22 12:38 - cervello
 Pagina /admin/developer: tecnologie, avvio, struttura, regole, prove, pubblicazione e limiti noti; README senza la vecchia VR
 File: server/src/admin/content/developer.json, web/src/company/admin
+
+## 2026-12-22 12:48 - esperto
+R1 blocco 2: area azienda, area utente e admin con la nuova grafica. Nel piano: grafica più moderna per sito (R9) e pagina di gioco (R10), richiesta dell'utente
+File: web/src/company, docs/backlog.md

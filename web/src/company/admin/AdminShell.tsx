@@ -106,6 +106,7 @@ export function AdminShell({
               key={n.to}
               to={n.to}
               className={`co-nav-item${isActive(path, n.to) ? " co-nav-active" : ""}`}
+              aria-current={isActive(path, n.to) ? "page" : undefined}
             >
               <Icon name={n.icon} />
               <span>{n.label}</span>

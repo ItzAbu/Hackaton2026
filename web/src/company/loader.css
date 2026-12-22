@@ -1,9 +1,17 @@
-/* Caricamento (Loader.tsx). File a parte: serve anche fuori dal chunk delle aziende: logo con una luce che pulsa nei colori del sito */
-.co-loader { display: flex; justify-content: center; align-items: center; padding: calc(var(--space, 12px) * 3) 0; }
+/* Caricamento (Loader.tsx). File a parte: serve anche fuori dal chunk delle aziende. Logo e cinque tacche che si accendono in fila. */
+@import "../styles/design-tokens.css";
+.co-loader { display: flex; justify-content: center; align-items: center; padding: 36px 0; }
 .co-loader-page, .co-loader-screen { min-height: 100vh; }
-.co-loader-mark { position: relative; display: inline-flex; align-items: center; justify-content: center; }
-.co-loader-glow { position: absolute; left: 50%; top: 50%; width: 220%; height: 260%; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(closest-side, rgba(34, 184, 240, .5), rgba(21, 101, 192, .22) 55%, rgba(11, 31, 77, 0));
-  transform: translate(-50%, -50%); animation: co-loader-pulse 1.8s ease-in-out infinite; }
-@keyframes co-loader-pulse { 0%, 100% { opacity: .35; transform: translate(-50%, -50%) scale(.9); } 50% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); } }
-@media (prefers-reduced-motion: reduce) { .co-loader-glow { animation: none; opacity: .7; } }
+.co-loader-page { background: var(--se-cabinet); }
+.co-loader-mark { display: grid; justify-items: center; gap: 14px; }
+.co-loader-ticks { width: 88px; height: 8px; background: repeating-linear-gradient(90deg, var(--se-edge) 0 16px, transparent 16px 18px); }
+.co-loader-ticks::after { content: ""; display: block; width: 100%; height: 100%; background: repeating-linear-gradient(90deg, var(--se-blue) 0 16px, transparent 16px 18px); clip-path: inset(0 100% 0 0); animation: co-loader-run 1.5s step-end infinite; }
+@keyframes co-loader-run {
+  0% { clip-path: inset(0 100% 0 0); }
+  16% { clip-path: inset(0 80% 0 0); }
+  32% { clip-path: inset(0 60% 0 0); }
+  48% { clip-path: inset(0 40% 0 0); }
+  64% { clip-path: inset(0 20% 0 0); }
+  80%, 100% { clip-path: inset(0); }
+}
+@media (prefers-reduced-motion: reduce) { .co-loader-ticks::after { animation: none; clip-path: inset(0 40% 0 0); } }

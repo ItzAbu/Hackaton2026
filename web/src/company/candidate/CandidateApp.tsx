@@ -34,7 +34,7 @@ function TopBar({ path, account }: { path: string; account: Account }) {
         </Link>
         <nav className="cp-nav" aria-label="Area utente">
           {NAV.map((n) => (
-            <Link key={n.to} to={n.to} className={`cp-nav-item${path === n.to ? " cp-nav-active" : ""}`}>
+            <Link key={n.to} to={n.to} className={`cp-nav-item${path === n.to ? " cp-nav-active" : ""}`} aria-current={path === n.to ? "page" : undefined}>
               {n.label}
             </Link>
           ))}
@@ -47,7 +47,6 @@ function TopBar({ path, account }: { path: string; account: Account }) {
             aria-expanded={open}
             onClick={() => setOpen((o) => !o)}
           >
-            <span className="cp-avatar" aria-hidden="true">{(account.name.trim()[0] ?? "?").toUpperCase()}</span>
             <span className="cp-username">{account.name}</span>
           </button>
           {open && (

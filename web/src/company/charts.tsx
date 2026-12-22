@@ -32,6 +32,7 @@ function BarChart({
   unit: string;
 }) {
   const n = labels.length;
+  const tilt = n > 9; // con tanti enigmi i codici si accavallano
   const tid = "t-" + title.replace(/\s+/g, "-");
   const totals = labels.map((_, i) =>
     stacked ? series.reduce((a, s) => a + s.values[i], 0) : Math.max(...series.map((s) => s.values[i])),
@@ -50,7 +51,7 @@ function BarChart({
 
   return (
     <figure className="co-chart">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby={tid}>
+      <svg viewBox={`0 0 ${W} ${tilt ? H + 14 : H}`} role="img" aria-labelledby={tid}>
         <title id={tid}>{title}</title>
         {ticks.map((t) => (
           <g key={t}>
@@ -96,7 +97,13 @@ function BarChart({
                   </rect>
                 );
               })}
-              <text x={x0 + slot / 2} y={H - 14} textAnchor="middle" className="co-axis">
+              <text
+                x={x0 + slot / 2}
+                y={H - (tilt ? 26 : 14)}
+                textAnchor={tilt ? "end" : "middle"}
+                transform={tilt ? `rotate(-60 ${x0 + slot / 2} ${H - 26})` : undefined}
+                className="co-axis"
+              >
                 {l}
               </text>
             </g>
@@ -167,8 +174,8 @@ export function SkillBars({ skills }: { skills: SkillScore[] }) {
             <text x={0} y={yy + 18} className="co-axis">
               {s.skill}
             </text>
-            <rect x={bx} y={yy + 4} width={bwid} height={18} rx={4} fill="rgba(255,255,255,0.07)" />
-            <rect x={bx} y={yy + 4} width={bwid * f} height={18} rx={4} fill="var(--accent-2)" />
+            <rect x={bx} y={yy + 4} width={bwid} height={18} fill="var(--panel-2)" />
+            <rect x={bx} y={yy + 4} width={bwid * f} height={18} fill="var(--accent-2)" />
             <text x={bx + bwid + 8} y={yy + 18} className="co-axis">
               {s.score}/{s.max}
             </text>

@@ -21,10 +21,10 @@ interface Line {
 }
 
 const LINES: Line[] = [
-  { key: "invites", name: "Inviti", color: "#22b8f0" },
+  { key: "invites", name: "Inviti", color: "#0b1f4d" },
   { key: "started", name: "Iniziate", color: "#1565c0" },
-  { key: "completed", name: "Concluse", color: "#5ec99a" },
-  { key: "companies", name: "Nuove aziende", color: "#e3b866" },
+  { key: "completed", name: "Concluse", color: "#1c7a5c" },
+  { key: "companies", name: "Nuove aziende", color: "#9a5b00" },
 ];
 
 // Andamento giornaliero: una linea per serie, con tabella di sintesi per i lettori di schermo.

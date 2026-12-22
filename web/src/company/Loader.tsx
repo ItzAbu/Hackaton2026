@@ -1,16 +1,13 @@
-// Caricamento: "screen" non usa company.css (per App.tsx e il gioco); "page" ha lo sfondo delle pagine di accesso.
-import { AuthBackdrop } from "./AuthBackdrop";
+// Caricamento, senza company.css: "page" ha il fondo chiaro del sito, "screen" lascia quello scuro del gioco.
 import { BrandLogo } from "./brand/Logo";
 import "./loader.css";
 
 export function Loader({ variant = "inline", label = "Caricamento" }: { variant?: "page" | "screen" | "inline"; label?: string }) {
-  const page = variant === "page";
   return (
-    <div className={page ? "co-auth co-loader-page" : variant === "screen" ? "co-loader co-loader-screen" : "co-loader"} role="status" aria-label={label}>
-      {page && <AuthBackdrop />}
+    <div className={variant === "inline" ? "co-loader" : `co-loader co-loader-${variant}`} role="status" aria-label={label}>
       <div className="co-loader-mark">
-        <span className="co-loader-glow" aria-hidden="true" />
-        <BrandLogo height={page ? 64 : 40} />
+        <BrandLogo height={variant === "page" ? 64 : 40} />
+        <span className="co-loader-ticks" aria-hidden="true" />
       </div>
     </div>
   );

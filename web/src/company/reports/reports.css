@@ -1,41 +1,27 @@
-/* Stessi colori, campi e pulsanti del resto dell'area aziende (variabili di company.css) */
-.co-rep { color: var(--text); max-width: 960px; }
-.co-rep h1 { font-size: 24px; font-weight: 500; letter-spacing: -0.02em; margin: 0 0 4px; }
-.co-rep-sub { color: var(--muted); margin: 0 0 20px; font-size: 14px; }
-.co-rep-card {
-  background: var(--co-surface);
-  border: 1px solid var(--co-border);
-  border-radius: 16px; padding: 20px; margin-bottom: 16px;
-}
-.co-rep-filters { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end; }
-.co-rep-field { display: flex; flex-direction: column; gap: 6px; font-size: .9rem; color: var(--muted); }
-.co-rep-field :is(select, input) {
-  background: var(--bg); color: var(--text); border: 1px solid rgba(255, 255, 255, .14);
-  border-radius: 10px; padding: 9px 12px; font: inherit; min-width: 180px; color-scheme: dark;
-}
-.co-rep-field :is(select, input):hover { border-color: rgba(255, 255, 255, .24); }
-.co-rep-field :is(select, input):focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px rgba(34, 184, 240, .22); }
-.co-rep-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
-.co-rep-btn {
-  background: var(--co-blue); color: #fff; border: 1px solid var(--co-blue); border-radius: 8px;
-  padding: 9px 18px; font: inherit; font-weight: 500; cursor: pointer;
-}
-.co-rep-btn:hover:not(:disabled) { background: #1b74d6; border-color: #1b74d6; }
-.co-rep-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.co-rep-btn-ghost, .co-rep-btn-ghost:hover:not(:disabled) { background: transparent; color: var(--text); border-color: rgba(255, 255, 255, .16); }
-.co-rep-btn-ghost:hover:not(:disabled) { background: var(--co-hover); }
-.co-rep-progress { font-size: 13px; color: var(--muted); margin-top: 10px; }
-.co-rep-error { color: #ff8a8a; font-size: 13px; margin-top: 10px; }
-.co-rep-tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+/* Report: stessi fogli, campi e pulsanti del resto dell'area aziende (variabili di company.css). */
+.co-rep { max-width: 1000px; }
+.co-rep h1 { margin: 0 0 4px; font-size: 1.75rem; line-height: 1.1; }
+.co-rep .co-rep-sub { margin: 0 0 20px; max-width: 80ch; color: var(--muted); }
+.co-rep h2.co-rep-sub { margin-bottom: 12px; color: var(--se-ink); }
+.co-rep-card { margin-bottom: 20px; padding: 20px 24px 22px; background: var(--se-sheet); border: 1px solid var(--se-seam); }
+.co-rep-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; }
+.co-rep-field { display: flex; flex-direction: column; gap: 5px; }
+.co-rep-field :is(select, input) { min-width: 180px; min-height: 40px; padding: 7px 10px; border: 1px solid var(--se-edge); border-radius: var(--se-radius); background: var(--se-sheet); color: var(--se-ink); font: inherit; }
+.co-rep-field :is(select, input):hover { border-color: var(--se-ink); }
+.co-rep-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.co-rep-btn { min-height: 38px; padding: 5px 16px; border: 1px solid var(--se-ink); border-bottom-width: 3px; border-radius: var(--se-radius); background: var(--se-blue); color: #fff; font-family: var(--se-font-sign) !important; font-size: 1rem; font-weight: 600; line-height: 1.25; }
+.co-rep-btn:hover:not(:disabled) { background: var(--se-blue-deep); }
+.co-rep-btn:active:not(:disabled) { border-bottom-width: 1px; transform: translateY(2px); }
+.co-rep-btn:disabled { opacity: .55; }
+.co-rep-btn-ghost { border-color: var(--se-edge); background: var(--se-plate); color: var(--se-ink); }
+.co-rep-btn-ghost:hover:not(:disabled) { border-color: var(--se-ink); background: var(--se-sheet); }
+.co-rep .co-rep-error { margin-top: 10px; color: var(--se-err); }
 .co-rep-tablewrap { overflow-x: auto; }
-.co-rep-table { border-collapse: collapse; width: 100%; font-size: 13px; }
-.co-rep-table th, .co-rep-table td {
-  text-align: left; padding: 6px 10px; white-space: nowrap;
-  border-bottom: 1px solid var(--co-border-soft);
-}
-.co-rep-table th { color: var(--muted); font-weight: 600; }
-.co-rep-note { font-size: 13px; color: var(--muted); line-height: 1.5; }
-.co-rep-note p { margin: 0 0 6px; }
+.co-rep-table { width: 100%; border-collapse: collapse; font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.co-rep-table th, .co-rep-table td { padding: 8px 14px 8px 0; border-bottom: 1px solid var(--co-line); text-align: left; white-space: nowrap; }
+.co-rep-table th { font-family: var(--se-font-sign); font-size: .9375rem; font-weight: 600; border-bottom: 2px solid var(--se-ink); }
+.co-rep-note { font-size: .8125rem; color: var(--muted); }
+.co-rep .co-rep-note p { margin: 0 0 6px; max-width: 90ch; }
 .co-rep-print { display: none; }
 @media print {
   /* Solo se c'è un blocco da stampare: il CSS è sempre caricato e senza :has nascondeva anche la stampa del dettaglio candidato */
@@ -45,10 +31,13 @@
   .co-rep-print table { border-collapse: collapse; width: 100%; font-size: 12px; }
   .co-rep-print th, .co-rep-print td { border: 1px solid #999; padding: 4px 8px; text-align: left; }
 }
-/* Telefono (360-390 px): la tabella scorre dentro la sua scheda; tocco >= 44 px; campi a 16 px (niente zoom iOS). */
+/* Telefono: la tabella scorre dentro il suo foglio; tocco >= 44 px; campi a 16 px (niente zoom iOS). */
 @media (max-width: 720px) {
   .co-rep { min-width: 0; }
+  .co-rep-card { padding: 16px; }
   .co-rep .co-rep-tablewrap { contain: inline-size; }
   .co-rep-btn, .co-rep select, .co-rep input:not([type="checkbox"]):not([type="radio"]) { min-height: 44px; }
-  .co-rep select, .co-rep input { font-size: 16px; }
+  .co-rep-field { flex: 1 1 140px; min-width: 0; }
+  .co-rep-field :is(select, input) { width: 100%; min-width: 0; font-size: 16px; }
 }
+@media (prefers-reduced-motion: reduce) { .co-rep-btn:active:not(:disabled) { transform: none; } }

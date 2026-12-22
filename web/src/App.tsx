@@ -52,7 +52,7 @@ export function App() {
   if (path === "/play" || path.startsWith("/play/")) {
     return <MessagePage title="Link non valido">Controlla di aver aperto il link completo.</MessagePage>;
   }
-  if (company.loading) return <Loader variant="screen" />;
+  if (company.loading) return <Loader variant="page" />;
   if (company.Component) return <company.Component />;
   return <HomePage />;
 }

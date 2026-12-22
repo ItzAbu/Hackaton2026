@@ -103,6 +103,8 @@ Percorsi: `company/` = web/src/company/, `server/` = server/src/, `game/` e `can
 - **R1, P1, Opus:** direzione visiva unica in docs/design.md e rifacimento del frontend a blocchi (home e demo, accessi, azienda, candidato, admin), perché non sembri fatto con l'IA.
 - **R2, P1, Sonnet:** togliere dal codice le parti che danno per scontati solo due ruoli (server, dashboard, gioco).
 - **R3, P1, Opus:** gioco Contabile. Poi R4 Assistenza clienti e R5 Project manager.
+- **R9, P1, Opus (utente, 22/12):** grafica un po' più moderna in tutto il sito, partendo da quella nuova: più respiro, gerarchia più netta, superfici più leggere, movimenti brevi e curati. Senza tornare agli effetti che sembrano fatti con l'IA. Prima 2 proposte su home e dettaglio candidato, da mostrare all'utente; poi il resto. Aggiornare docs/design.md.
+- **R10, P1, Opus (utente, 22/12):** stessa modernità nella pagina di gioco: istruzioni, comandi a schermo, pausa, pannello degli enigmi, passaggio tra stanze e schermata finale, anche su telefono e nel visore. Dopo R3, perché tocca gli stessi file.
 - **R6:** sito acceso in rete privata; in pubblico solo dopo la conferma dell'utente.
 
 - **R7, P2:** TRUST_PROXY su Railway: trovare un modo sicuro di riconoscere i visitatori, altrimenti i limiti per IP valgono per tutto il sito (serve la prova online).

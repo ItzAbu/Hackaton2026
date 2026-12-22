@@ -68,6 +68,7 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
               key={n.to}
               to={n.to}
               className={`co-nav-item${info.active === n.to ? " co-nav-active" : ""}`}
+              aria-current={info.active === n.to ? "page" : undefined}
             >
               <Icon name={n.icon} />
               <span>{n.label}</span>
@@ -99,7 +100,6 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
               aria-expanded={userOpen}
               onClick={() => setUserOpen((v) => !v)}
             >
-              <span className="co-avatar" aria-hidden="true">{(company?.name ?? "?").slice(0, 1).toUpperCase()}</span>
               <span className="co-username">{company?.name ?? "Azienda"}</span>
             </button>
             {userOpen && (

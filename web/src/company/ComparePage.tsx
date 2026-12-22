@@ -7,8 +7,8 @@ import { Link } from "./router";
 import type { CandidateDetail } from "./types";
 import { ErrorBox, Loader, StatusBadge } from "./ui";
 
-// Quattro tonalità sobrie e distinguibili (più la lettera A-D).
-const COLORS = ["#22b8f0", "#d4d4d8", "#1565c0", "#d6a35e"];
+// Quattro tonalità leggibili sul foglio bianco e con la lettera A-D in bianco sopra.
+const COLORS = ["#1565c0", "#9a5b00", "#0b1f4d", "#1c7a5c"];
 const MARKS = ["A", "B", "C", "D"];
 
 function readIds(): string[] {
@@ -19,7 +19,9 @@ function readIds(): string[] {
 function SkillGroupChart({ details }: { details: CandidateDetail[] }) {
   const skills = [...new Set(details.flatMap((d) => d.score?.bySkill.map((s) => s.skill) ?? []))];
   if (skills.length === 0) return <p className="co-muted">Nessun punteggio per competenza disponibile.</p>;
-  const W = 640, H = 300, m = { l: 48, r: 12, t: 22, b: 44 };
+  // Con tante competenze i nomi si accavallano: si inclinano e il grafico si allunga.
+  const tilt = skills.length > 5;
+  const W = 640, H = tilt ? 390 : 300, m = { l: 48, r: 12, t: 22, b: tilt ? 134 : 44 };
   const iw = W - m.l - m.r, ih = H - m.t - m.b;
   const slot = iw / skills.length;
   const gap = 3;
@@ -60,7 +62,15 @@ function SkillGroupChart({ details }: { details: CandidateDetail[] }) {
                   </g>
                 );
               })}
-              <text x={m.l + i * slot + slot / 2} y={H - 16} textAnchor="middle" className="co-axis">{skillName(sk)}</text>
+              <text
+                x={m.l + i * slot + slot / 2}
+                y={m.t + ih + (tilt ? 16 : 28)}
+                textAnchor={tilt ? "end" : "middle"}
+                transform={tilt ? `rotate(-50 ${m.l + i * slot + slot / 2} ${m.t + ih + 16})` : undefined}
+                className="co-axis"
+              >
+                {skillName(sk)}
+              </text>
             </g>
           );
         })}

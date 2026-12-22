@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
 import { minutesLabel, skillName } from "./format";
-import { Icon } from "./icons";
 import { Link, navigate } from "./router";
 import type { Game } from "./types";
 import { ErrorBox, Loader } from "./ui";
@@ -42,10 +41,9 @@ export function GamesPage() {
         {games.map((g) => (
           <article key={g.id} className="co-card co-game">
             <div className="co-row-between">
-              <span className="co-game-icon"><Icon name="cube" size={24} /></span>
+              <h2 className="co-h2">{g.title}</h2>
               <span className="co-badge co-badge-finished">Attivo</span>
             </div>
-            <h2 className="co-h2">{g.title}</h2>
             <p>{g.rooms.map((r) => r.title).join(" → ")}</p>
             <ul className="co-meta">
               <li>{g.rooms.length} stanze</li>
@@ -55,7 +53,7 @@ export function GamesPage() {
             <p className="co-caption">Competenze: {g.skills.map(skillName).join(", ")}</p>
             <div className="co-actions">
               <Link to={`/company/games/${g.id}`} className="co-btn co-btn-secondary">
-                Vedi dettagli <Icon name="arrow" size={16} />
+                Vedi dettagli
               </Link>
               <button
                 type="button"

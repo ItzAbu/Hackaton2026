@@ -1,24 +1,11 @@
 // Piccoli componenti condivisi dalle pagine dei dati.
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type FC, type ReactNode } from "react";
 import { STATUS_LABEL } from "./format";
 import type { CandidateStatus } from "./types";
 export { Loader } from "./Loader";
 
-export function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  const a = parts[0][0] ?? "";
-  const b = parts.length > 1 ? (parts[parts.length - 1][0] ?? "") : "";
-  return (a + b).toUpperCase();
-}
-
-export function CandAvatar({ name, large }: { name: string; large?: boolean }) {
-  return (
-    <span className={`co-avatar co-avatar-md${large ? " co-avatar-lg" : ""}`} aria-hidden="true">
-      {initials(name)}
-    </span>
-  );
-}
+/** Niente iniziali nel cerchio (docs/design.md). Resta finché ListPage e OverviewPage la importano: poi va tolta. */
+export const CandAvatar: FC<{ name: string }> = () => null;
 
 export function StatusBadge({ status }: { status: CandidateStatus }) {
   return <span className={`co-badge co-badge-pill co-badge-${status}`}>{STATUS_LABEL[status] ?? status}</span>;
