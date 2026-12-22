@@ -155,3 +155,8 @@ Richiesta del team (TODOLIST.txt): un gioco con lo stesso stile per il ruolo di 
 ## 2026-12-22 - si lavora su main, solo GitHub
 - Decisione dell'utente: branch unico `main` su GitHub (ItzAbu/Hackaton2026, ora privata), non `hack_iisve`. Sostituisce la scelta del branch nella voce precedente.
 - Ogni passo si registra con una voce nello storico e un commit; push automatici su `main`, mai forzati.
+
+## 2026-12-22 - ok a contratto, dati nuovi e VR solo da visore
+- L'utente approva il cambio del contratto API e la raccolta di più informazioni dall'esperienza di gioco, compresa la modalità della partita (desktop, mobile, vr).
+- La VR con telefono e secondo telefono come joystick era temporanea: la sostituisce il visore (WebXR, Meta Quest 3). Il relay `/api/pad` non serve più.
+- Restano esclusi: movimenti grezzi di testa e mani (identificano la persona) ed emozioni.

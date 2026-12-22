@@ -14,3 +14,11 @@ File: .claude/agents, CLAUDE.md
 ## 2026-12-22 11:05 - cervello
 Fino a 10-12 agenti insieme (richiesta utente), test pesanti uno alla volta; piano rifatto ogni 4-5 task; finestre cmd: spento il ripiego npx degli hook di ruflo
 File: CLAUDE.md, .claude/commands/cervello.md
+
+## 2026-12-22 11:07 - capo-ricerca
+Ricerca di mercato e business plan con fonti, e script che calcola gli scenari: servono alla pagina admin e a correggere le cifre del documento aziendale
+File: docs/ricerca/mercato.md, docs/ricerca/business-plan.md, docs/ricerca/scenari.mjs, docs/ricerca/market.json, docs/ricerca/business-plan.json
+
+## 2026-12-22 11:09 - fe-ui
+F-U1: favicon nel sito e link Accedi su /login
+File: web/index.html, web/src/pages/HomePage.tsx, web/public/skillescape-mark.png

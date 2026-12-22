@@ -1,0 +1,1567 @@
+{
+  "updatedAt": "2026-12-22",
+  "summary": "Con il listino attuale nessuno dei tre scenari va in pari entro il 2029: servono da 187.929 € a 279.110 € per coprire le perdite. Il motivo è il prezzo: un cliente porta in media 1.090 € l'anno. Raddoppiando i prezzi, a parità di clienti, lo scenario base chiude il 2029 in attivo di 23.129 €. Sono ipotesi da verificare con i primi clienti paganti.",
+  "sections": [
+    {
+      "id": "clienti",
+      "title": "Clienti",
+      "text": "Chi paga: responsabili del personale e titolari di imprese italiane che assumono sviluppatori o elettricisti. Si parte da chi assume spesso lo stesso ruolo: 1) software house e società di consulenza informatica; 2) imprese di impianti elettrici e costruzioni; 3) agenzie per il lavoro, che valutano molte persone per più aziende; 4) scuole tecniche e ITS, utili per provare i giochi e far conoscere il prodotto. Il candidato non paga mai. Il mercato raggiungibile è un tetto teorico: tutte le 29.139 imprese con almeno 50 addetti al ricavo medio base. I 169 clienti del 2029 nello scenario base sarebbero circa lo 0,6% di queste.",
+      "figures": [
+        {
+          "label": "Imprese italiane con almeno 50 addetti",
+          "value": 29139,
+          "unit": "imprese",
+          "kind": "calcolo",
+          "source": "Istat 2022: 24.796 + 4.343 (vedi mercato)",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "alta"
+        },
+        {
+          "label": "Mercato raggiungibile in Italia",
+          "value": 31761510,
+          "unit": "EUR l'anno",
+          "kind": "calcolo",
+          "source": "29.139 imprese x 1.090 euro; tetto teorico",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Quota di imprese clienti nel 2029, base",
+          "value": 0.58,
+          "unit": "%",
+          "kind": "calcolo",
+          "source": "169 / 29.139",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        }
+      ],
+      "table": null
+    },
+    {
+      "id": "valore",
+      "title": "Proposta di valore",
+      "text": "Per l'azienda: vedere come una persona affronta un problema del mestiere prima del colloquio, con un punteggio per competenza che si può spiegare. Per il candidato: una prova breve e concreta al posto dell'ennesimo questionario, senza webcam e gratis. Frase da provare con i clienti: 'Fai provare il lavoro prima di assumere'. Da non promettere ancora: previsione del rendimento, eliminazione dei pregiudizi, riduzione dei tempi. Non abbiamo dati per dimostrarlo.",
+      "figures": [],
+      "table": null
+    },
+    {
+      "id": "canali",
+      "title": "Canali",
+      "text": "In ordine di priorità: 1) contatto diretto con 100 imprese scelte a mano; 2) associazioni degli installatori e di categoria; 3) agenzie per il lavoro come rivenditori; 4) scuole tecniche e ITS; 5) dimostrazione giocabile sul sito, senza registrazione; 6) fiere del lavoro con un visore VR. Pubblicità a pagamento solo dopo aver misurato quanto costa un cliente con i canali diretti: con un piano da 490 euro c'è poco margine per comprarli.",
+      "figures": [],
+      "table": null
+    },
+    {
+      "id": "prezzi",
+      "title": "Prezzi",
+      "text": "Listino attuale, IVA esclusa per ipotesi. Chi pubblica i prezzi chiede circa 16-24 dollari o euro per prova; noi meno di 1 euro se il piano è usato tutto. Proposta da decidere, non applicata: provare un listino più alto con i primi clienti (per esempio il doppio) e vendere anche pacchetti a candidato. Attenzione a due promesse: 'giochi illimitati' e 'candidati illimitati' in Enterprise, e 3 o 8 giochi quando i ruoli pronti sono 2.",
+      "figures": [
+        {
+          "label": "Prezzo Starter",
+          "value": 490,
+          "unit": "EUR l'anno",
+          "kind": "dato",
+          "source": "Listino del prodotto, web/src/company/plans.ts",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "alta"
+        },
+        {
+          "label": "Prezzo Pro",
+          "value": 1490,
+          "unit": "EUR l'anno",
+          "kind": "dato",
+          "source": "Listino del prodotto, web/src/company/plans.ts",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "alta"
+        },
+        {
+          "label": "Prezzo Enterprise",
+          "value": 3990,
+          "unit": "EUR l'anno",
+          "kind": "dato",
+          "source": "Listino del prodotto, web/src/company/plans.ts",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "alta"
+        }
+      ],
+      "table": {
+        "columns": [
+          "Prodotto",
+          "Piano",
+          "Prezzo l'anno",
+          "Prove incluse",
+          "Costo per prova"
+        ],
+        "rows": [
+          [
+            "SkillEscape",
+            "Starter",
+            "490 EUR",
+            "600",
+            "0,82 EUR"
+          ],
+          [
+            "SkillEscape",
+            "Pro",
+            "1.490 EUR",
+            "3.000",
+            "0,50 EUR"
+          ],
+          [
+            "SkillEscape",
+            "Enterprise",
+            "3.990 EUR",
+            "illimitate",
+            "-"
+          ],
+          [
+            "CoderPad",
+            "Starter",
+            "960 EUR",
+            "60",
+            "16,00 EUR"
+          ],
+          [
+            "HackerRank",
+            "Starter",
+            "948 USD",
+            "60",
+            "15,80 USD"
+          ],
+          [
+            "Codility",
+            "Online",
+            "4.800 USD",
+            "200",
+            "24,00 USD"
+          ],
+          [
+            "TestGorilla",
+            "Core",
+            "2.580 USD",
+            "a crediti",
+            "non confrontabile"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "ipotesi",
+      "title": "Ipotesi (non sono dati)",
+      "text": "Tutto ciò che segue è scelto da noi per fare i conti e si cambia in scenari.mjs. Le più incerte sono i nuovi clienti l'anno e il costo per trovarli: non abbiamo ancora vendite. Il conto non comprende tasse, IVA, interessi e il lavoro non pagato dei fondatori.",
+      "figures": [
+        {
+          "label": "Nuovi clienti 2027, prudente",
+          "value": 10,
+          "unit": "clienti",
+          "kind": "ipotesi",
+          "source": "Scelta nostra, nessuna vendita da cui partire",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Nuovi clienti 2028, prudente",
+          "value": 20,
+          "unit": "clienti",
+          "kind": "ipotesi",
+          "source": "Scelta nostra, nessuna vendita da cui partire",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Nuovi clienti 2029, prudente",
+          "value": 35,
+          "unit": "clienti",
+          "kind": "ipotesi",
+          "source": "Scelta nostra, nessuna vendita da cui partire",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Nuovi clienti 2027, base",
+          "value": 25,
+          "unit": "clienti",
+          "kind": "ipotesi",
+          "source": "Scelta nostra, nessuna vendita da cui partire",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Nuovi clienti 2028, base",
+          "value": 60,
+          "unit": "clienti",
+          "kind": "ipotesi",
+          "source": "Scelta nostra, nessuna vendita da cui partire",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Nuovi clienti 2029, base",
+          "value": 110,
+          "unit": "clienti",
+          "kind": "ipotesi",
+          "source": "Scelta nostra, nessuna vendita da cui partire",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Nuovi clienti 2027, ottimista",
+          "value": 50,
+          "unit": "clienti",
+          "kind": "ipotesi",
+          "source": "Scelta nostra, nessuna vendita da cui partire",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Nuovi clienti 2028, ottimista",
+          "value": 130,
+          "unit": "clienti",
+          "kind": "ipotesi",
+          "source": "Scelta nostra, nessuna vendita da cui partire",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Nuovi clienti 2029, ottimista",
+          "value": 260,
+          "unit": "clienti",
+          "kind": "ipotesi",
+          "source": "Scelta nostra, nessuna vendita da cui partire",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Clienti persi ogni anno, prudente",
+          "value": 35,
+          "unit": "%",
+          "kind": "ipotesi",
+          "source": "Scelta nostra attorno al 31% riportato per i piccoli clienti da Visionary Marketing (38 aziende, dati poco coerenti)",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Clienti persi ogni anno, base",
+          "value": 25,
+          "unit": "%",
+          "kind": "ipotesi",
+          "source": "Scelta nostra attorno al 31% riportato per i piccoli clienti da Visionary Marketing (38 aziende, dati poco coerenti)",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Clienti persi ogni anno, ottimista",
+          "value": 15,
+          "unit": "%",
+          "kind": "ipotesi",
+          "source": "Scelta nostra attorno al 31% riportato per i piccoli clienti da Visionary Marketing (38 aziende, dati poco coerenti)",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Quota Starter, prudente",
+          "value": 75,
+          "unit": "%",
+          "kind": "ipotesi",
+          "source": "Scelta nostra",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Quota Pro, prudente",
+          "value": 22,
+          "unit": "%",
+          "kind": "ipotesi",
+          "source": "Scelta nostra",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Quota Enterprise, prudente",
+          "value": 3,
+          "unit": "%",
+          "kind": "ipotesi",
+          "source": "Scelta nostra",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Quota Starter, base",
+          "value": 60,
+          "unit": "%",
+          "kind": "ipotesi",
+          "source": "Scelta nostra",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Quota Pro, base",
+          "value": 32,
+          "unit": "%",
+          "kind": "ipotesi",
+          "source": "Scelta nostra",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Quota Enterprise, base",
+          "value": 8,
+          "unit": "%",
+          "kind": "ipotesi",
+          "source": "Scelta nostra",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Quota Starter, ottimista",
+          "value": 50,
+          "unit": "%",
+          "kind": "ipotesi",
+          "source": "Scelta nostra",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Quota Pro, ottimista",
+          "value": 38,
+          "unit": "%",
+          "kind": "ipotesi",
+          "source": "Scelta nostra",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Quota Enterprise, ottimista",
+          "value": 12,
+          "unit": "%",
+          "kind": "ipotesi",
+          "source": "Scelta nostra",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Costo per trovare un cliente, prudente",
+          "value": 900,
+          "unit": "EUR",
+          "kind": "ipotesi",
+          "source": "Scelta nostra",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Costo per trovare un cliente, base",
+          "value": 600,
+          "unit": "EUR",
+          "kind": "ipotesi",
+          "source": "Scelta nostra",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Costo per trovare un cliente, ottimista",
+          "value": 450,
+          "unit": "EUR",
+          "kind": "ipotesi",
+          "source": "Scelta nostra",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Persone pagate 2027, prudente",
+          "value": 1,
+          "unit": "persone a tempo pieno",
+          "kind": "ipotesi",
+          "source": "Scelta nostra",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Persone pagate 2028, prudente",
+          "value": 1,
+          "unit": "persone a tempo pieno",
+          "kind": "ipotesi",
+          "source": "Scelta nostra",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Persone pagate 2029, prudente",
+          "value": 1.5,
+          "unit": "persone a tempo pieno",
+          "kind": "ipotesi",
+          "source": "Scelta nostra",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Persone pagate 2027, base",
+          "value": 1.5,
+          "unit": "persone a tempo pieno",
+          "kind": "ipotesi",
+          "source": "Scelta nostra",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Persone pagate 2028, base",
+          "value": 2,
+          "unit": "persone a tempo pieno",
+          "kind": "ipotesi",
+          "source": "Scelta nostra",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Persone pagate 2029, base",
+          "value": 3,
+          "unit": "persone a tempo pieno",
+          "kind": "ipotesi",
+          "source": "Scelta nostra",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Persone pagate 2027, ottimista",
+          "value": 2,
+          "unit": "persone a tempo pieno",
+          "kind": "ipotesi",
+          "source": "Scelta nostra",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Persone pagate 2028, ottimista",
+          "value": 3,
+          "unit": "persone a tempo pieno",
+          "kind": "ipotesi",
+          "source": "Scelta nostra",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Persone pagate 2029, ottimista",
+          "value": 5,
+          "unit": "persone a tempo pieno",
+          "kind": "ipotesi",
+          "source": "Scelta nostra",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Costo di una persona",
+          "value": 42445,
+          "unit": "EUR l'anno",
+          "kind": "ipotesi",
+          "source": "RAL media 31.441 x 1,35 (contributi 23,81%, TFR 7,4%, altri oneri circa 4%)",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Servizio per cliente",
+          "value": 40,
+          "unit": "EUR l'anno",
+          "kind": "ipotesi",
+          "source": "Hosting, email e assistenza: scelta nostra",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Costi fissi 2027",
+          "value": 15000,
+          "unit": "EUR",
+          "kind": "ipotesi",
+          "source": "Cloud, legale, commercialista, assicurazione, strumenti: scelta nostra",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Costi fissi 2028",
+          "value": 18000,
+          "unit": "EUR",
+          "kind": "ipotesi",
+          "source": "Cloud, legale, commercialista, assicurazione, strumenti: scelta nostra",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Costi fissi 2029",
+          "value": 22000,
+          "unit": "EUR",
+          "kind": "ipotesi",
+          "source": "Cloud, legale, commercialista, assicurazione, strumenti: scelta nostra",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Conformità AI Act, una tantum 2027",
+          "value": 10000,
+          "unit": "EUR",
+          "kind": "ipotesi",
+          "source": "Scelta nostra; può salire molto se il sistema risulta ad alto rischio",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Due visori Meta Quest 3",
+          "value": 1240,
+          "unit": "EUR",
+          "kind": "ipotesi",
+          "source": "2 x 620, prezzo di negozio arrotondato",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Peso dei nuovi clienti nel primo anno",
+          "value": 50,
+          "unit": "%",
+          "kind": "ipotesi",
+          "source": "Arrivano in media a metà anno",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        }
+      ],
+      "table": null
+    },
+    {
+      "id": "costi",
+      "title": "Costi",
+      "text": "La voce più grande sono le persone, poi il costo per trovare i clienti. Il server costa poco. Il costo da tenere d'occhio è la conformità: se il punteggio usasse un modello che impara servirebbe tutta la documentazione prevista per l'alto rischio. La fonte sul costo del lavoro indica un moltiplicatore di 1,50, ma sembra contare di nuovo tredicesima e quattordicesima, già dentro la RAL: per questo usiamo 1,35.",
+      "figures": [
+        {
+          "label": "RAL media sviluppatore in Italia",
+          "value": 31441,
+          "unit": "EUR",
+          "kind": "dato",
+          "source": "Indeed, 834 stipendi dichiarati o da annunci",
+          "url": "https://it.indeed.com/career/developer/salaries",
+          "date": "2026-12-14",
+          "reliability": "media"
+        },
+        {
+          "label": "Contributi a carico dell'azienda",
+          "value": 23.81,
+          "unit": "% della RAL",
+          "kind": "dato",
+          "source": "Fiscoinvestimenti, guida 2026; da confermare con un consulente del lavoro",
+          "url": "https://fiscoinvestimenti.it/assumere-dipendente-costi-2026-tabella-completa/",
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Commissione Stripe, carte europee",
+          "value": 1.5,
+          "unit": "% + 0,25 EUR",
+          "kind": "dato",
+          "source": "Listino Stripe Italia",
+          "url": "https://stripe.com/it/pricing",
+          "date": "2026-12-22",
+          "reliability": "alta"
+        },
+        {
+          "label": "Commissione Stripe Billing",
+          "value": 0.7,
+          "unit": "%",
+          "kind": "dato",
+          "source": "Listino Stripe Italia",
+          "url": "https://stripe.com/it/pricing",
+          "date": "2026-12-22",
+          "reliability": "alta"
+        },
+        {
+          "label": "Meta Quest 3 512 GB",
+          "value": 619,
+          "unit": "EUR",
+          "kind": "dato",
+          "source": "Unieuro, prezzo di negozio IVA inclusa",
+          "url": "https://www.unieuro.it/online/Visori-VR/Quest-3-512-GB--Visore-VR---30-in-pi-di-risoluzione---Elaborazione-grafica-2-volte-pi-potente---Realt-virtuale-senza-cavi---Accesso-a-oltre-40-giochi-con-una-prova-di-3-mesi-inclusa-per-Meta-Horizon-pidMMT8990058601",
+          "date": "2026-12-22",
+          "reliability": "media"
+        },
+        {
+          "label": "Clienti piccoli persi ogni anno",
+          "value": 31,
+          "unit": "%",
+          "kind": "dato",
+          "source": "Visionary Marketing, 38 aziende; la pagina riporta anche valori in contrasto",
+          "url": "https://visionary-marketing.co.uk/blog/saas-churn-benchmarks-2026",
+          "date": "2026-04-01",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Costi 2029 in persone, base",
+          "value": 127335,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Costi 2029 per trovare clienti, base",
+          "value": 66000,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Costi 2029 fissi, base",
+          "value": 22000,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Costi 2029 legati ai clienti, base",
+          "value": 7322,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        }
+      ],
+      "table": null
+    },
+    {
+      "id": "scenari",
+      "title": "Tre scenari a 3 anni",
+      "text": "Risultato vuol dire ricavi meno costi. In tutti e tre gli scenari il 2029 è ancora in perdita. Lo scenario ottimista ci arriva vicino (-12.906 €). Quello prudente dice una cosa semplice: con meno di 60 clienti in tre anni il prodotto non regge nemmeno una persona pagata.",
+      "figures": [
+        {
+          "label": "Ricavo medio per cliente, prudente",
+          "value": 815,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Clienti a fine 2027, prudente",
+          "value": 10,
+          "unit": "clienti",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Ricavi 2027, prudente",
+          "value": 4075,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Costi 2027, prudente",
+          "value": 77976,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Risultato 2027, prudente",
+          "value": -73901,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Clienti a fine 2028, prudente",
+          "value": 27,
+          "unit": "clienti",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Ricavi 2028, prudente",
+          "value": 13855,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Costi 2028, prudente",
+          "value": 79434,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Risultato 2028, prudente",
+          "value": -65579,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Clienti a fine 2029, prudente",
+          "value": 53,
+          "unit": "clienti",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Ricavi 2029, prudente",
+          "value": 28933,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Costi 2029, prudente",
+          "value": 119233,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Risultato 2029, prudente",
+          "value": -90300,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Risultato dei 3 anni, prudente",
+          "value": -229780,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Denaro necessario, prudente",
+          "value": 229780,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Pareggio con i costi del 2029, prudente",
+          "value": 194,
+          "unit": "clienti",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Pareggio minimo con una persona, prudente",
+          "value": 137,
+          "unit": "clienti",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Ricavo medio per cliente, base",
+          "value": 1090,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Clienti a fine 2027, base",
+          "value": 25,
+          "unit": "clienti",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Ricavi 2027, base",
+          "value": 13625,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Costi 2027, base",
+          "value": 105711,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Risultato 2027, base",
+          "value": -92086,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Clienti a fine 2028, base",
+          "value": 79,
+          "unit": "clienti",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Ricavi 2028, base",
+          "value": 53410,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Costi 2028, base",
+          "value": 142037,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Risultato 2028, base",
+          "value": -88627,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Clienti a fine 2029, base",
+          "value": 169,
+          "unit": "clienti",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Ricavi 2029, base",
+          "value": 124260,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Costi 2029, base",
+          "value": 222657,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Risultato 2029, base",
+          "value": -98397,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Risultato dei 3 anni, base",
+          "value": -279110,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Denaro necessario, base",
+          "value": 279110,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Pareggio con i costi del 2029, base",
+          "value": 171,
+          "unit": "clienti",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Pareggio minimo con una persona, base",
+          "value": 70,
+          "unit": "clienti",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Ricavo medio per cliente, ottimista",
+          "value": 1290,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Clienti a fine 2027, ottimista",
+          "value": 50,
+          "unit": "clienti",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Ricavi 2027, ottimista",
+          "value": 32250,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Costi 2027, ottimista",
+          "value": 135346,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Risultato 2027, ottimista",
+          "value": -103096,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Clienti a fine 2028, ottimista",
+          "value": 173,
+          "unit": "clienti",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Ricavi 2028, ottimista",
+          "value": 139320,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Costi 2028, ottimista",
+          "value": 211247,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Risultato 2028, ottimista",
+          "value": -71927,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Clienti a fine 2029, ottimista",
+          "value": 407,
+          "unit": "clienti",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Ricavi 2029, ottimista",
+          "value": 357330,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Costi 2029, ottimista",
+          "value": 370236,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Risultato 2029, ottimista",
+          "value": -12906,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Risultato dei 3 anni, ottimista",
+          "value": -187929,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Denaro necessario, ottimista",
+          "value": 187929,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Pareggio con i costi del 2029, ottimista",
+          "value": 203,
+          "unit": "clienti",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Pareggio minimo con una persona, ottimista",
+          "value": 53,
+          "unit": "clienti",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        }
+      ],
+      "table": {
+        "columns": [
+          "Scenario",
+          "Clienti 2027 / 2028 / 2029",
+          "Ricavi 2027 / 2028 / 2029",
+          "Risultato 2027 / 2028 / 2029",
+          "Totale 3 anni"
+        ],
+        "rows": [
+          [
+            "prudente",
+            "10 / 27 / 53",
+            "4.075 / 13.855 / 28.933",
+            "-73.901 / -65.579 / -90.300",
+            "-229.780 €"
+          ],
+          [
+            "base",
+            "25 / 79 / 169",
+            "13.625 / 53.410 / 124.260",
+            "-92.086 / -88.627 / -98.397",
+            "-279.110 €"
+          ],
+          [
+            "ottimista",
+            "50 / 173 / 407",
+            "32.250 / 139.320 / 357.330",
+            "-103.096 / -71.927 / -12.906",
+            "-187.929 €"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "pareggio",
+      "title": "Punto di pareggio",
+      "text": "Nello scenario base, con i costi del 2029, servono 171 clienti stabili tutto l'anno; a fine 2029 ce ne sarebbero 169, quindi il pareggio è vicino ma cade dopo il terzo anno. Lo scenario ottimista ne chiede di più (203) perché paga più persone. La versione minima, una persona sola e 18.000 euro di costi fissi, va in pari con 70 clienti. Con il doppio del prezzo ne bastano 77, ma l'ipotesi che i clienti restino gli stessi è forte: va provata, non data per buona.",
+      "figures": [
+        {
+          "label": "Ricavo medio per cliente, base con prezzi doppi",
+          "value": 2180,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Clienti a fine 2027, base con prezzi doppi",
+          "value": 25,
+          "unit": "clienti",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Ricavi 2027, base con prezzi doppi",
+          "value": 27250,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Costi 2027, base con prezzi doppi",
+          "value": 106011,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Risultato 2027, base con prezzi doppi",
+          "value": -78761,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Clienti a fine 2028, base con prezzi doppi",
+          "value": 79,
+          "unit": "clienti",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Ricavi 2028, base con prezzi doppi",
+          "value": 106820,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Costi 2028, base con prezzi doppi",
+          "value": 143212,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Risultato 2028, base con prezzi doppi",
+          "value": -36392,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Clienti a fine 2029, base con prezzi doppi",
+          "value": 169,
+          "unit": "clienti",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Ricavi 2029, base con prezzi doppi",
+          "value": 248520,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Costi 2029, base con prezzi doppi",
+          "value": 225391,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Risultato 2029, base con prezzi doppi",
+          "value": 23129,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Risultato dei 3 anni, base con prezzi doppi",
+          "value": -92024,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Denaro necessario, base con prezzi doppi",
+          "value": 115153,
+          "unit": "EUR",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Pareggio con i costi del 2029, base con prezzi doppi",
+          "value": 77,
+          "unit": "clienti",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        },
+        {
+          "label": "Pareggio minimo con una persona, base con prezzi doppi",
+          "value": 32,
+          "unit": "clienti",
+          "kind": "calcolo",
+          "source": "Calcolato da docs/ricerca/scenari.mjs",
+          "url": null,
+          "date": "2026-12-22",
+          "reliability": "bassa"
+        }
+      ],
+      "table": null
+    },
+    {
+      "id": "fondi",
+      "title": "Come coprire le perdite",
+      "text": "Prima strada: clienti che pagano in anticipo un progetto pilota. Seconda: Smart&Start Italia, un prestito a tasso zero sull'80% delle spese (90% per gruppi tutti under 35 o tutti femminili), con una parte a fondo perduto nel Sud. Richiede di essere startup innovativa e un progetto da almeno 100.000 euro. È un debito: va restituito. Terza: investitori, dopo i primi clienti paganti.",
+      "figures": [
+        {
+          "label": "Smart&Start Italia, progetto minimo",
+          "value": 100000,
+          "unit": "EUR",
+          "kind": "dato",
+          "source": "Ministero delle Imprese, pagina aggiornata il 2 dicembre 2026",
+          "url": "https://www.mimit.gov.it/it/incentivi/sostegno-alle-startup-innovative-smart-start-italia",
+          "date": "2026-12-02",
+          "reliability": "alta"
+        },
+        {
+          "label": "Smart&Start Italia, copertura a tasso zero",
+          "value": 80,
+          "unit": "% delle spese",
+          "kind": "dato",
+          "source": "Ministero delle Imprese",
+          "url": "https://www.mimit.gov.it/it/incentivi/sostegno-alle-startup-innovative-smart-start-italia",
+          "date": "2026-12-02",
+          "reliability": "alta"
+        }
+      ],
+      "table": null
+    },
+    {
+      "id": "rischi",
+      "title": "Rischi",
+      "text": "In ordine di gravità.",
+      "figures": [],
+      "table": {
+        "columns": [
+          "Rischio",
+          "Perché conta",
+          "Cosa fare"
+        ],
+        "rows": [
+          [
+            "Il punteggio non è validato",
+            "Un cliente serio lo chiede subito",
+            "Studio pilota: punteggio confrontato con il giudizio del responsabile dopo 3-6 mesi"
+          ],
+          [
+            "Prezzo troppo basso",
+            "Nessuno scenario va in pari entro il 2029",
+            "Provare un listino più alto con i primi 10 clienti"
+          ],
+          [
+            "Listino che promette più del prodotto",
+            "3 o 8 giochi e VR, ma 2 ruoli pronti e VR da completare",
+            "Allineare il listino o segnare cosa è in arrivo"
+          ],
+          [
+            "Norme (AI Act, GDPR)",
+            "Multe e clienti che rinunciano",
+            "Parere legale sul punteggio a regole fisse; decisione umana registrata"
+          ],
+          [
+            "Discriminazione",
+            "Il 3D e la VR possono penalizzare età, disabilità, computer lenti",
+            "Prova equivalente senza 3D, nessun confronto tra modalità diverse"
+          ],
+          [
+            "Soluzioni copiate o IA che risponde",
+            "Punteggi falsati",
+            "Varianti degli enigmi, breve verifica dal vivo dopo la prova"
+          ],
+          [
+            "Concorrenti finanziati",
+            "Skillvue ha raccolto 5,5 milioni di euro nel 2025",
+            "Restare sui mestieri tecnici, dove ci sono meno prodotti"
+          ],
+          [
+            "Clienti che assumono poco",
+            "Pagano un anno e non rinnovano",
+            "Pacchetti a candidato, agenzie per il lavoro"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "azioni",
+      "title": "Prime 10 azioni",
+      "text": "I tempi sono indicativi.",
+      "figures": [],
+      "table": {
+        "columns": [
+          "N.",
+          "Azione",
+          "Entro",
+          "Come si capisce che è fatta"
+        ],
+        "rows": [
+          [
+            "1",
+            "Correggere le cifre di mercato nel documento aziendale",
+            "Gennaio 2027",
+            "Le tre cifre sono come nella ricerca di mercato"
+          ],
+          [
+            "2",
+            "Allineare il listino a ciò che esiste (2 ruoli, VR)",
+            "Gennaio 2027",
+            "Nessuna promessa non mantenuta sul sito"
+          ],
+          [
+            "3",
+            "Parlare con 20 responsabili del personale",
+            "Febbraio 2027",
+            "20 schede con problema, spesa attuale, prezzo accettato"
+          ],
+          [
+            "4",
+            "Chiedere un parere legale su AI Act e GDPR",
+            "Febbraio 2027",
+            "Parere scritto sul punteggio a regole fisse"
+          ],
+          [
+            "5",
+            "Vendere 3 progetti pilota a pagamento",
+            "Marzo 2027",
+            "3 contratti firmati"
+          ],
+          [
+            "6",
+            "Provare due listini diversi",
+            "Aprile 2027",
+            "Almeno 10 offerte per listino"
+          ],
+          [
+            "7",
+            "Avviare lo studio di validità con i clienti pilota",
+            "Aprile 2027",
+            "Protocollo scritto e consenso dei partecipanti"
+          ],
+          [
+            "8",
+            "Creare la prova equivalente senza 3D",
+            "Maggio 2027",
+            "Un candidato la completa solo da tastiera"
+          ],
+          [
+            "9",
+            "Completare la VR su Meta Quest e provarla in fiera",
+            "Maggio 2027",
+            "Partita intera completata con il visore"
+          ],
+          [
+            "10",
+            "Decidere se chiedere Smart&Start Italia",
+            "Giugno 2027",
+            "Decisione scritta con preventivo delle spese"
+          ]
+        ]
+      }
+    }
+  ]
+}

@@ -21,7 +21,7 @@ export function HomePage() {
         <section style={{ border: "3px solid #4a5876", padding: 14 }}>
           <h2 style={{ margin: "0 0 6px", fontSize: 16 }}>Sei un'azienda?</h2>
           <p style={{ margin: "0 0 10px", color: "var(--muted)" }}>Invita i candidati e consulta i risultati.</p>
-          <a href="/company/login" style={btn}>Accedi</a>
+          <a href="/login" style={btn}>Accedi</a>
         </section>
       </div>
       {import.meta.env.DEV && (
