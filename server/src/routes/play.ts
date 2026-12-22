@@ -15,7 +15,7 @@ import {
   getHints,
   getRoom,
   isLanguage,
-  isRoleId,
+  isKnownRole,
   pickPuzzleIds,
   roleRoomIds,
   roomSummaryBase,
@@ -46,7 +46,7 @@ const consentBody = z.object({ accepted: z.literal(true), version: z.string() })
 const startBody = z.object({ language: z.string().max(40).optional() });
 
 /** Ruolo del candidato (default sviluppatore per righe senza ruolo valido). */
-const roleOf = (c: { role: string }) => (isRoleId(c.role) ? c.role : "sviluppatore");
+const roleOf = (c: { role: string }) => (isKnownRole(c.role) ? c.role : "sviluppatore");
 const answerBody = z.object({ puzzleId: z.string().min(1).max(50), answer: z.unknown() });
 const eventsBody = z.object({ sessionId: z.string().min(1).max(100), events: z.array(z.unknown()).min(1) });
 const vote = z.number().int().min(1).max(5);

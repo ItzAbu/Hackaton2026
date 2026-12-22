@@ -72,3 +72,44 @@ Accettate le proposte del frontend (docs/log/decisioni.md). Catalogo in server/s
 - Gli enigmi con codice hanno una variante per linguaggio (15 linguaggi); il client riceve solo quella scelta, con `data.language`.
 - Nuovo tipo `priority` (formato come nel client, web/src/types/api.ts).
 - `code-fix` con `data.expects: "code"`: risposta `{ "code": ["riga", ...] }` (max 200 righe / 10 KB), confrontata con `solution.accepted` dopo normalizzazione; il vecchio `{ line, text }` resta valido per gli enigmi con `expects` `line` o `line+text`.
+
+## Ruolo `contabile` (22/12/2026): ufficio amministrativo con archivio
+
+Catalogo in server/src/rooms/role-contabile/rooms.ts. Nel registro (server/src/rooms/registry.ts) è `available: false`: niente inviti, demo e catalogo aziende finché il frontend non ha disegnato le scene e un contabile non ha controllato i contenuti.
+
+**Viste pratiche** (`data.view`). Il formato di `data` e di `answer` è quello del tipo; senza una vista dedicata va bene il componente base.
+| `view` | Tipo | Da mostrare come |
+| --- | --- | --- |
+| `ledger` | `match` | pagina di registro: conti o documenti a sinistra, movimento o registro a destra |
+| `documents` | `choice` | fogli affiancati (fatture, estratti conto, email), se ne sceglie uno |
+| `calculator` | `numeric` | calcolatrice da tavolo con rotolo di carta; valori in euro, anche con i centesimi. Deve accettare `1.300` come milletrecento: oggi NumericInput lo legge 1,3 |
+| `procedure` | `sequence` | già esistente (elettricista) |
+
+**Stanze.** Altezza 3 m, porta al centro della parete nord (`z = -profondità/2 + 0.1`), partenza a `x = 0, z = profondità/2 - 1.2`. Coordinate del centro dell'oggetto in metri, `y = 0`; rotazione O = `π/2` (parete ovest, guarda verso +x), E = `-π/2` (parete est, guarda verso -x), N = `0` (parete nord, guarda verso +z), S = `π`. Il corridoio `x` tra -0.9 e 0.9 resta libero. Gli unici ingombri sono le prop: altri arredi solo a parete, a soffitto o tappeti.
+
+| Livello | id | `scene.layout` | Largh. × prof. | Aspetto | Tempo | Enigmi |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | `co-addetto` | `contabile-ingresso` | 10 × 8 | accettazione: luce calda, posta in arrivo, orologio a parete | 6 min | 3 |
+| 2 | `co-junior` | `contabile-archivio` | 12 × 10 | archivio: scaffali e faldoni, luce al neon fredda | 8 min | 3 |
+| 3 | `co-contabile` | `contabile-ufficio` | 12 × 10 | ufficio operativo: finestre a sud, calendario delle scadenze | 10 min | 4 |
+| 4 | `co-senior` | `contabile-riunioni` | 10 × 8 | sala riunioni usata per la chiusura annuale, grafici alle pareti | 12 min | 4 |
+| 5 | `co-responsabile` | `contabile-direzione` | 12 × 10 | direzione: legno scuro, tappeto, quadri | 14 min | 4 |
+
+**Oggetti nuovi** (larghezza × profondità × altezza; il retro sta contro il muro). Gli altri tipi sono quelli esistenti.
+| `type` | Misure | Significato e aspetto |
+| --- | --- | --- |
+| `filing-cabinet` | 1.0 × 0.6 × 1.4 | schedario metallico a cassetti con etichette: documenti da controllare |
+| `ledger-shelf` | 1.6 × 0.4 × 2.1 | scaffale con registri e faldoni: scritture e libri contabili |
+| `calculator-desk` | 1.8 × 0.8 × 0.9 | scrivania con calcolatrice a rotolo, fogli e lampada: conti |
+| `safe` | 0.8 × 0.7 × 1.1 | cassaforte a combinazione: valori e documenti riservati |
+
+**Posizione degli oggetti** (`x, z, rotazione`; * = riceve un enigma)
+| Layout | Oggetti |
+| --- | --- |
+| `contabile-ingresso` | *`calculator-desk` -4.55, -1.2, O; *`filing-cabinet` -4.65, 1.6, O; *`ledger-shelf` 4.75, 0.5, E; `desk` 4.45, -2.2, E; `plant` -4.5, 3.5, N; `plant` 2.2, -3.6, N |
+| `contabile-archivio` | *`filing-cabinet` -5.65, -2, O; *`ledger-shelf` -5.75, 1.5, O; *`calculator-desk` 5.55, -1, E; `filing-cabinet` -5.65, -3.4, O; `ledger-shelf` 5.75, 2, E; `ledger-shelf` -3, -4.75, N; `cabinet` 3, -4.65, N |
+| `contabile-ufficio` | *`calculator-desk` -5.55, -2, O; *`filing-cabinet` -5.65, 1, O; *`ledger-shelf` 5.75, -2, E; *`whiteboard` 5.75, 1.5, E; `desk` -3, -4.5, N; `plant` 3, -4.6, N; `cabinet` 3.2, 4.6, S |
+| `contabile-riunioni` | *`whiteboard` -4.75, -0.8, O; *`calculator-desk` 4.55, -1.5, E; *`filing-cabinet` 4.65, 1.2, E; *`ledger-shelf` -4.75, 1.8, O; `desk` -2.9, -3.45, N; `plant` 2.3, -3.6, N |
+| `contabile-direzione` | *`safe` -5.6, -2.5, O; *`calculator-desk` 5.55, -2, E; *`ledger-shelf` -5.75, 1, O; *`whiteboard` 5.75, 1.5, E; `desk` -3, -4.5, N; `filing-cabinet` 3.2, -4.65, N; `plant` -5.5, 4.5, N |
+
+server/src/rooms/layout.test.ts controlla ingombri e raggiungibilità con queste misure e, quando i layout arrivano nel web, con quelle del motore.

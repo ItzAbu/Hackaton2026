@@ -3,10 +3,17 @@
 // Il file del frontend è solo letto (import dinamico): se manca, i test si saltano.
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ROLE_ROOM_IDS, getRoom, roleRoomIds } from "./catalog.js";
+import { ROLES, getRoom, roleRoomIds } from "./catalog.js";
 
 const url = new URL("../../../web/src/game/engine/layouts.ts", import.meta.url);
 const L_ENGINE: any = existsSync(url) ? await import(/* @vite-ignore */ url.href) : null;
+
+// Misure di docs/room-schema.md per ciò che il motore non ha ancora: appena arriva nel web vale il motore.
+const PLANNED_LAYOUTS = Object.fromEntries(
+  Object.entries({ ingresso: [10, 8], archivio: [12, 10], ufficio: [12, 10], riunioni: [10, 8], direzione: [12, 10] })
+    .map(([k, [width, depth]]) => [`contabile-${k}`, { width, depth, items: [] }]),
+);
+const PLANNED_PROPS = { "filing-cabinet": [1.0, 0.6], "ledger-shelf": [1.6, 0.4], "calculator-desk": [1.8, 0.8], safe: [0.8, 0.7] };
 
 const R = 0.3; // raggio del giocatore
 const REACH = 2.3; // il dito arriva a 2.5 m: un po' di margine
@@ -14,13 +21,12 @@ type Box = { minX: number; maxX: number; minZ: number; maxZ: number };
 const overlap = (a: Box, b: Box) => a.minX < b.maxX && a.maxX > b.minX && a.minZ < b.maxZ && a.maxZ > b.minZ;
 
 describe.skipIf(!L_ENGINE)("prop nei layout", () => {
-  for (const roomId of [...ROLE_ROOM_IDS, ...roleRoomIds("elettricista")]) {
+  for (const roomId of Object.keys(ROLES).flatMap(roleRoomIds)) {
     const room = getRoom(roomId)!;
-    // cantiere-* esiste solo nel motore del branch frontend: finché non è unito, quei layout si saltano
-    if (room.role === "elettricista" && !L_ENGINE.LAYOUT_DEFS[room.scene.layout]) continue;
     describe(`${room.id} (${room.scene.layout})`, () => {
-      const { LAYOUT_DEFS, NO_COLLIDE, PROP_SIZE, footprint, itemSize } = L_ENGINE;
-      const L = LAYOUT_DEFS[room.scene.layout];
+      const { NO_COLLIDE, footprint, itemSize } = L_ENGINE;
+      const PROP_SIZE = { ...PLANNED_PROPS, ...L_ENGINE.PROP_SIZE };
+      const L = { ...PLANNED_LAYOUTS, ...L_ENGINE.LAYOUT_DEFS }[room.scene.layout];
       const decor = L.items.filter((it: any) => !NO_COLLIDE.has(it.k)).map((it: any) => {
         const [w, d] = itemSize(it);
         return { name: it.k, box: footprint(it.x, it.z, w, d, it.ry ?? 0) as Box };

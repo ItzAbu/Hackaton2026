@@ -14,8 +14,8 @@ function gameView(role: RoleId, playedCount: number) {
   const rooms = roleRoomIds(role).map((id) => {
     const room = getRoom(id)!;
     const base = roomSummaryBase(room);
-    // Solo elettricista: prove pratiche (con vista 3D) e teoriche presenti nel pool
-    const kinds = role === "elettricista"
+    // Solo ruoli senza linguaggi: prove pratiche (con vista 3D) e teoriche presenti nel pool
+    const kinds = !ROLES[role].usesLanguages
       ? (["pratica", "teorica"] as const).filter((k) => room.puzzles.some((p) => (p.data.view !== undefined) === (k === "pratica")))
       : undefined;
     return {
@@ -62,7 +62,7 @@ export async function companyGamesRoutes(app: FastifyInstance) {
 
   app.get("/games", auth, async (request) => {
     const counts = await played(request.companyId);
-    return { games: (Object.keys(ROLES) as RoleId[]).map((r) => gameView(r, counts.get(r) ?? 0)) };
+    return { games: Object.keys(ROLES).filter(isRoleId).map((r) => gameView(r, counts.get(r) ?? 0)) };
   });
 
   app.get("/games/:role", auth, async (request) => {

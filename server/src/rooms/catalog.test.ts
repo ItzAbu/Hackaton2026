@@ -319,7 +319,7 @@ describe("id e ordine mostrato non rivelano la soluzione", () => {
   });
 
   it("choice: nessuna posizione è quella giusta in più di metà degli enigmi di un ruolo", () => {
-    for (const role of ["sviluppatore", "elettricista"]) {
+    for (const role of Object.keys(ROLES)) {
       const choices = roleRooms.filter((r) => r.role === role).flatMap((r) => r.puzzles).filter((p) => p.type === "choice");
       const count = [0, 0, 0, 0];
       for (const p of choices) count[(p.data.options as any[]).findIndex((o) => o.id === (p.solution as any).optionId)]++;

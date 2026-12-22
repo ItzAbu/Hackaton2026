@@ -1,8 +1,9 @@
 // Flusso completo del candidato (contratto v2): 5 stanze sbloccate in ordine, linguaggio, fine partita.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../app.js";
+import { newInviteToken } from "../auth/invite.js";
 import { prisma } from "../db/client.js";
-import { ROLE_ROOM_IDS, getHints, getRoom } from "../rooms/catalog.js";
+import { ROLE_ROOM_IDS, getHints, getRoom, roleRoomIds } from "../rooms/catalog.js";
 import { correctAnswer, createCandidate, get, post, registerCompany, solveRoom, wrongAnswer } from "./test-helpers.js";
 
 const suffix = `${Date.now()}`;
@@ -212,5 +213,35 @@ describe("ruolo elettricista", () => {
 
     const list = (await get(app, "/api/candidates", auth)).json().candidates;
     expect(list.find((c: any) => c.id === created.json().id).role).toBe("elettricista");
+  });
+});
+
+describe("ruolo contabile (non ancora disponibile)", () => {
+  it("escluso da inviti, demo e catalogo aziende", async () => {
+    const invite = await post(app, "/api/candidates", { name: "Ada Conti", email: "ada@example.com", role: "contabile" }, auth);
+    expect(invite.statusCode).toBe(400);
+    expect((await post(app, "/api/demo", { role: "contabile" })).statusCode).toBe(400);
+    expect((await get(app, "/api/company/games", auth)).json().games.map((g: any) => g.id)).not.toContain("contabile");
+    expect((await get(app, "/api/company/games/contabile", auth)).statusCode).toBe(404);
+  });
+
+  it("una partita già creata si gioca fino in fondo, senza linguaggio", async () => {
+    const { id: companyId } = await prisma.company.findFirstOrThrow({ where: { email } });
+    const token = newInviteToken();
+    await prisma.candidate.create({
+      data: { companyId, name: "Ada Conti", email: "ada@example.com", role: "contabile", inviteToken: token, inviteExpiresAt: new Date(Date.now() + 3600_000) },
+    });
+    const url = `/api/play/${token}`;
+    const b = (await get(app, url)).json();
+    expect(b.role).toEqual({ id: "contabile", title: "Contabile", usesLanguages: false });
+    expect(b.languages).toEqual([]);
+    expect((await post(app, `${url}/consent`, { accepted: true, version: b.consent.version })).statusCode).toBe(204);
+    expect((await post(app, `${url}/start`, {})).json().currentRoomId).toBe("co-addetto");
+    const ids = roleRoomIds("contabile");
+    for (const [i, id] of ids.entries()) {
+      const { last } = await solveRoom(app, url, id);
+      expect(last).toMatchObject({ roomSolved: true, nextRoomId: ids[i + 1] ?? null });
+    }
+    expect((await post(app, `${url}/finish`)).json()).toMatchObject({ roomsSolved: 5, roomsTotal: 5, solvedCount: 18, totalPuzzles: 18 });
   });
 });

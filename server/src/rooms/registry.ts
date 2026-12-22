@@ -1,13 +1,26 @@
 // Indice interno di stanze ed enigmi (nessuna logica di gioco: la usano catalog.ts e answer.ts).
 import { dev1 } from "./dev-1.js";
 import { ROLE_DEV_ROOMS } from "./role-dev/rooms.js";
+import { ROLE_CONTABILE_ROOMS } from "./role-contabile/rooms.js";
 import { ROLE_ELETTRICISTA_ROOMS } from "./role-elettricista/rooms.js";
 import type { Puzzle, Room } from "./types.js";
+
+/**
+ * I giochi: per aggiungerne uno basta una voce qui (l'ordine è quello del catalogo).
+ * available: false = fuori da inviti, demo e catalogo aziende; le partite già create restano giocabili.
+ * Con usesLanguages: false ogni stanza estrae almeno una prova pratica (data.view) e una teorica.
+ */
+export const ROLE_DEFS = {
+  sviluppatore: { title: "Sviluppatore", usesLanguages: true, available: true, rooms: ROLE_DEV_ROOMS },
+  elettricista: { title: "Elettricista", usesLanguages: false, available: true, rooms: ROLE_ELETTRICISTA_ROOMS },
+  // available: true solo quando il frontend ha le scene contabile-* e un contabile ha controllato i contenuti
+  contabile: { title: "Contabile", usesLanguages: false, available: false, rooms: ROLE_CONTABILE_ROOMS },
+} satisfies Record<string, { title: string; usesLanguages: boolean; available: boolean; rooms: Room[] }>;
 
 /** dev-1 resta nel catalogo solo per mostrare le sessioni vecchie */
 const legacyDev1: Room = { ...dev1, legacy: true };
 
-export const ALL_ROOMS: Room[] = [...ROLE_DEV_ROOMS, ...ROLE_ELETTRICISTA_ROOMS, legacyDev1];
+export const ALL_ROOMS: Room[] = [...Object.values(ROLE_DEFS).flatMap((d) => d.rooms), legacyDev1];
 export const ROOMS_BY_ID = new Map<string, Room>(ALL_ROOMS.map((r) => [r.id, r]));
 
 export const PUZZLES_BY_ID = new Map<string, Puzzle>();

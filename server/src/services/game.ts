@@ -2,7 +2,7 @@
 // Il tempo si calcola al momento delle richieste: nessun timer sul server.
 import type { Prisma, RoomState, Session } from "@prisma/client";
 import type { Db } from "../db/client.js";
-import { DEFAULT_ROOM_ID, ROLES, getRoom, isRoleId, roleOfRoom, roleRoomIds } from "../rooms/catalog.js";
+import { DEFAULT_ROOM_ID, ROLES, getRoom, isKnownRole, roleOfRoom, roleRoomIds } from "../rooms/catalog.js";
 import type { Room } from "../rooms/types.js";
 
 /** Session.roomId per le partite v2 = id del ruolo (5 stanze); "dev-1" = partita vecchia. */
@@ -12,7 +12,7 @@ export const PAUSE_BUDGET_SEC = 300;
 export type RoomStatus = "locked" | "available" | "playing" | "solved" | "timeout";
 type Tx = Prisma.TransactionClient | Db;
 
-export const isLegacySession = (s: { roomId: string }) => !isRoleId(s.roomId);
+export const isLegacySession = (s: { roomId: string }) => !isKnownRole(s.roomId);
 
 export function roleRooms(roleId = "sviluppatore"): Room[] {
   return roleRoomIds(roleId).map((id) => getRoom(id)!);
@@ -27,13 +27,13 @@ export const GAME_MAX_SEC = roleMaxSec("sviluppatore");
 
 /** Tempo massimo (s) di una sessione: per le vecchie quello della stanza singola. */
 export function sessionMaxSec(roomId: string): number | undefined {
-  if (isRoleId(roomId)) return roleMaxSec(roomId);
+  if (isKnownRole(roomId)) return roleMaxSec(roomId);
   return getRoom(roomId)?.timeLimitSec;
 }
 
 /** Tempo limite da mostrare all'azienda: somma dei tempi delle stanze (v2) o tempo della stanza (vecchie). */
 export function sessionTimeLimitSec(roomId: string): number {
-  if (isRoleId(roomId)) return roleTimeSec(roomId);
+  if (isKnownRole(roomId)) return roleTimeSec(roomId);
   return getRoom(roomId ?? DEFAULT_ROOM_ID)?.timeLimitSec ?? 0;
 }
 

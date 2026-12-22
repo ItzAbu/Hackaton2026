@@ -208,6 +208,19 @@ Una per livello; la successiva si sblocca quando la precedente è risolta o scad
 | 4 | `senior-dev` | Senior Developer | `sala-server` | 12 min | 4 |
 | 5 | `tech-lead` | Tech Lead | `ufficio-direzione` | 14 min | 4 |
 
+### Stanze del ruolo "contabile" (22/12/2026, non ancora disponibile)
+Stesso flusso, `usesLanguages: false` (nessun linguaggio, `languages: []`). Finché nel registro è `available: false`, `POST /candidates` e `POST /demo` con `role: "contabile"` rispondono `400` e il gioco non compare in `GET /company/games`. Scene, oggetti e viste in docs/room-schema.md.
+
+| Livello | id | Titolo | `scene.layout` | Tempo | Enigmi |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `co-addetto` | Addetto amministrativo | `contabile-ingresso` | 6 min | 3 |
+| 2 | `co-junior` | Contabile junior | `contabile-archivio` | 8 min | 3 |
+| 3 | `co-contabile` | Contabile | `contabile-ufficio` | 10 min | 4 |
+| 4 | `co-senior` | Contabile senior | `contabile-riunioni` | 12 min | 4 |
+| 5 | `co-responsabile` | Responsabile amministrativo | `contabile-direzione` | 14 min | 4 |
+
+Competenze (`skill`): `precisione`, `calcolo`, `controllo`, `normativa`, `logica`, `priorita`.
+
 Stato di una stanza (`RoomStatus`): `locked` | `available` | `playing` | `solved` | `timeout`.
 
 ### GET `/play/:token`

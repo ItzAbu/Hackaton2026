@@ -3,7 +3,7 @@
 // producono dati per il client (toPublicRoom) non li copiano mai.
 import { checkAnswer, evaluateAnswer, isAnswerValid } from "./answer.js";
 import { LANGUAGES, isLanguage } from "./languages.js";
-import { ALL_ROOMS, ROOMS_BY_ID, ROOM_OF_PUZZLE, findPuzzle } from "./registry.js";
+import { ALL_ROOMS, ROLE_DEFS, ROOMS_BY_ID, ROOM_OF_PUZZLE, findPuzzle } from "./registry.js";
 import type { LanguageId, Puzzle, Room, SceneProp } from "./types.js";
 
 export { LANGUAGES, isLanguage, checkAnswer, evaluateAnswer, isAnswerValid };
@@ -15,12 +15,15 @@ export type { LanguageId, Room };
  */
 export const DEFAULT_ROOM_ID = "dev-1";
 
-export const ROLES = {
-  sviluppatore: { id: "sviluppatore", title: "Sviluppatore", usesLanguages: true },
-  elettricista: { id: "elettricista", title: "Elettricista", usesLanguages: false },
-} as const;
-export type RoleId = keyof typeof ROLES;
-export const isRoleId = (x: unknown): x is RoleId => typeof x === "string" && Object.hasOwn(ROLES, x);
+export type RoleId = keyof typeof ROLE_DEFS;
+/** Dati pubblici di tutti i ruoli del registro, anche quelli non ancora disponibili. */
+export const ROLES = Object.fromEntries(
+  Object.entries(ROLE_DEFS).map(([id, { title, usesLanguages }]) => [id, { id, title, usesLanguages }]),
+) as Record<RoleId, { id: RoleId; title: string; usesLanguages: boolean }>;
+/** Ruolo del registro, anche non disponibile: per le partite e i candidati già salvati. */
+export const isKnownRole = (x: unknown): x is RoleId => typeof x === "string" && Object.hasOwn(ROLE_DEFS, x);
+/** Ruolo che si può scegliere adesso (inviti, demo, catalogo aziende): per i dati che arrivano dal client. */
+export const isRoleId = (x: unknown): x is RoleId => isKnownRole(x) && ROLE_DEFS[x].available;
 
 /** Le stanze (non legacy) del ruolo in ordine di livello (1 = la più facile). [] se il ruolo non esiste. */
 export function roleRoomIds(roleId: string): string[] {
@@ -59,7 +62,7 @@ const isLogic = (p: Puzzle) => p.skill === "logica";
 /**
  * Estrae `pick` id di enigma dal pool della stanza, con `rng` (0 <= x < 1; passare Math.random in produzione,
  * un generatore con seme nei test). Regole: almeno metà enigmi con codice (arrotondato per eccesso)
- * e almeno uno di logica. Elettricista: almeno una prova pratica (data.view) e una teorica. Si rimescola finché le regole sono rispettate. Per dev-1 restituisce tutti gli enigmi.
+ * e almeno uno di logica. Ruoli senza linguaggi: almeno una prova pratica (data.view) e una teorica. Si rimescola finché le regole sono rispettate. Per dev-1 restituisce tutti gli enigmi.
  * Lancia se la stanza non esiste. L'ordine restituito è quello in cui compaiono nella stanza (e sulle prop).
  */
 export function pickPuzzleIds(roomId: string, rng: () => number): string[] {
@@ -74,7 +77,7 @@ export function pickPuzzleIds(roomId: string, rng: () => number): string[] {
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
     picked = pool.slice(0, room.pick);
-    const ok = room.role === "elettricista"
+    const ok = !ROLES[room.role as RoleId].usesLanguages
       ? picked.some(isPractical) && picked.some((p) => !isPractical(p))
       : picked.filter(hasCode).length >= Math.ceil(room.pick / 2) && picked.some(isLogic);
     if (ok) break;

@@ -6,7 +6,7 @@ export type LanguageId =
   | "rust" | "php" | "kotlin" | "swift" | "ruby" | "dart" | "scala";
 
 /** Vista pratica 3D di una prova (data.view); senza view la prova è teorica. */
-export type PuzzleView = "wiring" | "panel" | "multimeter" | "procedure";
+export type PuzzleView = "wiring" | "panel" | "multimeter" | "procedure" | "ledger" | "documents" | "calculator";
 
 export interface Language {
   id: LanguageId;
