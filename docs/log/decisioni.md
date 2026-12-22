@@ -164,3 +164,6 @@ Richiesta del team (TODOLIST.txt): un gioco con lo stesso stile per il ruolo di 
 ## 2026-12-22 - nuova grafica: proposta A, "La linea"
 - Scelta dell'utente tra due proposte. Vale per sito, area aziende, area utente, admin e pagina di gioco.
 - Carattere Barlow (licenza OFL) ospitato in locale; tolto Outfit. Sui telefoni in orizzontale il pannello degli enigmi sta al centro.
+
+## 22/12/2026: giochi composti dalle aziende
+L'utente ha scelto di partire dalle stanze già pronte; la creazione di stanze con attività interattive è il passo dopo. Il gioco composto usa stanze di un solo ruolo e l'invito ne salva una copia. Dati nuovi: nome del gioco ed elenco delle stanze, nessun dato personale.

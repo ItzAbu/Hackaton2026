@@ -204,3 +204,12 @@ I campi completi sono in web/src/company/types.ts.
 - `GET /api/company/games`: i giochi disponibili (solo ruoli `available: true`), con stanze, durata, competenze e numero di candidati. Mai enigmi o soluzioni.
 - `GET /api/company/games/:role`: un gioco; 404 se il ruolo non è disponibile.
 - `GET /api/company/reports?role=&status=&from=&to=`: `{ role, candidates, completionRate, avgScore, bySkill, byRoom, rows }`. Punteggi in percentuale 0-100 (`null` senza partite concluse), `completionRate` da 0 a 1.
+
+## Giochi composti dall'azienda (token azienda)
+Un gioco composto è un elenco ordinato di stanze già pronte dello stesso ruolo. L'invito ne salva una copia: modificare o archiviare il gioco non cambia gli inviti già creati.
+- `GET /api/company/custom-games` → `{ games: [{ id, name, role, roomIds, candidates, createdAt }] }`, senza gli archiviati, dal più recente.
+- `POST /api/company/custom-games` body `{ name: 2-60, role, roomIds }` → 201 col gioco. `role` dev'essere disponibile; `roomIds` da 1 a 5, senza doppioni, tutte di quel ruolo. 400 `validation_error`; 409 `conflict` oltre 20 giochi attivi.
+- `PUT /api/company/custom-games/:id` stesso body → 200 · 404 se archiviato o di un'altra azienda.
+- `DELETE /api/company/custom-games/:id` → 204: lo archivia · 404 come sopra.
+- Le stanze di `GET /api/company/games` dicono anche quali attività interattive contengono (`views`: elenco di `data.view`), mai enigmi o soluzioni.
+- `GET /api/company/reports` accetta `customGameId`; senza, conta solo il gioco standard del ruolo.

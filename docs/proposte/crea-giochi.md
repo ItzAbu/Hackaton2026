@@ -1,6 +1,9 @@
 # Proposta: le aziende creano i propri giochi
 
-Stato: da discutere con l'utente (22/12/2026). Nessun codice prima della sua scelta.
+Stato (22/12/2026): l'utente ha scelto di partire dalle stanze già pronte. Poi vuole che le aziende creino anche le stanze, con attività interattive e non solo domande.
+
+**Passo 1, in corso:** l'azienda sceglie e ordina da 1 a 5 stanze già pronte dello stesso ruolo. L'invito salva una copia dell'elenco, quindi le versioni descritte sotto non servono ancora.
+**Passo 2, da progettare e rivedere con l'utente:** stanze create dall'azienda: ambiente, arredi in posizioni sicure, prove scritte da lei e attività interattive compilabili (fili da collegare, quadro, multimetro, registro, documenti, calcolatrice: nel motore ci sono già).
 
 ## Idea
 L'azienda non disegna stanze 3D: sceglie ambienti già pronti e ci mette dentro le prove. Il sistema appoggia da solo ogni prova su un oggetto della stanza (gli `slot` esistono già). Così il gioco è sempre giocabile, anche da telefono e visore.

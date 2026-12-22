@@ -10,7 +10,7 @@ Percorsi: `company/` = web/src/company/, `server/` = server/src/, `game/` e `can
 
 ## IN CORSO
 
-Nulla: ondata delle 17:30 chiusa, si rifà il piano.
+P4b passo 1: giochi composti dalle aziende con stanze già pronte (un agente Opus). Poi passo 2: stanze create dall'azienda con attività interattive, da progettare e rivedere con l'utente.
 
 ## APERTE
 
