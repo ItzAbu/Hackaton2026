@@ -1,9 +1,10 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
+import { buildFacts } from "./detail-facts";
 import { buildInsights } from "./insights";
 import { buildInterviewQuestions } from "./interview";
 import { clearNotes, loadNotes, saveNotes } from "./localstore";
 import { Icon, type IconName } from "./icons";
-import { DEV_ROOMS, ROOM_STATUS_LABEL, languageName, roomTitle } from "./rooms";
+import { ROOM_STATUS_LABEL, detailRoomTitle } from "./rooms";
 import { mmss } from "./format";
 import type { CandidateDetail, RoomStatus } from "./types";
 
@@ -15,57 +16,60 @@ const ROOM_ICON: Record<RoomStatus, IconName> = {
   timeout: "clock",
 };
 
-// Percorso nelle stanze (versione 2): nascosto se la partita è vecchia (nessun campo nuovo).
+// Percorso nelle stanze (versione 2): nascosto se la partita è vecchia (nessuna stanza nella risposta).
 export function RoomsPath({ data }: { data: CandidateDetail }) {
-  const { rooms, language, pauses, levelReached } = data;
-  if (!rooms && !language && !pauses && levelReached == null) return null;
-  // Le 5 tappe: se il server manda meno stanze, le mancanti risultano "bloccata".
-  const steps = rooms
-    ? DEV_ROOMS.map((r) => rooms.find((x) => x.level === r.level) ?? null).map((x, i) => ({
-        level: DEV_ROOMS[i].level,
-        title: x?.title ?? DEV_ROOMS[i].title,
-        room: x,
-      }))
-    : [];
-  const lang = languageName(language);
+  const { rooms, levelReached } = data;
+  if (!rooms?.length) return null;
   return (
     <section className="co-card" aria-labelledby="co-h-path">
       <h3 className="co-h2" id="co-h-path">Percorso nelle stanze</h3>
       {levelReached != null && (
         <p className="co-lead co-level-reached">
-          Livello raggiunto: <strong>{levelReached > 0 ? `${levelReached}/${DEV_ROOMS.length} · ${roomTitle(levelReached)}` : "nessuna stanza risolta"}</strong>
+          Livello raggiunto: <strong>{levelReached > 0 ? `${levelReached}/${rooms.length} · ${detailRoomTitle(data, levelReached)}` : "nessuna stanza risolta"}</strong>
         </p>
       )}
-      {steps.length > 0 && (
-        <ol className="co-rooms">
-          {steps.map(({ level, title, room }) => {
-            const st: RoomStatus = room?.status ?? "locked";
-            return (
-              <li key={level} className={`co-room co-room-${st}`}>
-                <span className="co-caption">Livello {level}</span>
-                <strong>{title}</strong>
-                <span className="co-room-status"><Icon name={ROOM_ICON[st]} size={16} /> {ROOM_STATUS_LABEL[st]}</span>
-                {room ? (
-                  <>
-                    <span>{room.score}/{room.maxScore} punti</span>
-                    <span className="co-caption">{room.solvedCount}/{room.totalPuzzles} enigmi · {room.durationSec == null ? "-" : mmss(room.durationSec)}</span>
-                  </>
-                ) : (
-                  <span className="co-caption">non raggiunta</span>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-      )}
-      <ul className="co-meta co-top">
-        {lang && <li>Linguaggio scelto: {lang}</li>}
-        {pauses && (
-          <li>
-            Pause: {pauses.count} {pauses.count === 1 ? "volta" : "volte"}, {Math.round(pauses.totalSec / 60 * 10) / 10} min in totale
+      <ol className="co-rooms">
+        {rooms.map((room) => (
+          <li key={room.id} className={`co-room co-room-${room.status}`}>
+            <span className="co-caption">Livello {room.level}</span>
+            <strong>{room.title}</strong>
+            <span className="co-room-status"><Icon name={ROOM_ICON[room.status]} size={16} /> {ROOM_STATUS_LABEL[room.status]}</span>
+            {room.status === "locked" ? (
+              <span className="co-caption">non raggiunta</span>
+            ) : (
+              <>
+                <span>{room.score}/{room.maxScore} punti</span>
+                <span className="co-caption">{room.solvedCount}/{room.totalPuzzles} enigmi · {room.durationSec == null ? "durata non disponibile" : mmss(room.durationSec)}</span>
+              </>
+            )}
           </li>
-        )}
-      </ul>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+// Come si è svolta la prova: fatti registrati, da chiarire con il candidato.
+export function FactsCard({ data }: { data: CandidateDetail }) {
+  return (
+    <section className="co-card" aria-labelledby="co-h-facts">
+      <h3 className="co-h2" id="co-h-facts">Come si è svolta la prova</h3>
+      <dl className="co-dl">
+        {buildFacts(data).map((f) => (
+          <Fragment key={f.label}>
+            <dt>{f.label}</dt>
+            <dd>
+              {f.value}
+              {f.details.length > 0 && (
+                <ul className="co-bullets">{f.details.map((t, i) => <li key={i}>{t}</li>)}</ul>
+              )}
+            </dd>
+          </Fragment>
+        ))}
+      </dl>
+      <p className="co-caption co-top">
+        Uscite dalla finestra e testi incollati possono avere molte cause, anche tecniche: sono domande da fare al candidato, non prove di scorrettezza.
+      </p>
     </section>
   );
 }

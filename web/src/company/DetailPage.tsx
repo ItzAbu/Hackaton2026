@@ -2,13 +2,15 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "re
 import { api } from "./api";
 import { MIN_BENCHMARK, percentileOf, type Benchmark } from "./benchmark";
 import { AttemptsChart, TimeChart } from "./charts";
-import { STATUS_LABEL, roleName, dateTime, describeEvent, mmss, mmssMs, num, pct, skillName } from "./format";
+import { STATUS_LABEL, roleName, dateTime, mmss, mmssMs, num, pct, skillName } from "./format";
 import { setPageTitle } from "./pagetitle";
 import { Icon, type IconName } from "./icons";
 import { Link, navigate } from "./router";
 import type { CandidateDetail, PuzzleResult, TimelineEntry } from "./types";
-import { InsightsCard, InterviewPanel, RoomsPath } from "./DetailExtras";
-import { roomTitle } from "./rooms";
+import { FactsCard, InsightsCard, InterviewPanel, RoomsPath } from "./DetailExtras";
+import { eventText } from "./detail-facts";
+import { ScoreExplanation } from "./ScoreExplanation";
+import { detailRoomTitle } from "./rooms";
 import { InviteCard } from "./InviteCard";
 import { clearNotes, setFlag } from "./localstore";
 import { CandAvatar, ErrorBox, Loader, Progress, StatusBadge, useToast } from "./ui";
@@ -98,9 +100,8 @@ function groupByRoom(data: CandidateDetail, puzzles: PuzzleResult[]): { key: str
     map.set(k, [...(map.get(k) ?? []), p]);
   }
   const out = [...map.entries()].map(([k, rows]) => {
-    const room = data.rooms?.find((r) => r.id === k);
-    const level = room?.level ?? rows[0].level;
-    return { key: k || "other", level, title: `Livello ${level} · ${room?.title ?? roomTitle(level)}`, rows };
+    const level = data.rooms?.find((r) => r.id === k)?.level ?? rows[0].level;
+    return { key: k || "other", level, title: `Livello ${level} · ${detailRoomTitle(data, level)}`, rows };
   });
   out.sort((a, b) => a.level - b.level);
   return out;
@@ -198,10 +199,8 @@ export function DetailPage({ id }: { id: string }) {
   }
 
   const { candidate, session, score, puzzles, metrics, timeline } = data;
-  const a = metrics?.anomalies;
   const frac = score && score.max > 0 ? score.total / score.max : 0;
   const solved = puzzles ? puzzles.filter((p) => p.solved).length : null;
-  const dev = session?.device;
 
   const panelProps = (t: TabId) => ({
     role: "tabpanel" as const,
@@ -257,8 +256,6 @@ export function DetailPage({ id }: { id: string }) {
           <dt>Concluso il</dt><dd>{session?.finishedAt ? dateTime(session.finishedAt) : "-"}</dd>
           <dt>Durata</dt>
           <dd>{session?.durationSec != null ? `${mmss(session.durationSec)} (limite ${mmss(session.timeLimitSec)})` : "-"}</dd>
-          <dt>Dispositivo</dt>
-          <dd>{dev ? `${dev.class}, schermo ${dev.screenBand}, ${dev.avgFps} fps medi` : "non rilevato"}</dd>
         </dl>
         <div className="co-actions co-noprint">
           <Link to="/company/candidates" className="co-btn co-btn-secondary">Torna all'elenco</Link>
@@ -339,6 +336,8 @@ export function DetailPage({ id }: { id: string }) {
           </div>
         )}
         {score && <RoomsPath data={data} />}
+        {session?.startedAt && <FactsCard data={data} />}
+        {session && <ScoreExplanation data={data} />}
         {score && <InsightsCard data={data} />}
         <p className="co-notice co-top" role="note">
           Il punteggio è un supporto alla decisione: decide una persona. Il candidato può chiedere spiegazioni e revisione.
@@ -381,14 +380,6 @@ export function DetailPage({ id }: { id: string }) {
                 </section>
               ))}
             </div>
-            <section className="co-card co-card-warn">
-              <h3 className="co-h2">Anomalie</h3>
-              <p>
-                {a?.focusLostCount ?? 0} uscite dalla finestra ({Math.round((a?.focusLostMs ?? 0) / 1000)} s in totale),{" "}
-                {a?.pasteCount ?? 0} incolla ({a?.pasteChars ?? 0} caratteri).
-              </p>
-              <p className="co-muted">Da chiarire con il candidato, non escludono nessuno.</p>
-            </section>
           </div>
         )}
       </div>
@@ -411,7 +402,7 @@ export function DetailPage({ id }: { id: string }) {
                 <li key={i}>
                   <span className="co-vt-icon" aria-hidden="true"><Icon name={EVENT_ICON[e.type] ?? "info"} size={16} /></span>
                   <time className="co-vt-time">{mmssMs(e.t)}</time>
-                  <span>{describeEvent(e)}</span>
+                  <span>{eventText(e)}</span>
                 </li>
               ))}
             </ol>

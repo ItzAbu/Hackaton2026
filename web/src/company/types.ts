@@ -24,6 +24,8 @@ export interface CreatedCandidate {
 }
 
 export interface CandidateListItem {
+  /** Versione 3: modalità usata più a lungo. */
+  mode?: PlayMode | null;
   id: string;
   name: string;
   email: string;
@@ -58,7 +60,12 @@ export interface RoomResult {
   maxScore: number;
 }
 
+export type PlayMode = "desktop" | "mobile" | "vr";
+
 export interface SessionInfo {
+  /** Versione 3: modalità usata più a lungo e tutte quelle usate. */
+  mode?: PlayMode | null;
+  modesUsed?: PlayMode[];
   startedAt: string;
   finishedAt: string | null;
   durationSec: number | null;
@@ -94,6 +101,9 @@ export interface PuzzleResult {
 }
 
 export interface Metrics {
+  /** Versione 3: null = dato non raccolto. */
+  process?: { avgFirstActionMs: number | null; reopenedPuzzles: number | null; avgRecoveryMs: number | null; solvedAfterHint: number | null };
+  techIssues?: { lowFps: number; network: number; xrExit: number } | null;
   accuracy: number | null;
   speedVsExpected: number | null;
   avgAttempts: number | null;
@@ -102,7 +112,7 @@ export interface Metrics {
   consistency: number | null;
   puzzleOrder: string[];
   exploration: { objectsInteracted: number; objectsTotal: number; areaCoverage: number };
-  anomalies: { focusLostCount: number; focusLostMs: number; pasteCount: number; pasteChars: number };
+  anomalies: { focusLostCount: number; focusLostMs: number; pasteCount: number; pasteChars: number; fullscreenExitCount?: number | null; fullscreenAwayMs?: number | null };
 }
 
 export interface TimelineEntry {

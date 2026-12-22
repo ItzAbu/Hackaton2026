@@ -66,3 +66,7 @@ File: server/prisma/schema.prisma, server/src/telemetry, server/src/services, se
 ## 2026-12-22 11:40 - esperto
 SEC-3: IP solo in memoria, limiti per IP al login, log senza ricerche, intestazioni di sicurezza su Netlify
 File: server/src/middleware, server/src/auth/login-routes.ts, server/src/app.ts, netlify.toml
+
+## 2026-12-22 11:42 - be-dashboard, cervello
+B-D1: come si è svolta la prova nel dettaglio candidato, con i dati v3 e la spiegazione del punteggio montata
+File: web/src/company/DetailPage.tsx, web/src/company/detail-facts.ts
