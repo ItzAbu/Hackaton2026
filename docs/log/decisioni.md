@@ -146,3 +146,12 @@ Richiesta del team (TODOLIST.txt): un gioco con lo stesso stile per il ruolo di 
   - WebSocket `/api/pad?code=XXXX&role=game|pad`: il server inoltra i messaggi testo (≤256 byte) tra i due lati, al massimo un `game` e un `pad` per codice, avvisa con `{"t":"peer","connected":bool}`, limita a 60 messaggi/s, NON salva nulla. Formato dei messaggi: web/src/services/padProtocol.ts.
 - Dati: nessun dato nuovo in docs/dati.md: gli ingressi del joystick non si conservano.
 - Frontend nel frattempo: relay solo di sviluppo nel server Vite (web/vite.config.ts) con le stesse rotte; codice generato nel browser.
+
+## 2026-12-22 - un cervello e due team
+- Richiesta dell'utente: la sessione principale di Claude è il cervello e coordina `capo-frontend` e `capo-backend`, ognuno con i suoi operatori e il suo swarm ruflo.
+- Branch unico `hack_iisve` (contiene già `frontend` e `backend`). Commit e push solo dal cervello. `/cervello` sostituisce `/team-frontend` e `/team-backend`.
+- Il processo in background di ruflo è spento (claude-flow.config.json).
+
+## 2026-12-22 - si lavora su main, solo GitHub
+- Decisione dell'utente: branch unico `main` su GitHub (ItzAbu/Hackaton2026, ora privata), non `hack_iisve`. Sostituisce la scelta del branch nella voce precedente.
+- Ogni passo si registra con una voce nello storico e un commit; push automatici su `main`, mai forzati.

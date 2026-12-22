@@ -123,4 +123,4 @@ Il contratto completo tra sito e server è in `docs/api-contract.md`, il formato
 
 ## Come lavora il team
 
-Due team (frontend e backend) su branch separati: regole in `CLAUDE.md` e `LEGGIMI.md`. Lo stato di ciascuno è in `docs/stato-frontend.md` e `docs/stato-backend.md`.
+Un cervello (la sessione principale di Claude) coordina due team, frontend e backend, sullo stesso branch: regole in `CLAUDE.md` e `LEGGIMI.md`. Lo stato di ciascuno è in `docs/stato-frontend.md` e `docs/stato-backend.md`.

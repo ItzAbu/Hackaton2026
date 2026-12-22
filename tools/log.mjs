@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // Aggiunge una voce allo storico del team.
-// Uso: node tools/log.mjs frontend|backend "autore" "cosa è cambiato e perché" file1 [file2 ...]
+// Uso: node tools/log.mjs cervello|frontend|backend "autore" "cosa è cambiato e perché" file1 [file2 ...]
 import { appendFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const [team, autore, testo, ...files] = process.argv.slice(2);
-if (!["frontend", "backend"].includes(team) || !autore || !testo) {
-  console.error('Uso: node tools/log.mjs frontend|backend "autore" "cosa è cambiato e perché" file1 [file2 ...]');
+if (!["cervello", "frontend", "backend"].includes(team) || !autore || !testo) {
+  console.error('Uso: node tools/log.mjs cervello|frontend|backend "autore" "cosa è cambiato e perché" file1 [file2 ...]');
   process.exit(1);
 }
 

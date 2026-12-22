@@ -1,0 +1,8 @@
+
+## 2026-12-22 10:48 - cervello
+Riorganizzazione: un cervello e due team (capo-frontend, capo-backend) con ruflo, branch unico hack_iisve; /cervello sostituisce /team-frontend e /team-backend
+File: CLAUDE.md, .claude/commands/cervello.md, .claude/agents/capo-frontend.md, .claude/agents/capo-backend.md, claude-flow.config.json, tools/log.mjs, LEGGIMI.md, README.md, .gitignore
+
+## 2026-12-22 10:58 - cervello
+Branch di lavoro: main su GitHub al posto di hack_iisve; ogni passo con voce nello storico, commit e push
+File: CLAUDE.md, LEGGIMI.md, .claude/commands/cervello.md, docs/log/decisioni.md

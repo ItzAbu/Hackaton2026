@@ -31,3 +31,8 @@ cloudflared*
 .team/
 graphify-out/
 guida_configurazione_kimi_e_ccr.md
+
+# Stato locale di ruflo
+.swarm/
+.claude-flow/
+.claude/memory.db*

@@ -5,69 +5,30 @@ L'installazione l'ha già fatta `installa-pc-frontend.ps1` o `installa-pc-backen
 ## Cos'è il progetto
 Una piattaforma in cui le aziende valutano i candidati con escape room 3D, una per ruolo. Leggete `docs/prodotto.md` e `docs/roadmap.md`: la roadmap dice cosa fa ogni team in ogni fase.
 
-## Prima volta
+## Chi fa cosa
 
-1. Aprite `avvia-claude.cmd` e accedete con il vostro account Claude Pro.
-2. Scrivete il contratto API, una volta sola. Sul PC frontend, in un terminale nella cartella del progetto:
-
-   ```
-   git switch main
-   ```
-
-   Aprite `avvia-claude.cmd`, passate in modalità plan (Shift+Tab) e fate scrivere `docs/api-contract.md` descrivendo l'app. Poi:
-
-   ```
-   git add docs/api-contract.md
-   git commit -m "Contratto API"
-   git push
-   git switch frontend
-   git merge main
-   git push
-   ```
-
-3. Sul PC backend:
-
-   ```
-   git fetch
-   git merge origin/main
-   git push
-   ```
+- **Cervello**: la sessione principale di Claude. Divide l'obiettivo, fissa il contratto tra i team, controlla i risultati, fa i commit.
+- **Team frontend**: `capo-frontend` con gli operatori `fe-*`.
+- **Team backend**: `capo-backend` con gli operatori `be-*`.
+- **Ruflo** (plugin): uno swarm e una memoria per ogni team. Se `/mcp` lo dà come non connesso, riconnettetelo da lì; i comandi `npx` funzionano comunque.
 
 ## Ogni giorno
 
 | Finestra | A cosa serve | Cosa scrivere dentro |
 | --- | --- | --- |
-| `avvia-claude.cmd` | Capo team Claude con i sotto-agenti | `/team-frontend <obiettivo>` oppure `/team-backend <obiettivo>` |
+| `avvia-claude.cmd` | Il cervello, con i due team | `/cervello <obiettivo>` |
 | `avvia-gpt.cmd` | GPT per i task ripetitivi, senza consumare il Pro | `/gpt frontend` oppure `/gpt backend` |
 | `avvia-tunnel-mac.cmd` (solo frontend) | Collegamento al Mac per le immagini | Niente: lasciatela aperta |
 
-Quando GPT ha finito la coda, dite al capo Claude di controllarla.
+Quando GPT ha finito la coda, dite al cervello di controllarla.
 
-## Unire il lavoro, ogni ora circa
+## Branch
 
-Una persona:
-
-```
-git switch main
-git pull
-git merge origin/frontend
-git merge origin/backend
-git push
-```
-
-Poi ognuno, sul proprio branch:
-
-```
-git fetch
-git merge origin/main
-git push
-```
-
-I due team toccano cartelle diverse, quindi i conflitti dovrebbero essere rari.
+Si lavora tutti su `main` (GitHub, `origin`): i vecchi branch `frontend` e `backend` sono già uniti lì. Prima di iniziare fate `git pull`. Se lavorate da due computer, datevi obiettivi di team diversi.
 
 ## Storico
 
-Ogni modifica va in `docs/log/<team>.md` con `node tools/log.mjs`. Le decisioni comuni vanno in `docs/log/decisioni.md`.
+Ogni modifica va in `docs/log/<team>.md` (o `cervello.md`) con `node tools/log.mjs`. Le decisioni comuni vanno in `docs/log/decisioni.md`.
 
 ## Grafiche dal Mac
 

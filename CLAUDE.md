@@ -2,23 +2,26 @@
 
 Piattaforma web con cui le aziende valutano i candidati tramite giochi: per ogni ruolo c'è un'escape room 3D, con stanze di difficoltà crescente. Dettagli in docs/prodotto.md.
 
-Due team, due computer, una repository, due app separate.
+Un progetto solo, un branch solo (`main`, che contiene già tutto `frontend` e `backend`): un cervello e due team.
 
-| Team | Branch | Cartelle |
+| Ruolo | Chi è | Cartelle |
 | --- | --- | --- |
-| frontend | frontend | web/** (tranne web/src/company/**) |
-| backend | backend | server/** e web/src/company/** |
+| cervello | la sessione principale di Claude (`/cervello <obiettivo>`) | contratto, decisioni, configurazioni alla radice |
+| team frontend | `capo-frontend` con gli operatori fe-* | web/** (tranne web/src/company/**) |
+| team backend | `capo-backend` con gli operatori be-* | server/** e web/src/company/** |
+
+La sessione principale è sempre il cervello: pianifica, delega ai capi, controlla e unisce; non scrive codice dell'app, tranne correzioni minime. Regole complete in .claude/commands/cervello.md. Ruflo tiene uno swarm e una memoria per team (namespace `cervello`, `frontend`, `backend`). Per questo progetto valgono queste regole e questi agenti, non quelli generici della cartella superiore (../CLAUDE.md, ../.team).
 
 Stack: web = Vite, React, TypeScript, three.js con @react-three/fiber; server = Node, Fastify, Prisma, SQLite.
 
-- Il contratto tra i team è docs/api-contract.md, lo schema delle stanze è docs/room-schema.md. Si cambiano solo su main, se le due persone sono d'accordo.
+- Il contratto tra i team è docs/api-contract.md, lo schema delle stanze è docs/room-schema.md. Li cambia solo il cervello, se le due persone sono d'accordo.
 - Le soluzioni delle stanze esistono solo sul server. Il client non le riceve mai e non calcola il punteggio.
 - I dati raccolti dal gioco sono solo quelli di docs/dati.md. Per aggiungerne uno serve l'accordo di entrambi, con scopo e conservazione scritti lì.
 - Chi si blocca non inventa: risponde BLOCCATO. Il capo team fa salire il task di livello: GPT o Haiku, poi Sonnet, poi `esperto` (Opus), poi voi due.
-- Ogni team scrive solo il proprio docs/stato-<team>.md.
-- File comuni (configurazioni alla radice): li modifica una persona alla volta, avvisando l'altra.
+- Ogni team scrive solo il proprio docs/stato-<team>.md. Le richieste tra i team passano dal cervello, che è l'unico a fare commit e push.
+- File comuni (configurazioni alla radice): li modifica solo il cervello.
 - Le grafiche raster si generano sul Mac con tools/genera_asset.mjs e docs/assets.json, mai con segnaposto o immagini prese dal web. Icone e loghi restano SVG.
-- Ogni modifica va registrata nello storico con tools/log.mjs. Le decisioni comuni vanno in docs/log/decisioni.md.
+- Ogni modifica va registrata passo per passo: una voce nello storico con tools/log.mjs e un commit piccolo su `main`, poi push su GitHub (`origin`). Le decisioni comuni vanno in docs/log/decisioni.md.
 
 ## Piano backend in corso (18/12, notte)
 
@@ -33,7 +36,7 @@ Stack: web = Vite, React, TypeScript, three.js con @react-three/fiber; server = 
 - Home: tolta "Perché adesso", roadmap con linea di avanzamento, sfondo lungo tutta la pagina. Schede senza barra di scorrimento. Dashboard e admin con la stessa grafica della home; corretta la stampa bianca del dettaglio candidato.
 
 ### Aperto
-- Il branch frontend (elettricista, telefono, VR) non è unito in backend: unione prevista nella Fase 0 del Piano 2. Conflitti solo in CLAUDE.md e docs/log/decisioni.md. Per la VR manca sul server il relay (POST /api/play/:token/pad, WebSocket /api/pad).
+- Branch frontend e backend uniti: Fase 0 e Fase A del Piano 2 fatte (task 1-3, vedi docs/stato-backend.md); resta il link in web/src/pages/HomePage.tsx:24 da portare su /login. Per la VR manca sul server il relay (POST /api/play/:token/pad, WebSocket /api/pad).
 - Eventi di uscita dallo schermo intero: dato nuovo, serve l'accordo di entrambi.
 - Favicon mancante in web/index.html (frontend): richiesta in docs/stato-backend.md.
 - Prova online spenta il 18/12 su richiesta: nessun tunnel Cloudflare. Server locale sulla 3100 (server/prisma/public.db, web/dist) riavviato con il login unico.
@@ -107,7 +110,7 @@ Ok necessari: modifiche ai file del frontend (HomePage.tsx, GameScreen.tsx); cam
 
 ### Regole di esecuzione
 - Sub-agenti: Opus per grafica e lavori pesanti; il resto Sonnet o Haiku secondo la difficoltà. Controllare che non siano fermi.
-- In parallelo al massimo 2 sub-agenti e solo su file diversi.
+- In parallelo al massimo 2 operatori in tutto (1 per team se lavorano entrambi) e solo su file diversi. I capi team non contano.
 - Test del server sempre su un database temporaneo (purgeExpired cancella dati).
 
 ## Ripartire da un contesto vuoto (team frontend)
