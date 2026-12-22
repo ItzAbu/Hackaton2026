@@ -63,7 +63,11 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
           </button>
         </div>
         <nav id="co-nav" className="co-nav" onClick={closeIfNarrow} aria-label="Menu principale">
-          {NAV.map((n) => (
+          {NAV.map((n) => n.external ? (
+            <a key={n.to} href={n.to} className="co-nav-item">
+              <span>{n.label}</span>
+            </a>
+          ) : (
             <Link
               key={n.to}
               to={n.to}

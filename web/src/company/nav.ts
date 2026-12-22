@@ -3,6 +3,8 @@ export interface NavItem {
   to: string;
   label: string;
   soon?: boolean;
+  /** Pagina fuori dall'area aziende: link normale a pagina intera */
+  external?: boolean;
 }
 
 export const NAV: NavItem[] = [
@@ -18,6 +20,7 @@ export const NAV: NavItem[] = [
   { to: "/company/privacy", label: "Privacy e dati" },
   { to: "/company/settings", label: "Impostazioni" },
   { to: "/company/review", label: "Lascia una recensione" },
+  { to: "/guida", label: "Chiedi alla guida", external: true },
   { to: "/company/help", label: "Aiuto" },
 ];
 

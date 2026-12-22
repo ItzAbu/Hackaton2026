@@ -411,3 +411,11 @@ File: server/src/config.ts, docs/deploy.md
 ## 2026-12-18 08:17 - capo-backend
 Server pubblico tramite tunnel Cloudflare temporaneo sulla 3100 (build web, db push su public.db, JWT_SECRET nuovo): richiesta dell'utente, Railway richiede il suo account
 File: docs/stato-backend.md
+
+## 2026-12-22 23:38 - capo-backend
+Agentic Web: preparati i task backend da delegare (strumento Agent non disponibile), nessun codice scritto
+File: docs/stato-backend.md
+
+## 2026-12-22 23:42 - be-core
+T1 guida agentica: file pubblici (manifest, rete, links.json), CORS aperto per file e MCP, CSP connect-src https:, percorsi Netlify; test 17/17
+File: server/src/agentic/public.ts, server/src/agentic/public.test.ts, server/src/app.ts, server/src/middleware/security.test.ts, server/.env.example, server/functions/api.mts

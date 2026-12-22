@@ -1,6 +1,6 @@
 // Costruisce l'app Fastify: plugin comuni e rotte. Usato da index.ts e dai test.
-import Fastify from "fastify";
-import cors from "@fastify/cors";
+import Fastify, { type FastifyRequest } from "fastify";
+import cors, { type FastifyCorsOptions } from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
@@ -26,6 +26,10 @@ import { candidateRoutes } from "./routes/candidates.js";
 import { customRoomRoutes } from "./routes/custom-rooms.js";
 import { loadCompanyRooms } from "./rooms/company-rooms.js";
 import { demoRoutes } from "./routes/demo.js";
+import { PUBLIC_AGENTIC_PATHS, publicAgenticRoutes } from "./agentic/public.js";
+import { mcpRoutes } from "./agentic/mcp.js";
+import { llmRoutes } from "./agentic/llm.js";
+import { byokRoutes } from "./agentic/byok.js";
 
 // Nei log solo il percorso: la query può avere nomi ed email cercati dall'admin o codici.
 // Il token d'invito è la credenziale del candidato: mascherato nelle API e nelle pagine del sito
@@ -39,7 +43,17 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
     trustProxy: config.trustProxy,
     logger: opts.logger === false ? false : { level: "info", base: null, serializers: { req: (req) => ({ method: req.method, url: logPath(req.url) }) } },
   });
-  await app.register(cors, { origin: config.webUrl });
+  // CORS aperto (senza credenziali) solo per i file pubblici della guida agentica e per l'MCP; il resto solo il nostro sito
+  await app.register(cors, {
+    delegator: (req: FastifyRequest, done: (err: Error | null, options: FastifyCorsOptions) => void) => {
+      const url = req.url.split("?")[0];
+      if (PUBLIC_AGENTIC_PATHS.includes(url)) return done(null, { origin: "*", methods: ["GET", "HEAD", "OPTIONS"] });
+      if (url === "/api/agentic/mcp") {
+        return done(null, { origin: "*", methods: ["POST", "OPTIONS"], allowedHeaders: ["Content-Type", "Accept", "Mcp-Protocol-Version", "Mcp-Session-Id"] });
+      }
+      done(null, { origin: config.webUrl });
+    },
+  });
   // Header di sicurezza (gli stessi per le pagine su Netlify: netlify.toml): CSP compatibile con il sito (Vite, React, three.js), niente iframe, niente Referer
   await app.register(helmet, {
     contentSecurityPolicy: {
@@ -50,7 +64,8 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
         styleSrc: ["'self'", "'unsafe-inline'"],
         imgSrc: ["'self'", "data:", "blob:"],
         fontSrc: ["'self'", "data:"],
-        connectSrc: ["'self'"],
+        // https: per caricare dal browser reti e MCP di altri siti (docs/agentic-web.md); in sviluppo anche il sito di prova locale
+        connectSrc: ["'self'", "https:", ...(config.isProduction ? [] : ["http://localhost:*", "http://127.0.0.1:*"])],
         workerSrc: ["'self'", "blob:"],
         objectSrc: ["'none'"],
         baseUri: ["'self'"],
@@ -76,7 +91,8 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
   // a metà (darebbe un risultato vuoto senza errori). Se il database non risponde la richiesta fallisce.
   app.addHook("onRequest", async (request) => {
     const url = request.routeOptions.url;
-    if (url?.startsWith("/api/") && url !== "/api/health") await loadCompanyRooms(request.log);
+    // La guida agentica usa solo il catalogo standard: niente database per le sue rotte pubbliche
+    if (url?.startsWith("/api/") && url !== "/api/health" && !url.startsWith("/api/agentic/")) await loadCompanyRooms(request.log);
   });
 
   app.get("/api/health", async () => ({ ok: true }));
@@ -97,6 +113,11 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
   await app.register(adminAuthRoutes, { prefix: "/api/admin" });
   await app.register(adminRoutes, { prefix: "/api/admin" });
   await app.register(adminCompanyRequestRoutes, { prefix: "/api/admin" });
+  // Guida agentica (docs/agentic-web.md): file pubblici alla radice, MCP, router del modello e BYOK
+  await app.register(publicAgenticRoutes);
+  await app.register(mcpRoutes, { prefix: "/api/agentic" });
+  await app.register(llmRoutes, { prefix: "/api/agentic" });
+  await app.register(byokRoutes, { prefix: "/api/agentic" });
 
   // Sito compilato servito dallo stesso server (un solo indirizzo pubblico)
   // Niente wildcard: false: fisserebbe l'elenco dei file all'avvio e una ricompilazione darebbe pagina bianca

@@ -1,0 +1,74 @@
+# Consegna su Devpost: bozza (Open Agentic Web Challenge)
+
+Bozza preparata dal cervello il 23/12/2026. Da rileggere prima dell'invio: le parti tra `<...>` le completi tu, le righe con [verifica] vanno controllate sul regolamento.
+
+## Cosa chiede la gara (da fonti pubbliche, regolamento non leggibile da questa sessione)
+- Consegna entro **11 gennaio 2027, 16:00 UTC** (17:00 in Italia).
+- URL pubblico del sito agentico, testo di presentazione, schermate.
+- Video **sotto i 2 minuti**, pubblico su YouTube, con il progetto che gira nel browser; meglio con la tua voce. [verifica]
+- Primo passaggio: controllo di conformità alla specifica (passa o non passa). Secondo: quattro criteri con lo stesso peso: realizzazione tecnica, design, impatto potenziale, qualità dell'idea.
+- Maggiorenni, anche da soli. Testi in inglese.
+- Una fonte dice che sul sito va indicata l'email dell'account Otari (Mozilla) per abbinare l'uso. [verifica sul regolamento prima di pubblicare un'email]
+- Se il progetto esisteva prima dell'apertura della gara va aggiornato in modo significativo e l'aggiornamento va spiegato. [verifica data e regola]
+
+## Testo in inglese (da incollare su Devpost)
+
+### Tagline
+Hiring through play, now open to the agentic web: SkillEscape publishes its own agent network so any browser, and any other agent site, can ask which escape rooms fit a job role.
+
+### Inspiration
+SkillEscape lets companies assess candidates with 3D escape rooms built around real job tasks: a developer debugs code in a server room, an electrician wires a panel on a building site. Recruiters kept asking the same questions: which rooms fit this role, how long does it take, what does it measure. We wanted those answers to be available to people and to agents, on the open web, without a proprietary platform in the middle.
+
+### What it does
+- **SkillEscape is an agent site.** It publishes a public, data-only agent network (`skillescape_guide`) with two agents: `guide`, the front agent, and `room_catalog`, grounded in the live room catalog through a public read-only MCP server.
+- **"Ask the guide" runs in the browser.** The page `/guida` runs the network in JavaScript: it validates the network before any model call, delegates between agents, calls MCP tools and streams the answer, with a visible trace of every step.
+- **Pluggable inference.** By default the site's own router answers (key kept on the server, with per-IP and daily spending limits). Visitors can bring their own key (BYOK) for an allowed OpenAI-compatible router, including Mozilla Otari; the key stays in their browser and is never sent to other sites.
+- **Composable with other sites.** With the visitor's consent the guide loads an exact named network from another origin (our demo partner `training_advisor`) and runs it locally with SkillEscape's router. Private context does not cross the boundary unless a field is explicitly allowed.
+- **User-owned writes.** A logged-in company can ask the guide to create a game from the suggested rooms. The runtime, not the model, shows the destination and the arguments and waits for confirmation; then it shows the receipt.
+- **Safe by default.** Invalid networks, composition cycles, over-budget requests and denied origins stop with visible errors. Room solutions never leave the server, and no candidate data is ever given to agents.
+
+### How we built it
+- Existing stack: React, TypeScript, three.js (@react-three/fiber) on the front end; Node, Fastify, Prisma on the server.
+- Public artifacts in the format of the nsDeploy reference implementation: `agent-manifest.json`, `agents/skillescape_guide.network.json` (Neuro SAN data model, JSON is valid HOCON), `links.json`, served with CORS.
+- A small TypeScript runtime with no new dependencies: network validation, peer loading with consent and exact-name resolution, MCP client, OpenAI-compatible model client with streaming, site actions with confirmation, execution limits (depth, agent calls, remote calls, concurrency, time) and a trace.
+- Server: public MCP endpoint (`list_roles`, `list_rooms`), default router with spending limits and a deterministic mock for tests, BYOK forwarding proxy limited to allowed routers.
+- A second test site on another origin with valid, invalid, cyclic and private-context probe networks, plus an end-to-end browser test that checks every MVP interoperability item.
+
+### What's new since the challenge opened
+<Scrivi qui cosa c'era già prima (gioco, area aziende) e cosa è nuovo: tutta la parte agentica, la pagina /guida, MCP, router, BYOK, collegamento con altri siti, prove di conformità.>
+
+### Challenges we ran into
+Keeping one strict rule from the original product, room solutions exist only on the server, while publishing instructions that are public by design. The agents only see public catalog data; scoring stays on the server.
+
+### Accomplishments
+<Da completare dopo le prove: numero di test, schermate, prove di conformità superate.>
+
+### What's next
+More roles (accountant, customer support), more partner networks (training providers, job boards), and model-compatibility declarations in the manifest.
+
+### Built with
+react, typescript, three.js, vite, node.js, fastify, prisma, sqlite, mcp, json-schema
+
+### Try it
+- Site: `<URL del sito>`
+- Network URL: `<URL del sito>/skillescape_guide` (manifest at `<URL del sito>/agent-manifest.json`)
+- Partner test site: `<URL del secondo sito>/training_advisor`
+- Sample questions: "Which rooms fit a junior electrician?", "How does a SkillEscape assessment work?", "Quali stanze uso per uno sviluppatore junior?"
+
+## Copione del video (sotto i 2 minuti, la tua voce, niente musica protetta né marchi di altri)
+| Tempo | Schermo | Cosa dire (in inglese) |
+| --- | --- | --- |
+| 0:00-0:12 | Home di SkillEscape | "SkillEscape lets companies assess candidates with 3D escape rooms built on real job tasks. Today it is also an open agent site." |
+| 0:12-0:25 | `agent-manifest.json` e la rete nel browser | "We publish a data-only agent network: a front agent, the guide, and a room catalog agent grounded through a public MCP server." |
+| 0:25-0:50 | /guida: domanda sull'elettricista, traccia aperta | "The network runs right here in the browser. It validates the network, the guide delegates to the catalog, the catalog calls MCP, and every step is in the trace." |
+| 0:50-1:10 | Consenso e `training_advisor` | "With my consent, the guide loads an exact named network from another site and runs it locally, with our router. No keys and no private context go to that site." |
+| 1:10-1:30 | Conferma di `create_game` e ricevuta | "Writes are owned by the user: the runtime shows the destination and arguments, I confirm, and I get a receipt." |
+| 1:30-1:45 | Errori: ciclo, rete non valida, origine negata | "Invalid networks, cycles, budgets and denied origins fail closed, with visible errors." |
+| 1:45-1:58 | Impostazioni BYOK, poi home | "Inference is pluggable: our default router, or your own key, which never leaves your browser. SkillEscape: hiring through play, on the open agentic web." |
+
+## Cosa devi fare tu (in ordine)
+1. Collegare GitHub alla sessione per il push (vedi il resoconto della notte) e unire il branch.
+2. Mettere online il sito (Netlify o Railway, docs/deploy*.md) e impostare `AGENTIC_LLM_BASE_URL`, `AGENTIC_LLM_API_KEY`, `AGENTIC_LLM_MODEL` (per esempio la tua chiave Otari: `https://eu.api.otari.ai/api/v1`), poi `AGENTIC_PEER_TRAINING_URL`.
+3. Pubblicare il secondo sito (`tools/sito-prova/README.md`).
+4. Leggere il regolamento (open source? email Otari? data del progetto?) e decidere sul codice pubblico.
+5. Registrare il video, caricarlo su YouTube come pubblico, inviare su Devpost entro il 9 gennaio, tenere il sito online almeno fino al 18 gennaio.

@@ -28,6 +28,19 @@ export function parseTrustProxy(value: string | undefined): string | false {
   return list;
 }
 
+// Guida agentica (docs/agentic-web.md): tutte facoltative, stringa vuota = assente
+const envList = (v: string | undefined) => (v ?? "").split(",").map((s) => s.trim().replace(/\/+$/, "")).filter(Boolean);
+const envNum = (v: string | undefined, d: number) => (Number(v) > 0 ? Number(v) : d);
+const BYOK_ROUTERS = [
+  "https://eu.api.otari.ai/api/v1",
+  "https://api.otari.ai/api/v1",
+  "https://api.openai.com/v1",
+  "https://openrouter.ai/api/v1",
+  "https://api.groq.com/openai/v1",
+  "https://generativelanguage.googleapis.com/v1beta/openai",
+  "https://api.mistral.ai/v1",
+];
+
 export const config = {
   isProduction,
   trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
@@ -40,4 +53,16 @@ export const config = {
   retentionDays: 180,
   // Azienda a cui sono legati i candidati della demo pubblica
   demoCompanyEmail: process.env.DEMO_COMPANY_EMAIL ?? "demo@example.com",
+  agentic: {
+    llmBaseUrl: (process.env.AGENTIC_LLM_BASE_URL ?? "").trim().replace(/\/+$/, ""), // "mock" = modello finto
+    llmApiKey: (process.env.AGENTIC_LLM_API_KEY ?? "").trim(),
+    llmModel: (process.env.AGENTIC_LLM_MODEL ?? "").trim(),
+    llmMaxTokens: envNum(process.env.AGENTIC_LLM_MAX_TOKENS, 1024),
+    dailyRequests: envNum(process.env.AGENTIC_LLM_DAILY_REQUESTS, 1000),
+    dailyTokens: envNum(process.env.AGENTIC_LLM_DAILY_TOKENS, 1_000_000),
+    byokRouters: process.env.AGENTIC_BYOK_ROUTERS?.trim() ? envList(process.env.AGENTIC_BYOK_ROUTERS) : BYOK_ROUTERS,
+    peerTrainingUrl: (process.env.AGENTIC_PEER_TRAINING_URL ?? "").trim(),
+    denyOrigins: envList(process.env.AGENTIC_DENY_ORIGINS),
+    timeoutMs: 60_000, // non da env: i test lo abbassano
+  },
 };

@@ -1,5 +1,47 @@
 # Stato team backend
 
+## Agentic Web (22/12): task pronti da delegare, nessun codice ancora scritto
+capo-backend non ha lo strumento Agent. Contratto: docs/agentic-web.md (fonte di verità, ogni operatore lo legge tutto, con CLAUDE.md e "Guida agentica" di docs/dati.md).
+
+Regole per tutti i brief:
+- Ponytail: leggere /home/user/DietrichGebert/ponytail/AGENTS.md. Soluzione più piccola completa, niente dipendenze nuove, scorciatoie con commento `shortcut:`.
+- Solo i file del proprio task. Niente commit né push. Mai nei log corpi delle richieste o header Authorization. Chi si blocca risponde BLOCCATO.
+- Test (database temporaneo già in server/.env): `cd server && set -a && . ./.env && set +a && npx vitest run <propri file>`, poi `npm run typecheck`.
+- A fine task: `node tools/log.mjs backend "nome-agente" "cosa e perché" file...`.
+- Formati di riferimento: /home/user/cognizant-ai-lab/nsdeploy/tests/bundle/golden/static_basic/golden_basic/. Specifica: /tmp/claude-0/s/408107075957/scratchpad/spec/mvp_spec.md.
+
+Ordine: ondata 1 = T1 e T4 insieme; ondata 2 = T2 e T3 (dopo T1); infine T5.
+Aggiornamento del cervello (23/12): `config.agentic`, i quattro plugin vuoti in server/src/agentic/ e la loro registrazione in app.ts sono già fatti, così T1, T2 e T3 lavorano in parallelo (database di test separati in /tmp/claude-0/s/408107075957/scratchpad/db/). netlify.toml con la nuova CSP: fatto.
+
+- [x] **T1 basi e file pubblici** (be-core, sonnet). File: server/src/config.ts, server/.env.example, server/src/app.ts, server/src/agentic/public.ts + public.test.ts, server/src/middleware/security.test.ts, server/functions/api.mts.
+  - Fatto (22/12): file pubblici in agentic/public.ts, CORS `*` per loro e MCP (delegator in app.ts), CSP connect-src, path della funzione Netlify; public.test.ts + security.test.ts 17/17, typecheck ok.
+  - `config.agentic` con le variabili `AGENTIC_*` del contratto, tutte facoltative (stringa vuota = assente), più `timeoutMs: 60_000` (non da env, i test lo cambiano). Nessun fornitore predefinito per il router del sito.
+  - `AGENTIC_BYOK_ROUTERS` predefinito: i cinque del contratto più Mozilla Otari (sponsor, compatibile OpenAI) `https://api.otari.ai/api/v1` e `https://eu.api.otari.ai/api/v1`.
+  - .env.example: commento che per il router predefinito si può usare Otari, es. `AGENTIC_LLM_BASE_URL=https://eu.api.otari.ai/api/v1` con la chiave Otari in `AGENTIC_LLM_API_KEY` (scelta dell'utente, non un valore predefinito).
+  - `publicAgenticRoutes`: agent-manifest.json, links.json, agents/skillescape_guide.network.json con ORIGIN = config.webUrl, header del contratto. CORP: `reply.header` deve vincere su quello di helmet (verificarlo nel test). Enum dei ruoli da `Object.keys(ROLES).filter(isRoleId)`. Istruzioni di `guide` e `room_catalog` in inglese, complete (vedi contratto).
+  - Creare anche agentic/mcp.ts (`mcpRoutes`), llm.ts (`llmRoutes`), byok.ts (`byokRoutes`) come plugin vuoti e registrarli in app.ts con prefisso `/api/agentic`; i file pubblici prima di fastifyStatic.
+  - CORS: `delegator` di @fastify/cors (11.4.3). `*` anche in preflight per i tre file (GET, HEAD, OPTIONS) e per /api/agentic/mcp (POST, OPTIONS; Content-Type, Accept, Mcp-Protocol-Version, Mcp-Session-Id), senza credenziali; il resto resta `config.webUrl`.
+  - CSP `connect-src 'self' https:`, fuori produzione anche `http://localhost:*` e `http://127.0.0.1:*`. Nel test di netlify.toml costruire un'app con `config.isProduction = true` (poi ripristinare) e confrontare senza aggiungere HSTS a mano. Fallisce finché il cervello non cambia netlify.toml.
+  - functions/api.mts: `path: ["/api/*", "/agent-manifest.json", "/links.json", "/agents/*"]`.
+  - Verifica: GET, HEAD, OPTIONS e header dei tre file; CORS invariato su /api/health; links.json con e senza peer; deny_origins.
+- [ ] **T2 MCP** (be-scoring, sonnet). File: server/src/agentic/mcp.ts + mcp.test.ts.
+  - Contratto, sezione MCP. `ipLimit(60, 60_000)` (middleware/rate-limit.ts). Parser JSON proprio del plugin per rispondere -32700; GET = 405; notifications/initialized = 202 senza corpo.
+  - Riusare `roomView` (routes/company-games.ts), `roleRoomIds`, `ROLES`, `isRoleId`, `getRoom`, `roomSummaryBase` (rooms/catalog.ts). Solo ruoli disponibili e stanze standard. `level` da roomSummaryBase, `practical` = almeno una vista.
+  - Verifica: initialize (le due versioni e una ignota), tools/list, tools/call, max_level, -32601/-32602/-32700, preflight, 429; nessun testo di soluzioni o aiuti del catalogo (né domande) nelle risposte per tutti i ruoli.
+- [ ] **T3 router e BYOK** (be-core, sonnet; se bloccato `esperto`). File: server/src/agentic/llm.ts, byok.ts, llm.test.ts, byok.test.ts.
+  - Contratto, sezioni router e BYOK. zod sul corpo, `bodyLimit: 256 * 1024`, errori con AppError, `ipLimit` (20/min e 200/giorno; BYOK 30/min), budget giornaliero in memoria azzerato a mezzanotte UTC (`shortcut:` per istanza).
+  - Configurato = base URL, chiave e modello presenti, oppure base URL `mock`. `fetch` con `redirect: "manual"`, `AbortSignal.timeout(config.agentic.timeoutMs)`, header costruiti da zero (mai copiare quelli in arrivo). Streaming: `Readable.fromWeb`, leggendo `usage` dagli eventi per il budget.
+  - BYOK: errori del router come quelli del sito (502 `upstream_error` con il solo stato).
+  - Verifica con fornitore finto `node:http` su porta 0: 503, modo finto (chiamata a strumento, risposta finale, stream), modello e max_tokens imposti, 429 budget e per IP, 502 senza corpo del fornitore, 504, streaming; BYOK: router fuori elenco 400, i due router Otari accettati dall'elenco predefinito (senza chiamate vere in rete), Authorization obbligatorio, al fornitore solo la chiave del visitatore e nessun cookie, redirect non seguito.
+- [x] **T4 menu aziende** (fatto dal cervello il 23/12: voce "Chiedi alla guida" con `external`, test di web/src/company 64/64). (be-dashboard, haiku). File: web/src/company/nav.ts, Shell.tsx. `NavItem.external?: boolean`; voce `{ to: "/guida", label: "Chiedi alla guida", external: true }` prima di "Aiuto", resa come `<a href>` (pagina intera, non `Link`). Verifica: `cd web && npx tsc --noEmit -p .` e i test di web/src/company.
+- [ ] **T5 verifica** (be-qa, sonnet). Suite completa e typecheck in server/ (base: 824/825, fallisce già invite-link.test.ts "40 letture in un minuto..."); controllo che nei log non compaiano corpi o Authorization; aggiornare questa sezione con fatto, come verificare, aperto.
+
+Richieste al cervello:
+- netlify.toml, riga CSP (con T1): `Content-Security-Policy = "default-src 'self';script-src 'self';style-src 'self' 'unsafe-inline';img-src 'self' data: blob:;font-src 'self' data:;connect-src 'self' https:;worker-src 'self' blob:;object-src 'none';base-uri 'self';form-action 'self';frame-ancestors 'none'"`
+- Frontend: in web/vite.config.ts inoltrare alla 3000 anche /agent-manifest.json, /links.json, /agents.
+- Netlify: la funzione usa `app.inject`, quindi lo streaming SSE arriva tutto insieme alla fine. Accettarlo per la gara o cambiare hosting.
+- Contratto, da confermare: con `mock` il manifest dà `model: "mock"`, `available: true`, `mock: true` (i task lo assumono).
+
 ## Fatto
 - Link d'invito di nuovo disponibile (18/12): GET /api/candidates e /api/candidates/:id danno `inviteUrl` finché il candidato non ha iniziato (poi null). Pulsante "Copia link" nell'elenco e link con copia nel dettaglio; copia con ripiego per http.
 - Demo pubblica (18/12): pagina /demo (link nella home, nel menu e nel footer) con i due giochi. POST /api/demo {role} crea un candidato di prova dell'azienda DEMO_COMPANY_EMAIL (default demo@example.com) e apre /play/<token> sul server vero. Limiti: 10 all'ora per IP (solo in memoria), massimo 500 demo. Unito origin/frontend (cb496b6) senza conflitti. Test server 300/300, web 184/184.

@@ -214,3 +214,7 @@ File: web/src/game/engine/RoomScene.tsx, web/scripts/prova-xr.mjs
 ## 2026-12-22 23:33 - cervello
 Contratto per la Open Agentic Web Challenge (docs/agentic-web.md), dati nuovi della guida in docs/dati.md, endpoint nel contratto API, decisione registrata; plugin ponytail attivato per il progetto (.claude/settings.json).
 File: docs/agentic-web.md, docs/api-contract.md, docs/dati.md, docs/log/decisioni.md, .claude/settings.json
+
+## 2026-12-22 23:41 - cervello
+Agentic Web: scheletro del server (config.agentic, plugin vuoti registrati, rotte /api/agentic senza stanze aziendali), voce Chiedi alla guida nel menu aziende, CSP connect-src https: in netlify.toml, router Otari nel contratto, bozza Devpost
+File: server/src/config.ts, server/src/app.ts, server/src/agentic, web/src/company/nav.ts, web/src/company/Shell.tsx, netlify.toml, docs/agentic-web.md, docs/agentic-web/devpost.md
