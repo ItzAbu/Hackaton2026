@@ -1,0 +1,308 @@
+import { useEffect, useState } from "react";
+import { skillName } from "../format";
+import { ActivityForm } from "./ActivityForm";
+import { ActivityPreview } from "./ActivityPreview";
+import {
+  KINDS, TEXT, activityProblems, countActivities, draftProblems, fieldLabel, kindsOf, losesAnswer, mergeProblems, placeOf, propName,
+  setActivity, setEnvironment, setProp, toKind,
+} from "./draft";
+import { TextBox, fieldId } from "./fields";
+import { FloorPlan } from "./FloorPlan";
+import type { ActivityKind, DraftProblem, RoomDraft, RoomEnvironment } from "./types";
+import "./room-editor.css";
+
+export interface RoomEditorProps {
+  environments: RoomEnvironment[];
+  draft: RoomDraft;
+  /** Esito del controllo del server sulla bozza attuale. Gli errori bloccano la pubblicazione: dopo ogni modifica va rifatto o svuotato. */
+  problems: DraftProblem[];
+  onChange: (draft: RoomDraft) => void;
+  onSave: () => void;
+  onPublish: () => void;
+  onPreview: () => void;
+  saving: boolean;
+}
+
+const STEPS = ["Ambiente", "Arredi", "Attività", "Controlli"];
+const INTRO = [
+  ["Dove si svolge la prova?", "Scegli un ambiente già pronto. Tu decidi gli arredi e le attività."],
+  ["Che cosa c'è nella stanza?", "La stanza è vista dall'alto. Scegli un punto e poi l'arredo. I punti sono fissi, così porta e passaggio restano liberi."],
+  ["Che cosa deve fare il candidato?", "Scegli un arredo e assegnagli un'attività. Nell'anteprima provi quello che vede il candidato."],
+  ["Controlla e pubblica", "Controlliamo che i campi siano compilati. Che la risposta indicata sia davvero quella giusta lo verifichi tu."],
+];
+const TITLE = "heading";
+
+/** Editor di una stanza dell'azienda. Non chiama il server: riceve la bozza e avvisa chi lo usa. */
+export function RoomEditor({ environments, draft, problems, onChange, onSave, onPublish, onPreview, saving }: RoomEditorProps) {
+  const [step, setStep] = useState(0);
+  const [picked, setPicked] = useState("");
+  const [confirmed, setConfirmed] = useState(false);
+  const [said, setSaid] = useState("");
+  const [fixing, setFixing] = useState<string | null>(null);
+  const [focus, setFocus] = useState<{ path: string } | null>(null);
+
+  // dopo il disegno: il campo può essere appena comparso. Se non c'è si risale al contenitore, poi al titolo del passo
+  useEffect(() => {
+    if (!focus) return;
+    let el: HTMLElement | null = null;
+    for (let p = focus.path; p && !el; p = p.slice(0, Math.max(0, p.lastIndexOf(".")))) el = document.getElementById(fieldId(p));
+    (el ?? document.getElementById(fieldId(TITLE)))?.focus();
+  }, [focus]);
+
+  const env = environments.find((e) => e.id === draft.environment);
+  const point = env?.points.find((p) => p.id === picked) ?? env?.points[0];
+  const usable = draft.items.filter((i) => i.activity || kindsOf(env, i).length > 0);
+  const current = usable.find((i) => i.point === picked) ?? usable.find((i) => i.activity) ?? usable[0];
+  const path = current ? `items.${draft.items.indexOf(current)}.activity` : "";
+  const kind = current?.activity?.kind;
+
+  /** Ogni modifica passa da qui: un'attività sparisce solo dopo una conferma, e i contenuti cambiati si confermano di nuovo. */
+  function change(next: RoomDraft, question = ""): boolean {
+    if (countActivities(next) < countActivities(draft) && !window.confirm(question)) return false;
+    setConfirmed(false);
+    setFixing(null);
+    onChange(next);
+    return true;
+  }
+
+  function go(to: number) {
+    setStep(to);
+    setFixing(null);
+    setFocus({ path: TITLE });
+  }
+
+  function fix(p: DraftProblem) {
+    const place = placeOf(p.path, draft);
+    setStep(place.step);
+    if (place.point) setPicked(place.point);
+    setFixing(named(p));
+    setFocus({ path: p.path });
+  }
+
+  function chooseEnvironment(next: RoomEnvironment) {
+    const kept = setEnvironment(draft, next);
+    const lost = countActivities(draft) - countActivities(kept);
+    const gone = draft.items.length - kept.items.length;
+    if (change(kept, `In "${next.name}" ${lost === 1 ? "un'attività non è adatta e va persa" : `${lost} attività non sono adatte e vanno perse`}. Vuoi cambiare ambiente?`)) {
+      setSaid(gone > 0 ? `Ambiente ${next.name}. Arredi tolti perché qui non ci sono: ${gone}.` : `Ambiente ${next.name}.`);
+    }
+  }
+
+  function chooseProp(prop: string) {
+    if (!env || !point) return;
+    const old = draft.items.find((i) => i.point === point.id)?.activity;
+    change(setProp(draft, env, point.id, prop), `L'attività "${old?.title.trim() || (old && KINDS[old.kind].name)}" non è adatta a questa scelta e va persa. Vuoi continuare?`);
+  }
+
+  function chooseKind(value: ActivityKind | "") {
+    if (!current) return;
+    const old = current.activity;
+    if (value && old && losesAnswer(old, value) && !window.confirm("Cambiando tipo di attività si perde la risposta giusta già scritta. Vuoi continuare?")) return;
+    change(setActivity(draft, current.point, value ? toKind(value, old) : undefined), "L'attività di questo arredo va persa. Vuoi toglierla?");
+    setPicked(current.point);
+  }
+
+  const all = mergeProblems(problems, draftProblems(draft));
+  const errors = all.filter((p) => p.level === "error").length;
+  /** Messaggio con il nome del campo davanti. */
+  const named = (p: DraftProblem): string => {
+    const label = fieldLabel(p.path, draft);
+    return label ? `${label}: ${p.message[0].toLowerCase()}${p.message.slice(1)}` : p.message;
+  };
+  /** Arredo a cui si riferisce un problema, es. "2. Scatola di derivazione". */
+  const where = (p: DraftProblem): string => {
+    const item = draft.items.find((i) => i.point === placeOf(p.path, draft).point);
+    return item && env ? `${env.points.findIndex((x) => x.id === item.point) + 1}. ${propName(env, item)}` : "";
+  };
+  const missing = current?.activity ? activityProblems(current.activity, path) : [];
+
+  return (
+    <div className="co-stack re-editor">
+      <nav aria-label="Passi">
+        <ol className="re-steps">
+          {STEPS.map((s, i) => (
+            <li key={s} className={i <= step ? "re-done" : undefined}>
+              <button type="button" aria-current={i === step ? "step" : undefined} onClick={() => go(i)}><span className="re-n">{i + 1} </span>{s}</button>
+            </li>
+          ))}
+        </ol>
+      </nav>
+
+      <header>
+        <h2 className="co-h2" id={fieldId(TITLE)} tabIndex={-1}>{INTRO[step][0]}</h2>
+        <p className="co-lead">{INTRO[step][1]}</p>
+      </header>
+      {fixing && <p className="co-alert" role="alert"><strong>Da correggere:</strong> {fixing}</p>}
+
+      {step === 0 && (
+        <>
+          <fieldset className="re-set">
+            <legend className="co-sr">Ambiente</legend>
+            {environments.length === 0 && <p className="co-muted">Nessun ambiente disponibile.</p>}
+            <div className="re-envs">
+              {environments.map((e, i) => (
+                <label key={e.id} className="re-env">
+                  <FloorPlan env={e} items={e.id === draft.environment ? draft.items : []} />
+                  <span className="re-env-text">
+                    <input type="radio" className="co-check" name="re-environment" checked={e.id === draft.environment} onChange={() => chooseEnvironment(e)}
+                      id={(env ? e === env : i === 0) ? fieldId("environment") : undefined} />
+                    <strong>{e.name}</strong>
+                    <span className="co-caption">{e.description} {e.points.length} punti per gli arredi.</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <section className="co-card" aria-label="Nome e tempo">
+            <div className="co-form-grid">
+              <label className="co-field">
+                <span>Nome della stanza</span>
+                <TextBox path="title" max={TEXT.room[1]} value={draft.title} onChange={(title) => change({ ...draft, title })} />
+              </label>
+              <label className="co-field">
+                <span>Tempo massimo</span>
+                <select id={fieldId("timeLimitMin")} value={draft.timeLimitMin} onChange={(e) => change({ ...draft, timeLimitMin: Number(e.target.value) })}>
+                  {Array.from({ length: 18 }, (_, i) => i + 3).map((m) => <option key={m} value={m}>{m} minuti</option>)}
+                </select>
+              </label>
+            </div>
+            <p className="co-caption co-top">Il candidato vede il nome e il tempo quando entra nella stanza.</p>
+          </section>
+        </>
+      )}
+
+      {step > 0 && step < 3 && !env && (
+        <section className="co-card">
+          <p>Prima scegli un ambiente: gli arredi dipendono da quello.</p>
+          <div className="co-actions"><button type="button" className="co-btn co-btn-secondary" onClick={() => go(0)}>Scegli l'ambiente</button></div>
+        </section>
+      )}
+
+      {step === 1 && env && point && (() => {
+        const at = draft.items.findIndex((i) => i.point === point.id);
+        const prop = draft.items[at]?.prop ?? "";
+        return (
+          <div className="re-two">
+            <div>
+              <FloorPlan env={env} items={draft.items} selected={point.id} onSelect={setPicked} />
+              <p className="co-caption co-top">Pieno: c'è un arredo. Vuoto: punto libero. La lineetta indica il lato da cui si usa.</p>
+            </div>
+            <section className="co-card" aria-labelledby={fieldId(`items.${at}`)}>
+              <h3 id={fieldId(`items.${at}`)} tabIndex={-1}>Punto {env.points.indexOf(point) + 1}</h3>
+              <p className="co-muted">{point.label}</p>
+              <div role="radiogroup" aria-labelledby={fieldId(`items.${at}`)} className="re-picks">
+                {[{ type: "", name: "Lascia vuoto", kinds: [] }, ...point.props].map((p) => (
+                  <label key={p.type}>
+                    <input type="radio" className="co-check" name={`re-prop-${point.id}`} checked={prop === p.type} onChange={() => chooseProp(p.type)} />
+                    <span>
+                      {p.name}
+                      {p.type && <span className="co-caption co-block">{p.kinds.length ? `Attività: ${p.kinds.map((x) => KINDS[x].name.toLowerCase()).join(", ")}` : "Solo arredo, senza attività"}</span>}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </section>
+          </div>
+        );
+      })()}
+
+      {step === 2 && env && !current && (
+        <section className="co-card">
+          <p>Non c'è ancora un arredo che può avere un'attività.</p>
+          <div className="co-actions"><button type="button" className="co-btn co-btn-secondary" onClick={() => go(1)}>Scegli gli arredi</button></div>
+        </section>
+      )}
+
+      {step === 2 && env && current && (
+        <>
+          <div className="re-tabs" role="group" aria-label="Arredi con attività">
+            {usable.map((i) => (
+              <button key={i.point} type="button" aria-pressed={i === current} onClick={() => { setPicked(i.point); setFixing(null); }}>
+                <span>{env.points.findIndex((p) => p.id === i.point) + 1}. {propName(env, i)}</span>
+                <small>{!i.activity ? "Nessuna attività" : `${KINDS[i.activity.kind].name}: ${activityProblems(i.activity, "").length ? "da completare" : "compilata"}`}</small>
+              </button>
+            ))}
+          </div>
+          <div className="re-two">
+            <section className="co-card re-form" aria-label={`Attività: ${propName(env, current)}`}>
+              <label className="co-field">
+                <span>Tipo di attività</span>
+                <select id={fieldId(path)} value={kind ?? ""} onChange={(e) => chooseKind(e.target.value as ActivityKind | "")}>
+                  <option value="">Nessuna attività</option>
+                  {[...new Set([...kindsOf(env, current), ...(kind ? [kind] : [])])].map((k) => <option key={k} value={k}>{KINDS[k].name}</option>)}
+                </select>
+              </label>
+              {current.activity ? (
+                <>
+                  <ActivityForm key={current.point} activity={current.activity} path={path} onSay={setSaid} onFocus={(p) => setFocus({ path: p })}
+                    onChange={(a) => change(setActivity(draft, current.point, a))} />
+                  {missing.length > 0
+                    ? <details className="re-missing"><summary>Campi da completare: {missing.length}</summary><ProblemList named={named} problems={missing} onFix={fix} /></details>
+                    : <p className="co-alert co-alert-ok">Tutti i campi sono compilati.</p>}
+                </>
+              ) : <p className="co-muted">Senza attività l'arredo resta nella stanza, ma il candidato non può usarlo.</p>}
+            </section>
+            {current.activity && <ActivityPreview activity={current.activity} />}
+          </div>
+        </>
+      )}
+
+      {step === 3 && (
+        <div className="re-two">
+          <section className="co-card" aria-labelledby="re-h-problems">
+            <h3 id="re-h-problems">Controlli</h3>
+            {all.length ? <ProblemList named={named} problems={all} onFix={fix} where={where} /> : <p className="co-top">Non risultano problemi.</p>}
+            <label className="re-confirm">
+              <input type="checkbox" className="co-check" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
+              <span>Confermo che le attività riguardano la mansione e non chiedono dati personali, salute, famiglia, età, origine, religione, opinioni politiche o sindacato.</span>
+            </label>
+          </section>
+          <section className="co-card" aria-labelledby="re-h-summary">
+            <h3 id="re-h-summary">{draft.title.trim() || "Stanza senza nome"}</h3>
+            <p className="co-muted">{env?.name ?? "Ambiente da scegliere"}, {draft.timeLimitMin} minuti al massimo</p>
+            <ul className="co-list co-top">
+              {draft.items.map((i) => i.activity && (
+                <li key={i.point} className="co-list-row">
+                  <span>
+                    <strong>{i.activity.title.trim() || "Attività senza titolo"}</strong>
+                    <span className="co-caption co-block">{KINDS[i.activity.kind].name}. Arredo: {propName(env, i).toLowerCase()}. {i.activity.skill ? skillName(i.activity.skill) : "Competenza da scegliere"}, livello {i.activity.level}.</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="co-notice co-top">Il punteggio della stanza è un supporto alla decisione: decide sempre una persona.</p>
+          </section>
+        </div>
+      )}
+
+      <div className="re-foot">
+        {step > 0 && <button type="button" className="co-btn co-btn-secondary" onClick={() => go(step - 1)}>Indietro</button>}
+        <button type="button" className="co-btn co-btn-secondary" disabled={saving} onClick={onSave}>{saving ? "Salvo..." : "Salva bozza"}</button>
+        {step < 3 && <button type="button" className="co-btn co-btn-primary" onClick={() => go(step + 1)}>Avanti: {STEPS[step + 1].toLowerCase()}</button>}
+        {step === 3 && (
+          <>
+            <button type="button" className="co-btn co-btn-secondary" disabled={errors > 0} aria-describedby="re-why" onClick={onPreview}>Prova la stanza</button>
+            <button type="button" className="co-btn co-btn-primary" disabled={errors > 0 || !confirmed || saving} aria-describedby="re-why" onClick={onPublish}>Pubblica stanza</button>
+          </>
+        )}
+      </div>
+      {step === 3 && (errors > 0 || !confirmed) && (
+        <p className="co-caption" id="re-why">{errors > 0 ? "Per provare o pubblicare la stanza correggi prima gli errori. La bozza si può salvare lo stesso." : "Per pubblicare serve la tua conferma sui contenuti."}</p>
+      )}
+      <p className="co-sr" role="status" aria-live="polite">{said}</p>
+    </div>
+  );
+}
+
+function ProblemList({ problems, onFix, where, named }: { named: (p: DraftProblem) => string; problems: DraftProblem[]; onFix: (p: DraftProblem) => void; where?: (p: DraftProblem) => string }) {
+  return (
+    <ul className="co-list re-problems">
+      {problems.map((p) => (
+        <li key={`${p.path} ${p.message}`} className="co-list-row">
+          <span><strong>{p.level === "error" ? "Errore" : "Avviso"}.</strong> {named(p)}{where?.(p) && <span className="co-caption co-block">{where(p)}</span>}</span>
+          <button type="button" className="co-btn co-btn-secondary" onClick={() => onFix(p)}>Vai al campo<span className="co-sr">: {named(p)}</span></button>
+        </li>
+      ))}
+    </ul>
+  );
+}

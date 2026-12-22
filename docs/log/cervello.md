@@ -174,3 +174,7 @@ File: server/src/rooms/custom/environments.ts, server/src/rooms/custom/draft.ts,
 ## 2026-12-22 21:25 - general-purpose (Opus)
 Crea stanza, tappa 3: anteprima 3D giocabile che non salva nulla; luci da cantiere legate all'ambiente, non al ruolo
 File: web/src/company/room-preview/RoomPreview.tsx, web/src/company/room-preview/PreviewStage.tsx, web/src/game/engine/RoomScene.tsx
+
+## 2026-12-22 21:27 - general-purpose (Opus)
+Crea stanza, tappa 2: editor con ambiente, arredi, otto attività e controlli
+File: web/src/company/room-editor/RoomEditor.tsx, web/src/company/room-editor/draft.ts
