@@ -198,3 +198,9 @@ Ogni azienda vede solo i propri candidati (già così: `/api/candidates` filtra 
   `q` cerca in nome, email e nome azienda (case-insensitive). `status`: invited|consented|playing|finished|expired. `scorePct` = punti/massimo per le partite concluse, altrimenti `null`.
 - `GET /api/admin/companies/:id` aggiunge `candidatesCount`.
 Non c'è un dettaglio admin del singolo candidato: per i risultati completi resta l'area dell'azienda.
+
+## Giochi e report dell'azienda (token azienda)
+I campi completi sono in web/src/company/types.ts.
+- `GET /api/company/games`: i giochi disponibili (solo ruoli `available: true`), con stanze, durata, competenze e numero di candidati. Mai enigmi o soluzioni.
+- `GET /api/company/games/:role`: un gioco; 404 se il ruolo non è disponibile.
+- `GET /api/company/reports?role=&status=&from=&to=`: `{ role, candidates, completionRate, avgScore, bySkill, byRoom, rows }`. Punteggi in percentuale 0-100 (`null` senza partite concluse), `completionRate` da 0 a 1.

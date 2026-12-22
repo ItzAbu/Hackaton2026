@@ -16,7 +16,7 @@ import { isTouch } from "../game/input/device";
 
 type State =
   | { name: "loading" }
-  | { name: "error"; title: string; text: string }
+  | { name: "error"; title: string; text: string; retry?: boolean }
   | { name: "consent" }
   | { name: "intro" }
   | { name: "room"; roomId: string }
@@ -29,9 +29,9 @@ function errorState(e: unknown): State {
     if (e.status === 410 && e.code === "invite_expired")
       return { name: "error", title: "Invito scaduto", text: "Questo invito non è più valido. Contatta l'azienda per riceverne uno nuovo." };
     if (e.status === 410) return { name: "error", title: "Partita già conclusa", text: "La partita per questo invito è già terminata." };
-    return { name: "error", title: "Errore", text: e.message };
+    return { name: "error", title: "Errore", text: e.message, retry: true };
   }
-  return { name: "error", title: "Errore", text: "Qualcosa è andato storto. Riprova tra poco." };
+  return { name: "error", title: "Errore", text: "Qualcosa è andato storto. Riprova tra poco.", retry: true };
 }
 
 interface Session {
@@ -87,6 +87,7 @@ export function CandidateFlow({ token }: { token: string }) {
     <div className="gm-alert">
       <h1>{state.title}</h1>
       <p>{state.text}</p>
+      {state.retry && <button className="gm-btn gm-primary" onClick={() => window.location.reload()}>Riprova</button>}
     </div>
   );
   if (state.name === "loading" || !api || !info) return <Loader variant="screen" />;

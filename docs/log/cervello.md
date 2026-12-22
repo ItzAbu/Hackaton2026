@@ -142,3 +142,7 @@ File: server/src/rooms/role-assistenza/rooms.ts, server/src/rooms/registry.ts
 ## 2026-12-22 17:23 - general-purpose (Opus), cervello
 Grafica A, La linea, su sito, aree e pagina di gioco. Corretto il blocco su Salvataggio a fine stanza con rete lenta. Partite intere rigiocate nel browser
 File: web/src/company, web/src/candidate, web/src/game/puzzles, web/src/game/telemetry/core.ts
+
+## 2026-12-22 17:25 - cervello
+Nuovo piano delle 17:30, contratto allineato alle rotte vere, pulsante Riprova quando il gioco non si carica
+File: docs/backlog.md, docs/api-contract.md, docs/api-sito.md, web/src/candidate/CandidateFlow.tsx

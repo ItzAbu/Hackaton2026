@@ -29,27 +29,10 @@ Ruolo "sviluppatore": **5 stanze** di difficoltà crescente con enigmi estratti 
 
 ## Aziende
 
-### POST `/auth/register`
-Crea un'azienda e il suo account.
-- Body: `{ company: string 2-80, email: string, password: string 8-128 }`
-- Risposta `201`: `{ token, company: { id, name, email } }`
-- Errori: `400 validation_error`, `409 conflict` (email già registrata), `429 rate_limited`
-
-```json
-// richiesta
-{ "company": "Acme Srl", "email": "hr@acme.it", "password": "una-password-lunga" }
-// risposta 201
-{ "token": "eyJhbGciOiJIUzI1NiJ9...", "company": { "id": "clx1a2b3c", "name": "Acme Srl", "email": "hr@acme.it" } }
-```
-
-### POST `/auth/login`
-- Body: `{ email, password }`
-- Risposta `200`: come `register`
-- Errori: `400 validation_error`, `401 unauthorized` (credenziali errate, messaggio generico), `429 rate_limited` (5 tentativi al minuto per email)
-
-```json
-{ "email": "hr@acme.it", "password": "una-password-lunga" }
-```
+### Accesso e registrazione
+- `POST /login` è l'unico accesso per tutti i ruoli; `POST /auth/login` non esiste più (`404`). Limite: 5 tentativi al minuto per email.
+- `POST /auth/register` risponde `403 forbidden`: un'azienda si apre con una richiesta dal portale, approvata dall'amministratore.
+- Corpi, risposte e recupero della password: docs/api-sito.md. Il token dell'azienda arriva da `POST /login` (campo `company`).
 
 ### GET `/auth/me`
 - Risposta `200`: `{ company: { id, name, email } }`
@@ -209,6 +192,8 @@ Una per livello; la successiva si sblocca quando la precedente è risolta o scad
 | 5 | `tech-lead` | Tech Lead | `ufficio-direzione` | 14 min | 4 |
 
 ### Partite demo (`POST /demo`, 22/12/2026)
+- Body: `{ role?: string }` (default `sviluppatore`). Risposta `201`: `{ token, role }`. Errori: `400 validation_error` (ruolo non disponibile), `409 conflict` (troppe demo), `429 rate_limited`.
+
 Stesso flusso e stesse risposte, ma 2 sole stanze per ruolo con enigmi scritti solo per la demo (mai in una partita vera, e viceversa): `demo-stagista`, `demo-junior-dev` e `demo-el-apprendista`, `demo-el-aiuto`; id degli enigmi `demo-*`, 3 per stanza, tutti giocati. `role` resta quello del ruolo. Stessi tempi e layout dei livelli 1 e 2. Le demo già avviate prima di questa modifica proseguono con le stanze di prima.
 
 ### Stanze del ruolo "contabile" (22/12/2026, non ancora disponibile)

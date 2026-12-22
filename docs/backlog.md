@@ -1,6 +1,6 @@
 # Backlog
 
-Aggiornato il 22/12/2026 alle 13:00 (cervello), sul commit 572b67e. Ultimi test completi: server 435 su 435 (prima del recupero password, poi 50 su 50 mirati), web 268 su 268.
+Aggiornato il 22/12/2026 alle 17:30 (cervello), sul commit 4c94768. Ultimi test completi: web 273 su 273; server 411 (giochi, punteggi, admin) più 85 (rotte).
 
 Stati: APERTA, IN CORSO, BLOCCATA, FATTA. P0 base o sicurezza, P1 valore per l'azienda, P2 parti mancanti, P3 più avanti. Difficoltà A, M, B. Valore A, M, B.
 
@@ -10,15 +10,12 @@ Percorsi: `company/` = web/src/company/, `server/` = server/src/, `game/` e `can
 
 ## IN CORSO
 
-Nulla: pausa di pianificazione fino alle 15:40 del 22/12.
+P7, stanze 3D di Assistenza clienti (un agente Opus).
 
 ## APERTE
 
 | ID | P | Team | Val | Diff | Voce e prova che è aperta | File | Accettazione | Ok |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| A15 | P2 | frontend | M | B | Errore di rete senza pulsante "Riprova" (candidate/CandidateFlow.tsx:27-35) | candidate/CandidateFlow.tsx | ricarica da pulsante | dopo C01 |
-| A16 | P2 | frontend | M | M | Movimento ridotto non rispettato nel gioco (nessun prefers-reduced-motion in game/ e candidate/) | game/, candidate/ | animazioni ridotte | dopo C01 |
-| A17 | P2 | frontend | M | B | Telefono: righe code-fix basse (nessuna regola coarse in game/puzzles/puzzles.css); musica sopra l'intestazione (stato-frontend, da riprovare a vista) | game/puzzles/puzzles.css, candidate/ | bersagli almeno 40 px | dopo C01 |
 | A19 | P3 | frontend | B | B | Aloni dei faretti accesi a stanza spenta (stato-frontend, non riverificato a vista) | game/engine/cantiere/ | si spengono con la stanza | dopo C01 |
 | A20 | P3 | frontend | B | B | Pulsante "Prova i comandi" assente (candidate/IntroScreen.tsx) | candidate/IntroScreen.tsx | prova senza far partire il tempo | dopo C01 |
 | A21 | P3 | frontend | B | M | Lingua inglese per i candidati | candidate/, game/ | testi di interfaccia tradotti | enigmi in inglese sono un lavoro a parte |
@@ -28,7 +25,6 @@ Nulla: pausa di pianificazione fino alle 15:40 del 22/12.
 
 | ID | P | Team | Val | Diff | Voce | File | Accettazione | Ok necessari |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| G01 | P0 | backend | A | B | Informativa v3 e nuova CONSENT_VERSION (ora 2026-12-17-v2, server/services/consent.ts:2). Senza, i dati v3 non si raccolgono | server/services/consent.ts, candidate/ConsentScreen.tsx, company/PrivacyPage.tsx | testo fedele a docs/dati.md, versione 2026-12-22-v3 | testo legale: ok dell'utente sul testo |
 | G02 | P1 | backend | A | M | Decisione umana registrata (esito, motivo, chi) | prisma, server, company | salvata e mostrata, punteggio solo supporto | dato nuovo e contratto |
 | G03 | P1 | backend | A | M | Richiesta di revisione dal portale candidato | server, company/candidate | visibile all'azienda | dato nuovo e contratto |
 | G04 | P1 | backend | M | M | Registro degli accessi | prisma, server | chi ha visto cosa | dato nuovo |
@@ -36,7 +32,6 @@ Nulla: pausa di pianificazione fino alle 15:40 del 22/12.
 | G06 | P2 | backend | A | A | Team con ruoli owner, recruiter, viewer | prisma, server, company | viewer solo lettura | contratto, email dei colleghi in docs/dati.md |
 | G07 | P2 | backend | M | B | Revoca dell'invito (il rinvio c'è già) | server/routes/candidates.ts, company | link revocato non apre la prova | contratto |
 | G08 | P2 | backend | M | B | Email vere degli inviti: codice pronto (server/mail/mailer.ts), manca SMTP_URL | .env | email ricevuta | fornitore, eventuale spesa |
-| G09 | P2 | insieme | M | B | Contratto indietro: POST /auth/login ancora documentato (docs/api-contract.md:45), mancano /login, inviteUrl, /demo, ruolo elettricista | docs/api-contract.md, room-schema.md | allineati al server | cambio contratto |
 | G10 | P2 | insieme | M | B | "Dati del sito" e "gioco v2" in docs/dati.md ancora da confermare | docs/dati.md | confermati | accordo sui dati |
 | G11 | P2 | insieme | A | M | Hosting pubblico fisso (Dockerfile, railway.json, netlify.toml pronti) | — | indirizzo stabile in https | pubblicazione, account, spesa |
 | G12 | P2 | insieme | A | B | Contenuti elettrici da ricontrollare da un elettricista | server/rooms/role-elettricista/ | revisione firmata | persona esterna |
@@ -91,7 +86,18 @@ Nulla: pausa di pianificazione fino alle 15:40 del 22/12.
 - **R7, P2:** TRUST_PROXY su Railway: trovare un modo sicuro di riconoscere i visitatori, altrimenti i limiti per IP valgono per tutto il sito (serve la prova online).
 - **R8, P2:** enigmi solo per la demo, separati da quelli delle selezioni vere (chi gioca la demo li vede in anticipo).
 
-## Prossima ondata (dalle 15:40)
+## Ondata delle 17:30
+
+In ordine, senza bisogno di altri ok:
+1. **P7** stanze 3D di Assistenza clienti; poi partita intera con server/scripts/prova-partita.ts.
+2. **Prove su schermi piccoli**: tastiera, telefono in verticale e orizzontale per ogni tipo di enigma nella nuova grafica (cervello).
+3. **G09** FATTO: contratto allineato al server (accesso, registrazione, demo, giochi e report).
+4. **Lavagna di pausa del visore** nella nuova grafica e pannelli che non scorrono a 1280x720 (con P7 finito, stessi file).
+5. **Prestazioni su PC modesti**: qualità automatica quando i fotogrammi scendono sotto 20.
+
+Servono risposte dell'utente: P4b creazione giochi, P5 decisione umana registrata, email, revisori dei contenuti, pubblicazione.
+
+## Ondata delle 15:40 (chiusa, resta P7)
 
 Regole: al massimo 2 o 3 agenti insieme, solo per lavori grandi e su file diversi; i lavori piccoli li fa il cervello. Ogni brief porta: niente commit, niente dipendenze nuove, niente npx @claude-flow, test su database temporaneo, build in cartella temporanea (web/dist serve il sito acceso), una porta diversa per ogni browser di prova. Nuovo piano dopo 4-5 voci.
 
