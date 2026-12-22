@@ -322,3 +322,15 @@ Si gioca dal browser del visore con WebXR. Il joystick su secondo telefono (`/pl
 - L'azienda vede punteggi, metriche e timeline aggregata, mai gli eventi grezzi né i `position_sample`.
 - Conservazione: 180 giorni dalla fine della sessione, poi cancellazione automatica (docs/dati.md).
 - Rate limit: login 5/minuto per email; endpoint candidato 60/minuto per token.
+
+## Agentic Web (23/12/2026)
+Pubblicazione di SkillEscape come "agent site" per la Open Agentic Web Challenge. Dettagli, formati e limiti in docs/agentic-web.md.
+
+| Metodo e percorso | Chi | Cosa |
+| --- | --- | --- |
+| GET `/agent-manifest.json`, `/links.json`, `/agents/skillescape_guide.network.json` (fuori da `/api`) | chiunque, CORS aperto | manifest, rete di due agenti e collegamenti pubblici |
+| POST `/api/agentic/mcp` | chiunque, CORS aperto | MCP in sola lettura: `list_roles`, `list_rooms` (mai domande né soluzioni) |
+| POST `/api/agentic/llm/chat/completions` | il nostro sito | router predefinito, chiave del sito, limiti di richieste e di spesa |
+| POST `/api/agentic/byok/chat/completions` | il nostro sito | proxy verso un router permesso con la chiave del visitatore, mai la nostra |
+
+Errori nuovi: 503 `llm_not_configured`, 429 `budget_exhausted`, 502 `upstream_error`, 504 `upstream_timeout`. La guida crea giochi solo con l'endpoint esistente `POST /company/custom-games`, dopo la conferma dell'azienda.

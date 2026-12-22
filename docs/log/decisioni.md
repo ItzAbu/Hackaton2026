@@ -167,3 +167,11 @@ Richiesta del team (TODOLIST.txt): un gioco con lo stesso stile per il ruolo di 
 
 ## 22/12/2026: giochi composti dalle aziende
 L'utente ha scelto di partire dalle stanze già pronte; la creazione di stanze con attività interattive è il passo dopo. Il gioco composto usa stanze di un solo ruolo e l'invito ne salva una copia. Dati nuovi: nome del gioco ed elenco delle stanze, nessun dato personale.
+
+## 23/12/2026 (notte): SkillEscape come "agent site" per la Open Agentic Web Challenge
+Piano dell'utente (SkillEscape_piano_completo.md), via libera a fare tutto durante la notte su un branch a parte.
+- Contratto in docs/agentic-web.md: manifest, rete `skillescape_guide` (agenti `guide` e `room_catalog`), `links.json`, MCP pubblico in sola lettura, router predefinito e proxy BYOK, runtime nel browser, pagina /guida.
+- Runtime nostro in TypeScript, file pubblici nel formato di nsDeploy (implementazione di riferimento) per l'interoperabilità.
+- Router predefinito neutrale (formato OpenAI chat completions, quello della specifica): fornitore, modello e chiave li sceglie l'utente con le variabili d'ambiente. Senza chiave il sito lo dice; il modello finto serve solo ai test.
+- Dati nuovi in docs/dati.md ("Guida agentica"): domande non salvate, chiave BYOK solo nel browser, nessun dato dei candidati agli agenti.
+- Plugin ponytail (minimalismo) per tutti gli agenti.

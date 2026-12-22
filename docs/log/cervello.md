@@ -210,3 +210,7 @@ File: server/scripts/prova-partita.ts, server/scripts/stanze-di-prova.json
 ## 2026-12-22 23:12 - cervello
 VR dal Quest 3 vero: la stanza non partiva entrando in VR dalle istruzioni (il Canvas aspettava ResizeObserver, fermo in sessione). Corretto; il visore simulato ora si ferma come quello vero
 File: web/src/game/engine/RoomScene.tsx, web/scripts/prova-xr.mjs
+
+## 2026-12-22 23:33 - cervello
+Contratto per la Open Agentic Web Challenge (docs/agentic-web.md), dati nuovi della guida in docs/dati.md, endpoint nel contratto API, decisione registrata; plugin ponytail attivato per il progetto (.claude/settings.json).
+File: docs/agentic-web.md, docs/api-contract.md, docs/dati.md, docs/log/decisioni.md, .claude/settings.json
