@@ -1,6 +1,6 @@
 # Backlog
 
-Aggiornato il 22/12/2026 (team update), su HEAD 724c677 (contratto e dati v3) più le modifiche non ancora in commit. Verifica in sola lettura: nessun test eseguito.
+Aggiornato il 22/12/2026 alle 13:00 (cervello), sul commit 572b67e. Ultimi test completi: server 435 su 435 (prima del recupero password, poi 50 su 50 mirati), web 268 su 268.
 
 Stati: APERTA, IN CORSO, BLOCCATA, FATTA. P0 base o sicurezza, P1 valore per l'azienda, P2 parti mancanti, P3 più avanti. Difficoltà A, M, B. Valore A, M, B.
 
@@ -10,33 +10,14 @@ Percorsi: `company/` = web/src/company/, `server/` = server/src/, `game/` e `can
 
 ## IN CORSO
 
-| ID | P | Team | Val | Diff | Voce | File | Accettazione | Ok |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| C01 | P1 | frontend | A | A | WebXR per Meta Quest 3 | game/, candidate/ | stanze ed enigmi giocabili nel visore | — |
-| C02 | P1 | ricerca | M | M | Ricerca e business plan (primo giro in commit 5e612d9) | docs/ricerca/ | fonti e scenari | — |
-| C03 | P1 | backend | M | M | Pagine admin mercato, business plan, update | server/admin/, company/admin/ | pagine alimentate dai file, solo admin | — |
-| C04 | P1 | backend | A | M | Dati già raccolti nel dettaglio (pause, uscite, incolla, dispositivo) | company/DetailPage.tsx, DetailExtras.tsx, detail-facts.ts | tutto visibile, "non disponibile" se manca | — |
-| C05 | P2 | backend | M | M | Accessibilità del sito pubblico | company/landing/ | tastiera, focus, contrasto, moto ridotto | — |
-| C06 | P0 | backend | A | M | Revisione di sicurezza del server | server/ | rilievi corretti, test verdi | — |
+Nulla: pausa di pianificazione fino alle 15:40 del 22/12.
 
 ## APERTE
 
 | ID | P | Team | Val | Diff | Voce e prova che è aperta | File | Accettazione | Ok |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| A01 | P1 | backend | A | B | Posizione e percentile mescolano sviluppatori ed elettricisti (company/benchmark.ts:23-32) | company/benchmark.ts | confronto solo a parità di ruolo | — |
-| A02 | P1 | backend | A | M | Panoramica: punteggio medio, distribuzione e durata mescolano i ruoli (company/OverviewPage.tsx, `stats`) | company/OverviewPage.tsx | filtro per gioco, numeri coerenti | — |
-| A03 | P1 | backend | A | M | Confronto affianca ruoli diversi senza avviso (company/ComparePage.tsx:122-147) | company/ComparePage.tsx | avviso e nessun "migliore" tra ruoli diversi | — |
-| A04 | P1 | backend | A | M | Elettricista descritto con titoli dello sviluppatore e competenze senza etichetta o domande (company/insights.ts:52, interview.ts:28-37 e 64, format.ts:61-70) | company/rooms.ts, format.ts, insights.ts, interview.ts | titoli, etichette e domande giusti per ruolo | — |
-| A05 | P1 | backend | A | B | L'elenco candidati non ha export CSV (nessun download in company/ListPage.tsx) | company/ListPage.tsx | CSV delle righe filtrate | — |
-| A06 | P1 | backend | M | B | CSV dei report povero: solo ruolo, nome, stato, punteggio, stanze (company/reports/csv.ts:47-64) | company/reports/ | email, date, durata, stanze superate | — |
-| A07 | P1 | backend | A | A | Server v3: nessuna traccia di mode_change, first_action, fullscreen, tech_issue, feedback, mode, metrics.process (grep su server/) | server/telemetry/, routes/play.ts, routes/candidates.ts, server/prisma/schema.prisma | contratto, "Aggiunte della versione 3" | già dato; dopo C06 |
-| A08 | P1 | backend | A | M | "Perché questo punteggio" per competenza assente | company/ScoreExplanation.tsx (nuovo), poi DetailPage.tsx | spiegazione in parole semplici da dati già nel dettaglio | montaggio dopo C04 |
 | A09 | P1 | frontend | A | M | Client v3: eventi nuovi e questionario finale non inviati (grep su web/src) | game/telemetry/, candidate/ | solo con consenso v3 | dopo C01 e G01 |
 | A10 | P1 | backend | M | M | Mostrare in azienda modalità, metrics.process, schermo intero, problemi tecnici | company/types.ts, ListPage.tsx, DetailPage.tsx, reports/ | campi v3, mai 0 al posto di "non disponibile" | dopo A07 e C04 |
-| A11 | P2 | frontend | A | B | three.js caricato anche nelle pagine azienda: import statico (web/src/App.tsx:2) | web/src/App.tsx | gioco in un chunk separato | — |
-| A12 | P2 | backend | M | B | Aiuto dice che c'è una pausa di 5 minuti (company/HelpPage.tsx:9) ma il tempo continua (candidate/IntroScreen.tsx:164); parla solo dello sviluppatore. Stesso testo "pausa breve" in company/invite.ts:3-4 | company/HelpPage.tsx, invite.ts | testi veri per i due giochi | — |
-| A13 | P2 | backend | M | B | "Il link è disponibile solo ora" è falso (company/InvitePanel.tsx; server/routes/candidates.ts:19-21 lo ridà fino all'inizio) | company/InvitePanel.tsx | testo corretto | — |
-| A14 | P2 | frontend | M | M | Joystick su telefono annullato dal contratto v3 ma il codice c'è ancora (web/src/App.tsx, web/vite.config.ts, candidate/pad/) | candidate/pad/, candidate/vr/, services/pad*.ts, vite.config.ts | rimosso, restano i comandi WebXR | dopo C01 e A11 |
 | A15 | P2 | frontend | M | B | Errore di rete senza pulsante "Riprova" (candidate/CandidateFlow.tsx:27-35) | candidate/CandidateFlow.tsx | ricarica da pulsante | dopo C01 |
 | A16 | P2 | frontend | M | M | Movimento ridotto non rispettato nel gioco (nessun prefers-reduced-motion in game/ e candidate/) | game/, candidate/ | animazioni ridotte | dopo C01 |
 | A17 | P2 | frontend | M | B | Telefono: righe code-fix basse (nessuna regola coarse in game/puzzles/puzzles.css); musica sopra l'intestazione (stato-frontend, da riprovare a vista) | game/puzzles/puzzles.css, candidate/ | bersagli almeno 40 px | dopo C01 |
@@ -97,12 +78,15 @@ Percorsi: `company/` = web/src/company/, `server/` = server/src/, `game/` e `can
 | F19 | rotationY e label nelle prop | server/rooms/role-dev/rooms.ts:279 |
 | F20 | Gioco elettricista sul server | server/rooms/role-elettricista/rooms.ts |
 | F21 | Contratto e dati v3 (annulla il relay VR del Piano 2) | git 724c677 |
+| F22 | Voci A01-A08 e A11-A14: confronto per ruolo, panoramica, CSV, colloquio, dati v3, perché del punteggio, gioco caricato a parte, joystick tolto | web/src/company/, server/src/ |
+| F23 | WebXR per Meta Quest 3, provato solo con visore simulato | web/src/game/engine/xr/ |
+| F24 | Sicurezza: soluzioni non deducibili, verifica email, cambio password, limiti e IP, recupero password | server/src/auth/, server/src/middleware/ |
+| F25 | Nuova grafica (R1) e pagina Developer | docs/design.md, web/src/company/ |
+| F26 | Ruoli in un posto solo (R2); gioco Contabile giocabile in prova (R3), spento | server/src/rooms/registry.ts, web/src/game/engine/ufficio/ |
 
 ## Richieste dell'utente del 22/12 (dopo l'ondata in corso)
 
-- **R1, P1, Opus:** direzione visiva unica in docs/design.md e rifacimento del frontend a blocchi (home e demo, accessi, azienda, candidato, admin), perché non sembri fatto con l'IA.
-- **R2, P1, Sonnet:** togliere dal codice le parti che danno per scontati solo due ruoli (server, dashboard, gioco).
-- **R3, P1, Opus:** gioco Contabile. Poi R4 Assistenza clienti e R5 Project manager.
+- **R1, R2:** fatte. **R3 Contabile:** resta l'accensione (P1 qui sotto). Poi **R4** Assistenza clienti e **R5** Project manager.
 - **R9, P1, Opus (utente, 22/12):** grafica un po' più moderna in tutto il sito, partendo da quella nuova: più respiro, gerarchia più netta, superfici più leggere, movimenti brevi e curati. Senza tornare agli effetti che sembrano fatti con l'IA. Prima 2 proposte su home e dettaglio candidato, da mostrare all'utente; poi il resto. Aggiornare docs/design.md.
 - **R10, P1, Opus (utente, 22/12):** stessa modernità nella pagina di gioco: istruzioni, comandi a schermo, pausa, pannello degli enigmi, passaggio tra stanze e schermata finale, anche su telefono e nel visore. Dopo R3, perché tocca gli stessi file.
 - **R6:** sito acceso in rete privata; in pubblico solo dopo la conferma dell'utente.
@@ -110,68 +94,46 @@ Percorsi: `company/` = web/src/company/, `server/` = server/src/, `game/` e `can
 - **R7, P2:** TRUST_PROXY su Railway: trovare un modo sicuro di riconoscere i visitatori, altrimenti i limiti per IP valgono per tutto il sito (serve la prova online).
 - **R8, P2:** enigmi solo per la demo, separati da quelli delle selezioni vere (chi gioca la demo li vede in anticipo).
 
-## Prossima ondata
+## Prossima ondata (dalle 15:40)
 
-Dieci task, file tutti diversi. Regole comuni a ogni brief: repository C:\Users\compu\Desktop\Hackaton-2027\Progetto-GitHub, branch main; italiano per commenti e testi, inglese per i nomi; niente commit, niente ruflo/npx per orchestrare, niente dipendenze nuove; non toccare file fuori da quelli elencati; il punteggio è solo un supporto, niente giudizi sulla persona; registrare la modifica con `node tools/log.mjs`. Le verifiche web si fanno con `cd web && npm run typecheck && npm run lint && npm test`; test pesanti uno alla volta.
+Regole: al massimo 2 o 3 agenti insieme, solo per lavori grandi e su file diversi; i lavori piccoli li fa il cervello. Ogni brief porta: niente commit, niente dipendenze nuove, niente npx @claude-flow, test su database temporaneo, build in cartella temporanea (web/dist serve il sito acceso), una porta diversa per ogni browser di prova. Nuovo piano dopo 4-5 voci.
 
-N09 parte solo quando la revisione di sicurezza (C06) ha chiuso. N03 dipende dalla firma definita in N05.
+### P1. Contabile con il server vero · cervello
+- Obiettivo: provare il gioco con gli enigmi veri, non solo con quelli finti.
+- Come: server di prova con database temporaneo e ruolo acceso solo lì; 5 stanze, risposte giuste inviate dai pannelli (registro, fogli, calcolatrice), report azienda letto alla fine.
+- Accettazione: nessun errore, punteggio corretto, calcolatrice ricontrollata a 1280 e 390 px, web/scripts/prova-browser.mjs aggiornato al terzo gioco.
+- Il ruolo si accende per le aziende solo dopo il controllo di un contabile.
 
-### N01. Confronto solo tra candidati dello stesso ruolo (A01) · Sonnet
-- Obiettivo: posizione e percentile oggi contano insieme sviluppatori ed elettricisti.
-- File: web/src/company/benchmark.ts, web/src/company/benchmark.test.ts (nuovo).
-- Accettazione: `percentileOf` e `rankMap` confrontano solo conclusi con lo stesso `role` (assente = "sviluppatore"); `n` e MIN_BENCHMARK valgono dentro il ruolo; firme invariate, così DetailPage e ListPage non cambiano. `funnel` e `puzzleStats` invariati.
-- Verifica: test con due ruoli misti, parità di punteggio e meno di 3 candidati nel ruolo; typecheck, lint, test.
+### P2. Due proposte di grafica più moderna (R9) · un agente Opus
+- Obiettivo: due direzioni diverse, partendo da docs/design.md, su due schermate sole: home e dettaglio candidato.
+- Accettazione: schermate a 1280 e 390 px di tutte e due, fuori dal sito finché l'utente non sceglie; contrasto AA; niente effetti che sembrano fatti con l'IA.
+- Poi: si chiede all'utente quale preferisce, e solo dopo si applica a tutto il sito.
 
-### N02. Panoramica per gioco (A02) · Sonnet
-- Obiettivo: media, distribuzione, durata e completamento leggibili per un gioco alla volta.
-- File: web/src/company/OverviewPage.tsx.
-- Accettazione: selettore "Gioco" (Tutti, Sviluppatore, Elettricista) con etichette da `ROLE_LABEL` in ./format; indicatori e grafici rispettano la scelta; con "Tutti" i punteggi medi e la distribuzione sono per ruolo, non mescolati; il selettore compare solo se ci sono candidati di almeno due ruoli; etichetta accessibile.
-- Verifica: typecheck, lint, test; prova a vista nel browser con dati demo se il server è già acceso.
+### P3. Pagina di gioco più moderna (R10) · un agente Opus, dopo la scelta in P2
+- File: web/src/candidate/, web/src/game/puzzles/ (stile), pannelli 3D del visore.
+- Accettazione: istruzioni, comandi a schermo, pausa, enigmi, passaggio tra stanze e fine coerenti con il sito; tre giochi giocabili su computer e telefono; velocità non peggiore di oggi.
 
-### N03. CSV dell'elenco candidati (A05) · Sonnet
-- Obiettivo: l'azienda scarica l'elenco che sta vedendo.
-- File: web/src/company/ListPage.tsx, web/src/company/listCsv.ts e listCsv.test.ts (nuovi).
-- Accettazione: pulsante "Scarica CSV" che esporta le righe filtrate e ordinate: nome, email, gioco, stato, invitato il, concluso il, durata, enigmi risolti, punteggio %, livello raggiunto. Usare `toCsv` e `downloadCsv` di ./reports/csv senza modificarli (protegge dalle formule). Mai il link d'invito né eventi grezzi. Il livello si scrive con `levelLabel(level, role)` di ./rooms, anche nella tabella (firma introdotta da N05).
-- Verifica: test sulla costruzione della tabella, con un nome che inizia per "="; typecheck, lint, test.
+### P4. Enigmi solo per la demo (R8) · un agente Sonnet
+- Obiettivo: chi gioca la demo non deve vedere in anticipo gli enigmi delle selezioni.
+- File: server/src/rooms/, server/src/services/game.ts, server/src/routes/demo.ts e test.
+- Accettazione: nessun enigma della demo compare in una partita vera; una prova più corta va bene, ma la pagina /demo deve dirlo.
 
-### N04. Confronto onesto tra ruoli e linguaggi diversi (A03) · Sonnet
-- Obiettivo: non far sembrare confrontabili prove diverse.
-- File: web/src/company/ComparePage.tsx.
-- Accettazione: se i candidati scelti hanno `candidate.role` diversi, avviso chiaro in alto (`role="note"`) e nessuna evidenza del "migliore" su punteggio, livello, competenze e tempi; riga "Gioco" nella tabella; stesso ruolo ma linguaggi diversi: solo un avviso informativo.
-- Verifica: typecheck, lint, test.
+### P5. Decisione umana registrata · un agente Sonnet per server e web
+- Obiettivo: esito, motivo e chi ha deciso, nel dettaglio candidato.
+- Prima: scrivere il dato in docs/dati.md e nel contratto e avere l'ok dell'utente, perché è un dato nuovo.
 
-### N05. Sintesi e colloquio corretti per i due giochi (A04) · Sonnet
-- Obiettivo: l'elettricista oggi riceve titoli dello sviluppatore e nessuna domanda per le sue competenze.
-- File: web/src/company/rooms.ts, format.ts, insights.ts, interview.ts, interview.test.ts (nuovo).
-- Accettazione: `roomTitle(level, role?)` e `levelLabel(level, role?)` (role assente = sviluppatore, chiamate esistenti invariate); titoli elettricista presi da server/src/rooms/role-elettricista/rooms.ts righe 202-255; in `insights` e `interview` si usano prima i titoli di `d.rooms`, poi quelli per ruolo; `SKILL_LABEL` copre tutte le competenze dei due cataloghi (aggiungere complessita, git, asincrono, sql, http, concorrenza, architettura, incidenti); domande "difficoltà" e "approfondimento" per tutte le competenze, solo sul lavoro, nessuna domanda sulla vita privata; nessuna soluzione di enigmi nei testi. Non toccare DetailExtras.tsx e detail-facts.ts (in lavorazione).
-- Verifica: test con un dettaglio elettricista (titolo giusto, almeno una domanda per competenza); typecheck, lint, test.
+### P6. Lavori brevi · cervello
+- Media dei questionari nell'admin, solo con almeno 5 risposte.
+- Togliere AuthBackdrop.tsx e i font Outfit, non più usati.
+- Prova da tastiera e menu su telefono nella nuova grafica.
+- Sito in HTTPS nella rete di casa per il Quest 3, quando l'utente ha il visore.
 
-### N06. CSV dei report più utile (A06) · Haiku
-- Obiettivo: un file che il selezionatore usa senza incrociare altri dati.
-- File: web/src/company/reports/csv.ts, csv.test.ts, ReportsPage.tsx.
-- Accettazione: nuove colonne Email, Invitato il, Concluso il, Durata, Stanze superate, unite per `candidateId` con `api.listCandidates()` (già in ../api), senza cambiare il server; valori mancanti vuoti; `toCsv` e `downloadCsv` mantengono firma e protezione dalle formule (le usa anche N03).
-- Verifica: aggiornare csv.test.ts; typecheck, lint, test.
+### P7. Quarto gioco: Assistenza clienti (R4) · un agente Opus per il server, poi uno per le stanze
+- Come il Contabile: pagina /admin/developer, "Aggiungere un gioco". Parte dopo P3, perché tocca gli stessi file.
 
-### N07. Testi veri nell'area azienda (A12, A13) · Haiku
-- Obiettivo: togliere due informazioni false.
-- File: web/src/company/HelpPage.tsx, invite.ts, InvitePanel.tsx.
-- Accettazione: nessun testo promette una pausa che ferma il tempo (in pausa il tempo continua); l'aiuto descrive anche il gioco Elettricista (5 stanze, al massimo 50 minuti, nessun linguaggio); InvitePanel dice che il link resta nell'elenco e nel dettaglio finché il candidato non inizia. Niente testi legali nuovi.
-- Verifica: typecheck, lint, test.
-
-### N08. Area azienda senza il peso del gioco 3D (A11) · Sonnet
-- Obiettivo: le pagine azienda non devono scaricare three.js.
-- File: web/src/App.tsx.
-- Accettazione: `CandidateFlow` (e `PadScreen`) caricati con `React.lazy` e `Suspense` con il `Loader` esistente; rotte invariate; in `vite build` il blocco iniziale non contiene three. Non rimuovere il joystick (A14, dopo).
-- Verifica: typecheck, lint, test, `npx vite build` in web/ e confronto dei chunk. Il lavoro WebXR è aperto su candidate/: se la build fallisce per quei file, riportarlo e non toccarli.
-
-### N09. Server v3: eventi, questionario, modalità e processo (A07) · Opus
-- Obiettivo: applicare docs/api-contract.md "Eventi della versione 3", "feedback" e "Aggiunte della versione 3 al dettaglio".
-- File: server/src/telemetry/ (schema.ts, ingest.ts, stats.ts e test), server/src/routes/play.ts e candidates.ts con i test, server/prisma/schema.prisma. Non toccare server/src/admin/ (in lavorazione) né services/consent.ts (G01).
-- Accettazione: eventi nuovi accettati solo con `consentVersion >= 2026-12-22-v3`, altrimenti `discarded` senza errore; `POST /api/play/:token/feedback` con 204/400/403/404/409/410 come da contratto, tre interi, cancellato a cascata con la sessione, mai nelle risposte all'azienda; `mode` e `modesUsed`; `metrics.process`, `anomalies.fullscreen*`, `techIssues` con `null` quando il dato manca; punteggio invariato; nessun dato oltre docs/dati.md.
-- Verifica: test del server su database temporaneo (purgeExpired cancella dati), mai su public.db; `npx prisma db push` solo sul database temporaneo, e segnalare che va fatto su quello locale.
-
-### N10. "Perché questo punteggio" (A08) · Sonnet
-- Obiettivo: spiegare il punteggio per competenza in parole semplici (serve anche a rispondere al candidato).
-- File: web/src/company/ScoreExplanation.tsx, scoreExplanation.ts, scoreExplanation.test.ts (nuovi). Il montaggio in DetailPage.tsx è un passo di una riga dopo C04.
-- Accettazione: componente `ScoreExplanation({ data }: { data: CandidateDetail })`; per competenza mostra punti ottenuti e massimi e gli enigmi che li compongono (risolto, risposte errate, aiuti, `points`/`maxPoints`); le regole descritte si ricavano da server/src/scoring/score.ts senza duplicare il calcolo; nessun giudizio sulla persona; frase "il punteggio è un supporto, decide una persona"; partita non conclusa: messaggio chiaro. Nome competenza da `skillName` di ./format.
-- Verifica: test sulla funzione che raggruppa; typecheck, lint, test.
+## In attesa dell'utente
+- Un contabile che controlli i contenuti (elenco delle voci dubbie: co-4-02, co-4-05, co-4-06, co-5-01, co-5-04, co-5-07).
+- Prova sul Meta Quest 3 vero.
+- Servizio per l'invio delle email.
+- Ok al dato nuovo di P5.
+- Conferma prima di mettere il sito in pubblico.

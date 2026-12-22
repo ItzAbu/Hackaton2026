@@ -110,3 +110,7 @@ File: web/src/company, docs/backlog.md
 ## 2026-12-22 12:56 - esperto
 R3: stanze 3D, viste e testi del gioco Contabile, provabile con ?mock; ruolo ancora spento. Numeri letti all'italiana in tutti i giochi. Panoramica leggibile sul chiaro
 File: web/src/game, web/src/services/mock/contabile, web/src/company
+
+## 2026-12-22 12:56 - cervello
+Pianificazione delle 13:00: backlog ripulito e ondata delle 15:40 con brief pronti
+File: docs/backlog.md
