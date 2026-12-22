@@ -125,6 +125,17 @@ CUES["log-monitor"] = CUES.terminal;
 CUES["server-rack"] = CUES.terminal; // tocco breve sullo schermo della fronte
 // prop dell'elettricista: per ora lo stesso tocco breve (le mani con forbici e nastro verranno dopo)
 for (const k of ["electrical-panel", "junction-box", "workbench", "blueprint-table", "cable-reel"]) CUES[k] = CUES.terminal;
+// contabile: tira il cassetto o il registro, preme il totale, gira la manopola della cassaforte
+CUES["filing-cabinet"] = CUES["ledger-shelf"] = CUES.desk;
+CUES["calculator-desk"] = CUES.terminal;
+CUES.safe = [
+  { t: 0, k: null },
+  { t: 0.2, k: GRIP(TERM_REACH) },
+  { t: 0.5, k: GRIP(TERM_REACH, [0.05, 0.05, -0.9]) },
+  { t: 0.68, k: GRIP(TERM_REACH, [0.05, 0.05, 0.5]) },
+  { t: 0.78, k: OPEN(TERM_REACH) },
+  { t: 1, k: null },
+];
 
 /** Presa del pennarello in base all'avanzamento (0..1): la mano va alla lavagna, lo prende, lo porta in posizione. */
 const GRAB_KEYS: Key[] = [

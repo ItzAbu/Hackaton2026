@@ -692,6 +692,7 @@ function GameView({
                 onClose={closePanel}
                 track={track}
                 theme={themeForProp(focusedProp?.type)}
+                role={room.role}
               />
             </div>
           </div>

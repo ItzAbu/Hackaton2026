@@ -57,24 +57,44 @@ const SKILL_DEEPER: Record<string, string> = {
   calcolo: "Quali verifiche fai su un dimensionamento prima di considerarlo definitivo?",
   normativa: "Come ti tieni aggiornato sulle norme e come le applichi quando il cliente chiede altro?",
   diagnosi: "Racconta un guasto difficile da trovare: quali misure hai fatto e in che ordine?",
+  precisione: "Quali abitudini ti aiutano a tenere in ordine documenti e registrazioni?",
+  controllo: "Racconta un errore trovato durante un controllo: che cosa ti ha insospettito e come l'hai corretto?",
+  priorita: "Racconta una chiusura o una scadenza difficile: come hai diviso il lavoro?",
 };
 
-// Competenze dell'elettricista senza corrispondente tra quelle dello sviluppatore.
+// Competenze degli altri ruoli senza corrispondente tra quelle dello sviluppatore.
 Object.assign(SKILL_STRUGGLE, {
   circuiti: "Ti mostro lo schema di un circuito: come lo leggi per capire cosa succede azionando i comandi?",
   calcolo: "Devi dimensionare una linea: di quali dati hai bisogno e come procedi con i calcoli?",
   normativa: "Hai un dubbio su cosa richiede la norma per un lavoro: come lo risolvi prima di procedere?",
   diagnosi: "Un impianto si guasta in modo intermittente: come procedi per trovare la causa?",
+  precisione: "Devi registrare molti documenti simili in poco tempo: come eviti errori e doppioni?",
+  controllo: "Due saldi che dovrebbero coincidere non tornano: da dove parti per trovare la differenza?",
+  priorita: "Arrivano insieme più scadenze e una richiesta urgente: come decidi da cosa partire e chi avvisi?",
 });
 
-// "logica" e "sicurezza" esistono in entrambi i giochi ma parlano di lavori diversi.
-const ELECTRIC_STRUGGLE: Record<string, string> = {
-  logica: "Un comando non fa quello che dovrebbe: come ragioni per escludere le cause una alla volta?",
-  sicurezza: "Prima di mettere le mani su un impianto, quali controlli fai e perché?",
+// Le stesse competenze, in giochi diversi, parlano di lavori diversi.
+const ROLE_STRUGGLE: Record<string, Record<string, string>> = {
+  elettricista: {
+    logica: "Un comando non fa quello che dovrebbe: come ragioni per escludere le cause una alla volta?",
+    sicurezza: "Prima di mettere le mani su un impianto, quali controlli fai e perché?",
+  },
+  contabile: {
+    logica: "Hai più indizi su una registrazione sbagliata: come ragioni per escludere le ipotesi una alla volta?",
+    calcolo: "Devi calcolare un'imposta o un saldo: di quali dati hai bisogno e come verifichi il risultato?",
+    normativa: "Hai un dubbio su un termine o su un obbligo fiscale: dove controlli prima di procedere?",
+  },
 };
-const ELECTRIC_DEEPER: Record<string, string> = {
-  logica: "Come spiegheresti a un collega il ragionamento con cui hai escluso le ipotesi sbagliate?",
-  sicurezza: "Ricordi una situazione di cantiere in cui hai fermato un lavoro per sicurezza? Come l'hai gestita?",
+const ROLE_DEEPER: Record<string, Record<string, string>> = {
+  elettricista: {
+    logica: "Come spiegheresti a un collega il ragionamento con cui hai escluso le ipotesi sbagliate?",
+    sicurezza: "Ricordi una situazione di cantiere in cui hai fermato un lavoro per sicurezza? Come l'hai gestita?",
+  },
+  contabile: {
+    logica: "Come spiegheresti a un collega il ragionamento con cui hai trovato la registrazione sbagliata?",
+    calcolo: "Quali controlli fai su un conteggio prima di consegnarlo o di pagare?",
+    normativa: "Come ti tieni aggiornato sulle regole fiscali e come le spieghi a chi non è del mestiere?",
+  },
 };
 
 const MAX = 6;
@@ -84,7 +104,7 @@ export function buildInterviewQuestions(d: CandidateDetail): InterviewQuestion[]
   const priority: InterviewQuestion[] = [];
   const deeper: InterviewQuestion[] = [];
   const puzzles = d.puzzles ?? [];
-  const electric = d.candidate.role === "elettricista";
+  const role = d.candidate.role ?? "";
   const skillOf = new Map<InterviewQuestion, string>();
 
   for (const p of puzzles) {
@@ -92,8 +112,8 @@ export function buildInterviewQuestions(d: CandidateDetail): InterviewQuestion[]
     const link = `Enigma ${n} (${skillName(p.skill)})`;
     const hard = !p.solved || p.wrongAttempts >= 2 || p.hintsUsed >= 2;
     const old = /^p\d+$/.test(p.puzzleId);
-    const sNo = old ? STRUGGLE[p.puzzleId] : (electric ? ELECTRIC_STRUGGLE[p.skill] : undefined) ?? SKILL_STRUGGLE[p.skill];
-    const dNo = old ? DEEPER[p.puzzleId] : (electric ? ELECTRIC_DEEPER[p.skill] : undefined) ?? SKILL_DEEPER[p.skill];
+    const sNo = old ? STRUGGLE[p.puzzleId] : ROLE_STRUGGLE[role]?.[p.skill] ?? SKILL_STRUGGLE[p.skill];
+    const dNo = old ? DEEPER[p.puzzleId] : ROLE_DEEPER[role]?.[p.skill] ?? SKILL_DEEPER[p.skill];
     const lk = old ? link : `Enigma «${p.title}» (${skillName(p.skill)})`;
     // Con enigmi estratti la stessa competenza può ripetersi: una sola domanda per competenza e tipo.
     const list = hard ? priority : deeper;

@@ -20,7 +20,7 @@ export interface CreatedCandidate {
   status: CandidateStatus;
   inviteUrl: string;
   expiresAt: string;
-  role?: "sviluppatore" | "elettricista";
+  role?: RoleId;
 }
 
 export interface CandidateListItem {
@@ -39,7 +39,7 @@ export interface CandidateListItem {
   score: { total: number; max: number } | null;
   /** Versione 2: livello più alto risolto (0 se nessuno). Assente nelle partite vecchie. */
   levelReached?: number;
-  role?: "sviluppatore" | "elettricista";
+  role?: RoleId;
   /** Link d'invito, solo finché il candidato non ha iniziato. */
   inviteUrl?: string | null;
 }
@@ -128,7 +128,7 @@ export interface TimelineEntry {
 }
 
 export interface CandidateDetail {
-  candidate: { id: string; name: string; email: string; status: CandidateStatus; createdAt: string; role?: "sviluppatore" | "elettricista"; inviteUrl?: string | null };
+  candidate: { id: string; name: string; email: string; status: CandidateStatus; createdAt: string; role?: RoleId; inviteUrl?: string | null };
   session: SessionInfo | null;
   score: { total: number; max: number; bySkill: SkillScore[] } | null;
   puzzles: PuzzleResult[] | null;
@@ -143,7 +143,7 @@ export interface CandidateDetail {
 }
 
 // Giochi e report aggregati (GET /api/company/games e /api/company/reports).
-export type RoleId = "sviluppatore" | "elettricista";
+export type RoleId = "sviluppatore" | "elettricista" | "contabile";
 
 export interface GameRoom {
   id: string;
@@ -151,7 +151,7 @@ export interface GameRoom {
   timeSec: number;
   puzzleCount: number;
   skills: string[];
-  /** Solo elettricista: tipi di prova presenti nella stanza. */
+  /** Solo giochi senza linguaggio: tipi di prova presenti nella stanza. */
   kinds?: ("pratica" | "teorica")[];
 }
 

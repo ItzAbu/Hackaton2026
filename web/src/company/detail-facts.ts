@@ -57,7 +57,7 @@ export function buildFacts(d: CandidateDetail): Fact[] {
     { label: "Dispositivo", value: device || NA, details: [] },
     {
       label: "Linguaggio scelto",
-      value: languageName(d.language) ?? (d.candidate.role === "elettricista" ? "non previsto per questo gioco" : NA),
+      value: languageName(d.language) ?? ((d.candidate.role ?? "sviluppatore") !== "sviluppatore" ? "non previsto per questo gioco" : NA),
       details: [],
     },
     {

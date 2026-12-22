@@ -4,6 +4,7 @@
  */
 import type { Answer, Puzzle } from "../../../types/api";
 import type { PadPress } from "../../engine/vr/vrState";
+import { parseNumber } from "../number";
 
 export const NAV_PRESSES: readonly PadPress[] = ["up", "down", "left", "right", "use", "back"];
 
@@ -117,13 +118,6 @@ export function listRows(s: NavState): number {
   return s.kind === "match" ? Math.max(s.ids.length, s.rightIds.length) : s.ids.length;
 }
 
-/** Numero testuale -> numero (accetta la virgola). */
-export function parseNumeric(text: string): number | null {
-  if (text === "" || text === "-" || text === "," || text === "-,") return null;
-  const n = Number(text.replace(",", "."));
-  return Number.isFinite(n) ? n : null;
-}
-
 /** Risposta completa nel formato del server, oppure null se non è ancora inviabile. */
 export function getAnswer(s: NavState): Answer | null {
   switch (s.kind) {
@@ -132,7 +126,7 @@ export function getAnswer(s: NavState): Answer | null {
     case "sequence":
       return { order: s.order.slice() };
     case "numeric": {
-      const n = parseNumeric(s.text);
+      const n = parseNumber(s.text);
       return n === null ? null : { value: n };
     }
     case "match": {

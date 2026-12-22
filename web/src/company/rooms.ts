@@ -1,4 +1,4 @@
-// Stanze (elenco completo dello "sviluppatore", titoli dell'"elettricista") e linguaggi (docs/api-contract.md, versione 2).
+// Stanze (elenco completo dello "sviluppatore", titoli degli altri ruoli) e linguaggi (docs/api-contract.md, versione 2).
 // Nessun testo di enigma né soluzione: solo dati pubblici del contratto.
 import type { CandidateDetail, RoomStatus } from "./types";
 
@@ -51,11 +51,14 @@ export const ROOM_STATUS_LABEL: Record<RoomStatus, string> = {
   timeout: "tempo scaduto",
 };
 
-// Titoli del ruolo "elettricista", nell'ordine dei livelli (server/src/rooms/role-elettricista/rooms.ts).
-const ELECTRIC_TITLES = ["Apprendista", "Aiuto elettricista", "Elettricista qualificato", "Elettricista specializzato", "Responsabile tecnico"];
+// Titoli degli altri ruoli, nell'ordine dei livelli (server/src/rooms/role-*/rooms.ts).
+const ROLE_TITLES: Record<string, string[]> = {
+  elettricista: ["Apprendista", "Aiuto elettricista", "Elettricista qualificato", "Elettricista specializzato", "Responsabile tecnico"],
+  contabile: ["Addetto amministrativo", "Contabile junior", "Contabile", "Contabile senior", "Responsabile amministrativo"],
+};
 
 export const roomTitle = (level: number, role?: string | null): string =>
-  (role === "elettricista" ? ELECTRIC_TITLES[level - 1] : DEV_ROOMS[level - 1]?.title) ?? `Livello ${level}`;
+  (ROLE_TITLES[role ?? ""] ?? DEV_ROOMS.map((r) => r.title))[level - 1] ?? `Livello ${level}`;
 
 /** Titolo della stanza per un candidato: prima quello arrivato dal server, poi quello del ruolo. */
 export const detailRoomTitle = (d: CandidateDetail, level: number): string =>

@@ -5,7 +5,8 @@
  */
 import type { Puzzle } from "../../../types/api";
 import { KB_CHARS, KB_SPECIAL, type KbState } from "./vrKeyboard";
-import { CODE_ROWS, codeOf, KEYPAD, KEYPAD_COLS, listRows, parseNumeric, type NavState } from "./vrNav";
+import { CODE_ROWS, codeOf, KEYPAD, KEYPAD_COLS, listRows, type NavState } from "./vrNav";
+import { parseNumber } from "../number";
 
 export const SCALE = 2;
 export const W = 1024;
@@ -117,11 +118,16 @@ function row(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: 
     ctx.strokeRect(x + 2, y + 2, w - 4, h - 4);
   }
   const pad = st.center ? 6 : 14;
-  const label = shrink(ctx, text, w - pad * 2, 44, st.bold ?? atCursor ? "bold" : "600");
+  const weight = st.bold ?? atCursor ? "bold" : "600";
+  const label = shrink(ctx, text, w - pad * 2, 44, weight);
   ctx.fillStyle = st.color ?? C.ink;
   ctx.textBaseline = "middle";
   ctx.textAlign = st.center ? "center" : "left";
-  ctx.fillText(label, st.center ? x + w / 2 : x + pad, y + h / 2 + 1);
+  const tx = st.center ? x + w / 2 : x + pad;
+  if (label !== text) {
+    // non ci sta nemmeno al minimo: due righe, altrimenti si perde la fine della risposta
+    wrap(ctx, text, w - pad * 2, 2).forEach((l, i) => ctx.fillText(l, tx, y + h / 2 - 13 + i * 27));
+  } else ctx.fillText(label, tx, y + h / 2 + 1);
   ctx.textAlign = "left";
 }
 
@@ -349,7 +355,7 @@ function drawNumeric(ctx: CanvasRenderingContext2D, m: PanelModel, top: number, 
   ctx.strokeStyle = C.border;
   ctx.strokeRect(PAD + 2, top + 2, lw - 4, ROW_H - 4);
   font(ctx, 44, "bold");
-  ctx.fillStyle = parseNumeric(nav.text) === null && nav.text !== "" ? C.err : C.ink;
+  ctx.fillStyle = parseNumber(nav.text) === null && nav.text !== "" ? C.err : C.ink;
   ctx.textAlign = "right";
   ctx.fillText(fit(ctx, (nav.text || "0") + (unit ? " " + unit : ""), lw - 24), PAD + lw - 12, top + ROW_H / 2 + 1);
   ctx.textAlign = "left";

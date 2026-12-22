@@ -106,3 +106,7 @@ File: server/src/admin/content/developer.json, web/src/company/admin
 ## 2026-12-22 12:48 - esperto
 R1 blocco 2: area azienda, area utente e admin con la nuova grafica. Nel piano: grafica più moderna per sito (R9) e pagina di gioco (R10), richiesta dell'utente
 File: web/src/company, docs/backlog.md
+
+## 2026-12-22 12:56 - esperto
+R3: stanze 3D, viste e testi del gioco Contabile, provabile con ?mock; ruolo ancora spento. Numeri letti all'italiana in tutti i giochi. Panoramica leggibile sul chiaro
+File: web/src/game, web/src/services/mock/contabile, web/src/company

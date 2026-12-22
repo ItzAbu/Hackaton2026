@@ -47,6 +47,8 @@ export interface PuzzlePanelProps {
   track: Track;
   /** aspetto del pannello in base all'oggetto cliccato (TODOLIST: lavagna, foglio sul portablocco, monitor). */
   theme?: PanelTheme;
+  /** ruolo del gioco: solo aspetto (es. i cartellini delle procedure) */
+  role?: string;
 }
 
 /** whiteboard = lavagna; paper = foglio sul portablocco (schedario, scrivania); monitor = schermo del pc con finestra
@@ -61,6 +63,8 @@ export function themeForProp(type: string | undefined): PanelTheme {
   switch (type) {
     case "whiteboard": return "whiteboard";
     case "cabinet": case "desk": return "paper";
+    // contabile: fogli presi da schedario, registri, scrivania e cassaforte
+    case "filing-cabinet": case "ledger-shelf": case "calculator-desk": case "safe": return "paper";
     case "terminal": case "log-monitor": return "monitor";
     case "server-rack": return "console";
     case "electrical-panel": case "junction-box": return "panel";

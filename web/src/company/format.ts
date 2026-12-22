@@ -1,4 +1,4 @@
-import type { CandidateStatus, TimelineEntry } from "./types";
+import type { CandidateStatus, RoleId, TimelineEntry } from "./types";
 
 export const STATUS_LABEL: Record<CandidateStatus, string> = {
   invited: "invitato",
@@ -68,6 +68,9 @@ export const SKILL_LABEL: Record<string, string> = {
   diagnosi: "Diagnosi",
   calcolo: "Calcolo",
   complessita: "Complessità",
+  "strutture-dati": "Strutture dati",
+  algoritmi: "Algoritmi",
+  ricorsione: "Ricorsione",
   git: "Git",
   asincrono: "Codice asincrono",
   sql: "SQL",
@@ -75,10 +78,13 @@ export const SKILL_LABEL: Record<string, string> = {
   concorrenza: "Concorrenza",
   architettura: "Architettura",
   incidenti: "Gestione degli incidenti",
+  precisione: "Precisione",
+  controllo: "Controllo",
+  priorita: "Priorità",
 };
-export type Role = "sviluppatore" | "elettricista";
-export const ROLE_LABEL: Record<Role, string> = { sviluppatore: "Sviluppatore", elettricista: "Elettricista" };
-export const roleName = (r?: string | null): string => ROLE_LABEL[(r ?? "sviluppatore") as Role] ?? String(r);
+/** Solo nomi: quali giochi si possono proporre lo dice il server (useGames). */
+export const ROLE_LABEL: Record<RoleId, string> = { sviluppatore: "Sviluppatore", elettricista: "Elettricista", contabile: "Contabile" };
+export const roleName = (r?: string | null): string => ROLE_LABEL[(r ?? "sviluppatore") as RoleId] ?? String(r);
 export const skillName = (s: string): string => SKILL_LABEL[s] ?? s;
 
 // Data breve completa, es. "17 dic".

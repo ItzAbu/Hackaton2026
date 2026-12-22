@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, type Answer } from "../../types/api";
 import type { PuzzlePanelProps } from "../contracts";
 import { ChoiceInput, CodeFixInput, MatchInput, NumericInput, SequenceInput } from "./types-components";
-import { MultimeterInput, PanelInput, WiringInput } from "./practical";
+import { CalculatorInput, MultimeterInput, PanelInput, WiringInput } from "./practical";
 import { FRAMES } from "./frames";
 import "./puzzles.css";
 
@@ -16,7 +16,7 @@ function errorMessage(e: unknown): string {
   return "Si è verificato un errore, riprova.";
 }
 
-export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track, theme }: PuzzlePanelProps) {
+export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track, theme, role }: PuzzlePanelProps) {
   const pid = puzzle.id;
   const openedAt = useRef(0);
   const opened = useRef(false);
@@ -154,11 +154,12 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track, theme
   const common = { disabled, onAnswer, onPaste };
   let body: React.ReactNode;
   switch (puzzle.type) {
-    case "choice": body = puzzle.data.view === "panel" ? <PanelInput data={puzzle.data} {...common} /> : <ChoiceInput data={puzzle.data} {...common} />; break;
+    case "choice": body = puzzle.data.view === "panel" ? <PanelInput data={puzzle.data} {...common} /> : <ChoiceInput data={puzzle.data} documents={puzzle.data.view === "documents"} {...common} />; break;
     case "code-fix": body = <CodeFixInput data={puzzle.data} {...common} />; break;
     case "sequence": body = <SequenceInput data={puzzle.data} tags={puzzle.data.view === "procedure"} {...common} />; break;
-    case "numeric": body = puzzle.data.view === "multimeter" ? <MultimeterInput data={puzzle.data} {...common} /> : <NumericInput data={puzzle.data} {...common} />; break;
-    case "match": body = puzzle.data.view === "wiring" ? <WiringInput data={puzzle.data} {...common} /> : <MatchInput data={puzzle.data} {...common} />; break;
+    case "numeric": body = puzzle.data.view === "multimeter" ? <MultimeterInput data={puzzle.data} {...common} />
+      : puzzle.data.view === "calculator" ? <CalculatorInput data={puzzle.data} {...common} /> : <NumericInput data={puzzle.data} {...common} />; break;
+    case "match": body = puzzle.data.view === "wiring" ? <WiringInput data={puzzle.data} {...common} /> : <MatchInput data={puzzle.data} ledger={puzzle.data.view === "ledger"} {...common} />; break;
     default: body = <p>Enigma non disponibile</p>;
   }
   const available = puzzle.type !== "priority";
@@ -169,7 +170,7 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track, theme
 
   return (
     <div className="pz-overlay">
-      <div ref={rootRef} tabIndex={-1} className={`pz-root pz-theme-${themeName}`} role="dialog" aria-modal="true" aria-label={puzzle.title}
+      <div ref={rootRef} tabIndex={-1} className={`pz-root pz-theme-${themeName}${role ? ` pz-role-${role}` : ""}`} role="dialog" aria-modal="true" aria-label={puzzle.title}
         onKeyDown={onKeyDown}>
         <Frame level={puzzle.level} title={puzzle.title} solvedTag={puzzle.solved} onClose={close}
           footer={<>

@@ -174,6 +174,9 @@ export function IntroScreen({ api, token, info, onStarted }: {
         {info.role?.id === "elettricista" && (
           <li>Trovi prove teoriche e prove pratiche: collegare fili, scegliere interruttori, usare il multimetro, ordinare le fasi di lavoro.</li>
         )}
+        {info.role?.id === "contabile" && (
+          <li>Trovi prove teoriche e prove pratiche: confrontare documenti, compilare il registro, fare i conti con la calcolatrice, ordinare le fasi di una procedura. Nei numeri il punto separa le migliaia e la virgola i decimali.</li>
+        )}
         <li>I tentativi sono illimitati, ma errori e aiuti richiesti contano nella valutazione.</li>
         <li>Se ricarichi la pagina, la partita riprende dalla stanza in cui eri.</li>
       </ul>

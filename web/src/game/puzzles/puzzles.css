@@ -396,6 +396,54 @@ button.pz-line:hover:not(:disabled) { background: #3a3a48; }
 .pz-seq.pz-tags .pz-pos { background: #14181f; color: #ffd23f; border-radius: 50%; }
 .pz-seq.pz-tags .pz-grip { color: #14181f; }
 
+/* ================= Contabile ================= */
+/* ledger: pagina di registro con colonne e doppia riga rossa */
+.pz-ledger { gap: 0; border: 2px solid #4a4334; background: #fbf6e4; counter-reset: voce; }
+.pz-ledger-head, .pz-root .pz-ledger .pz-match-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) minmax(0, 1.2fr); gap: 0; align-items: stretch; }
+.pz-ledger-head { background: #2f4a3c; color: #fff; font: 700 14px "Courier New", Courier, monospace; }
+.pz-ledger-head span { padding: 6px 10px; }
+.pz-root .pz-ledger .pz-match-row { padding: 0; border: 0; border-top: 1px solid #a9b8a4; background: transparent; }
+.pz-ledger .pz-match-row::before { counter-increment: voce; content: counter(voce); display: grid; place-items: center; font: 700 14px "Courier New", Courier, monospace; color: #5b5140; }
+.pz-ledger .pz-left { padding: 10px; border-left: 4px double #b3261e; }
+.pz-ledger .pz-match-pair { padding: 8px 10px; border-left: 4px double #b3261e; align-content: center; }
+.pz-ledger .pz-arrow { display: none; }
+.pz-ledger select { width: 100%; }
+
+/* documents: fogli affiancati, l'angolo piegato a destra */
+.pz-docs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; counter-reset: foglio; }
+.pz-root .pz-docs .pz-option { position: relative; align-items: flex-start; min-height: 108px; padding: 34px 14px 12px; border: 1px solid #8d8674; background: #fff;
+  box-shadow: 2px 3px 6px rgba(0, 0, 0, .28); clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%); }
+.pz-docs .pz-option::before { counter-increment: foglio; content: "Foglio " counter(foglio); position: absolute; top: 0; left: 0; right: 0; padding: 4px 14px; background: #e4e0d2; font: 700 13px "Courier New", Courier, monospace; }
+.pz-root .pz-docs .pz-option.pz-on { background: #fff6cf; outline: 4px solid #2f4a3c; outline-offset: -4px; }
+.pz-root .pz-docs .pz-option.pz-on::before { background: #2f4a3c; color: #fff; }
+
+/* calculator: calcolatrice da tavolo con rotolo di carta */
+.pz-calc { display: grid; grid-template: "display tasti" auto "carta tasti" 1fr / 1fr 1.15fr; justify-items: center; gap: 10px 18px; width: min(100%, 560px); margin: 0 auto; padding: 0 16px 16px; background: #d8d2c0; border: 3px solid #5b5648; border-radius: 10px 10px 16px 16px; }
+.pz-tape { display: flex; flex-direction: column; justify-content: flex-end; width: 62%; min-height: 92px; margin: 0; padding: 8px 12px 6px; list-style: none; background: #fff; color: #23201a;
+  border: 1px solid #b9b19b; border-top: 0; border-bottom: 5px solid #3a372e; font: 700 14px/1.3 "Courier New", Courier, monospace; text-align: right; overflow: hidden; }
+.pz-calc .pz-tape { grid-area: carta; }
+.pz-calc .pz-lcd { grid-area: display; margin-top: 16px; }
+.pz-calc .pz-keypad { grid-area: tasti; grid-template-columns: repeat(4, 1fr); padding-top: 16px; }
+.pz-root .pz-calc button.pz-key { color: #1d1a14; background: #f6f2e6; border: 1px solid #7d7664; box-shadow: 0 3px 0 #8d8571; }
+.pz-root .pz-calc button.pz-key:hover:not(:disabled) { background: #fff; }
+.pz-root .pz-calc button.pz-key-op { color: #fff; background: #2f4a3c; border-color: #1d3127; }
+.pz-root .pz-calc button.pz-key-op:hover:not(:disabled) { background: #3d6150; }
+.pz-root .pz-calc button.pz-key-wide { grid-column: span 2; color: #fff; background: #8f1d12; }
+.pz-root .pz-calc button.pz-key-wide:hover:not(:disabled) { background: #a92a1d; }
+.pz-root .pz-calc button.pz-key:disabled { color: #4a4639; background: #c9c3b1; }
+
+/* procedure: linguette da schedario al posto dei cartellini da cantiere */
+.pz-role-contabile .pz-seq.pz-tags li { background: #f1dfb2; color: #2a2316; border: 1px solid #a08a52; border-left: 10px solid #2f4a3c; border-image: none; border-radius: 0 6px 6px 0; }
+.pz-role-contabile .pz-seq.pz-tags li.pz-over { background: #fff6d8; }
+.pz-role-contabile .pz-seq.pz-tags li.pz-drag { background: #d9c48c; }
+.pz-role-contabile .pz-seq.pz-tags .pz-pos { background: #2f4a3c; color: #fff; }
+
+@media (max-width: 560px) {
+  .pz-calc { grid-template: "display" "carta" "tasti" / 1fr; }
+  .pz-docs { grid-template-columns: 1fr; }
+  .pz-root .pz-docs .pz-option { min-height: 0; }
+}
+
 /* ================= Dispositivi touch (dito) ================= */
 /* bersagli di almeno 44px: il dito è meno preciso del mouse */
 @media (pointer: coarse) {

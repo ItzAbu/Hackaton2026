@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { api } from "./api";
-import { ROLE_LABEL, STATUS_LABEL, roleName, mmss, shortDate } from "./format";
+import { STATUS_LABEL, roleName, mmss, shortDate } from "./format";
 import { isConcluded, rankMap } from "./benchmark";
 import { InvitePanel } from "./InvitePanel";
 import { copyText } from "./InviteCard";
@@ -8,8 +8,9 @@ import { listTable } from "./listCsv";
 import { downloadCsv, toCsv } from "./reports/csv";
 import { levelLabel } from "./rooms";
 import { navigate } from "./router";
+import { useGames } from "./useGames";
 import type { CandidateListItem, CandidateStatus, CreatedCandidate } from "./types";
-import { CandAvatar, ErrorBox, Loader, Progress, StatusBadge, latestDate, useToast } from "./ui";
+import { ErrorBox, Loader, Progress, StatusBadge, latestDate, useToast } from "./ui";
 
 type SortKey = "recent" | "score" | "duration" | "name" | "rank" | "level";
 
@@ -18,14 +19,15 @@ export function ListPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  // Dalla pagina Giochi: /company/candidates?role=elettricista&new=1 apre l'invito con il ruolo scelto.
+  // Dalla pagina Giochi: /company/candidates?role=<gioco>&new=1 apre l'invito con il ruolo scelto.
   const params = new URLSearchParams(location.search);
   const [formOpen, setFormOpen] = useState(params.has("new"));
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState<"sviluppatore" | "elettricista">(
-    params.get("role") === "elettricista" ? "elettricista" : "sviluppatore",
-  );
+  const { games, error: gamesError } = useGames();
+  const [wantedRole, setRole] = useState(params.get("role") ?? "sviluppatore");
+  // solo giochi attivi sul server: un ruolo spento o inventato nell'indirizzo non si può scegliere
+  const role = (games?.find((g) => g.id === wantedRole) ?? games?.[0])?.id;
   const [roleFilter, setRoleFilter] = useState("all");
   const [formError, setFormError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -62,6 +64,7 @@ export function ListPage() {
 
   async function create(e: FormEvent) {
     e.preventDefault();
+    if (!role) return;
     setFormError(null);
     setCreated(null);
     setSending(true);
@@ -98,6 +101,9 @@ export function ListPage() {
     return list;
   }, [rows, query, statusFilter, roleFilter, sort, ranks]);
 
+  // giochi attivi più quelli già presenti tra i candidati (un gioco può essere stato spento dopo)
+  const filterRoles = [...new Set<string>([...(games ?? []).map((g) => g.id), ...(rows ?? []).map((c) => c.role ?? "sviluppatore")])];
+
   const open = (id: string) => navigate(`/company/candidates/${id}`);
 
   return (
@@ -133,18 +139,20 @@ export function ListPage() {
               </label>
               <label className="co-field">
                 <span>Gioco</span>
-                <select value={role} onChange={(e) => setRole(e.target.value as typeof role)}>
-                  {Object.entries(ROLE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                <select value={role ?? ""} onChange={(e) => setRole(e.target.value)} disabled={!games}>
+                  {!games && <option value="">{gamesError ? "Non disponibile" : "Carico i giochi..."}</option>}
+                  {games?.map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
                 </select>
               </label>
             </div>
             <div>
-              <button type="submit" className="co-btn co-btn-primary" disabled={sending}>
+              <button type="submit" className="co-btn co-btn-primary" disabled={sending || !role}>
                 {sending ? "Creo l'invito..." : "Crea invito"}
               </button>
             </div>
           </form>
         )}
+        {formOpen && gamesError && <p className="co-alert co-alert-err co-form-top" role="alert">Elenco dei giochi non caricato: {gamesError} Ricarica la pagina.</p>}
         {formError && <p className="co-alert co-alert-err co-form-top" role="alert">{formError}</p>}
         {created && <InvitePanel created={created} onToast={toast.show} />}
       </section>
@@ -199,7 +207,7 @@ export function ListPage() {
                 <span>Gioco</span>
                 <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}>
                   <option value="all">Tutti</option>
-                  {Object.entries(ROLE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  {filterRoles.map((r) => <option key={r} value={r}>{roleName(r)}</option>)}
                 </select>
               </label>
               <label className="co-field">
@@ -301,7 +309,6 @@ export function ListPage() {
                           </td>
                           <td>
                             <span className="co-person">
-                              <CandAvatar name={c.name} />
                               <span>
                                 <strong>{c.name}</strong>
                                 <span className="co-caption co-block">{c.email} · {roleName(c.role)}</span>

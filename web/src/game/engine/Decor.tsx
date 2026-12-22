@@ -1,6 +1,7 @@
 import { B, C, FakeShadow, Plant } from "./props";
-import { isSiteKind, itemSize, NO_COLLIDE, type Item, type Palette } from "./layouts";
+import { isOfficeKind, isSiteKind, itemSize, NO_COLLIDE, type Item, type Palette } from "./layouts";
 import { SiteBody } from "./cantiere/SiteDecor";
+import { OfficeBody } from "./ufficio/OfficeDecor";
 
 const LED = ["#5be08a", "#ffb84a", "#4af0ff", "#5be08a"];
 const BOOKS = ["#8a2a2a", "#2a4a7a", "#3a6a3a", "#c9a24a", "#5a3a6a", "#d8d0b8"];
@@ -35,6 +36,7 @@ function Monitor({ x = 0, z = -0.1, y = 0.76 }: { x?: number; z?: number; y?: nu
 
 function Body({ it, pal, height }: { it: Item; pal: Palette; height: number }) {
   if (isSiteKind(it.k)) return <SiteBody it={it} kind={it.k} pal={pal} height={height} />;
+  if (isOfficeKind(it.k)) return <OfficeBody it={it} kind={it.k} pal={pal} />;
   const [w, d, h] = itemSize(it);
   switch (it.k) {
     case "counter":

@@ -3,17 +3,18 @@ import { Loader } from "../ui";
 import { api } from "../api";
 import { ROLE_LABEL, STATUS_LABEL, pct, skillName } from "../format";
 import type { CandidateStatus, Report, RoleId } from "../types";
+import { useGames } from "../useGames";
 import { downloadCsv, reportTable, toCsv } from "./csv";
 import "./reports.css";
 
 type StatusFilter = "all" | CandidateStatus;
 
-const ROLES = Object.keys(ROLE_LABEL) as RoleId[];
 // I punteggi arrivano già in percentuale 0-100.
 const score = (v: number | null): string => (v == null ? "-" : `${v}%`);
 
 export function ReportsPage() {
   const [role, setRole] = useState<RoleId>("sviluppatore");
+  const { games } = useGames();
   const [status, setStatus] = useState<StatusFilter>("all");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -64,7 +65,8 @@ export function ReportsPage() {
           <label className="co-rep-field">
             Gioco
             <select value={role} onChange={(e) => setRole(e.target.value as RoleId)}>
-              {ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
+              {/* finché l'elenco non arriva resta il gioco già scelto */}
+              {(games ?? [{ id: role, title: ROLE_LABEL[role] }]).map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
             </select>
           </label>
           <label className="co-rep-field">

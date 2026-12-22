@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChoiceData, CodeFixData, MatchData, NumericData, SequenceData } from "../../types/api";
 import type { TypeProps } from "./types";
+import { parseNumber, plainNumber } from "./number";
 import { CodeEditor } from "./CodeEditor";
 import { CodeBlock, Highlighted, LangLabel, languageOf } from "./highlight";
 
@@ -16,13 +17,16 @@ export function Steps({ items }: { items: string[] }) {
   );
 }
 
-export function ChoiceInput({ data, disabled, onAnswer }: TypeProps<ChoiceData>) {
+/** documents: le opzioni sono fogli affiancati sul tavolo. */
+export function ChoiceInput({ data, disabled, onAnswer, documents = false }: TypeProps<ChoiceData> & { documents?: boolean }) {
   const [sel, setSel] = useState<string | null>(null);
   return (
     <div style={{ display: "grid", gap: 12 }}>
-      <Steps items={["Leggi la domanda (e il codice, se c'è).", "Scegli una risposta.", "Premi Invia."]} />
+      <Steps items={documents
+        ? ["Leggi la domanda e confronta i fogli.", "Scegli il foglio giusto.", "Premi Invia."]
+        : ["Leggi la domanda (e il codice, se c'è).", "Scegli una risposta.", "Premi Invia."]} />
       {data.code && <CodeBlock code={data.code} language={languageOf(data)} />}
-      <div role="radiogroup" aria-label="Opzioni" className="pz-options">
+      <div role="radiogroup" aria-label={documents ? "Fogli" : "Opzioni"} className={`pz-options${documents ? " pz-docs" : ""}`}>
         {data.options.map((o) => (
           <label key={o.id} className={`pz-option${sel === o.id ? " pz-on" : ""}`}>
             <input type="radio" name="choice" value={o.id} checked={sel === o.id} disabled={disabled}
@@ -236,13 +240,23 @@ export function SequenceInput({ data, disabled, onAnswer, tags = false }: TypePr
   );
 }
 
+/** Con punto o virgola la lettura può sorprendere (1.300 = 1300): il candidato vede il valore prima di inviare. */
+export function ReadValue({ raw, unit }: { raw: string; unit?: string }) {
+  const n = parseNumber(raw);
+  return (
+    <p className="pz-hint-text" aria-live="polite" style={{ minHeight: "1.4em" }}>
+      {n !== null && /[.,]/.test(raw) && <>Valore che invii: <strong>{plainNumber(n)}{unit ? ` ${unit}` : ""}</strong></>}
+      {n === null && raw.trim() !== "" && "Non è un numero: usa solo cifre, con la virgola per i decimali."}
+    </p>
+  );
+}
+
 export function NumericInput({ data, disabled, onAnswer, onPaste }: TypeProps<NumericData>) {
   const [raw, setRaw] = useState("");
   const change = (v: string) => {
     setRaw(v);
-    const t = v.trim().replace(",", ".");
-    const n = Number(t);
-    onAnswer(t !== "" && Number.isFinite(n) ? { value: n } : null);
+    const n = parseNumber(v);
+    onAnswer(n === null ? null : { value: n });
   };
   return (
     <div style={{ display: "grid", gap: 12 }}>
@@ -260,11 +274,13 @@ export function NumericInput({ data, disabled, onAnswer, onPaste }: TypeProps<Nu
           onPaste={(e) => onPaste(e.clipboardData.getData("text").length)} />
         {data.unit && <span>{data.unit}</span>}
       </label>
+      <ReadValue raw={raw} unit={data.unit} />
     </div>
   );
 }
 
-export function MatchInput({ data, disabled, onAnswer }: TypeProps<MatchData>) {
+/** ledger: le righe diventano quelle di una pagina di registro. */
+export function MatchInput({ data, disabled, onAnswer, ledger = false }: TypeProps<MatchData> & { ledger?: boolean }) {
   const [map, setMap] = useState<Record<string, string>>({});
   const change = (l: string, r: string) => {
     const next = { ...map };
@@ -283,7 +299,8 @@ export function MatchInput({ data, disabled, onAnswer }: TypeProps<MatchData>) {
         "Ogni elemento di destra si usa una sola volta: quelli già usati sono barrati.",
         "Quando tutti sono abbinati, premi Invia.",
       ]} />
-      <div className="pz-match">
+      <div className={`pz-match${ledger ? " pz-ledger" : ""}`}>
+        {ledger && <div className="pz-ledger-head" aria-hidden="true"><span>N.</span><span>Voce</span><span>Registrazione</span></div>}
         {data.left.map((l) => (
           <div key={l.id} className="pz-match-row">
             <span className="pz-left">{l.text}</span>

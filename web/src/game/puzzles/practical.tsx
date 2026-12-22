@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
 import type { ChoiceData, MatchData, NumericData } from "../../types/api";
 import type { TypeProps } from "./types";
-import { Steps } from "./types-components";
+import { ReadValue, Steps } from "./types-components";
+import { CALC_START, calcPress, OPS, type CalcState } from "./calculator";
+import { parseNumber } from "./number";
 import { CodeBlock, languageOf } from "./highlight";
 
 /* Presentazioni delle prove pratiche (data.view). Il formato di answer è quello dei componenti base. */
@@ -124,9 +126,8 @@ export function MultimeterInput({ data, disabled, onAnswer, onPaste }: TypeProps
   const [raw, setRaw] = useState("");
   const set = (v: string) => {
     setRaw(v);
-    const t = v.trim().replace(",", ".");
-    const n = Number(t);
-    onAnswer(t !== "" && Number.isFinite(n) ? { value: n } : null);
+    const n = parseNumber(v);
+    onAnswer(n === null ? null : { value: n });
   };
   const press = (k: string) => {
     if (k === "±") return set(raw.startsWith("-") ? raw.slice(1) : "-" + raw);
@@ -159,6 +160,63 @@ export function MultimeterInput({ data, disabled, onAnswer, onPaste }: TypeProps
           <button type="button" className="pz-key pz-key-wide" disabled={disabled} onClick={() => set("")} aria-label="Azzera">C</button>
         </div>
       </div>
+      <ReadValue raw={raw} unit={data.unit} />
+    </div>
+  );
+}
+
+const CALC_KEYS = ["7", "8", "9", "÷", "4", "5", "6", "×", "1", "2", "3", "−", "0", ",", "=", "+", "⌫", "C"];
+const CALC_NAMES: Record<string, string> = { "÷": "Diviso", "×": "Per", "−": "Meno", "+": "Più", "=": "Uguale", ",": "Virgola", "⌫": "Cancella ultima cifra", C: "Azzera" };
+const TYPED: Record<string, string> = { "/": "÷", "*": "×", "-": "−", "+": "+", "=": "=" };
+
+/** Calcolatrice da tavolo con rotolo di carta: la risposta è il valore sul display, a conto chiuso. */
+export function CalculatorInput({ data, disabled, onAnswer, onPaste }: TypeProps<NumericData>) {
+  const [calc, setCalc] = useState<CalcState>(CALC_START);
+  const update = (next: CalcState) => {
+    setCalc(next);
+    const n = next.pending ? null : parseNumber(next.text);
+    onAnswer(n === null ? null : { value: n });
+  };
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    // Invio chiude il conto in sospeso; a conto chiuso lo gestisce il pannello e invia la risposta
+    const k = e.key === "Enter" ? (calc.pending ? "=" : undefined) : e.key === "-" && !calc.text ? undefined : TYPED[e.key];
+    if (!k) return;
+    e.preventDefault();
+    e.stopPropagation();
+    update(calcPress(calc, k));
+  };
+  return (
+    <div style={{ display: "grid", gap: 12 }}>
+      <Steps items={[
+        "Fai i conti con i tasti (o con la tastiera). Il punto separa le migliaia, la virgola i decimali.",
+        "Premi = per chiudere il conto: vale il numero sul display" + (data.unit ? `, in ${data.unit}` : "") + ".",
+        "Premi Invia.",
+      ]} />
+      {data.code && <CodeBlock code={data.code} language={languageOf(data)} />}
+      <div className="pz-calc">
+        <ol className="pz-tape" aria-label="Rotolo di carta">
+          {calc.tape.slice(-6).map((t, i) => <li key={calc.tape.length + i}>{t}</li>)}
+        </ol>
+        <label className="pz-lcd">
+          <span className="pz-sr">Display</span>
+          <input type="text" inputMode="decimal" value={calc.text} disabled={disabled} autoComplete="off" placeholder="0"
+            onKeyDown={onKeyDown}
+            // dopo un operatore si scrive un numero nuovo, non in coda al vecchio
+            onChange={(e) => update({ ...calc, text: calc.fresh && e.target.value.startsWith(calc.text) ? e.target.value.slice(calc.text.length) : e.target.value, fresh: false })}
+            onPaste={(e) => onPaste(e.clipboardData.getData("text").length)} />
+          <span className="pz-lcd-unit">{calc.pending?.op ?? data.unit ?? ""}</span>
+        </label>
+        <div className="pz-keypad" role="group" aria-label="Tasti">
+          {CALC_KEYS.map((k) => (
+            <button key={k} type="button" className={`pz-key${OPS.includes(k) || k === "=" ? " pz-key-op" : ""}${k === "⌫" || k === "C" ? " pz-key-wide" : ""}`}
+              disabled={disabled} aria-label={CALC_NAMES[k] ?? k} onClick={() => update(calcPress(calc, k))}>{k}</button>
+          ))}
+        </div>
+      </div>
+      {calc.pending
+        ? <p className="pz-hint-text" style={{ minHeight: "1.4em" }}>Conto in sospeso: premi = per avere il risultato.</p>
+        : <ReadValue raw={calc.text} unit={data.unit} />}
     </div>
   );
 }

@@ -9,7 +9,7 @@ import { mockSecrets, type CatalogProp, type CatalogPuzzle, type CatalogRoom } f
 const base = { hintsAvailable: 2, hintsUsed: 0, solved: false, attempts: 0 };
 type Head = { id: string; level: number; skill: string; title: string; prompt: string; hints: [string, string] };
 const head = (h: Head) => ({ id: h.id, level: h.level, skill: h.skill, title: h.title, prompt: h.prompt, ...base });
-const H = (id: string, level: number, skill: string, title: string, prompt: string, ...hints: [string, string]): Head => ({
+export const H = (id: string, level: number, skill: string, title: string, prompt: string, ...hints: [string, string]): Head => ({
   id, level, skill, title, prompt, hints,
 });
 
@@ -24,25 +24,25 @@ function secret(h: Head, solution: Answer, check: (a: Answer) => boolean) {
 }
 
 /** Per i `panel` gli id delle opzioni sono q1, q2... (interruttori del quadro). */
-function choice(h: Head, options: string[], correct: number, view?: PuzzleView): CatalogPuzzle {
+export function choice(h: Head, options: string[], correct: number, view?: PuzzleView): CatalogPuzzle {
   const ids = options.map((_, i) => (view === "panel" ? `q${i + 1}` : String.fromCharCode(97 + i)));
   secret(h, { optionId: ids[correct] }, (a) => "optionId" in a && a.optionId === ids[correct]);
   return { ...head(h), type: "choice", data: { options: options.map((text, i) => ({ id: ids[i], text })), ...(view && { view }) } };
 }
 
-function numeric(h: Head, value: number, unit?: string, view?: PuzzleView): CatalogPuzzle {
+export function numeric(h: Head, value: number, unit?: string, view?: PuzzleView): CatalogPuzzle {
   secret(h, { value }, (a) => "value" in a && a.value === value);
   return { ...head(h), type: "numeric", data: { ...(unit && { unit }), ...(view && { view }) } };
 }
 
-function sequence(h: Head, steps: string[], view?: PuzzleView): CatalogPuzzle {
+export function sequence(h: Head, steps: string[], view?: PuzzleView): CatalogPuzzle {
   const items = steps.map((text, i) => ({ id: `s${i + 1}`, text }));
   const order = items.map((i) => i.id);
   secret(h, { order }, (a) => "order" in a && a.order.join() === order.join());
   return { ...head(h), type: "sequence", data: { items: scramble(items), ...(view && { view }) } };
 }
 
-function match(h: Head, pairs: [string, string][], view?: PuzzleView): CatalogPuzzle {
+export function match(h: Head, pairs: [string, string][], view?: PuzzleView): CatalogPuzzle {
   const left = pairs.map(([text], i) => ({ id: `l${i + 1}`, text }));
   const right = pairs.map(([, text], i) => ({ id: `r${i + 1}`, text }));
   const good = left.map((l, i) => [l.id, right[i].id] as [string, string]);
@@ -192,10 +192,10 @@ const responsabile: CatalogPuzzle[] = [
 // ---------------------------------------------------------------- Stanze e prop
 // Rotazione: 0 guarda verso +z (parete nord), PI/2 verso +x (parete ovest), -PI/2 verso -x (parete est), PI verso -z.
 // Zona di partenza (centro, z = +depth/2 - 1.2) e corridoio centrale x in [-0.9, 0.9] sempre liberi.
-const door = (depth: number): CatalogProp => ({ id: "porta", type: "door", position: [0, 0, -depth / 2 + 0.1], locked: true, label: "Porta" });
-const slot = (p: CatalogProp): CatalogProp => ({ ...p, slot: true });
-const W = Math.PI / 2; // prop alla parete ovest, guarda verso +x
-const E = -Math.PI / 2; // prop alla parete est, guarda verso -x
+export const door = (depth: number): CatalogProp => ({ id: "porta", type: "door", position: [0, 0, -depth / 2 + 0.1], locked: true, label: "Porta" });
+export const slot = (p: CatalogProp): CatalogProp => ({ ...p, slot: true });
+export const W = Math.PI / 2; // prop alla parete ovest, guarda verso +x
+export const E = -Math.PI / 2; // prop alla parete est, guarda verso -x
 
 export const elettricistaCatalog: CatalogRoom[] = [
   {

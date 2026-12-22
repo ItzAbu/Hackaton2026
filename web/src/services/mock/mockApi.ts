@@ -3,18 +3,20 @@ import { ApiError, type Answer, type AnswerResult, type Language, type LanguageI
 import type { GameApi } from "../gameApi";
 import { validateCode } from "./mockCheck";
 import { LANGUAGES, mockCatalog, mockSecrets, type CatalogPuzzle, type CatalogRoom } from "./mockCatalog";
+import { contabileCatalog } from "./contabile/catalog";
 import { elettricistaCatalog } from "./elettricista/catalog";
 
-// Due giochi distinti con lo stesso motore: il token sceglie il gioco ("demo-elettricista..." = elettricista).
+// Giochi distinti con lo stesso motore: il token sceglie il gioco ("demo-<ruolo>...", altrimenti sviluppatore).
 interface Game { role: RoleInfo; rooms: CatalogRoom[]; languages: Language[] }
-const GAMES: Record<"sviluppatore" | "elettricista", Game> = {
+const GAMES: Record<"sviluppatore" | "elettricista" | "contabile", Game> = {
   sviluppatore: { role: { id: "sviluppatore", title: "Sviluppatore", usesLanguages: true }, rooms: mockCatalog, languages: LANGUAGES },
   elettricista: { role: { id: "elettricista", title: "Elettricista", usesLanguages: false }, rooms: elettricistaCatalog, languages: [] },
+  contabile: { role: { id: "contabile", title: "Contabile", usesLanguages: false }, rooms: contabileCatalog, languages: [] },
 };
 let game: Game = GAMES.sviluppatore;
 const rooms = () => game.rooms;
 function selectGame(token: string) {
-  game = token.startsWith("demo-elettricista") ? GAMES.elettricista : GAMES.sviluppatore;
+  game = Object.values(GAMES).find((g) => token.startsWith(`demo-${g.role.id}`)) ?? GAMES.sviluppatore;
 }
 
 const wait = (ms = 150) => new Promise((r) => setTimeout(r, ms));
@@ -38,7 +40,7 @@ const state = {
   finishedAt: 0,
   sessionId: "mock-session",
   rooms: new Map<string, RoomState>(
-    [mockCatalog, elettricistaCatalog].flatMap((cat) =>
+    [mockCatalog, elettricistaCatalog, contabileCatalog].flatMap((cat) =>
       cat.map((r, i): [string, RoomState] => [r.id, { status: i === 0 ? "available" : "locked", startedAt: 0, pauseAtStart: 0 }])),
   ),
   receivedIds: new Set<string>(),
@@ -80,7 +82,7 @@ function unlockNext(id: string) {
 function refresh() {
   // budget di pausa esaurito: il server riprende da solo
   if (state.pausedAt && pauseUsedMs() >= PAUSE_BUDGET_MS) endPause();
-  for (const c of [...mockCatalog, ...elettricistaCatalog]) {
+  for (const c of [...mockCatalog, ...elettricistaCatalog, ...contabileCatalog]) {
     const s = state.rooms.get(c.id)!;
     if (s.status === "playing" && remainingSec(c, s) === 0) {
       s.status = "timeout";

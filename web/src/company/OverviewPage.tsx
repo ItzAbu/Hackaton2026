@@ -3,9 +3,9 @@ import { api } from "./api";
 import { funnel, isConcluded, puzzleStats, type PuzzleStat } from "./benchmark";
 import { ROLE_LABEL, mmss } from "./format";
 import { Link } from "./router";
-import type { CandidateDetail, CandidateListItem, CandidateStatus } from "./types";
+import type { CandidateDetail, CandidateListItem, CandidateStatus, RoleId } from "./types";
 import { Onboarding } from "./Onboarding";
-import { CandAvatar, ErrorBox, Loader, StatusBadge, latestDate, relDate } from "./ui";
+import { ErrorBox, Loader, StatusBadge, latestDate, relDate } from "./ui";
 
 function Funnel({ rows }: { rows: CandidateListItem[] }) {
   const { steps, stops } = funnel(rows);
@@ -47,7 +47,7 @@ function HardPuzzles({ rows }: { rows: CandidateListItem[] }) {
   useEffect(() => {
     let live = true;
     Promise.all(ids.map((id) => api.getCandidate(id))).then(
-      (d: CandidateDetail[]) => { if (live) { setStats(puzzleStats(d)); setUsed(d.length); } },
+      (d: CandidateDetail[]) => { if (live) { setStats(puzzleStats(d).slice(0, 10)); setUsed(d.length); } },
       () => { if (live) setFailed(true); },
     );
     return () => { live = false; };
@@ -80,11 +80,11 @@ function HardPuzzles({ rows }: { rows: CandidateListItem[] }) {
 }
 
 const STATUS_COLOR: Record<CandidateStatus, string> = {
-  invited: "#6e6e78",
-  consented: "#a8a8b3",
-  playing: "#22b8f0",
-  finished: "#5ec99a",
-  expired: "#e0786f",
+  invited: "#747d78",
+  consented: "#3c4860",
+  playing: "#f5c400",
+  finished: "#1c6841",
+  expired: "#a3261b",
 };
 const STATUS_NAME: Record<CandidateStatus, string> = {
   invited: "Invitati",
@@ -96,7 +96,7 @@ const STATUS_NAME: Record<CandidateStatus, string> = {
 const ORDER: CandidateStatus[] = ["invited", "consented", "playing", "finished", "expired"];
 const BINS = ["0-20%", "20-40%", "40-60%", "60-80%", "80-100%"];
 
-type Role = keyof typeof ROLE_LABEL;
+type Role = RoleId;
 const roleOf = (c: CandidateListItem): Role => c.role ?? "sviluppatore";
 
 /** Punteggi percentuali delle sole partite chiuse, con media e conteggi per fascia. */
@@ -317,7 +317,6 @@ export function OverviewPage() {
           {stats.recent.map((c) => (
             <li key={c.id} className="co-list-row">
               <span className="co-person">
-                <CandAvatar name={c.name} />
                 <span>
                   <Link to={`/company/candidates/${c.id}`}>{c.name}</Link>
                   <span className="co-caption co-block">{relDate(latestDate(c))}</span>

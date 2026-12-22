@@ -99,9 +99,10 @@ export type PuzzleType = "choice" | "code-fix" | "sequence" | "numeric" | "match
 
 /**
  * Suggerimento di presentazione (ruoli non informatici), il formato di `answer` NON cambia:
- * wiring = match con fili e morsetti, panel = choice su un quadro, multimeter = numeric su un multimetro, procedure = sequence con cartellini.
+ * wiring = match con fili e morsetti, panel = choice su un quadro, multimeter = numeric su un multimetro, procedure = sequence con cartellini,
+ * ledger = match su una pagina di registro, documents = choice tra fogli affiancati, calculator = numeric su una calcolatrice da tavolo.
  */
-export type PuzzleView = "wiring" | "panel" | "multimeter" | "procedure";
+export type PuzzleView = "wiring" | "panel" | "multimeter" | "procedure" | "ledger" | "documents" | "calculator";
 
 /** language: linguaggio del codice mostrato (assente se il codice vale per tutti, es. SQL o log) */
 export interface ChoiceData { code?: string[]; language?: LanguageId; options: Option[]; view?: PuzzleView }
@@ -141,6 +142,7 @@ export type Answer =
 
 export type LayoutId = "reception" | "open-space" | "sala-riunioni" | "sala-server" | "ufficio-direzione"
   | "cantiere-ingresso" | "cantiere-openspace" | "cantiere-riunioni" | "cantiere-locale-tecnico" | "cantiere-direzione"
+  | "contabile-ingresso" | "contabile-archivio" | "contabile-ufficio" | "contabile-riunioni" | "contabile-direzione"
   | (string & {});
 
 export interface Room {

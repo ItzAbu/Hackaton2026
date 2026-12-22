@@ -1,11 +1,8 @@
 // Piccoli componenti condivisi dalle pagine dei dati.
-import { useCallback, useEffect, useRef, useState, type FC, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { STATUS_LABEL } from "./format";
 import type { CandidateStatus } from "./types";
 export { Loader } from "./Loader";
-
-/** Niente iniziali nel cerchio (docs/design.md). Resta finché ListPage e OverviewPage la importano: poi va tolta. */
-export const CandAvatar: FC<{ name: string }> = () => null;
 
 export function StatusBadge({ status }: { status: CandidateStatus }) {
   return <span className={`co-badge co-badge-pill co-badge-${status}`}>{STATUS_LABEL[status] ?? status}</span>;

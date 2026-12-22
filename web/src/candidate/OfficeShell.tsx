@@ -106,7 +106,7 @@ class BackdropBoundary extends Component<{ children: ReactNode }, { failed: bool
   }
 }
 
-/** Sfondo delle schermate pre-gioco: corridoio 3D con vignetta (cantiere per l'elettricista); senza WebGL, corridoio SVG. */
+/** Sfondo delle schermate pre-gioco: corridoio 3D con vignetta (cantiere per l'elettricista, uffici amministrativi per il contabile); senza WebGL, corridoio SVG. */
 export function OfficeBackdrop({ role }: { role?: string }) {
   const webgl = useMemo(() => hasWebGL(), []);
   if (!webgl) return <Corridor />;
@@ -114,7 +114,7 @@ export function OfficeBackdrop({ role }: { role?: string }) {
   return (
     <div aria-hidden style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none", background: site ? "#a59d8c" : "#cdb98f" }}>
       <BackdropBoundary>
-        {site ? <SiteCorridorBackdrop /> : <OfficeCorridorBackdrop />}
+        {site ? <SiteCorridorBackdrop /> : <OfficeCorridorBackdrop archive={role === "contabile"} />}
       </BackdropBoundary>
       <div
         style={{

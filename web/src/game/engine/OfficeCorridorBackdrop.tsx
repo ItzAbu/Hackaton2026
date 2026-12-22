@@ -6,6 +6,7 @@ import {
 } from "three";
 import { reducedMotion } from "./anim";
 import { pixelate } from "./textures";
+import { binderRow, Boxes, type Cell } from "./ufficio/Boxes";
 
 /** Corridoio d'ufficio anni '90 per il menu pre-gioco: camera che avanza lentissima in loop. Riempie il genitore, non intercetta il mouse. */
 
@@ -38,7 +39,8 @@ function speckle(g: CanvasRenderingContext2D, rnd: () => number, n: number, ligh
   }
 }
 
-function useAssets() {
+/** corridoio degli uffici amministrativi (contabile): linoleum verde, pareti chiare, scaffali di faldoni */
+function useAssets(archive: boolean) {
   const a = useMemo(() => {
     const geo = {
       box: new BoxGeometry(1, 1, 1),
@@ -48,14 +50,14 @@ function useAssets() {
     };
     // texture scorrevoli: pavimento (moquette), pareti (intonaco crema), controsoffitto
     const floor = tex((g, r) => {
-      g.fillStyle = "#6a3b3f";
+      g.fillStyle = archive ? "#5f6f66" : "#6a3b3f";
       g.fillRect(0, 0, 32, 32);
-      speckle(g, r, 150, "#7b4a4e", "#57302f");
+      speckle(g, r, 150, archive ? "#6f8077" : "#7b4a4e", archive ? "#515f57" : "#57302f");
     }, W / 1.2, 60 / 1.2);
     const wallL = tex((g, r) => {
-      g.fillStyle = "#e6d9b4";
+      g.fillStyle = archive ? "#dfe0d2" : "#e6d9b4";
       g.fillRect(0, 0, 32, 32);
-      speckle(g, r, 40, "#efe4c4", "#d9cba3");
+      speckle(g, r, 40, archive ? "#e9eadf" : "#efe4c4", archive ? "#d0d2c2" : "#d9cba3");
     }, 60 / 2, 1);
     const wallR = wallL.clone();
     wallR.needsUpdate = true;
@@ -93,7 +95,7 @@ function useAssets() {
       winM: new MeshBasicMaterial({ color: "#fffdf0", fog: false }),
       haloM: new MeshBasicMaterial({ color: "#fff6d0", fog: false, transparent: true, opacity: 0.35, blending: AdditiveBlending, depthWrite: false, side: DoubleSide }),
     };
-  }, []);
+  }, [archive]);
   useEffect(
     () => () => {
       Object.values(a.geo).forEach((g) => g.dispose());
@@ -153,9 +155,15 @@ function Plant({ a, side, z }: { a: Assets; side: -1 | 1; z: number }) {
   );
 }
 
+const BINDER_SHELF: Cell[] = [
+  ...[-0.64, 0.64].map((x): Cell => [x, 0.98, 0, 0.04, 1.96, 0.32, "#6a6f6c"]),
+  ...[0.08, 0.54, 1.0, 1.46, 1.94].map((y): Cell => [0, y, 0, 1.24, 0.03, 0.32, "#7d827f"]),
+  ...[0.08, 0.54, 1.0, 1.46].flatMap((y, r) => binderRow(-0.62, 0.62, y + 0.015, 0.14, r + 1)),
+];
+
 /** Un modulo di 4 m: due plafoniere, due porte (una per lato), un mobile e una pianta. Origine = estremità vicina, il modulo va verso -z. */
-function Module({ a, variant }: { a: Assets; variant: 0 | 1 }) {
-  const doorCols = variant === 0 ? ["#7a5a3a", "#5d6f5a"] : ["#6b4f35", "#7a6a8a"];
+function Module({ a, variant, archive }: { a: Assets; variant: 0 | 1; archive: boolean }) {
+  const doorCols = archive ? ["#8a6a46", "#8a6a46"] : variant === 0 ? ["#7a5a3a", "#5d6f5a"] : ["#6b4f35", "#7a6a8a"];
   return (
     <group>
       {[-1, -3].map((z) => (
@@ -170,7 +178,7 @@ function Module({ a, variant }: { a: Assets; variant: 0 | 1 }) {
       {variant === 0 ? (
         <>
           <FilingCabinet a={a} side={-1} z={-3} />
-          <Plant a={a} side={1} z={-1} />
+          {archive ? <group position={[W / 2 - 0.17, 0, -1.2]} rotation={[0, -Math.PI / 2, 0]}><Boxes cells={BINDER_SHELF} /></group> : <Plant a={a} side={1} z={-1} />}
         </>
       ) : (
         <>
@@ -190,8 +198,8 @@ function scrollTextures(a: Assets, ds: number) {
   a.ceil.offset.y -= ds / 0.6;
 }
 
-function Scene({ still }: { still: boolean }) {
-  const a = useAssets();
+function Scene({ still, archive }: { still: boolean; archive: boolean }) {
+  const a = useAssets(archive);
   const mods = useRef<(Group | null)[]>([]);
   const dist = useRef(0);
 
@@ -235,7 +243,7 @@ function Scene({ still }: { still: boolean }) {
       ))}
       {Array.from({ length: N }, (_, i) => (
         <group key={i} ref={(g) => { mods.current[i] = g; }}>
-          <Module a={a} variant={(i % 2) as 0 | 1} />
+          <Module a={a} variant={(i % 2) as 0 | 1} archive={archive} />
         </group>
       ))}
       {/* parete di fondo con finestra luminosa */}
@@ -250,7 +258,7 @@ function Scene({ still }: { still: boolean }) {
   );
 }
 
-export function OfficeCorridorBackdrop() {
+export function OfficeCorridorBackdrop({ archive = false }: { archive?: boolean }) {
   const still = useMemo(() => reducedMotion(), []);
   return (
     <div style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", overflow: "hidden" }} aria-hidden>
@@ -261,7 +269,7 @@ export function OfficeCorridorBackdrop() {
         gl={{ antialias: false, powerPreference: "low-power" }}
         camera={{ position: [0, 1.62, 0], fov: 58, near: 0.1, far: 40, rotation: [0, 0, 0] }}
       >
-        <Scene still={still} />
+        <Scene still={still} archive={archive} />
       </Canvas>
     </div>
   );
