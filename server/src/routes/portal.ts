@@ -5,7 +5,7 @@ import type { Candidate, Company, Session } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "../db/client.js";
 import { AppError, parse } from "../middleware/errors.js";
-import { isValidInviteToken } from "../middleware/rate-limit.js";
+import { isValidInviteToken, portalLimit } from "../middleware/rate-limit.js";
 import { ROLES, gameRole, getRoom, roleRoomIds } from "../rooms/catalog.js";
 import { isLegacySession } from "../services/game.js";
 import { candidateStatus, closeExpiredSessions } from "../services/session.js";
@@ -65,7 +65,7 @@ const claimBody = z.object({ link: z.string().trim().min(1).max(500) });
 const include = { company: true, session: true } as const;
 
 export async function portalRoutes(app: FastifyInstance) {
-  const auth = { preHandler: app.authenticateCandidate };
+  const auth = { preHandler: app.authenticateCandidate, config: { rateLimit: portalLimit } };
 
   async function loadAccount(id: string) {
     const account = await prisma.candidateAccount.findUnique({ where: { id } });
@@ -75,17 +75,9 @@ export async function portalRoutes(app: FastifyInstance) {
 
   app.get("/invites", auth, async (request) => {
     const account = await loadAccount(request.candidateAccountId);
-    const own = await prisma.candidate.findMany({ where: { accountId: account.id }, include });
-    let byEmail: Row[] = [];
-    if (account.emailVerifiedAt) {
-      // Confronto in minuscolo anche lato DB (le email dei candidati possono avere maiuscole)
-      const ids = await prisma.$queryRaw<Array<{ id: string }>>`
-        SELECT id FROM "Candidate" WHERE lower(email) = ${account.email.toLowerCase()} AND "accountId" IS NULL`;
-      if (ids.length > 0) {
-        byEmail = await prisma.candidate.findMany({ where: { id: { in: ids.map((r) => r.id) } }, include });
-      }
-    }
-    const rows = [...own, ...byEmail].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    // Email salvate sempre in minuscolo, account e inviti (create nel portale aziende): basta l'indice, senza lower()
+    const byEmail = account.emailVerifiedAt ? [{ email: account.email, accountId: null }] : [];
+    const rows = await prisma.candidate.findMany({ where: { OR: [{ accountId: account.id }, ...byEmail] }, include, orderBy: { createdAt: "desc" } });
     const invites = (await withClosedSessions(rows)).map(([c, s]) => inviteView(c, s));
     return { invites };
   });

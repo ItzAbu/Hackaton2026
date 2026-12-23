@@ -1,6 +1,8 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
+import { createHmac } from "node:crypto";
 import jwt from "@fastify/jwt";
 import { config } from "../config.js";
+import { prisma } from "../db/client.js";
 import { AppError } from "../middleware/errors.js";
 
 // Tre tipi di utente, un solo segreto JWT: il campo role impedisce di usare un token nell'area sbagliata.
@@ -22,23 +24,37 @@ declare module "fastify" {
 
 declare module "@fastify/jwt" {
   interface FastifyJWT {
-    payload: { sub: string; role?: Role };
-    user: { sub: string; role?: Role };
+    payload: { sub: string; role?: Role; pwd?: string; iat?: number };
+    user: { sub: string; role?: Role; pwd?: string; iat?: number };
   }
 }
 
-export function signToken(app: FastifyInstance, sub: string, role: Role): string {
-  return app.jwt.sign({ sub, role }, role === "admin" ? { expiresIn: "4h" } : undefined);
+// Impronta della password dentro il token: cambiata la password, i token emessi prima non valgono più
+const passwordMark = (passwordHash: string) =>
+  createHmac("sha256", config.jwtSecret).update(`session|${passwordHash}`).digest("base64url").slice(0, 22);
+
+// Il server passa sempre passwordHash. issuedAt (secondi): per un token ricavato da un altro, così scadono insieme
+export function signToken(app: FastifyInstance, sub: string, role: Role, passwordHash?: string, issuedAt?: number): string {
+  const pwd = passwordHash === undefined ? undefined : passwordMark(passwordHash);
+  return app.jwt.sign({ sub, role, pwd, iat: issuedAt }, role === "admin" ? { expiresIn: "4h" } : undefined);
+}
+
+function findUser(role: Role, id: string): Promise<{ passwordHash: string } | null> {
+  const query = { where: { id }, select: { passwordHash: true } } as const;
+  if (role === "admin") return prisma.admin.findUnique(query);
+  return role === "candidate" ? prisma.candidateAccount.findUnique(query) : prisma.company.findUnique(query);
 }
 
 async function verifyRole(request: FastifyRequest, role: Role): Promise<string> {
-  try {
-    const payload = await request.jwtVerify<{ sub: string; role?: Role }>();
-    if (!payload.sub || (payload.role ?? "company") !== role) throw new Error("ruolo non valido");
-    return payload.sub;
-  } catch {
-    throw new AppError(401, "unauthorized", "Token assente, scaduto o non valido");
-  }
+  const unauthorized = new AppError(401, "unauthorized", "Token assente, scaduto o non valido");
+  const { sub, role: tokenRole = "company", pwd } = await request.jwtVerify<{ sub: string; role?: Role; pwd?: string }>().catch(() => {
+    throw unauthorized;
+  });
+  if (!sub || tokenRole !== role) throw unauthorized;
+  const user = await findUser(role, sub);
+  // shortcut: i token senza impronta (emessi prima del 23/12/2026) valgono fino alla scadenza, 12 ore; poi si può renderla obbligatoria
+  if (!user || (pwd !== undefined && pwd !== passwordMark(user.passwordHash))) throw unauthorized;
+  return sub;
 }
 
 export async function registerAuth(app: FastifyInstance) {

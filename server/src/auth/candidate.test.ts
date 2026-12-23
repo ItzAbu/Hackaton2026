@@ -52,7 +52,7 @@ afterAll(async () => {
 
 describe("account candidato", () => {
   it("register 201, me e email di verifica", async () => {
-    const res = await post("/api/candidate/register", { name: "Mario", email: email.toUpperCase(), password });
+    const res = await post("/api/candidate/register", { name: "Vinci su http://truffa.example", email: email.toUpperCase(), password });
     expect(res.statusCode).toBe(201);
     const body = res.json();
     expect(body.account.email).toBe(email);
@@ -66,6 +66,7 @@ describe("account candidato", () => {
     expect(me.json().account.email).toBe(email);
     const mail = outbox.filter((m) => m.to === email).pop();
     expect(mail?.text).toContain("/candidate/verify?code=");
+    expect(mail?.text).not.toContain("truffa");
   });
 
   it("email duplicata 409", async () => {
@@ -77,6 +78,9 @@ describe("account candidato", () => {
   it("corpo errato 400", async () => {
     const res = await post("/api/candidate/register", { name: "", email: "x", password: "corta" });
     expect(res.statusCode).toBe(400);
+    for (const name of ["Mario\nRossi", "Mario\u0000", "Mario\u2028Rossi"]) {
+      expect((await post("/api/candidate/register", { name, email: `test-cand-${suffix}-riga@example.com`, password })).statusCode).toBe(400);
+    }
   });
 
   it("codice sbagliato 400", async () => {

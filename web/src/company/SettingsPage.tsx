@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { saveTokens, storedTokens } from "./access";
 import { ApiError, api } from "./api";
 import type { Company } from "./types";
 import { ErrorBox, Loader, useToast } from "./ui";
@@ -82,7 +83,8 @@ export function SettingsPage() {
     setPwErr(null);
     setSavingPw(true);
     try {
-      await api.changePassword(current, next);
+      // Il cambio chiude tutte le sessioni: qui si continua con i token nuovi
+      saveTokens({ ...storedTokens(), ...(await api.changePassword(current, next)) });
       setCurrent("");
       setNext("");
       setConfirm("");

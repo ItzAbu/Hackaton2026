@@ -3,7 +3,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "../db/client.js";
 import { registerErrorHandler } from "../middleware/errors.js";
 import { registerRateLimit } from "../middleware/rate-limit.js";
-import { registerAuth } from "./plugin.js";
+import { candidateAuthRoutes } from "./candidate-routes.js";
+import { registerAuth, signToken } from "./plugin.js";
 import { authRoutes } from "./routes.js";
 import { loginRoutes } from "./login-routes.js";
 import { post, registerCompany } from "../routes/test-helpers.js";
@@ -21,6 +22,7 @@ async function build() {
   await registerAuth(a);
   await a.register(authRoutes, { prefix: "/api/auth" });
   await a.register(loginRoutes, { prefix: "/api" });
+  await a.register(candidateAuthRoutes, { prefix: "/api/candidate" });
   await a.ready();
   return a;
 }
@@ -49,6 +51,7 @@ describe("impostazioni azienda", () => {
     expect(row?.name).toBe("Nuovo Nome Srl");
     const empty = await patch("/api/auth/me", { name: "   " }, auth);
     expect(empty.statusCode).toBe(400);
+    expect((await patch("/api/auth/me", { name: "Acme\r\nBcc: altri" }, auth)).statusCode).toBe(400);
   });
 
   it("POST /password cambia la password: la vecchia non entra più, la nuova sì", async () => {
@@ -60,7 +63,12 @@ describe("impostazioni azienda", () => {
     const short = await post(app, "/api/auth/password", { currentPassword: oldPassword, newPassword: "corta" }, auth);
     expect(short.statusCode).toBe(400);
     const changed = await post(app, "/api/auth/password", { currentPassword: oldPassword, newPassword }, auth);
-    expect(changed.statusCode).toBe(204);
+    expect(changed.statusCode).toBe(200);
+    // Le sessioni aperte prima si chiudono; resta dentro chi usa il token della risposta
+    const me = (headers: Record<string, string>) => app.inject({ method: "GET", url: "/api/auth/me", headers });
+    expect((await me(auth)).statusCode).toBe(401);
+    expect(Object.keys(changed.json())).toEqual(["company"]);
+    expect((await me({ authorization: `Bearer ${changed.json().company}` })).statusCode).toBe(200);
     const oldLogin = await post(app, "/api/login", { email, password: oldPassword });
     expect(oldLogin.statusCode).toBe(401);
     const newLogin = await post(app, "/api/login", { email, password: newPassword });
@@ -73,6 +81,7 @@ describe("impostazioni azienda", () => {
     const { passwordHash } = await prisma.company.findUniqueOrThrow({ where: { email } });
     // Come dopo l'approvazione: stessa email e stessa password
     const owner = await prisma.candidateAccount.create({ data: { name: "Titolare", email, passwordHash } });
+    const oldAccount = `Bearer ${signToken(app, owner.id, "candidate", passwordHash)}`;
     await prisma.company.update({ where: { email }, data: { ownerAccountId: owner.id } });
     const other = await prisma.candidateAccount.create({ data: { name: "Altro", email: `${prefix}-altro@example.com`, passwordHash } });
 
@@ -80,7 +89,12 @@ describe("impostazioni azienda", () => {
     expect(wrong.statusCode).toBe(400);
     expect((await prisma.candidateAccount.findUniqueOrThrow({ where: { id: owner.id } })).passwordHash).toBe(passwordHash);
 
-    expect((await post(app, "/api/auth/password", { currentPassword: oldPassword, newPassword }, auth)).statusCode).toBe(204);
+    const accountMe = async (authorization: string) => (await app.inject({ method: "GET", url: "/api/candidate/me", headers: { authorization } })).statusCode;
+    expect(await accountMe(oldAccount)).toBe(200);
+    const changed = await post(app, "/api/auth/password", { currentPassword: oldPassword, newPassword }, auth);
+    expect(changed.statusCode).toBe(200);
+    expect(await accountMe(oldAccount)).toBe(401);
+    expect(await accountMe(`Bearer ${changed.json().candidate}`)).toBe(200);
     expect((await post(app, "/api/login", { email, password: oldPassword })).statusCode).toBe(401);
     const login = await post(app, "/api/login", { email, password: newPassword });
     expect(Object.keys(login.json()).sort()).toEqual(["candidate", "company"]);

@@ -34,7 +34,7 @@ Una sola pagina di accesso per tutti. Body `{ "email", "password" }` (email senz
 ### Recupero password
 - `POST /api/password/forgot` body `{ "email" }` → 200 `{ "mailAvailable": boolean }`, uguale per email registrate e no (`mailAvailable` dice solo se il server può spedire email) · 429 (3 all'ora per email). Il link `<WEB_URL>/reset?code=...` vale un'ora e una volta sola.
 - `POST /api/password/reset` body `{ "code", "newPassword" }` (10-200) → 204 · 400 link non valido, scaduto o già usato · 429. Aggiorna l'account e l'azienda che possiede.
-- Gli amministratori non hanno recupero: la password si reimposta con `npm run admin:create`. Le sessioni già aperte restano valide fino alla scadenza (12 ore).
+- Gli amministratori non hanno recupero: la password si reimposta con `npm run admin:create`. Le sessioni già aperte si chiudono.
 
 È l'unico login: gli endpoint di login per ruolo sono stati rimossi (404).
 
@@ -85,7 +85,7 @@ Body `{ "link": "https://.../play/<token>" }` oppure `{ "link": "<token>" }`.
 409 conflict (già collegato a un altro account).
 
 ### DELETE /api/candidate/me (token)
-Cancella account e recensione; gli inviti restano all'azienda ma vengono scollegati. 204.
+Cancella account e recensione; gli inviti restano all'azienda ma vengono scollegati. 204 · 409 `conflict` se l'account gestisce un'azienda.
 
 ### GET /api/candidate/review · PUT /api/candidate/review (token)
 Body PUT `{ "rating": 1-5, "comment": "facoltativo, max 1000" }` → 200 `{ "review": Review }`.
@@ -108,7 +108,7 @@ Come per il candidato; PUT consentito sempre (l'azienda è cliente). Nessun vinc
 Body `{ "name": string }` (spazi tolti, 1–120 caratteri). 200 `{ "company": { id, name, email } }` · 400 nome vuoto · 401.
 
 ### POST /api/auth/password (token azienda)
-Body `{ "currentPassword": string, "newPassword": string }` (nuova: almeno 10, massimo 200 caratteri). Aggiorna insieme la password dell'azienda e quella dell'account utente proprietario, se esiste. 204 · 400 `invalid_password` se la password attuale non è corretta, o validazione · 401 · 429 (max 5 al minuto per sessione). Le altre sessioni già aperte restano valide fino alla scadenza del token (12 ore).
+Body `{ "currentPassword": string, "newPassword": string }` (nuova: almeno 10, massimo 200 caratteri). Aggiorna insieme la password dell'azienda e quella dell'account utente proprietario, se esiste. 200 `{ company, candidate? }` con i token nuovi · 400 `invalid_password` se la password attuale non è corretta, o validazione · 401 · 429 (max 5 al minuto per sessione). Le altre sessioni già aperte si chiudono.
 
 ## 4. Amministrazione — `/api/admin`
 

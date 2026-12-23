@@ -1,4 +1,5 @@
 import type { Answer, Room } from "../types/api";
+import type { Tokens } from "./access";
 import type { DraftProblem, RoomDraft, RoomEnvironment } from "./room-editor/types";
 import type {
   AuthResponse,
@@ -64,7 +65,8 @@ async function request<T>(method: string, path: string, body?: unknown, auth = t
   }
   if (!res.ok) {
     const d = (data ?? {}) as { error?: string; message?: string; problems?: DraftProblem[] };
-    if (res.status === 401 && auth) {
+    // Se intanto il token è cambiato (password nuova in un'altra scheda) la sessione è ancora buona
+    if (res.status === 401 && auth && getToken() === token) {
       clearToken();
       onUnauthorized();
     }
@@ -91,7 +93,7 @@ async function fetchQr(id: string): Promise<Blob> {
   } catch {
     throw new ApiError(0, "network", "Server non raggiungibile. Riprova tra poco.");
   }
-  if (res.status === 401) {
+  if (res.status === 401 && getToken() === token) {
     clearToken();
     onUnauthorized();
   }
@@ -111,7 +113,7 @@ export const api = {
   me: () => request<{ company: Company }>("GET", "/auth/me"),
   updateName: (name: string) => request<{ company: Company }>("PATCH", "/auth/me", { name }),
   changePassword: (currentPassword: string, newPassword: string) =>
-    request<void>("POST", "/auth/password", { currentPassword, newPassword }),
+    request<Tokens>("POST", "/auth/password", { currentPassword, newPassword }),
   createCandidate: (name: string, email: string, role: string = "sviluppatore", customGameId?: string) =>
     request<CreatedCandidate>("POST", "/candidates", { name, email, role, customGameId }),
   listCandidates: () => request<{ candidates: CandidateListItem[] }>("GET", "/candidates"),

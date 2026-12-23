@@ -60,6 +60,36 @@ describe("POST /api/demo", () => {
   });
 });
 
+describe("tetto delle demo", () => {
+  it("al tetto cancella solo le demo di più di 2 ore; se non ce ne sono 409", async () => {
+    const real = await registerCompany(app, `test-demo-real-${Date.now()}@example.com`);
+    await createCandidate(app, real, "Vera Prova", "furbo@demo.invalid");
+    const demo = await prisma.company.findUniqueOrThrow({ where: { email: demoEmail } });
+    const realId = (await prisma.candidate.findFirstOrThrow({ where: { email: "furbo@demo.invalid" } })).companyId;
+    const threeHoursAgo = new Date(Date.now() - 3 * 3600_000);
+    await prisma.candidate.updateMany({ where: { companyId: realId }, data: { createdAt: threeHoursAgo } });
+    const row = (i: string, email: string, createdAt: Date) =>
+      ({ companyId: demo.id, name: "T", email, createdAt, inviteToken: `tetto-${demo.id}-${i}`, inviteExpiresAt: new Date(Date.now() + 1e9) });
+    await prisma.candidate.createMany({
+      data: [
+        row("vero", "vero@example.com", threeHoursAgo),
+        row("recente", "recente@demo.invalid", new Date(Date.now() - 3600_000)),
+        ...Array.from({ length: 500 }, (_, i) => row(`${i}`, `vecchia-${i}@demo.invalid`, threeHoursAgo)),
+      ],
+    });
+
+    expect((await post(app, "/api/demo", {})).statusCode).toBe(201);
+    expect(await prisma.candidate.count({ where: { companyId: demo.id, email: { startsWith: "vecchia-" } } })).toBe(0);
+    expect(await prisma.candidate.count({ where: { companyId: demo.id, email: { in: ["vero@example.com", "recente@demo.invalid"] } } })).toBe(2);
+    expect(await prisma.candidate.count({ where: { companyId: realId } })).toBe(1);
+
+    await prisma.candidate.createMany({ data: Array.from({ length: 500 }, (_, i) => row(`n${i}`, `nuova-${i}@demo.invalid`, new Date())) });
+    expect((await post(app, "/api/demo", {})).statusCode).toBe(409);
+    await prisma.candidate.deleteMany({ where: { companyId: demo.id } });
+    await prisma.company.delete({ where: { id: realId } });
+  });
+});
+
 describe("partita demo", () => {
   for (const role of ["sviluppatore", "elettricista"]) {
     it(`${role}: due stanze di prova fino a fine partita e report`, async () => {

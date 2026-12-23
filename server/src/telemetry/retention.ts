@@ -1,6 +1,6 @@
 import { config } from "../config.js";
 import type { Db } from "../db/client.js";
-import { DEMO_DOMAIN } from "../routes/demo.js";
+import { purgeDemo } from "../routes/demo.js";
 import { sessionMaxSec } from "../services/game.js";
 
 const SIX_HOURS = 6 * 60 * 60 * 1000;
@@ -14,7 +14,7 @@ const FALLBACK_LIMIT_SEC = 24 * 60 * 60;
  *  b) mai partiti (nessuna Session o startedAt null) con invito scaduto da più di retentionDays;
  *  c) con sessione avviata e mai chiusa (finishedAt null) il cui startedAt è più vecchio di
  *     retentionDays + limite di tempo della stanza (la sessione non può più essere in corso);
- *  d) della demo pubblica, creati da più di 24 ore.
+ *  d) della demo pubblica, creati da più di 24 ore (da più di 2 ore quando si raggiunge il tetto: routes/demo.ts).
  * Cancella anche le righe DeletedInvite e le richieste azienda rifiutate più vecchie di retentionDays
  * e i contatori del rate limit scaduti.
  * Restituisce solo il totale dei candidati cancellati.
@@ -48,19 +48,12 @@ export async function purgeExpired(db: Db, now = new Date()): Promise<number> {
     ? await db.candidate.deleteMany({ where: { id: { in: abandonedIds } } })
     : { count: 0 };
 
-  // Anche l'azienda deve essere quella della demo: un'azienda vera può invitare qualunque indirizzo
-  const demo = await db.candidate.deleteMany({
-    where: {
-      email: { endsWith: DEMO_DOMAIN },
-      company: { email: config.demoCompanyEmail },
-      createdAt: { lt: new Date(now.getTime() - DAY_MS) },
-    },
-  });
+  const demo = await purgeDemo(db, new Date(now.getTime() - DAY_MS));
 
   await db.deletedInvite.deleteMany({ where: { deletedAt: { lt: cutoff } } });
   await db.companyRequest.deleteMany({ where: { status: "rejected", reviewedAt: { lt: cutoff } } });
   await db.rateLimitHit.deleteMany({ where: { resetAt: { lt: now } } });
-  return finished.count + neverStarted.count + abandoned.count + demo.count;
+  return finished.count + neverStarted.count + abandoned.count + demo;
 }
 
 export function startRetentionJob(db: Db): NodeJS.Timeout {

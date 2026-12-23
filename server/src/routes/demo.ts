@@ -5,15 +5,24 @@ import { z } from "zod";
 import { newInviteToken, inviteExpiry } from "../auth/invite.js";
 import { config } from "../config.js";
 import { hashPassword } from "../auth/password.js";
-import { prisma } from "../db/client.js";
+import { prisma, type Db } from "../db/client.js";
 import { AppError, parse } from "../middleware/errors.js";
 import { demoLimit } from "../middleware/rate-limit.js";
 import { isRoleId } from "../rooms/catalog.js";
 
 const MAX_DEMO_CANDIDATES = 500;
+const TWO_HOURS = 2 * 60 * 60 * 1000;
 export const DEMO_DOMAIN = "@demo.invalid";
 // Nella demo il gioco si presenta come offerto dalla piattaforma, non dall'azienda che la ospita
 export const DEMO_COMPANY_NAME = "SkillEscape";
+
+/** Cancella le partite della demo create prima di `before`. Anche l'azienda deve essere quella della demo: un'azienda vera può invitare qualunque indirizzo */
+export async function purgeDemo(db: Db, before: Date): Promise<number> {
+  const { count } = await db.candidate.deleteMany({
+    where: { email: { endsWith: DEMO_DOMAIN }, company: { email: config.demoCompanyEmail }, createdAt: { lt: before } },
+  });
+  return count;
+}
 
 const body = z.object({ role: z.string().max(40).optional() });
 
@@ -28,9 +37,10 @@ export async function demoRoutes(app: FastifyInstance) {
       update: {},
       create: { email: config.demoCompanyEmail, name: DEMO_COMPANY_NAME, passwordHash: await hashPassword(randomBytes(24).toString("hex")) },
     });
-    const total = await prisma.candidate.count({
+    let total = await prisma.candidate.count({
       where: { companyId: company.id, email: { endsWith: DEMO_DOMAIN } },
     });
+    if (total >= MAX_DEMO_CANDIDATES) total -= await purgeDemo(prisma, new Date(Date.now() - TWO_HOURS));
     if (total >= MAX_DEMO_CANDIDATES) throw new AppError(409, "conflict", "Limite delle demo raggiunto");
     const candidate = await prisma.candidate.create({
       data: {

@@ -3,13 +3,13 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { signToken } from "../auth/plugin.js";
 import { prisma } from "../db/client.js";
-import { AppError, parse } from "../middleware/errors.js";
+import { AppError, ONE_LINE, parse } from "../middleware/errors.js";
 
 const MAX_REQUESTS_PER_DAY = 3;
 
 const emptyToUndefined = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
 const requestBody = z.object({
-  companyName: z.string().trim().min(2).max(120),
+  companyName: z.string().trim().min(2).max(120).regex(...ONE_LINE),
   vatNumber: z.preprocess(emptyToUndefined, z.string().trim().max(20).optional()),
   website: z.preprocess(emptyToUndefined, z.string().trim().url().max(200).optional()),
   contactRole: z.preprocess(emptyToUndefined, z.string().trim().max(80).optional()),
@@ -92,8 +92,12 @@ export async function companyRequestRoutes(app: FastifyInstance) {
 
   // Token azienda per l'utente che possiede un'azienda approvata
   app.post("/company/session", auth, async (request) => {
-    const company = await prisma.company.findUnique({ where: { ownerAccountId: request.candidateAccountId }, select: { id: true, name: true } });
+    const company = await prisma.company.findUnique({ where: { ownerAccountId: request.candidateAccountId } });
     if (!company) throw new AppError(404, "not_found", "Nessuna azienda collegata a questo account");
-    return { token: signToken(app, company.id, "company"), company };
+    // Stessa scadenza del token utente: altrimenti basterebbe richiederlo per restare dentro altre 12 ore
+    return {
+      token: signToken(app, company.id, "company", company.passwordHash, request.user.iat),
+      company: { id: company.id, name: company.name },
+    };
   });
 }

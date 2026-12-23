@@ -36,6 +36,7 @@ const verifyPerIp = ipLimit(300, HOUR);
 const demoPerIp = ipLimit(60, HOUR);
 const forgotPerIp = ipLimit(100, HOUR);
 const resetPerIp = ipLimit(100, HOUR);
+const registerPerIp = ipLimit(20, HOUR);
 
 // Controlla l'IP prima di calcolare la chiave: oltre il limite lo store non viene toccato
 const afterIp = (check: (req: FastifyRequest) => void, key: (req: FastifyRequest) => string) => (req: FastifyRequest) => {
@@ -83,7 +84,8 @@ export const registerLimit = {
   },
 };
 
-// Limite globale di sicurezza sulle registrazioni: contatore in memoria a finestra fissa
+// Limite globale di sicurezza sulle registrazioni: contatore in memoria a finestra fissa.
+// Si chiama solo con dati già validi: le richieste vuote non devono fermare tutti
 const REGISTER_GLOBAL_MAX = 200;
 const REGISTER_GLOBAL_WINDOW_MS = 60 * 60 * 1000;
 let registerWindowStart = Date.now();
@@ -125,7 +127,7 @@ const emailKey = (prefix: string) => (req: FastifyRequest) => {
   const email = (req.body as any)?.email;
   return typeof email === "string" ? `${prefix}:${email.trim().toLowerCase()}` : `${prefix}:anon`;
 };
-export const candidateRegisterLimit = { hook: "preHandler" as const, max: 5, timeWindow: "1 hour", keyGenerator: emailKey("cand-register") };
+export const candidateRegisterLimit = { hook: "preHandler" as const, max: 5, timeWindow: "1 hour", keyGenerator: afterIp(registerPerIp, emailKey("cand-register")) };
 export const singleLoginLimit = { hook: "preHandler" as const, max: 5, timeWindow: "1 minute", keyGenerator: afterIp(loginPerIp, emailKey("single-login")) };
 // Reinvio verifica: 3/ora per account (preHandler: dopo authenticateCandidate)
 export const verifyResendLimit = {
@@ -133,6 +135,13 @@ export const verifyResendLimit = {
   max: 3,
   timeWindow: "1 hour",
   keyGenerator: (req: FastifyRequest) => `cand-resend:${req.candidateAccountId}`,
+};
+// Portale: limite per account
+export const portalLimit = {
+  hook: "preHandler" as const,
+  max: 60,
+  timeWindow: "1 minute",
+  keyGenerator: (req: FastifyRequest) => `portal:${req.candidateAccountId}`,
 };
 // Verifica codice: chiave dall'hash del codice (così nessuno blocca la verifica degli altri), più il limite per IP in memoria
 export const verifyCodeLimit = {

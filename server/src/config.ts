@@ -15,6 +15,7 @@ if (!process.env.WEB_URL && process.env.RAILWAY_PUBLIC_DOMAIN) process.env.WEB_U
 // In produzione: segreto lungo e indirizzo pubblico obbligatori (link d'invito e CORS)
 if (isProduction) {
   if ((process.env.JWT_SECRET ?? "").length < 32) throw new Error("JWT_SECRET deve avere almeno 32 caratteri in produzione");
+  if (/^cambiami/i.test(process.env.JWT_SECRET ?? "")) throw new Error("JWT_SECRET è ancora quello di esempio: in produzione serve una stringa casuale");
   if (!process.env.WEB_URL) throw new Error("WEB_URL obbligatoria in produzione (indirizzo pubblico del sito)");
 }
 

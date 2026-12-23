@@ -20,6 +20,7 @@ async function build() {
   await registerAuth(a);
   await a.register(adminAuthRoutes, { prefix: "/api/admin" });
   await a.register(loginRoutes, { prefix: "/api" });
+  a.get("/solo-admin", { preHandler: a.authenticateAdmin }, async () => ({ ok: true }));
   await a.ready();
   return a;
 }
@@ -59,6 +60,18 @@ describe("admin", () => {
     const other = signToken(app, "qualcuno", "candidate");
     const res = await app.inject({ method: "GET", url: "/api/admin/me", headers: { authorization: `Bearer ${other}` } });
     expect(res.statusCode).toBe(401);
+  });
+
+  it("amministratore cancellato o con password cambiata: il token non vale più, su nessuna rotta", async () => {
+    const row = await prisma.admin.create({ data: { email: `test-admin-${suffix}-ex@example.com`, passwordHash: "x" } });
+    const headers = { authorization: `Bearer ${signToken(app, row.id, "admin", "x")}` };
+    const status = async () => (await app.inject({ method: "GET", url: "/solo-admin", headers })).statusCode;
+    expect(await status()).toBe(200);
+    await prisma.admin.update({ where: { id: row.id }, data: { passwordHash: "y" } });
+    expect(await status()).toBe(401);
+    await prisma.admin.update({ where: { id: row.id }, data: { passwordHash: "x" } });
+    await prisma.admin.delete({ where: { id: row.id } });
+    expect(await status()).toBe(401);
   });
 
   it("sesto login in un minuto 429", async () => {

@@ -1,10 +1,10 @@
 // IP mai nel database, limiti per IP in memoria, log senza query, proxy fidati, header uguali su Netlify
 import { readFileSync } from "node:fs";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { buildApp, logPath } from "../app.js";
 import { config, parseTrustProxy } from "../config.js";
 import { prisma } from "../db/client.js";
-import { ipLimit } from "./rate-limit.js";
+import { ipLimit, registerWindowGuard } from "./rate-limit.js";
 
 const demoEmail = `test-sec-${Date.now()}@example.com`;
 const original = { demo: config.demoCompanyEmail, proxy: config.trustProxy };
@@ -22,6 +22,7 @@ afterAll(async () => {
   config.demoCompanyEmail = original.demo;
   config.trustProxy = original.proxy;
   await prisma.company.deleteMany({ where: { email: demoEmail } });
+  await prisma.candidateAccount.deleteMany({ where: { email: { startsWith: "test-sec-reg-" } } });
   await app.close();
   await prisma.$disconnect();
 });
@@ -65,6 +66,39 @@ describe("limiti per IP", () => {
     expect(await prisma.rateLimitHit.count()).toBe(0);
     expect((await app.inject({ url, remoteAddress: "192.0.2.2" })).statusCode).toBe(404);
   }, 60_000);
+});
+
+describe("registrazioni", () => {
+  const register = (remoteAddress: string, payload: object) =>
+    app.inject({ method: "POST", url: "/api/candidate/register", payload, remoteAddress });
+  const valid = () => ({ name: "Mario", email: `test-sec-reg-${Math.random().toString(36).slice(2)}@example.com`, password: "una-password-lunga" });
+
+  it("20 all'ora per IP; le richieste vuote non consumano il contatore comune", async () => {
+    for (let i = 0; i < 20; i++) await register("203.0.113.20", {});
+    expect((await register("203.0.113.20", valid())).statusCode).toBe(429);
+    for (let i = 0; i < 200; i++) await register(`198.18.0.${i}`, {});
+    expect((await register("203.0.113.21", valid())).statusCode).toBe(201);
+  });
+
+  it("il contatore comune ferma ancora oltre 200 registrazioni valide", async () => {
+    for (let i = 0; i < 199; i++) await registerWindowGuard();
+    expect((await register("203.0.113.22", valid())).statusCode).toBe(429);
+  });
+});
+
+it("in produzione il segreto di esempio viene rifiutato", async () => {
+  vi.resetModules();
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("WEB_URL", "https://example.com");
+  try {
+    vi.stubEnv("JWT_SECRET", "cambiami-con-una-stringa-lunga-e-casuale");
+    await expect(import("../config.js")).rejects.toThrow(/JWT_SECRET/);
+    vi.resetModules();
+    vi.stubEnv("JWT_SECRET", "prova-prova-prova-prova-prova-prova");
+    await expect(import("../config.js")).resolves.toBeTruthy();
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });
 
 describe("log e proxy", () => {

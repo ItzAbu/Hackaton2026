@@ -1,21 +1,18 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { prisma } from "../db/client.js";
-import { AppError, parse } from "../middleware/errors.js";
+import { AppError, ONE_LINE, parse } from "../middleware/errors.js";
 import { companyLimit, companyPasswordLimit } from "../middleware/rate-limit.js";
 import { hashPassword, verifyPassword } from "./password.js";
 import { signToken } from "./plugin.js";
 
-const nameBody = z.object({ name: z.string().trim().min(1).max(120) });
+const nameBody = z.object({ name: z.string().trim().min(1).max(120).regex(...ONE_LINE) });
 // Stessa regola di lunghezza della registrazione account (candidate-routes)
 const passwordBody = z.object({ currentPassword: z.string().min(1).max(200), newPassword: z.string().min(10).max(200) });
 
 const publicCompany = (c: { id: string; name: string; email: string }) => ({ id: c.id, name: c.name, email: c.email });
 
-
 export async function authRoutes(app: FastifyInstance) {
-  const sign = (companyId: string) => signToken(app, companyId, "company");
-
   // Le aziende non si registrano più da sole: prima si crea un account utente, poi si invia la richiesta azienda
   app.post("/register", async () => {
     throw new AppError(403, "forbidden", "La registrazione delle aziende avviene dall'area utente");
@@ -36,7 +33,7 @@ export async function authRoutes(app: FastifyInstance) {
   });
 
   // 400 e non 401: il 401 nel portale vuol dire sessione scaduta
-  app.post("/password", { preHandler: app.authenticate, config: { rateLimit: companyPasswordLimit } }, async (request, reply) => {
+  app.post("/password", { preHandler: app.authenticate, config: { rateLimit: companyPasswordLimit } }, async (request) => {
     const body = parse(passwordBody, request.body);
     const company = await prisma.company.findUnique({ where: { id: request.companyId } });
     if (!company) throw new AppError(401, "unauthorized", "Token non valido");
@@ -49,6 +46,10 @@ export async function authRoutes(app: FastifyInstance) {
       prisma.company.update({ where: { id: company.id }, data }),
       prisma.candidateAccount.updateMany({ where: { ownedCompany: { id: company.id } }, data }),
     ]);
-    return reply.status(204).send();
+    // Il cambio chiude tutte le sessioni, anche questa: i token nuovi (come nel login) servono a chi ha appena cambiato la password
+    return {
+      company: signToken(app, company.id, "company", data.passwordHash),
+      ...(company.ownerAccountId && { candidate: signToken(app, company.ownerAccountId, "candidate", data.passwordHash) }),
+    };
   });
 }

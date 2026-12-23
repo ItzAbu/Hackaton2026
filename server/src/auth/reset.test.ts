@@ -37,10 +37,18 @@ it("email sconosciuta: stessa risposta e nessuna email", async () => {
 
 it("il link cambia la password di account e azienda, una volta sola", async () => {
   const email = `${p}-u@example.test`;
+  const tokens: Record<string, string> = (await post("/api/login", { email, password: OLD })).json();
+  const sessions = async () =>
+    Promise.all([["/api/candidate/me", tokens.candidate], ["/api/auth/me", tokens.company]].map(async ([url, t]) =>
+      (await app.inject({ url, headers: { authorization: `Bearer ${t}` } })).statusCode));
+  expect(await sessions()).toEqual([200, 200]);
   await post("/api/password/forgot", { email });
+  // Il nome lo sceglie chi registra l'account: non va nelle email a indirizzi non suoi
+  expect(outbox.filter((m) => m.to === email).pop()!.text).not.toContain("Anna");
   const code = codeFor(email);
   const results = await Promise.all([1, 2].map(() => post("/api/password/reset", { code, newPassword: NEW })));
   expect(results.map((r) => r.statusCode).sort()).toEqual([204, 400]);
+  expect(await sessions()).toEqual([401, 401]);
   expect(await login(email, OLD)).toBe(401);
   const ok = await post("/api/login", { email, password: NEW });
   expect(Object.keys(ok.json()).sort()).toEqual(["candidate", "company"]);

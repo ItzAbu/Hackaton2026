@@ -7,7 +7,7 @@ import { newInviteToken, inviteExpiry } from "../auth/invite.js";
 import { config } from "../config.js";
 import { prisma } from "../db/client.js";
 import { sendMail } from "../mail/mailer.js";
-import { AppError, parse } from "../middleware/errors.js";
+import { AppError, ONE_LINE, parse } from "../middleware/errors.js";
 import { composeGameId, isRoleId } from "../rooms/catalog.js";
 import { customGameOf, findActiveGame } from "./custom-games.js";
 import { companyCreateLimit, companyLimit } from "../middleware/rate-limit.js";
@@ -18,9 +18,9 @@ import { candidateStatus, closeExpiredSessions, closeIfTimedOut, durationSec } f
 
 const MAX_CANDIDATES = 1000;
 
-// Link d'invito ridato all'azienda finché il candidato non ha iniziato (è già dentro il QR code)
-const openInviteUrl = (status: string, token: string) =>
-  status === "invited" || status === "consented" ? `${config.webUrl}/play/${token}` : null;
+// Link d'invito ridato all'azienda finché il candidato non ha iniziato e l'invito vale (è già dentro il QR code)
+const openInviteUrl = (status: string, c: { inviteToken: string; inviteExpiresAt: Date }) =>
+  (status === "invited" || status === "consented") && c.inviteExpiresAt > new Date() ? `${config.webUrl}/play/${c.inviteToken}` : null;
 
 const toEvent = (e: { t: number; type: string; puzzleId: string | null; roomId: string | null; data: string }): EventLike => {
   let data: Record<string, unknown> = {};
@@ -38,7 +38,7 @@ const sessionMode = (s: { startedAt: Date | null; finishedAt: Date | null }, eve
   modeUsage(events, s.startedAt ? (s.finishedAt ?? new Date()).getTime() - s.startedAt.getTime() : 0);
 
 const createBody = z.object({
-  name: z.string().trim().min(1).max(80),
+  name: z.string().trim().min(1).max(80).regex(...ONE_LINE),
   email: z.string().trim().toLowerCase().email().max(254),
   role: z.string().max(40).optional(),
   customGameId: z.string().max(40).optional(),
@@ -129,7 +129,7 @@ export async function candidateRoutes(app: FastifyInstance) {
         score: closed && res ? { total: res.total, max: res.max } : null,
         levelReached: res?.levelReached ?? 0,
         mode: session ? sessionMode(session, modeEvents.get(session.id) ?? []).mode : null,
-        inviteUrl: openInviteUrl(candidateStatus(c, session), c.inviteToken),
+        inviteUrl: openInviteUrl(candidateStatus(c, session), c),
       });
     }
     return { candidates };
@@ -150,7 +150,7 @@ export async function candidateRoutes(app: FastifyInstance) {
       status: candidateStatus(c, session),
       createdAt: c.createdAt.toISOString(),
       inviteExpiresAt: c.inviteExpiresAt.toISOString(),
-      inviteUrl: openInviteUrl(candidateStatus(c, session), c.inviteToken),
+      inviteUrl: openInviteUrl(candidateStatus(c, session), c),
     };
     // Aggiunte v2 (contratto, "Aggiunte della versione 2 al dettaglio")
     const v2Empty = { language: null, pauses: { count: 0, totalSec: 0 }, rooms: [], levelReached: 0, inviteExpiresAt: candidate.inviteExpiresAt };

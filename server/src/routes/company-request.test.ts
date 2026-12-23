@@ -106,13 +106,27 @@ describe("richiesta azienda", () => {
     expect((await call("POST", "/api/candidate/company/request", users.b.headers, { companyName: "Beta Srl 2" })).statusCode).toBe(201);
   });
 
-  it("cancellando l'utente le richieste vanno via, l'azienda resta", async () => {
-    const co = await prisma.company.findUnique({ where: { ownerAccountId: users.a.id } });
-    const res = await app.inject({ method: "DELETE", url: "/api/candidate/me", headers: users.a.headers });
-    expect(res.statusCode).toBe(204);
-    expect(await prisma.companyRequest.count({ where: { accountId: users.a.id } })).toBe(0);
-    const after = await prisma.company.findUnique({ where: { id: co!.id } });
-    expect(after).not.toBeNull();
-    expect(after!.ownerAccountId).toBeNull();
+  it("il token azienda scade insieme al token utente da cui nasce", async () => {
+    const iat = Math.floor(Date.now() / 1000) - 11 * 3600;
+    const old = app.jwt.sign({ sub: users.a.id, role: "candidate", iat });
+    const res = await call("POST", "/api/candidate/company/session", { authorization: `Bearer ${old}` });
+    expect(res.statusCode).toBe(200);
+    const exp = (token: string) => app.jwt.decode<{ exp: number }>(token)!.exp;
+    expect(exp(res.json().token)).toBe(exp(old));
+  });
+
+  it("nome azienda con a capo: 400", async () => {
+    const res = await call("POST", "/api/candidate/company/request", users.b.headers, { companyName: "Beta\nSrl" });
+    expect(res.statusCode).toBe(400);
+  });
+
+  it("chi gestisce un'azienda non può cancellare l'account; gli altri sì, con le loro richieste", async () => {
+    const del = (headers: Record<string, string>) => app.inject({ method: "DELETE", url: "/api/candidate/me", headers });
+    const owner = await del(users.a.headers);
+    expect(owner.statusCode).toBe(409);
+    expect(owner.json()).toMatchObject({ error: "conflict", message: expect.stringContaining("gestisce un'azienda") });
+    expect(await prisma.company.count({ where: { ownerAccountId: users.a.id } })).toBe(1);
+    expect((await del(users.b.headers)).statusCode).toBe(204);
+    expect(await prisma.companyRequest.count({ where: { accountId: users.b.id } })).toBe(0);
   });
 });

@@ -9,7 +9,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [react(), ...(mode === "lan" ? [basicSsl()] : [])],
   server: {
     port: 5173,
-    proxy: Object.fromEntries(["/api", "/agent-manifest.json", "/links.json", "/agents"].map((p) => [p, "http://localhost:3000"])),
+    proxy: Object.fromEntries(["/api", "/agent-manifest.json", "/links.json", "/agents"].map((p) => [p, { target: "http://localhost:3000", xfwd: true }])),
     // Su Windows alcune scritture (editor, agenti) non arrivano al watcher e Vite serve moduli vecchi:
     // il polling controlla i file a intervalli e li ricarica sempre.
     watch: { usePolling: true, interval: 300 },

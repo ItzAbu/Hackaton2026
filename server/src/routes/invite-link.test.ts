@@ -27,6 +27,10 @@ describe("link d'invito nell'elenco e nel dettaglio", () => {
     const item = () => get(app, "/api/candidates", auth).then((r) => r.json().candidates.find((c: any) => c.id === id));
     expect((await item()).inviteUrl).toMatch(new RegExp(`/play/${token}$`));
     expect((await get(app, `/api/candidates/${id}`, auth)).json().candidate.inviteUrl).toMatch(new RegExp(`/play/${token}$`));
+    const expiry = (inviteExpiresAt: Date) => prisma.candidate.update({ where: { id }, data: { inviteExpiresAt } });
+    await expiry(new Date(Date.now() - 1000));
+    expect((await item()).inviteUrl).toBeNull(); // scaduto: non funziona più, non si copia
+    await expiry(new Date(Date.now() + 86_400_000));
     await consentAndStart(app, play, "python");
     expect((await item()).inviteUrl).toBeNull();
     expect((await get(app, `/api/candidates/${id}`, auth)).json().candidate.inviteUrl).toBeNull();

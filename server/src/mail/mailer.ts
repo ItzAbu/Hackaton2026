@@ -29,7 +29,8 @@ export async function sendMail(mail: Mail): Promise<boolean> {
       await transport.sendMail({ from, ...mail });
       return true;
     } catch (err) {
-      console.error("Invio email non riuscito:", (err as Error).message);
+      // Solo il codice: il messaggio del server di posta può contenere il destinatario
+      console.error("Invio email non riuscito:", (err as { code?: string }).code ?? "errore senza codice");
       return false;
     }
   }

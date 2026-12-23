@@ -33,7 +33,7 @@ export async function loginRoutes(app: FastifyInstance) {
     const { email, password } = parse(loginBody, request.body);
     const rows = await Promise.all([
       prisma.admin.findUnique({ where: { email } }),
-      prisma.candidateAccount.findUnique({ where: { email }, include: { ownedCompany: { select: { id: true } } } }),
+      prisma.candidateAccount.findUnique({ where: { email }, include: { ownedCompany: { select: { id: true, passwordHash: true } } } }),
       prisma.company.findUnique({ where: { email } }),
     ]);
     // Sempre tre verifiche: il tempo di risposta non rivela quali account esistono
@@ -41,13 +41,13 @@ export async function loginRoutes(app: FastifyInstance) {
       Promise.all(rows.map(async (row) => (await verifyPassword(password, row ? row.passwordHash : await dummyHash)) && !!row)),
     );
     const [admin, account, company] = rows;
-    if (adminOk) return { admin: signToken(app, admin!.id, "admin") };
+    if (adminOk) return { admin: signToken(app, admin!.id, "admin", admin!.passwordHash) };
 
-    const companyId = companyOk ? company!.id : candidateOk ? account!.ownedCompany?.id : undefined;
-    if (!candidateOk && !companyId) throw new AppError(401, "unauthorized", "Email o password non corretti");
+    const opened = companyOk ? company : candidateOk ? account!.ownedCompany : null;
+    if (!candidateOk && !opened) throw new AppError(401, "unauthorized", "Email o password non corretti");
     return {
-      ...(companyId && { company: signToken(app, companyId, "company") }),
-      ...(candidateOk && { candidate: signToken(app, account!.id, "candidate") }),
+      ...(opened && { company: signToken(app, opened.id, "company", opened.passwordHash) }),
+      ...(candidateOk && { candidate: signToken(app, account!.id, "candidate", account!.passwordHash) }),
     };
   });
 }

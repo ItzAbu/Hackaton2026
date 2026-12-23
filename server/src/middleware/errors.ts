@@ -18,6 +18,9 @@ export function parse<T>(schema: z.ZodType<T>, data: unknown): T {
   return schema.parse(data);
 }
 
+/** Per i nomi: niente a capo né caratteri di controllo (finiscono nelle email) */
+export const ONE_LINE = [/^[^\p{Cc}\p{Zl}\p{Zp}]*$/u, "a capo e caratteri di controllo non sono ammessi"] as const;
+
 function zodMessage(err: ZodError): string {
   const issue = err.issues[0];
   if (!issue) return "Dati non validi";

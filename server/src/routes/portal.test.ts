@@ -121,6 +121,15 @@ describe("portale candidato", () => {
     expect(again.json().review).toMatchObject({ rating: 5, comment: null });
   });
 
+  it("limite di 60 richieste al minuto per account, senza toccare gli altri", async () => {
+    const a = await makeAccount(`limite-${suffix}@example.com`, new Date());
+    const codes = [];
+    for (let i = 0; i < 61; i++) codes.push((await get("/api/candidate/invites", a.headers)).statusCode);
+    expect(codes.filter((c) => c === 200)).toHaveLength(60);
+    expect(codes[60]).toBe(429);
+    expect((await get("/api/candidate/invites", other.headers)).statusCode).toBe(200);
+  });
+
   it("token azienda rifiutato sul portale, token candidato rifiutato sull'area azienda", async () => {
     expect((await get("/api/candidate/invites", companyAuth)).statusCode).toBe(401);
     expect((await get("/api/company/review", verified.headers)).statusCode).toBe(401);

@@ -19,7 +19,7 @@ const forgotBody = z.object({ email: z.string().trim().toLowerCase().email().max
 const resetBody = z.object({ code: z.string().min(1).max(300), newPassword: z.string().min(10).max(200) }).strict();
 
 type Kind = "user" | "company";
-const select = { id: true, name: true, passwordHash: true } as const;
+const select = { id: true, passwordHash: true } as const;
 const find = (kind: Kind, id: string) =>
   kind === "user" ? prisma.candidateAccount.findUnique({ where: { id }, select }) : prisma.company.findUnique({ where: { id }, select });
 
@@ -43,8 +43,9 @@ async function sendReset(email: string) {
   await sendMail({
     to: email,
     subject: "Scegli una nuova password",
+    // Niente nome: lo sceglie chi registra l'account, che può non essere il proprietario dell'indirizzo
     text:
-      `Ciao ${row.name},\n\n` +
+      `Ciao,\n\n` +
       `per scegliere una nuova password apri questo link (vale un'ora e una volta sola):\n${config.webUrl}/reset?code=${code}\n\n` +
       `Se non l'hai chiesto tu, ignora questo messaggio: la password non cambia.`,
   });
