@@ -3,6 +3,7 @@ import {
   LANGUAGES, ROLES, ROLE_ROOM_IDS, checkAnswer, getHints, getRoom, isLanguage, isRoleId, pickPuzzleIds, puzzleMeta, roleOfRoom, roleRoomIds,
   roomSummaryBase, toPublicRoom,
 } from "./catalog.js";
+import { solvedLinks } from "./network/check.js";
 import { ALL_ROOMS, PUZZLES_BY_ID } from "./registry.js";
 import type { LanguageId, Puzzle, Solution } from "./types.js";
 
@@ -21,11 +22,13 @@ const solutionOf = (p: Puzzle, lang: LanguageId): Solution => p.variants?.[lang]
 const answerOf = (p: Puzzle, lang: LanguageId): unknown => {
   const s = solutionOf(p, lang) as any;
   if ("tolerance" in s) return { value: s.value };
+  if ("nets" in s) return { links: solvedLinks(s) };
   if ("text" in s || "line" in s) return { line: s.line, text: s.text };
   return s;
 };
 const wrongOf = (p: Puzzle, lang: LanguageId): unknown => {
   const s = solutionOf(p, lang) as any;
+  if ("nets" in s) return { links: solvedLinks(s).slice(1) };
   if ("optionId" in s) return { optionId: s.optionId === "a" ? "b" : "a" };
   if ("code" in s) return { code: [...p.variants![lang].data.code as string[]] }; // codice originale, non corretto
   if ("order" in s) return { order: [...s.order].reverse() };

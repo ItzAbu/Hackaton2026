@@ -3,6 +3,7 @@
 // Le soluzioni e gli aiuti stanno SOLO qui: toPublicRoom (catalog.ts) non li copia mai nella vista del candidato.
 import type { Puzzle, Room, SceneProp } from "../types.js";
 import { E, H, W, choice, door, match, network, numeric, sequence, slot } from "../build.js";
+import { NETWORK_ENABLED } from "../network/enabled.js";
 
 type CatalogPuzzle = Puzzle;
 type CatalogRoom = { id: string; level: number; title: string; layout: string; role: string; timeLimitSec: number; pick: number; skills: string[]; pool: Puzzle[]; props: SceneProp[] };
@@ -205,8 +206,8 @@ const responsabile: CatalogPuzzle[] = [
       ["q.PE", "l.PE", "giallo-verde-2.5"], ["l.PE", "p.PE", "giallo-verde-2.5"]],
     ["marrone", "blu", "giallo-verde", "marrone-2.5", "blu-2.5", "giallo-verde-2.5"]),
   // el-5-21: due rami indipendenti, ognuno quadro → differenziale → magnetotermico → carico: una dispersione apre solo il differenziale del suo ramo.
-  network(H("el-5-21", 5, "diagnosi", "Il guasto non spegne tutto", "Un guasto a terra sulla presa non deve spegnere la luce di sicurezza, e viceversa: ogni linea ha il suo differenziale e, subito a valle, il suo magnetotermico. La luce resta sempre accesa. Fase in marrone, collega a terra i due apparecchi.", "I due differenziali prendono fase e neutro dal quadro, uno accanto all'altro.", "Dopo i differenziali le due linee non hanno più nessun filo in comune, a parte la terra."), "electric",
-    { q: ["quadro", 0], a: ["differenziale", 1, "Differenziale luce"], b: ["magnetotermico", 2, "Magnetotermico luce"], l: ["lampada", 3, "Luce di sicurezza"], c: ["differenziale", 5, "Differenziale presa"], d: ["magnetotermico", 6, "Magnetotermico presa"], p: ["presa", 7] },
+  network(H("el-5-21", 5, "diagnosi", "Il guasto non spegne tutto", "Un guasto a terra sulla presa non deve spegnere la luce del corridoio, e viceversa: ogni linea ha il suo differenziale e, subito a valle, il suo magnetotermico. La luce resta sempre accesa: non ha interruttore. Fase in marrone, collega a terra i due apparecchi.", "I due differenziali prendono fase e neutro dal quadro, uno accanto all'altro.", "Dopo i differenziali le due linee non hanno più nessun filo in comune, a parte la terra."), "electric",
+    { q: ["quadro", 0], a: ["differenziale", 1, "Differenziale luce"], b: ["magnetotermico", 2, "Magnetotermico luce"], l: ["lampada", 3, "Luce del corridoio"], c: ["differenziale", 5, "Differenziale presa"], d: ["magnetotermico", 6, "Magnetotermico presa"], p: ["presa", 7] },
     [["q.L", "a.in-L", "marrone"], ["a.in-L", "c.in-L", "marrone"], ["q.N", "a.in-N", "blu"], ["a.in-N", "c.in-N", "blu"],
       ["a.out-L", "b.in-L", "marrone"], ["a.out-N", "b.in-N", "blu"], ["b.out-L", "l.L", "marrone"], ["b.out-N", "l.N", "blu"],
       ["c.out-L", "d.in-L", "marrone"], ["c.out-N", "d.in-N", "blu"], ["d.out-L", "p.L", "marrone"], ["d.out-N", "p.N", "blu"],
@@ -217,6 +218,10 @@ const responsabile: CatalogPuzzle[] = [
 // ---------------------------------------------------------------- Stanze e prop
 // Rotazione: 0 guarda verso +z (parete nord), PI/2 verso +x (parete ovest), -PI/2 verso -x (parete est), PI verso -z.
 // Zona di partenza (centro, z = +depth/2 - 1.2) e corridoio centrale x in [-0.9, 0.9] sempre liberi.
+/** Parete di montaggio, con il retro contro il muro. */
+const installWall = (x: number, z: number, rotationY: number): SceneProp[] =>
+  NETWORK_ENABLED ? [slot({ id: "parete-montaggio", type: "install-wall", position: [x, 0, z], rotationY, label: "Parete di montaggio" })] : [];
+
 const DEFS: CatalogRoom[] = [
   {
     id: "el-apprendista", level: 1, title: "Apprendista", layout: "cantiere-ingresso", role: "elettricista", timeLimitSec: 360, pick: 3,
@@ -225,6 +230,7 @@ const DEFS: CatalogRoom[] = [
       slot({ id: "quadro-provvisorio", type: "electrical-panel", position: [-4.85, 0, -1], rotationY: W, label: "Quadro provvisorio di cantiere" }),
       slot({ id: "scatola-derivazione", type: "junction-box", position: [-4.85, 0, 1.8], rotationY: W, label: "Scatola di derivazione" }),
       slot({ id: "banco-tester", type: "workbench", position: [4.5, 0, 0.5], rotationY: E, label: "Banco con il tester" }),
+      ...installWall(2.2, 3.85, Math.PI),
       { id: "scala", type: "ladder", position: [2.8, 0, -3.3], rotationY: E, label: "Scala" },
       { id: "bobina", type: "cable-reel", position: [-2.3, 0, -3.2], label: "Bobina di cavo" },
       { id: "faro", type: "work-light", position: [4.3, 0, -1.6], rotationY: E, label: "Faro da cantiere" },
@@ -238,6 +244,7 @@ const DEFS: CatalogRoom[] = [
       slot({ id: "quadro-piano", type: "electrical-panel", position: [-6.85, 0, -1.5], rotationY: W, label: "Quadro di piano" }),
       slot({ id: "banco-multimetro", type: "workbench", position: [6.4, 0, -2], rotationY: E, label: "Banco con il multimetro" }),
       slot({ id: "scatola-prese", type: "junction-box", position: [-6.85, 0, 2], rotationY: W, label: "Scatola delle prese" }),
+      ...installWall(6.85, 0.55, E),
       { id: "bobina", type: "cable-reel", position: [-4.5, 0, -4.4], label: "Bobina di cavo" },
       { id: "scala", type: "ladder", position: [5, 0, -4.3], label: "Scala" },
       { id: "scrivania-cantiere", type: "desk", position: [5.5, 0, 3], rotationY: E, label: "Scrivania del capocantiere" },
@@ -252,6 +259,7 @@ const DEFS: CatalogRoom[] = [
       slot({ id: "tavolo-progetti", type: "blueprint-table", position: [4.4, 0, -1.6], rotationY: E, label: "Tavolo con i progetti" }),
       slot({ id: "lavagna-schemi", type: "whiteboard", position: [-4.7, 0, 1], rotationY: W, label: "Lavagna degli schemi" }),
       slot({ id: "scatola-deviatori", type: "junction-box", position: [4.85, 0, 1.5], rotationY: E, label: "Scatola dei deviatori" }),
+      ...installWall(1.3, 3.85, Math.PI),
       { id: "scala", type: "ladder", position: [-2.3, 0, -3.3], label: "Scala" },
       { id: "faro", type: "work-light", position: [2.4, 0, -3.4], label: "Faro da cantiere" },
       door(8),
@@ -265,6 +273,7 @@ const DEFS: CatalogRoom[] = [
       slot({ id: "quadro-b", type: "electrical-panel", position: [-5.85, 0, 1.5], rotationY: W, label: "Quadro di distribuzione B" }),
       slot({ id: "scatola-trifase", type: "junction-box", position: [5.85, 0, -2.5], rotationY: E, label: "Scatola trifase" }),
       slot({ id: "banco-misure", type: "workbench", position: [5.4, 0, 1.5], rotationY: E, label: "Banco delle misure" }),
+      ...installWall(0.9, 4.85, Math.PI),
       { id: "bobina", type: "cable-reel", position: [-3.5, 0, -4.3], label: "Bobina di cavo" },
       { id: "faro", type: "work-light", position: [3.5, 0, -4.3], label: "Faro da cantiere" },
       { id: "armadio-attrezzi", type: "cabinet", position: [3.2, 0, 4.2], rotationY: Math.PI, label: "Armadio degli attrezzi" },
@@ -279,6 +288,7 @@ const DEFS: CatalogRoom[] = [
       slot({ id: "quadro-generale", type: "electrical-panel", position: [4.85, 0, -2.5], rotationY: E, label: "Quadro generale" }),
       slot({ id: "lavagna-lavori", type: "whiteboard", position: [-2.25, 0, -4.75], label: "Lavagna dei lavori" }),
       slot({ id: "banco-collaudo", type: "workbench", position: [4.4, 0, 1.8], rotationY: E, label: "Banco del collaudo" }),
+      ...installWall(1.5, 4.85, Math.PI),
       { id: "scala", type: "ladder", position: [4.3, 0, 3.4], label: "Scala" },
       { id: "faro", type: "work-light", position: [4.5, 0, -1.2], label: "Faro da cantiere" },
       { id: "armadio-documenti", type: "cabinet", position: [-3.2, 0, 4.4], rotationY: Math.PI, label: "Armadio dei documenti" },
@@ -296,8 +306,8 @@ export const ROLE_ELETTRICISTA_ROOMS: Room[] = DEFS.map((d) => ({
   timeLimitSec: d.timeLimitSec,
   skills: d.skills,
   scene: { layout: d.layout, props: d.props },
-  puzzles: d.pool.filter((p) => p.type !== "network"),
+  puzzles: NETWORK_ENABLED ? d.pool : d.pool.filter((p) => p.type !== "network"),
 }));
 
-/** Impianti già scritti ma fuori dalle stanze: ci entrano quando le stanze avranno la parete di montaggio (install-wall). */
+/** Tutti gli impianti, anche quando sono spenti: network.test.ts li controlla sempre. */
 export const ELECTRICIAN_NETWORK_PUZZLES: Puzzle[] = DEFS.flatMap((d) => d.pool.filter((p) => p.type === "network"));

@@ -13,6 +13,8 @@ import { DraftError, compileRoom } from "../rooms/custom/compile.js";
 import { checkDraft, roomDraftSchema, tidy, type RoomDraft } from "../rooms/custom/draft.js";
 import { ENVIRONMENTS } from "../rooms/custom/environments.js";
 import { ROOM_TEMPLATES } from "../rooms/custom/templates.js";
+import { NETWORK_ENABLED } from "../rooms/network/enabled.js";
+import { NETWORK_CATALOG } from "../rooms/network/parts.js";
 import type { Room } from "../rooms/types.js";
 import { PAUSE_BUDGET_SEC } from "../services/game.js";
 import { roomView } from "./company-games.js";
@@ -66,7 +68,7 @@ export async function customRoomRoutes(app: FastifyInstance) {
     return row;
   }
 
-  app.get("/room-environments", auth, async () => ({ environments: ENVIRONMENTS }));
+  app.get("/room-environments", auth, async () => ({ environments: ENVIRONMENTS, ...(NETWORK_ENABLED && { network: NETWORK_CATALOG }) }));
   // I modelli contengono le risposte: solo con l'accesso azienda
   app.get("/room-templates", auth, async () => ({ templates: ROOM_TEMPLATES }));
 

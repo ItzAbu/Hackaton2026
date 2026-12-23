@@ -147,13 +147,15 @@ Ordine: 1, 2, poi 3 e 4 (file diversi), poi 5. Per una demo rapida, nelle tappe 
 
 **Bozza (`RoomDraft`)**, uguale su server e web:
 ```ts
-type ActivityKind = "wiring" | "ledger" | "panel" | "documents" | "choice" | "multimeter" | "calculator" | "procedure";
+type ActivityKind = "wiring" | "ledger" | "panel" | "documents" | "choice" | "multimeter" | "calculator" | "procedure" | "network";
 interface ActivityBase { title: string; prompt: string; skill: string; level: number; hints: string[] } // hints 0-2, level 1-5
 type Activity = ActivityBase & (
   | { kind: "wiring" | "ledger"; pairs: { left: string; right: string }[] }   // coppie giuste
   | { kind: "panel" | "documents" | "choice"; options: string[]; correct: number } // indice di quella giusta
   | { kind: "multimeter" | "calculator"; value: number | null; tolerance: number; unit: string }
-  | { kind: "procedure"; steps: string[] });                                  // ordine giusto
+  | { kind: "procedure"; steps: string[] }                                    // ordine giusto
+  | { kind: "network"; system: "electric" | "water"; nodes: { id: string; type: string; cell: number; label?: string }[];
+      links: { from: string; to: string; material: string }[]; materials: string[] }); // links: la rete giusta posata dall'azienda
 interface RoomDraft { title: string; environment: string; timeLimitMin: number; items: { point: string; prop: string; activity?: Activity }[] }
 ```
 **Campi non ancora compilati:** testi vuoti, `correct: -1`, `value: null` (il tipo è `number | null`). `level` c'è sempre, da 1 a 5. Sono errori di pubblicazione, non di salvataggio.
@@ -162,6 +164,7 @@ interface RoomDraft { title: string; environment: string; timeLimitMin: number; 
 interface RoomEnvironment { id: string; name: string; description: string; layout: string; width: number; depth: number;
   points: { id: string; label: string; x: number; z: number; rotationY: number; props: { type: string; name: string; kinds: ActivityKind[] }[] }[] }
 ```
+**Impianti (`network`), spenti finché il web non ha parete 3D e pannello 2D** (`NETWORK_ENABLED` in server/src/rooms/network/enabled.ts). Solo sull'arredo `install-wall` ("Parete per impianti"), nei punti di cantiere (parete sinistra), ufficio (a sinistra, verso la porta) e magazzino (ai lati della porta). Da 2 a 8 componenti, uno per posto (0-7), etichetta fino a 24 caratteri; da 1 a 6 materiali, compresi quelli usati; da 1 a 24 collegamenti, nessuno che finisca in una giunzione. I problemi stanno su `nodes`, `nodes.<i>.label`, `materials` e `links`. Regole del controllo: docs/proposte/impianti.md.
 **Problemi della bozza:** `{ path: string; message: string; level: "error" | "warning" }[]`, con `path` come `items.2.activity.options.1`. Una bozza con errori si può salvare, non pubblicare.
 **Rotte della tappa 4** (token azienda, sotto `/api/company`): `GET /room-environments`; `GET | POST /custom-rooms`; `GET | PUT | DELETE /custom-rooms/:id`; `POST /custom-rooms/:id/publish`; `POST /custom-rooms/preview` body `{ draft }` → stanza pubblica come la riceve il candidato; `POST /custom-rooms/preview/answer` body `{ draft, puzzleId, answer }` → `{ correct }`. L'anteprima non salva nulla.
 **Limiti:** quelli della sezione 2; da 1 a 6 attività, avviso sotto 3; tempo 3-20 minuti; al candidato non arrivano mai soluzioni né aiuti.

@@ -147,7 +147,7 @@ describe("stanza", () => {
           const order = a.steps.map((s) => idOf(data.items, s));
           right.push({ order });
           wrong.push({ order: [...order].reverse() }, { order: (data.items as { id: string }[]).map((x) => x.id) });
-        } else {
+        } else if ("value" in a) {
           const t = a.tolerance, value = a.value!;
           right.push({ value }, ...(t ? [{ value: 1.3 }, { value: 1.1 }] : []));
           wrong.push({ value: value + t + 0.01 }, { value: value - t - 0.01 }, { value: -value });

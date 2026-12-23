@@ -1,6 +1,7 @@
 // Stanze della demo pubblica (/demo): due per ruolo, con enigmi che NON compaiono in nessuna partita vera.
 // Non riusare qui enigmi dei pool veri (lo controlla demo/demo.test.ts). Niente `pick`: si giocano tutti, in ordine.
-import { H, choice, match, numeric, sequence } from "../build.js";
+import { H, choice, match, network, numeric, sequence } from "../build.js";
+import { NETWORK_ENABLED } from "../network/enabled.js";
 import { LANGUAGES, build, type Snippets } from "../role-dev/code.js";
 import { ROLE_DEV_ROOMS } from "../role-dev/rooms.js";
 import { ROLE_ELETTRICISTA_ROOMS } from "../role-elettricista/rooms.js";
@@ -59,6 +60,11 @@ const apprendista: Puzzle[] = [
     ["La tolgo dal servizio e lo segnalo", "La uso stando attento", "La copro con un pezzo di cartone"], 0),
   choice(H("demo-el-3", 1, "logica", "La spia spenta", "Se la spia è accesa, sulla linea c'è tensione. La spia è spenta. Cosa si può dire con certezza?", "La spia potrebbe anche essere guasta.", "La regola parla solo del caso in cui è accesa."),
     ["Non si può sapere se c'è tensione", "Sulla linea non c'è tensione", "Sulla linea c'è sicuramente tensione"], 0),
+  // demo-el-7: fase quadro → interruttore → lampada; neutro e terra diretti dal quadro alla lampada.
+  ...(NETWORK_ENABLED ? [network(H("demo-el-7", 1, "circuiti", "La luce del ripostiglio", "Collega la lampada del ripostiglio: l'interruttore la accende e la spegne interrompendo la fase. Usa il blu per il neutro e il giallo-verde per la terra.", "Il filo marrone va dal quadro all'interruttore, poi dall'interruttore alla lampada.", "Blu e giallo-verde vanno dritti dal quadro alla lampada."), "electric",
+    { q: ["quadro", 1], i: ["interruttore", 6], l: ["lampada", 3] },
+    [["q.L", "i.1", "marrone"], ["i.2", "l.L", "marrone"], ["q.N", "l.N", "blu"], ["q.PE", "l.PE", "giallo-verde"]],
+    ["marrone", "blu", "giallo-verde"])] : []),
 ];
 
 const aiuto: Puzzle[] = [
@@ -72,7 +78,9 @@ const aiuto: Puzzle[] = [
 const rooms = (game: string, real: Room[], pools: Puzzle[][]): Room[] =>
   pools.map((puzzles, i) => {
     const { pick: _pick, ...r } = real[i]!;
-    return { ...r, id: `demo-${r.id}`, title: `${r.title} (prova)`, game, skills: [...new Set(puzzles.map((p) => p.skill))], puzzles };
+    // la parete di montaggio resta solo dove c'è un impianto da costruire
+    const props = r.scene.props.filter((p) => p.type !== "install-wall" || puzzles.some((x) => x.type === "network"));
+    return { ...r, scene: { ...r.scene, props }, id: `demo-${r.id}`, title: `${r.title} (prova)`, game, skills: [...new Set(puzzles.map((p) => p.skill))], puzzles };
   });
 
 export const DEMO_DEV_ROOMS = rooms("demo-sviluppatore", ROLE_DEV_ROOMS, [stagista, junior]);

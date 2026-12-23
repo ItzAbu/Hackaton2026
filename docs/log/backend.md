@@ -447,3 +447,7 @@ File: server/src/rooms/custom/templates.ts, web/src/company/room-editor, web/src
 ## 2026-12-23 19:37 - cervello
 L'amministratore può chiudere e riaprire un'azienda; menu admin in tre gruppi; area utente con Inviti e Account.
 File: server/src/admin, server/src/auth, web/src/company/admin, web/src/company/candidate
+
+## 2026-12-23 19:40 - cervello
+Impianti: enigmi, pareti e attività per le aziende pronti sul server, spenti con NETWORK_ENABLED.
+File: server/src/rooms/network, server/src/rooms/custom

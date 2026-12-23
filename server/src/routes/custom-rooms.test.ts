@@ -8,6 +8,8 @@ import { getRoom, roleRoomIds } from "../rooms/catalog.js";
 import type { RoomDraft } from "../rooms/custom/draft.js";
 import { ALL_ROOMS } from "../rooms/registry.js";
 import { ENVIRONMENTS } from "../rooms/custom/environments.js";
+import { ROOM_TEMPLATES } from "../rooms/custom/templates.js";
+import { NETWORK_ENABLED } from "../rooms/network/enabled.js";
 import { consentAndStart, correctAnswer, get, post, registerCompany, solveRoom, wrongAnswer } from "./test-helpers.js";
 
 const prefix = `test-rooms-${Date.now()}`;
@@ -84,12 +86,14 @@ describe("bozze e permessi", () => {
 
   it("modelli pronti: con l'accesso azienda, e si salvano senza problemi", async () => {
     const { templates } = (await get(app, `${API}/room-templates`, auth)).json();
-    expect(templates).toHaveLength(6);
+    expect(templates).toHaveLength(ROOM_TEMPLATES.length);
     expect((await newDraft(templates[0].draft)).problems).toEqual([]);
   });
 
   it("crea, elenca, modifica, pubblica", async () => {
-    expect((await get(app, `${API}/room-environments`, auth)).json().environments).toHaveLength(ENVIRONMENTS.length);
+    const catalog = (await get(app, `${API}/room-environments`, auth)).json();
+    expect(catalog.environments).toHaveLength(ENVIRONMENTS.length);
+    expect("network" in catalog).toBe(NETWORK_ENABLED);
     const d = await newDraft({ ...DRAFT, title: "" });
     expect(d).toMatchObject({ rootId: d.id, version: 1, status: "draft", publishedAt: null, problems: [{ path: "title", level: "error" }] });
     const bad = await publish(d.id);

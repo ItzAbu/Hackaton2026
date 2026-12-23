@@ -2,11 +2,14 @@
 // checkDraft dice cosa manca per pubblicarla.
 import { z } from "zod";
 import { expectedSec } from "../build.js";
+import { MAX_LINKS, MAX_SWAPS, groupsOf, netsOf, swapCount, terminalsOf } from "../network/check.js";
+import { CELLS, findMaterial, findPart, networkNode } from "../network/parts.js";
 import { findEnvironment, type ActivityKind } from "./environments.js";
 
 // Limiti larghi, contro richieste enormi: quelli veri, con un messaggio per campo, sono in checkDraft.
 const text = z.string().max(200);
 const list = z.array(text).max(8);
+const id = z.string().max(40);
 const base = {
   title: text, prompt: z.string().max(600), skill: z.string().max(40),
   level: z.number().int().min(1).max(5), hints: z.array(text).max(2),
@@ -21,6 +24,12 @@ export const activitySchema = z.discriminatedUnion("kind", [
   z.object({ ...base, kind: z.enum(["panel", "documents", "choice"]), ...options }).strict(),
   z.object({ ...base, kind: z.enum(["multimeter", "calculator"]), ...amount }).strict(),
   z.object({ ...base, kind: z.literal("procedure"), steps: list }).strict(),
+  z.object({
+    ...base, kind: z.literal("network"), system: z.enum(["electric", "water"]),
+    nodes: z.array(z.object({ id, type: id, cell: z.number().int().min(0).max(CELLS.length - 1), label: text.optional() }).strict()).max(CELLS.length),
+    links: z.array(z.object({ from: id, to: id, material: id }).strict()).max(MAX_LINKS),
+    materials: z.array(id).max(14),
+  }).strict(),
 ]);
 export const roomDraftSchema = z.object({
   title: text,
@@ -41,6 +50,7 @@ export const SKILLS = [
 ];
 
 export const MAX_ACTIVITIES = 6;
+const MAX_MATERIALS = 6;
 /** [minimo voci, massimo voci, caratteri per voce] */
 const LISTS: Partial<Record<ActivityKind, [number, number, number]>> = {
   wiring: [3, 5, 40], ledger: [3, 5, 65], panel: [3, 6, 40], documents: [3, 4, 85], choice: [3, 6, 85], procedure: [3, 6, 80],
@@ -64,6 +74,31 @@ const SENSITIVE: [string, RegExp][] = [
   ["orientamento sessuale", /\b(orientamento sessuale|omosessual|eterosessual|gay\b|lesbic|transgender)/],
 ];
 const plain = (s: string) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/\s+/g, " ");
+
+type NetworkActivity = Extract<Activity, { kind: "network" }>;
+/** Che cosa non va nei componenti, nei materiali e nella rete posata dall'azienda: un messaggio per campo. */
+function networkProblems({ system, nodes, materials, links }: NetworkActivity): { nodes?: string; materials?: string; links?: string } {
+  const repeated = (xs: unknown[]) => new Set(xs).size < xs.length;
+  const nodesError = nodes.length < 2 ? "Metti almeno 2 componenti sulla parete."
+    : nodes.some((n) => !findPart(system, n.type)) ? "C'è un componente che non esiste in questo impianto."
+    : repeated(nodes.map((n) => n.cell)) ? "Due componenti sono nello stesso posto."
+    : repeated(nodes.map((n) => n.id)) || nodes.some((n) => !/^[a-z0-9-]+$/i.test(n.id)) ? "Ogni componente deve avere un nome interno diverso, di lettere e numeri." : undefined;
+  const materialsError = materials.length === 0 ? "Scegli almeno un materiale."
+    : materials.length > MAX_MATERIALS ? `Al massimo ${MAX_MATERIALS} materiali.`
+    : repeated(materials) || materials.some((m) => !findMaterial(system, m)) ? "C'è un materiale ripetuto o che non esiste in questo impianto."
+    : links.some((l) => !materials.includes(l.material)) ? "Tra i materiali offerti manca uno di quelli usati nella rete." : undefined;
+  const problems = { ...(nodesError && { nodes: nodesError }), ...(materialsError && { materials: materialsError }) };
+  if (links.length === 0) return { ...problems, links: "Posa la rete giusta: serve almeno un collegamento." };
+  if (nodesError) return problems;
+
+  const built = nodes.map((n) => networkNode(system, n.id, n.type, n.cell));
+  const known = terminalsOf(built);
+  if (links.some((l) => l.from === l.to || !known.has(l.from) || !known.has(l.to))) return { ...problems, links: "Un collegamento parte o arriva dove non c'è un morsetto." };
+  const nets = netsOf(built, links);
+  if (!nets) return { ...problems, links: "Un collegamento finisce in una giunzione e non prosegue." };
+  if (swapCount(groupsOf(built, nets)) > MAX_SWAPS) return { ...problems, nodes: "Troppi collettori o comandi nello stesso impianto: togline uno." };
+  return problems;
+}
 
 /** Errori (impediscono la pubblicazione) e avvisi della bozza. `path` come "items.2.activity.options.1". */
 export function checkDraft(draft: RoomDraft): DraftProblem[] {
@@ -119,6 +154,10 @@ export function checkDraft(draft: RoomDraft): DraftProblem[] {
         break;
       case "procedure":
         checkList(`${path}.steps`, a.steps, a.steps.map((_, i) => `${path}.steps.${i}`), LISTS.procedure!);
+        break;
+      case "network":
+        for (const [field, message] of Object.entries(networkProblems(a))) error(`${path}.${field}`, message);
+        a.nodes.forEach((n, i) => { if (n.label !== undefined) checkText(`${path}.nodes.${i}.label`, n.label, 1, 24); });
         break;
       default: {
         // String() dà la notazione 1e-7 o 1e+21 per i numeri che il tastierino non può scrivere

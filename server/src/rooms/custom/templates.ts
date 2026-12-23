@@ -1,5 +1,6 @@
 // Modelli di stanza per "Crea stanza". Contengono le risposte: li riceve solo un'azienda collegata, mai il codice del web.
 // Contenuti nuovi (non presi dalle stanze del gioco) e verificabili da chiunque; templates.test.ts li controlla.
+import { NETWORK_ENABLED } from "../network/enabled.js";
 import type { Activity, RoomDraft } from "./draft.js";
 
 export interface RoomTemplate { id: string; name: string; description: string; trade: string; draft: RoomDraft }
@@ -14,11 +15,44 @@ const pick = (kind: "panel" | "documents" | "choice", h: Head, options: string[]
 const num = (kind: "multimeter" | "calculator", h: Head, value: number, unit: string): Activity =>
   ({ ...head(h), kind, value, tolerance: 0, unit });
 const order = (h: Head, steps: string[]): Activity => ({ ...head(h), kind: "procedure", steps });
+const network = (h: Head, system: "electric" | "water", nodes: [id: string, type: string, cell: number, label?: string][], links: [string, string, string][], materials: string[]): Activity =>
+  ({ ...head(h), kind: "network", system, nodes: nodes.map(([id, type, cell, label]) => ({ id, type, cell, ...(label && { label }) })), links: links.map(([from, to, material]) => ({ from, to, material })), materials });
 
 const at = (point: string, prop: string, activity?: Activity) => ({ point, prop, ...(activity && { activity }) });
 
 const template = (id: string, trade: string, name: string, description: string, environment: string, items: RoomDraft["items"]): RoomTemplate =>
   ({ id, name, description, trade, draft: { title: name, environment, timeLimitMin: 10, items } });
+
+/** Usano la parete per impianti: si propongono solo quando è accesa. */
+const NETWORK_TEMPLATES: RoomTemplate[] = [
+  template("impianto-elettrico", "Elettricista", "La luce del garage", "Collegare lampada e interruttore, preparare il lavoro e contare il materiale.", "cantiere", [
+    // fase dal quadro all'interruttore e da qui alla lampada; neutro e terra diretti
+    at("sinistra-fondo", "install-wall", network(
+      ["Lampada e interruttore", 2, "circuiti", "Collega la lampada del garage al quadro. L'interruttore la accende e la spegne interrompendo la fase. Fase in marrone, neutro in blu, terra in giallo-verde.", "Neutro e terra non passano dall'interruttore."],
+      "electric", [["q", "quadro", 0], ["i", "interruttore", 5], ["l", "lampada", 2, "Lampada del garage"]],
+      [["q.L", "i.1", "marrone"], ["i.2", "l.L", "marrone"], ["q.N", "l.N", "blu"], ["q.PE", "l.PE", "giallo-verde"]], ["marrone", "blu", "giallo-verde"])),
+    at("destra-fondo", "workbench", order(
+      ["Lavorare senza tensione", 1, "sicurezza", "Metti in ordine i passaggi per cambiare un interruttore in sicurezza.", "Prima di toccare i fili si controlla che non ci sia tensione."],
+      ["Spegni la linea dal quadro", "Impedisci che qualcuno la riaccenda", "Controlla con lo strumento che non ci sia tensione", "Cambia l'interruttore", "Riaccendi la linea e prova la luce"])),
+    at("fondo-destra", "desk", num("calculator",
+      ["I metri di filo", 2, "calcolo", "Dal quadro alla lampada ci sono 12 metri. Su tutto il percorso passano 3 fili. Aggiungi 2 metri di scorta per ogni filo. Quanti metri di filo servono in tutto?", "Calcola prima un filo solo, con la sua scorta."],
+      42, "m")),
+    at("destra-vicino", "ladder"),
+  ]),
+  template("impianto-idraulico", "Idraulico", "Il lavabo del bagno di servizio", "Portare l'acqua a un lavabo, cambiare una guarnizione e fare un preventivo.", "cantiere", [
+    // acqua: arrivo → valvola → lavabo; scarico: lavabo → sifone → attacco a parete
+    at("sinistra-fondo", "install-wall", network(
+      ["Acqua e scarico del lavabo", 2, "precisione", "Il lavabo ha solo l'acqua fredda. Falla passare dalla valvola, che serve a chiuderla. Lo scarico passa dal sifone e arriva all'attacco a parete. Tubo blu per l'acqua, tubo grigio da 40 mm per lo scarico.", "Sono due strade separate: l'acqua che arriva e quella che va via."],
+      "water", [["a", "arrivo", 4], ["v", "valvola", 5], ["l", "lavabo", 2], ["s", "sifone", 6], ["p", "colonna", 7, "Attacco a parete"]],
+      [["a.out", "v.1", "fredda"], ["v.2", "l.fredda", "fredda"], ["l.scarico", "s.in", "scarico-40"], ["s.out", "p.in", "scarico-40"]], ["fredda", "calda", "scarico-40"])),
+    at("destra-fondo", "workbench", order(
+      ["Cambiare la guarnizione", 1, "controllo", "Un rubinetto gocciola. Metti in ordine i passaggi per cambiare la guarnizione.", "Non si smonta nulla finché l'acqua è aperta."],
+      ["Chiudi l'acqua", "Apri il rubinetto per svuotare il tubo", "Smonta il rubinetto e togli la guarnizione vecchia", "Metti la guarnizione nuova e rimonta", "Riapri l'acqua e controlla che non goccioli"])),
+    at("fondo-destra", "desk", num("calculator",
+      ["Il costo dei tubi", 2, "calcolo", "Servono 6 metri di tubo per l'acqua a 3 euro al metro e 2 metri di tubo di scarico a 5 euro al metro. Quanto costano i tubi?", "Calcola i due tubi separatamente, poi somma."],
+      28, "€")),
+  ]),
+];
 
 export const ROOM_TEMPLATES: RoomTemplate[] = [
   template("magazzino", "Magazziniere", "Spedizione del mattino", "Controllare una consegna, contare i colli e preparare un ordine.", "magazzino", [
@@ -99,4 +133,5 @@ export const ROOM_TEMPLATES: RoomTemplate[] = [
       ["Riproduci l'errore", "Trova la causa", "Correggi il codice", "Controlla che l'errore non si ripeta", "Pubblica la correzione"])),
     at("destra-fondo", "whiteboard"),
   ]),
+  ...(NETWORK_ENABLED ? NETWORK_TEMPLATES : []),
 ];

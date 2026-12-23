@@ -24,6 +24,10 @@ const roomSchema = z.object({
     z.object({ ...puzzleBase, type: z.literal("sequence"), solution: z.object({ order: z.array(z.string()) }) }),
     z.object({ ...puzzleBase, type: z.literal("numeric"), solution: z.object({ value: z.number(), tolerance: z.number() }) }),
     z.object({ ...puzzleBase, type: z.literal("match"), solution: z.object({ pairs: z.array(z.tuple([z.string(), z.string()])) }) }),
+    z.object({
+      ...puzzleBase, type: z.literal("network"),
+      solution: z.object({ nets: z.array(z.object({ materials: z.array(z.string()), terminals: z.array(z.string()) })), groups: z.array(z.array(z.string())) }),
+    }),
   ])).min(1),
 });
 

@@ -1,8 +1,8 @@
 // Dalla bozza dell'azienda alla stanza giocabile (con le soluzioni: resta sul server, al candidato va toPublicRoom).
-import { choice, door, match, numeric, sequence } from "../build.js";
+import { choice, door, match, network, numeric, sequence } from "../build.js";
 import type { Puzzle, Room, SceneProp } from "../types.js";
 import { checkDraft, tidy, type Activity, type DraftProblem, type RoomDraft } from "./draft.js";
-import { findEnvironment } from "./environments.js";
+import { findEnvironment, propPosition } from "./environments.js";
 
 /** Ruolo delle stanze scritte dalle aziende. */
 export const CUSTOM_ROLE = "personalizzato";
@@ -22,6 +22,9 @@ function compileActivity(id: string, a: Activity): Puzzle {
     case "documents": return choice(head, a.options.map(tidy), a.correct, a.kind);
     case "choice": return choice(head, a.options.map(tidy), a.correct);
     case "procedure": return sequence(head, a.steps.map(tidy), a.kind);
+    case "network": return network(
+      head, a.system, Object.fromEntries(a.nodes.map((n) => [n.id, [n.type, n.cell, n.label && tidy(n.label)]])),
+      a.links.map((l) => [l.from, l.to, l.material]), a.materials);
     case "multimeter":
     case "calculator": {
       const value = a.value!; // non null: controllato da checkDraft
@@ -43,7 +46,7 @@ export function compileRoom(draft: RoomDraft, roomId: string): Room {
   const props = draft.items.map((item): SceneProp => {
     const point = environment.points.find((p) => p.id === item.point)!;
     const prop: SceneProp = {
-      id: point.id, type: item.prop, position: [point.x, 0, point.z], rotationY: point.rotationY,
+      id: point.id, type: item.prop, position: propPosition(environment, point, item.prop), rotationY: point.rotationY,
       label: point.props.find((p) => p.type === item.prop)!.name,
     };
     if (!item.activity) return prop;

@@ -1,8 +1,9 @@
 // Ambienti di "Crea stanza": layout già disegnati dal motore, con punti fissi dove mettere gli arredi.
 // environments.test.ts prova ogni arredo in ogni punto: cambiando posizioni o elenchi va rilanciato.
 import { E, W } from "../build.js";
+import { NETWORK_ENABLED } from "../network/enabled.js";
 
-export const ACTIVITY_KINDS = ["wiring", "ledger", "panel", "documents", "choice", "multimeter", "calculator", "procedure"] as const;
+export const ACTIVITY_KINDS = ["wiring", "ledger", "panel", "documents", "choice", "multimeter", "calculator", "procedure", "network"] as const;
 export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
 
 export interface EnvironmentProp { type: string; name: string; kinds: ActivityKind[] }
@@ -32,6 +33,7 @@ const PROPS = {
   pallet: { name: "Bancale", kinds: ["ledger", "documents", "procedure", "choice"] },
   checkout: { name: "Banco cassa", kinds: ["calculator", "documents", "procedure", "choice"] },
   "display-stand": { name: "Espositore", kinds: ["ledger", "documents", "choice"] },
+  "install-wall": { name: "Parete per impianti", kinds: ["network"] },
   plant: { name: "Pianta", kinds: [] },
   ladder: { name: "Scala", kinds: [] },
   "work-light": { name: "Faro da cantiere", kinds: [] },
@@ -44,6 +46,8 @@ const point = (id: string, label: string, x: number, z: number, rotationY: numbe
 
 // Distanza del punto dal muro: 0,15 m per ciò che è appeso, 0,25 m per lavagne e scaffali, 0,46 m per tavoli e armadi.
 const ON_WALL: PropType[] = ["electrical-panel", "junction-box"];
+/** Larga 3,2 m e alta 2,3: solo nei punti dove non copre finestre, scaffali o porte. */
+const WALL: PropType[] = NETWORK_ENABLED ? ["install-wall"] : [];
 const SHALLOW: PropType[] = ["whiteboard", "ledger-shelf"];
 const SITE: PropType[] = ["workbench", "blueprint-table", "desk", "cable-reel", "cabinet", "ladder", "work-light"];
 /** Bassi: stanno anche sotto i ripiani appesi alla parete. */
@@ -65,8 +69,8 @@ export const ENVIRONMENTS: RoomEnvironment[] = [
     id: "cantiere", name: "Cantiere", description: "Un ufficio in costruzione, con quadri elettrici e banchi da lavoro.",
     layout: "cantiere-openspace", width: 14, depth: 10,
     points: [
-      point("sinistra-fondo", LEFT_FAR, -6.85, -1.5, W, ON_WALL),
-      point("sinistra-vicino", LEFT_NEAR, -6.85, 1.8, W, ON_WALL),
+      point("sinistra-fondo", LEFT_FAR, -6.85, -1.5, W, [...ON_WALL, ...WALL]),
+      point("sinistra-vicino", LEFT_NEAR, -6.85, 1.8, W, [...ON_WALL, ...WALL]),
       point("fondo-sinistra", FRONT_LEFT, -3.75, -4.54, 0, [...SITE, "whiteboard"]),
       point("fondo-destra", FRONT_RIGHT, 2.6, -4.54, 0, SITE),
       point("destra-fondo", RIGHT_FAR, 6.54, -2, E, SITE),
@@ -77,7 +81,7 @@ export const ENVIRONMENTS: RoomEnvironment[] = [
     id: "ufficio", name: "Ufficio", description: "Un ufficio luminoso con scrivanie, lavagne e finestre.",
     layout: "contabile-ufficio", width: 12, depth: 10,
     points: [
-      point("sinistra-fondo", LEFT_FAR, -5.54, -2, W, [...LOW, ...TALL]),
+      point("sinistra-fondo", LEFT_FAR, -5.54, -2, W, [...LOW, ...TALL, ...WALL]),
       point("sinistra-vicino", LEFT_NEAR, -5.54, 1.4, W, LOW),
       point("fondo-sinistra", FRONT_LEFT, -3, -4.54, 0, [...LOW, ...TALL]),
       point("fondo-destra", FRONT_RIGHT, 3.2, -4.54, 0, [...LOW, ...TALL]),
@@ -115,8 +119,8 @@ export const ENVIRONMENTS: RoomEnvironment[] = [
     points: [
       point("sinistra-fondo", LEFT_FAR, -6.54, -2.6, W, STOCK),
       point("sinistra-vicino", LEFT_NEAR, -6.54, 2.2, W, STOCK),
-      point("fondo-sinistra", FRONT_LEFT, -3.7, -4.54, 0, [...STOCK, "whiteboard"]),
-      point("fondo-destra", FRONT_RIGHT, 3.7, -4.54, 0, STOCK),
+      point("fondo-sinistra", FRONT_LEFT, -3.7, -4.54, 0, [...STOCK, "whiteboard", ...WALL]),
+      point("fondo-destra", FRONT_RIGHT, 3.7, -4.54, 0, [...STOCK, ...WALL]),
       point("destra-fondo", RIGHT_FAR, 6.54, -2.8, E, STOCK),
       point("destra-vicino", RIGHT_NEAR, 6.54, 2.6, E, [...STOCK, "whiteboard"]),
     ],
@@ -134,5 +138,11 @@ export const ENVIRONMENTS: RoomEnvironment[] = [
     ],
   },
 ];
+
+/** Posizione di un arredo nel punto. La parete per impianti è appesa: va sempre a filo del muro, anche nei punti pensati per i tavoli. */
+export function propPosition(env: RoomEnvironment, point: EnvironmentPoint, type: string): [number, number, number] {
+  if (type !== "install-wall") return [point.x, 0, point.z];
+  return point.rotationY === 0 ? [point.x, 0, 0.15 - env.depth / 2] : [Math.sign(point.x) * (env.width / 2 - 0.15), 0, point.z];
+}
 
 export const findEnvironment = (id: string): RoomEnvironment | undefined => ENVIRONMENTS.find((e) => e.id === id);

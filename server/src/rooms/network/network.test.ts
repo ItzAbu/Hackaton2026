@@ -112,8 +112,8 @@ describe("scrivere un impianto", () => {
 });
 
 describe("impianti del catalogo", () => {
-  // ancora fuori dal registro: si controllano qui, direttamente dai file
-  const all = [...ELECTRICIAN_NETWORK_PUZZLES, ...ROLE_IDRAULICO_ROOMS.flatMap((r) => r.puzzles.filter((p) => p.type === "network"))];
+  // anche quelli fuori dal registro (impianti spenti, gioco idraulico): si prendono direttamente dai file
+  const all = [...new Set([...ELECTRICIAN_NETWORK_PUZZLES, ...[...ROLE_IDRAULICO_ROOMS, ...ALL_ROOMS].flatMap((r) => r.puzzles.filter((p) => p.type === "network"))])];
   const hasWall = (r: { scene: { props: { type: string }[] } }) => r.scene.props.some((p) => p.type === "install-wall");
 
   it("ogni enigma accetta la propria soluzione, che non arriva al candidato", () => {
@@ -128,6 +128,20 @@ describe("impianti del catalogo", () => {
       const pub = toPublicRoom(room, { puzzleIds: [p.id], states: [], remainingSec: 1, paused: false, pauseLeftSec: 0 });
       expect(Object.keys(pub.puzzles[0].data).sort()).toEqual(["materials", "nodes", "system"]);
       for (const key of ["solution", "nets", "groups", "links", "hints"]) expect(JSON.stringify(pub)).not.toContain(`"${key}"`);
+    }
+  });
+
+  it("elettrici: fase, neutro e terra mai uniti, blu solo per il neutro, giallo-verde solo per la terra, comandi solo sulla fase", () => {
+    for (const p of all.filter((x) => x.data.system === "electric")) {
+      const { nodes } = p.data as any;
+      const typeOf = (t: string) => nodes.find((n: any) => n.id === t.split(".")[0]).type as string;
+      for (const { terminals, materials } of (p.solution as NetworkSolution).nets) {
+        const pole = new Set(terminals.map((t) => t.split(".")[1]).filter((t) => /(^|-)(L|N|PE)$/.test(t)).map((t) => t.replace(/^(in|out)-/, "")));
+        expect(pole.size, `${p.id} ${terminals}`).toBeLessThanOrEqual(1);
+        const kind = pole.has("N") ? /^blu/ : pole.has("PE") ? /^giallo-verde/ : /^(marrone|nero|grigio)/;
+        for (const m of materials) expect(m, `${p.id} ${terminals}`).toMatch(kind);
+        if (pole.has("N") || pole.has("PE")) for (const t of terminals) expect(["interruttore", "pulsante", "deviatore", "invertitore"], p.id).not.toContain(typeOf(t));
+      }
     }
   });
 
