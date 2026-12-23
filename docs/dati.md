@@ -87,6 +87,7 @@ Proposta del team backend del 17/12/2026: **da confermare con il frontend** (reg
 | --- | --- | --- | --- |
 | Testo delle domande alla guida e risposte | il visitatore | rispondere: il testo va al fornitore del modello (scelto da SkillEscape, o dal visitatore con la sua chiave) | **non salvato** sul server; la cronologia resta nella scheda aperta e sparisce chiudendola |
 | Chiave del modello del visitatore (BYOK, facoltativa) | il visitatore | usare il suo modello | solo nel suo browser (localStorage) finché non la cancella; il server la inoltra al router scelto e non la salva né la scrive nei log |
+| Lingua scelta per la guida (it o en, facoltativa) | il visitatore, col commutatore o con ?lang | mostrare la guida nella sua lingua | solo nel suo browser (localStorage `skillescape.lang`) finché non la cambia; mai inviata al server |
 | Contatori dei limiti della guida (richieste e token al giorno, richieste per IP) | calcolati dal server | limiti di spesa e di abuso | in memoria, azzerati ogni giorno; nessun IP su disco |
 | Nome, ruolo ed elenco delle stanze di un gioco creato dalla guida | l'azienda, dopo conferma | come i giochi composti | come i giochi composti |
 

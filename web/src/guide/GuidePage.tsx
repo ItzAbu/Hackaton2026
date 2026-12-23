@@ -1,6 +1,6 @@
 // "Chiedi alla guida": la rete di agenti di SkillEscape eseguita nel browser (docs/agentic-web.md, "Interfaccia").
 // Il testo di modelli e reti è sempre mostrato come testo semplice.
-import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { createGameAction } from "../agentic/actions";
 import { loadByok } from "../agentic/byok";
 import { createConsent } from "../agentic/consent";
@@ -13,17 +13,17 @@ import { getToken } from "../company/api";
 import { PRODUCT_NAME } from "../company/brand";
 import { PublicLayout } from "../company/landing/PublicPage";
 import { AskDialog, type Ask } from "./Dialogs";
+import { LangContext, TEXT, useGuideLang, useT, type Lang } from "./i18n";
 import { ModelPanel, NetworkPanel, ProblemBox, type Problem } from "./Panels";
 import { Trace } from "./Trace";
-import { addEvent, ERROR_TEXT } from "./trace";
+import { addEvent } from "./trace";
 import "./guide.css";
-
-const TITLE = "Chiedi alla guida";
 
 type Turn = {
   id: number;
   question: string;
-  network: string;
+  /** Nome della rete collegata; null: la nostra guida */
+  network: string | null;
   answer: string;
   state: "running" | "done" | "failed" | "stopped";
   events: TraceEvent[];
@@ -32,45 +32,76 @@ type Turn = {
 };
 
 function toProblem(e: unknown): Problem {
-  if (e instanceof AgenticError) return { code: e.code, message: ERROR_TEXT[e.code], detail: e.message };
-  return { message: "Qualcosa è andato storto. Controlla la connessione e riprova." };
+  if (e instanceof AgenticError) return { code: e.code, detail: e.message };
+  return {};
 }
 
 export default function GuidePage() {
+  const [lang] = useGuideLang();
+  const t = TEXT[lang];
+
+  useEffect(() => {
+    document.title = `${t.title} · ${PRODUCT_NAME}`;
+  }, [t]);
+
+  return (
+    <PublicLayout title={<span lang={lang}>{t.title}</span>} sub={<span lang={lang}>{t.sub}</span>}>
+      <GuideApp />
+    </PublicLayout>
+  );
+}
+
+const LANGS: [Lang, string][] = [["en", "English"], ["it", "Italiano"]];
+
+/** Tutta la guida senza la veste della pagina: in /guida e nella finestra del launcher */
+export function GuideApp({ autoFocus = false, active = true }: {
+  autoFocus?: boolean;
+  /** false quando è nascosta (finestra del launcher chiusa): si ferma la risposta e non si aprono finestre */
+  active?: boolean;
+}) {
+  const [lang, setLang] = useGuideLang();
+  const t = TEXT[lang];
   const [site, setSite] = useState<{ manifest: Manifest; network: LoadedNetwork } | null>(null);
   const [loadProblem, setLoadProblem] = useState<Problem | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    document.title = `${TITLE} · ${PRODUCT_NAME}`;
-  }, []);
-
-  useEffect(() => {
     let gone = false;
     loadOwnNetwork().then(
       (s) => { if (!gone) setSite(s); },
-      (e) => { if (!gone) setLoadProblem(toProblem(e)); },
+      (e) => { if (!gone) setLoadProblem({ ...toProblem(e), loading: true }); },
     );
     return () => { gone = true; };
   }, [attempt]);
 
   return (
-    <PublicLayout title={TITLE} sub="Chiedi come funzionano le valutazioni o quali stanze usare per un ruolo. Rispondono agenti che lavorano nel tuo browser.">
-      {site ? (
-        <Guide manifest={site.manifest} own={site.network} />
-      ) : loadProblem ? (
-        <div className="gd-loading">
-          <ProblemBox problem={{ ...loadProblem, message: `La guida non si è caricata. ${loadProblem.message}` }} />
-          <button type="button" className="co-btn co-btn-primary" onClick={() => { setLoadProblem(null); setAttempt((n) => n + 1); }}>Riprova</button>
+    <LangContext value={lang}>
+      <div className="gd-root" lang={lang}>
+        <div className="gd-lang" role="group" aria-label={t.language}>
+          {LANGS.map(([code, name], i) => (
+            <Fragment key={code}>
+              {i > 0 && <span aria-hidden="true">·</span>}
+              <button type="button" lang={code} aria-pressed={lang === code} onClick={() => setLang(code)}>{name}</button>
+            </Fragment>
+          ))}
         </div>
-      ) : (
-        <p className="gd-loading" role="status">Carico la guida…</p>
-      )}
-    </PublicLayout>
+        {site ? (
+          <Guide manifest={site.manifest} own={site.network} autoFocus={autoFocus} shown={active} />
+        ) : loadProblem ? (
+          <div className="gd-loading">
+            <ProblemBox problem={loadProblem} />
+            <button type="button" className="co-btn co-btn-primary" onClick={() => { setLoadProblem(null); setAttempt((n) => n + 1); }}>{t.retry}</button>
+          </div>
+        ) : (
+          <p className="gd-loading" role="status">{t.loading}</p>
+        )}
+      </div>
+    </LangContext>
   );
 }
 
-function Guide({ manifest, own }: { manifest: Manifest; own: LoadedNetwork }) {
+function Guide({ manifest, own, autoFocus, shown }: { manifest: Manifest; own: LoadedNetwork; autoFocus: boolean; shown: boolean }) {
+  const t = useT();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [input, setInput] = useState("");
   const [running, setRunning] = useState(false);
@@ -91,10 +122,13 @@ function Guide({ manifest, own }: { manifest: Manifest; own: LoadedNetwork }) {
   const clock = useRef<RunClock | null>(null);
   const seq = useRef(0);
   const pending = useRef(new Set<(ok: boolean) => void>());
+  const visible = useRef(shown);
 
   /** Apre una finestra e aspetta la risposta; più richieste insieme si mettono in coda */
   const ask = useCallback(<K extends Ask["kind"]>(kind: K, req: Extract<Ask, { kind: K }>["req"]) =>
     new Promise<boolean>((resolve) => {
+      // showModal dentro una <dialog> chiusa bloccherebbe la pagina senza mostrare nulla
+      if (!visible.current) return resolve(false);
       const id = ++seq.current;
       const answer = (ok: boolean) => {
         if (!pending.current.delete(answer)) return;
@@ -128,9 +162,16 @@ function Guide({ manifest, own }: { manifest: Manifest; own: LoadedNetwork }) {
   });
 
   useEffect(() => () => { abort.current?.abort(); closeAsks(); }, [closeAsks]);
+  useEffect(() => {
+    visible.current = shown;
+    if (!shown) {
+      abort.current?.abort();
+      closeAsks();
+    } else if (autoFocus) inputRef.current?.focus();
+  }, [shown, autoFocus, closeAsks]);
 
   const active = connected.find((n) => n.url === activeUrl) ?? own;
-  const activeName = active === own ? "Guida SkillEscape" : active.name;
+  const activeName = active === own ? t.ownName : active.name;
   const samples =
     (active === own ? manifest.networks.find((n) => n.name === own.name)?.sample_queries : undefined) ??
     active.def.metadata?.sample_queries ?? [];
@@ -138,12 +179,12 @@ function Guide({ manifest, own }: { manifest: Manifest; own: LoadedNetwork }) {
   const byok = useOwn ? saved : null;
   const router = manifest.llm_router;
   const modelStatus = byok
-    ? `La tua chiave: modello ${byok.model} su ${byok.router}.`
+    ? t.modelByok(byok.model, byok.router)
     : !router?.available
-      ? "Modello non configurato: per avere risposte usa la tua chiave."
+      ? t.modelMissing
       : router.mock
-        ? "Modello finto, solo per prova: non risponde un vero modello."
-        : `Router del sito, modello ${router.model ?? "predefinito"}.`;
+        ? t.modelMock
+        : t.modelSite(router.model);
 
   const send = async (text: string) => {
     const question = text.trim();
@@ -154,8 +195,15 @@ function Guide({ manifest, own }: { manifest: Manifest; own: LoadedNetwork }) {
     const id = ++seq.current;
     const update = (change: (t: Turn) => Partial<Turn>) =>
       setTurns((list) => list.map((t) => (t.id === id ? { ...t, ...change(t) } : t)));
-    sink.current = (e) => update((t) => ({ events: addEvent(t.events, e) }));
-    setTurns((list) => [...list, { id, question, network: activeName, answer: "", state: "running", events: [] }]);
+    // Fermare una scrittura già inviata non la annulla: l'avviso va mostrato anche se la risposta è fermata
+    let unknown: Problem | undefined;
+    sink.current = (e) => {
+      update((t) => ({ events: addEvent(t.events, e) }));
+      if (e.type !== "error" || e.code !== "ACTION_UNKNOWN_OUTCOME") return;
+      unknown = { code: e.code, detail: e.message };
+      if (controller.signal.aborted) setProblem(unknown);
+    };
+    setTurns((list) => [...list, { id, question, network: active === own ? null : active.name, answer: "", state: "running", events: [] }]);
     setInput("");
     setProblem(null);
     setRunning(true);
@@ -181,8 +229,10 @@ function Guide({ manifest, own }: { manifest: Manifest; own: LoadedNetwork }) {
       update(() => ({ answer, state: "done" }));
     } catch (e) {
       // Fermata da chi legge: non è un errore
-      if (controller.signal.aborted) update(() => ({ state: "stopped" }));
-      else {
+      if (controller.signal.aborted) {
+        update(() => ({ state: "stopped" }));
+        if (unknown) setProblem(unknown);
+      } else {
         update(() => ({ state: "failed", fatal: e instanceof AgenticError ? e.code : undefined }));
         setProblem(toProblem(e));
       }
@@ -224,8 +274,8 @@ function Guide({ manifest, own }: { manifest: Manifest; own: LoadedNetwork }) {
     <div className="gd">
       <div className="gd-main">
         {problem && <ProblemBox problem={problem} />}
-        <section className="gd-chat" aria-label="Conversazione">
-          <p className="gd-status">Stai parlando con <b>{activeName}</b>. {modelStatus}</p>
+        <section className="gd-chat" aria-label={t.chat}>
+          <p className="gd-status">{t.talkingTo} <b>{activeName}</b>. {modelStatus}</p>
           {turns.length > 0 && (
             <ol className="gd-turns">
               {turns.map((t, i) => (
@@ -237,7 +287,7 @@ function Guide({ manifest, own }: { manifest: Manifest; own: LoadedNetwork }) {
           )}
           {samples.length > 0 && (
             <div className="gd-samples">
-              <p id="gd-samples">{turns.length ? "Altre domande" : "Prova a chiedere"}</p>
+              <p id="gd-samples">{turns.length ? t.moreQuestions : t.tryAsking}</p>
               <ul aria-labelledby="gd-samples">
                 {samples.map((q) => (
                   <li key={q}>
@@ -249,23 +299,23 @@ function Guide({ manifest, own }: { manifest: Manifest; own: LoadedNetwork }) {
           )}
           <form className="gd-composer" onSubmit={submit}>
             <label className="co-field">
-              <span>La tua domanda</span>
+              <span>{t.yourQuestion}</span>
               <textarea data-agent-check="input" ref={inputRef} rows={3} maxLength={2000} value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={onKey} />
             </label>
             {running ? (
               <button key="stop" type="button" className="co-btn co-btn-danger" onClick={() => { abort.current?.abort(); inputRef.current?.focus(); }}>
-                Ferma la risposta
+                {t.stop}
               </button>
             ) : (
-              <button key="send" type="submit" data-agent-check="send" className="co-btn co-btn-primary" aria-disabled={connecting}>Invia domanda</button>
+              <button key="send" type="submit" data-agent-check="send" className="co-btn co-btn-primary" aria-disabled={connecting}>{t.send}</button>
             )}
           </form>
           <p className="gd-notice">
-            Le domande vanno al fornitore del modello scelto: non scrivere dati personali. Le reti di altri siti si usano solo con il tuo consenso; chiavi e dati privati non vengono mai inviati a loro. Ogni domanda è a sé: la guida non ricorda le precedenti.
+            {t.notice}
           </p>
         </section>
       </div>
-      <aside className="gd-side" aria-label="Impostazioni della guida">
+      <aside className="gd-side" aria-label={t.settings}>
         <NetworkPanel
           own={own}
           connected={connected}
@@ -286,30 +336,31 @@ function Guide({ manifest, own }: { manifest: Manifest; own: LoadedNetwork }) {
 }
 
 function TurnView({ turn }: { turn: Turn }) {
+  const t = useT();
   const errors = turn.events.filter((e) => e.type === "error");
   const fatalAt = errors.map((e) => e.code as string).lastIndexOf(turn.fatal ?? "");
   const shown = errors.filter((_, i) => i !== fatalAt);
   const receipts = turn.events.filter((e) => e.type === "receipt");
   return (
     <article className="gd-turn">
-      <h2 className="gd-question"><span className="co-sr">Domanda: </span>{turn.question}</h2>
-      <p className="gd-who">{turn.network}</p>
+      <h2 className="gd-question"><span className="co-sr">{t.question}</span>{turn.question}</h2>
+      <p className="gd-who">{turn.network ?? t.ownName}</p>
       <div className="gd-answer" aria-live="polite" aria-busy={turn.state === "running"}>
         {turn.answer && <p>{turn.answer}</p>}
-        {turn.state === "running" && !turn.answer && <p className="gd-wait">Sto preparando la risposta…</p>}
-        {turn.state === "stopped" && <p className="gd-wait">Risposta fermata.</p>}
-        {turn.state === "failed" && <p className="gd-wait">Risposta non completata.</p>}
+        {turn.state === "running" && !turn.answer && <p className="gd-wait">{t.preparing}</p>}
+        {turn.state === "stopped" && <p className="gd-wait">{t.stopped}</p>}
+        {turn.state === "failed" && <p className="gd-wait">{t.failed}</p>}
       </div>
       {receipts.map((r, i) => (
         <div key={i} className="co-alert co-alert-ok" role="status">
-          <p>Azione eseguita: {r.action}. Identificativo: {r.requestId}. Ricevuta:</p>
+          <p>{t.done(r.action, r.requestId)}</p>
           <pre className="gd-pre" tabIndex={0}>{JSON.stringify(r.receipt, null, 2)}</pre>
         </div>
       ))}
       {shown.length > 0 && (
-        <ul className="gd-errors" aria-label="Errori">
+        <ul className="gd-errors" aria-label={t.errorList}>
           {shown.map((e, i) => (
-            <li key={i}>{ERROR_TEXT[e.code]} Codice {e.code}.</li>
+            <li key={i}>{t.errors[e.code]} {t.code(e.code)}.</li>
           ))}
         </ul>
       )}

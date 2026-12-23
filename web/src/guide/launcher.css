@@ -1,0 +1,19 @@
+/* Pulsante della guida sulle pagine pubbliche e finestra che apre */
+.gl-open { position: fixed; right: 20px; bottom: 20px; z-index: 50; box-shadow: 0 4px 16px rgba(11, 31, 77, .3); }
+/* In fondo alla pagina il pulsante non copre le ultime righe */
+.co-app:has(> .gl-open) .lp-footer { padding-bottom: 96px; }
+
+.gl-window { width: min(1100px, 94vw); height: 88vh; max-width: none; max-height: none; box-sizing: border-box; padding: 0; border: 0; background: var(--se-cabinet); color: var(--se-ink); overflow: hidden; }
+.gl-window[open] { display: flex; flex-direction: column; }
+.gl-window::backdrop { background: rgba(11, 31, 77, .55); }
+.gl-head { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 24px; border-bottom: 1px solid var(--se-seam); }
+.co-app .gl-head h2 { margin: 0; font-size: 1.375rem; }
+.lp.gl-body { flex: 1; min-height: 0; padding: 12px 24px 24px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+
+@media (max-width: 760px) {
+  .gl-head { padding-inline: 18px; }
+  .lp.gl-body { padding-inline: 18px; }
+}
+@media (max-width: 600px) {
+  .gl-window { width: 100%; height: 100%; height: 100dvh; margin: 0; }
+}

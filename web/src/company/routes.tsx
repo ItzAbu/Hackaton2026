@@ -29,6 +29,7 @@ import { AuthPage } from "./candidate/AuthPage";
 import { ResetPage } from "./candidate/ResetPage";
 import { CandidateApp } from "./candidate/CandidateApp";
 import { AdminApp } from "./admin/AdminApp";
+import { GuideLauncher } from "../guide/GuideLauncher";
 
 // Porta con sé gli strumenti del gioco: si scarica solo quando serve
 const RoomEditorPage = lazy(() =>
@@ -138,5 +139,5 @@ function CompanyArea({ path }: { path: string }) {
   else if (!isCompany) content = <PublicPage title="Pagina non trovata"><p><Link to="/">Torna alla home</Link></p></PublicPage>;
   else if (!token) content = null;
   else content = <Shell path={path}>{pageFor(path)}</Shell>;
-  return <div className="co-app">{content}</div>;
+  return <div className="co-app">{content}{!isCompany && path !== "/guida" && path !== "/skillescape_guide" && <GuideLauncher />}</div>;
 }

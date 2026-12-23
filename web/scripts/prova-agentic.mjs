@@ -104,7 +104,7 @@ try {
   fs.mkdirSync(SHOTS, { recursive: true });
 
   browser = await chromium.launch();
-  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, locale: "it-IT" });
   const page = await context.newPage();
   page.setDefaultTimeout(20_000);
   const requests = [];
@@ -406,9 +406,13 @@ if (results.length) {
   const rows = results.map(
     (r) => `| ${r.id} ${r.title} | ${cell(r.what)} | ${r.esito}${r.error ? `: ${cell(r.error)}` : ""} | ${r.shots.map((s) => `[${s.replace(".png", "")}](schermate/${s})`).join(", ")} |`,
   );
+  const file = path.join(ROOT, "docs/agentic-web/prove.md");
+  // La sezione scritta a mano sul controllo ufficiale resta
+  const old = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
+  const kept = old.indexOf("\n## Controllo ufficiale");
   fs.writeFileSync(
-    path.join(ROOT, "docs/agentic-web/prove.md"),
-    `# Prove di conformità nel browser\n\nGenerato da \`web/scripts/prova-agentic.mjs\` il ${new Date().toISOString().slice(0, 10)}, con il modello finto e il secondo sito di prova in locale (\`tools/sito-prova.mjs\`).\n\n| Prova | Cosa si fa | Esito | Schermate |\n| --- | --- | --- | --- |\n${rows.join("\n")}\n`,
+    file,
+    `# Prove di conformità nel browser\n\nGenerato da \`web/scripts/prova-agentic.mjs\` il ${new Date().toISOString().slice(0, 10)}, con il modello finto e il secondo sito di prova in locale (\`tools/sito-prova.mjs\`).\n\n| Prova | Cosa si fa | Esito | Schermate |\n| --- | --- | --- | --- |\n${rows.join("\n")}\n${kept >= 0 ? old.slice(kept) : ""}`,
   );
   if (overflow.length) console.log("Il documento scorre oltre .co-app (px):", overflow.join(", "));
   console.table(results.map((r) => ({ prova: r.id, titolo: r.title, esito: r.esito })));

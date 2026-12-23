@@ -1,4 +1,7 @@
 /* "Chiedi alla guida": foglio della chat a sinistra, riquadri a destra (docs/design.md). */
+.gd-lang { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-bottom: 12px; }
+.gd-lang button { min-height: 44px; min-width: 44px; padding: 8px 6px; border: 0; background: none; color: var(--se-blue-deep); font: inherit; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.gd-lang button[aria-pressed="true"] { color: var(--se-ink); font-weight: 600; text-decoration: none; }
 .gd-loading { display: grid; gap: 16px; justify-items: start; }
 /* position: i .co-sr assoluti restano dentro il contenitore che scorre, senza allungare il documento */
 .gd { position: relative; display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: 32px; align-items: start; }

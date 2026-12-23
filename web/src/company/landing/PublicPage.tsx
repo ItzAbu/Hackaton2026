@@ -4,7 +4,7 @@ import { PRODUCT_NAME } from "../brand";
 import { LandingFooter, LandingNav } from "./parts";
 
 type LayoutProps = {
-  title: string;
+  title: ReactNode;
   sub?: ReactNode;
   /** Pagine con un modulo (accesso, registrazione): titolo a sinistra e modulo a destra. */
   auth?: boolean;

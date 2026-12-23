@@ -363,3 +363,11 @@ File: web/scripts/prova-agentic.mjs, docs/agentic-web/prove.md
 ## 2026-12-23 06:14 - correzioni-revisione
 correzioni dalla revisione di sicurezza del runtime agentico
 File: web/src/agentic/engine.ts, web/src/agentic/mcp.ts, web/src/agentic/peers.ts, web/src/agentic/actions.ts, web/src/agentic/engine.test.ts, web/src/agentic/mcp.test.ts, web/src/agentic/actions.test.ts, web/src/guide/GuidePage.tsx, web/src/guide/Dialogs.tsx, web/src/guide/guide.css, web/src/guide/trace.ts, web/src/guide/trace.test.ts
+
+## 2026-12-23 09:37 - fe-a
+guida in inglese e italiano, chat incorporabile, pulsante Chat con la guida sulle pagine pubbliche
+File: web/src/guide, web/src/company/routes.tsx, web/scripts/prova-agentic.mjs
+
+## 2026-12-23 09:46 - fe-a
+revisione guida: la finestra resta montata e alla chiusura ferma la risposta, avviso di esito sconosciuto dopo Ferma, lingua non salvabile, dettaglio errori e titolo in inglese
+File: web/src/guide, web/src/company/landing/PublicPage.tsx

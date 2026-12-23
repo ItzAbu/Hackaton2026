@@ -2,6 +2,7 @@
 // <dialog> nativa: focus dentro, Esc e ritorno del focus li fa il browser.
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import type { ConfirmRequest, ConsentRequest } from "../agentic/types";
+import { useT } from "./i18n";
 
 export type Ask =
   | { id: number; kind: "consent"; req: ConsentRequest; answer: (ok: boolean) => void }
@@ -47,25 +48,26 @@ function Modal({ title, no, yes, onAnswer, children }: {
 }
 
 export function AskDialog({ ask }: { ask: Ask }) {
+  const t = useT();
   if (ask.kind === "consent")
     return (
-      <Modal title="Contattare un altro sito?" no="Rifiuta" yes="Consenti per questa sessione" onAnswer={ask.answer}>
+      <Modal title={t.consentTitle} no={t.refuse} yes={t.allow} onAnswer={ask.answer}>
         <dl className="gd-facts">
-          <dt>Sito</dt><dd>{ask.req.origin}</dd>
-          {ask.req.network && <><dt>Rete</dt><dd>{ask.req.network}</dd></>}
-          <dt>Scopo</dt><dd>{ask.req.purpose}</dd>
+          <dt>{t.site}</dt><dd>{ask.req.origin}</dd>
+          {ask.req.network && <><dt>{t.network}</dt><dd>{ask.req.network}</dd></>}
+          <dt>{t.purpose}</dt><dd>{t.runtime(ask.req.purpose)}</dd>
         </dl>
-        <p className="co-caption">Il sito vedrà ciò che la guida gli invia. La tua chiave e i tuoi dati privati non gli vengono mandati.</p>
+        <p className="co-caption">{t.consentInfo}</p>
       </Modal>
     );
   return (
-    <Modal title="Confermi questa azione?" no="Annulla" yes="Conferma" onAnswer={ask.answer}>
+    <Modal title={t.confirmTitle} no={t.cancel} yes={t.confirm} onAnswer={ask.answer}>
       <dl className="gd-facts">
-        <dt>Azione</dt><dd>{ask.req.action}</dd>
-        <dt>Destinazione</dt><dd>{ask.req.method} {ask.req.url}</dd>
-        <dt>Identificativo</dt><dd>{ask.req.requestId}</dd>
+        <dt>{t.action}</dt><dd>{ask.req.action}</dd>
+        <dt>{t.destination}</dt><dd>{ask.req.method} {ask.req.url}</dd>
+        <dt>{t.requestId}</dt><dd>{ask.req.requestId}</dd>
       </dl>
-      <p>Dati che verranno inviati:</p>
+      <p>{t.dataSent}</p>
       <pre className="gd-pre" tabIndex={0}>{JSON.stringify(ask.req.args, null, 2)}</pre>
     </Modal>
   );
