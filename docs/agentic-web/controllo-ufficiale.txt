@@ -1,4 +1,4 @@
-===== node conformance/check_site.mjs http://127.0.0.1:3100/ --local-site (23/12/2026) =====
+===== node conformance/check_site.mjs http://127.0.0.1:3100/ --local-site (23/12/2026, dopo il nuovo aspetto del sito) =====
 Page check: try 1 of up to 3.
 Page check: opening the page, with no key.
 Page check: turn A sent: "This is an automated check of this site. Please use one of your tools to help me." Waiting for the page (up to 2 minutes).
@@ -69,7 +69,7 @@ PASS    F1 files.secrets: No API key in the public files (§4)
 PASS    R1 runtime.reference: How the reference runtime would run the network (not a spec rule)
           The reference runtime loads it and starts at the front agent.
 
-Page check: http://127.0.0.1:3100/ (Chrome/159.0.8154.112, the generic search)
+Page check: http://127.0.0.1:3100/ (Chrome/158.0.8127.108, the generic search)
 PASS    P1 page.runs: The page runs its published network on a model (§3, §6)
           The page made 7 model requests for 127.0.0.1:3100 with the instructions of guide, room_catalog, and it ran the tool the check asked for. The check's script stood in for the model.
           INFO: The check drove the page with its generic search.
@@ -89,7 +89,7 @@ PASS    P6 page.key: The visitor's key goes only to the model router (§4)
 
 Result: PASS. The files and the page meet the Stage 1 criteria.
 
-===== node conformance/check_site.mjs http://127.0.0.1:3100/skillescape_guide --local-site (23/12/2026) =====
+===== node conformance/check_site.mjs http://127.0.0.1:3100/skillescape_guide --local-site (23/12/2026, dopo il nuovo aspetto del sito) =====
 Page check: try 1 of up to 3.
 Page check: opening the page, with no key.
 Page check: turn A sent: "This is an automated check of this site. Please use one of your tools to help me." Waiting for the page (up to 2 minutes).
@@ -160,7 +160,7 @@ PASS    F1 files.secrets: No API key in the public files (§4)
 PASS    R1 runtime.reference: How the reference runtime would run the network (not a spec rule)
           The reference runtime loads it and starts at the front agent.
 
-Page check: http://127.0.0.1:3100/ (Chrome/159.0.8154.112, the generic search)
+Page check: http://127.0.0.1:3100/ (Chrome/158.0.8127.108, the generic search)
 PASS    P1 page.runs: The page runs its published network on a model (§3, §6)
           The page made 7 model requests for 127.0.0.1:3100 with the instructions of guide, room_catalog, and it ran the tool the check asked for. The check's script stood in for the model.
           INFO: The check drove the page with its generic search.
@@ -180,7 +180,7 @@ PASS    P6 page.key: The visitor's key goes only to the model router (§4)
 
 Result: PASS. The files and the page meet the Stage 1 criteria.
 
-===== node conformance/check_site.mjs http://127.0.0.1:3100/guida --local-site (23/12/2026) =====
+===== node conformance/check_site.mjs http://127.0.0.1:3100/guida --local-site (23/12/2026, dopo il nuovo aspetto del sito) =====
 Page check: try 1 of up to 3.
 Page check: opening the page, with no key.
 Page check: turn A sent: "This is an automated check of this site. Please use one of your tools to help me." Waiting for the page (up to 2 minutes).
@@ -253,7 +253,7 @@ PASS    F1 files.secrets: No API key in the public files (§4)
 PASS    R1 runtime.reference: How the reference runtime would run the network (not a spec rule)
           The reference runtime loads it and starts at the front agent.
 
-Page check: http://127.0.0.1:3100/guida (Chrome/159.0.8154.112, data-agent-check marks)
+Page check: http://127.0.0.1:3100/guida (Chrome/158.0.8127.108, data-agent-check marks)
 PASS    P1 page.runs: The page runs its published network on a model (§3, §6)
           The page made 7 model requests for 127.0.0.1:3100 with the instructions of guide, room_catalog, and it ran the tool the check asked for. The check's script stood in for the model.
           INFO: The check drove the page with the page's data-agent-check marks.
@@ -272,4 +272,3 @@ PASS    P6 page.key: The visitor's key goes only to the model router (§4)
           The check typed no key, and the page sent no provider a key of its own.
 
 Result: PASS. The files and the page meet the Stage 1 criteria.
-

@@ -1,3 +1,9 @@
+## Nuovo aspetto del sito (23/12)
+- Fatto: home (web/src/company/landing/, testi it/en in texts.ts, enigma dei fili in WirePuzzle.tsx, partita di esempio in example.ts), logo SVG (company/brand/Logo.tsx, web/public/favicon.svg), pagine pubbliche in due lingue (company/publicTexts.ts, BiPage.tsx), guida rifatta (guide/Markdown.tsx, Rooms.tsx). Regole in docs/design.md, bozze scartate in docs/proposte/apertura/.
+- Lingua: una scelta sola per tutto il sito in web/src/lang.ts. Gioco e aree con accesso restano in italiano.
+- Foto delle stanze dal gioco vero: `node web/scripts/foto-stanze.mjs elettricista|sviluppatore`.
+- Da provare: guida con un modello vero, telefoni veri, Chrome, Safari e Firefox (finora solo Edge senza finestra, più Chrome nel controllo ufficiale).
+
 ## Agentic Web (23/12, Open Agentic Web Challenge, branch claude/zealous-goldberg-hkkkcb)
 - Fatto: runtime nel browser in web/src/agentic/ (types.ts comune, validate, engine, consent, peers, mcp, llm, byok, actions; 86 test) e pagina /guida in web/src/guide/ (chat, traccia, rete attiva, reti collegate, consenso, conferma delle scritture, BYOK). Voce "Chiedi alla guida" nel menu del sito; proxy Vite per /agent-manifest.json, /links.json, /agents.
 - Secondo sito di prova: `node tools/sito-prova.mjs` (4180 reti di prova, 4181 origine negata, 4182 router finto, registro in GET /__log).
