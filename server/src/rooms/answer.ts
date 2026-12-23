@@ -3,7 +3,8 @@ import { z } from "zod";
 import { codeMatches, MAX_CODE_BYTES, MAX_CODE_LINES } from "./code-check.js";
 import { findPuzzle } from "./registry.js";
 import { isLanguage } from "./languages.js";
-import type { LanguageId, Puzzle } from "./types.js";
+import { MAX_LINKS, checkNetwork, terminalsOf } from "./network/check.js";
+import type { LanguageId, NetworkData, Puzzle } from "./types.js";
 
 const choiceAnswer = z.object({ optionId: z.string().min(1).max(50) }).strict();
 const codeAnswer = z
@@ -19,6 +20,10 @@ const sequenceAnswer = z.object({ order: z.array(z.string().max(50)).max(50) }).
 const numericAnswer = z.object({ value: z.number().finite() }).strict();
 const matchAnswer = z
   .object({ pairs: z.array(z.tuple([z.string().max(50), z.string().max(50)])).max(50) })
+  .strict();
+
+const networkAnswer = z
+  .object({ links: z.array(z.object({ from: z.string().max(50), to: z.string().max(50), material: z.string().max(50) }).strict()).max(MAX_LINKS) })
   .strict();
 
 const normalizeText = (s: string) => s.replace(/\s+/g, "").replace(/;$/, "").replace(/"/g, "'");
@@ -103,6 +108,14 @@ export function evaluatePuzzle(puzzle: Puzzle, answer: unknown, language?: strin
       const got = r.data.pairs.map(key).sort();
       const exp = (sol.pairs as [string, string][]).map(key).sort();
       return { valid: true, correct: got.length === exp.length && got.every((k, i) => k === exp[i]) };
+    }
+    case "network": {
+      const r = networkAnswer.safeParse(answer);
+      if (!r.success) return invalid;
+      const { nodes, materials } = puzzle.data as unknown as NetworkData;
+      const known = terminalsOf(nodes);
+      const real = r.data.links.every((l) => l.from !== l.to && known.has(l.from) && known.has(l.to) && materials.some((m) => m.id === l.material));
+      return real ? { valid: true, correct: checkNetwork(nodes, sol, r.data.links) } : invalid;
     }
     default:
       return invalid;

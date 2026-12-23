@@ -95,7 +95,7 @@ export interface Option {
   text: string;
 }
 
-export type PuzzleType = "choice" | "code-fix" | "sequence" | "numeric" | "match" | "priority";
+export type PuzzleType = "choice" | "code-fix" | "sequence" | "numeric" | "match" | "network" | "priority";
 
 /**
  * Suggerimento di presentazione (ruoli non informatici), il formato di `answer` NON cambia:
@@ -110,6 +110,18 @@ export interface CodeFixData { code: string[]; language?: LanguageId; expects: "
 export interface SequenceData { items: Option[]; view?: PuzzleView }
 export interface NumericData { code?: string[]; language?: LanguageId; unit?: string; view?: PuzzleView }
 export interface MatchData { left: Option[]; right: Option[]; view?: PuzzleView }
+
+/* Impianto da costruire (docs/proposte/impianti.md): componenti e materiali, mai la rete giusta. */
+export type NetworkSystem = "electric" | "water";
+/** x, y: metri dal centro del componente */
+export interface NetworkTerminal { id: string; label: string; x: number; y: number }
+/** x: da sinistra (-) a destra (+) della parete; y: altezza dal pavimento; w, h: misure. In metri. */
+export interface NetworkNode { id: string; type: string; label: string; x: number; y: number; w: number; h: number; terminals: NetworkTerminal[] }
+/** size: diametro disegnato, in metri; color2: seconda riga (giallo-verde) */
+export interface NetworkMaterial { id: string; label: string; color: string; color2?: string; size: number }
+export interface NetworkData { system: NetworkSystem; nodes: NetworkNode[]; materials: NetworkMaterial[] }
+/** from, to: "<nodo>.<morsetto>" */
+export interface NetworkLink { from: string; to: string; material: string }
 
 interface PuzzleBase {
   id: string;
@@ -129,6 +141,7 @@ export type Puzzle =
   | (PuzzleBase & { type: "sequence"; data: SequenceData })
   | (PuzzleBase & { type: "numeric"; data: NumericData })
   | (PuzzleBase & { type: "match"; data: MatchData })
+  | (PuzzleBase & { type: "network"; data: NetworkData })
   | (PuzzleBase & { type: "priority"; data: Record<string, unknown> });
 
 export type Answer =
@@ -138,7 +151,8 @@ export type Answer =
   | { code: string[] }
   | { order: string[] }
   | { value: number }
-  | { pairs: [string, string][] };
+  | { pairs: [string, string][] }
+  | { links: NetworkLink[] };
 
 export type LayoutId = "reception" | "open-space" | "sala-riunioni" | "sala-server" | "ufficio-direzione"
   | "cantiere-ingresso" | "cantiere-openspace" | "cantiere-riunioni" | "cantiere-locale-tecnico" | "cantiere-direzione"

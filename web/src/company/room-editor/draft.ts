@@ -22,13 +22,16 @@ export const KINDS: Record<ActivityKind, KindInfo> = {
   multimeter: { name: "Multimetro", min: 0, max: 0, chars: 0, help: "Il candidato legge i dati nel testo e scrive il valore che lo strumento deve segnare." },
   calculator: { name: "Calcolatrice", min: 0, max: 0, chars: 0, help: "Il candidato fa il conto con la calcolatrice e invia il risultato." },
   procedure: { name: "Procedura", row: "Passaggio", min: 3, max: 6, chars: 80, help: "Scrivi i passaggi nell'ordine giusto. Nel gioco arrivano mescolati." },
+  network: { name: "Impianto", min: 0, max: 0, chars: 0, help: "Scegli i componenti e i materiali, poi posa tu la rete giusta. Il candidato riceve la stessa parete senza collegamenti e deve rifarla." },
 };
-export const TEXT = { room: [3, 40], title: [3, 40], prompt: [10, 330], hint: [1, 120], unit: [0, 12] } as const;
+export const TEXT = { room: [3, 40], title: [3, 40], prompt: [10, 330], hint: [1, 120], unit: [0, 12], node: [1, 24] } as const;
 /** La tolleranza è sempre un numero: -1 finché il campo è vuoto, così la bozza si salva e non si pubblica. */
 export const NO_TOLERANCE = -1;
 export const METER_UNITS = ["V", "mV", "A", "mA", "Ω", "kΩ"];
 export const MAX_HINTS = 2;
 export const MAX_ACTIVITIES = 6;
+/** Secondi previsti per un'attività di livello 1-5, come sul server (server/src/rooms/build.ts). */
+const EXPECTED_SEC = [60, 90, 120, 150, 180];
 
 /* ---------- Ambiente e arredi ---------- */
 
@@ -37,7 +40,13 @@ const propAt = (env: RoomEnvironment | undefined, point: string, prop: string) =
 
 export const kindsOf = (env: RoomEnvironment | undefined, item: RoomItem): ActivityKind[] => propAt(env, item.point, item.prop)?.kinds ?? [];
 export const propName = (env: RoomEnvironment | undefined, item: RoomItem): string => propAt(env, item.point, item.prop)?.name ?? item.prop;
-export const countActivities = (d: RoomDraft): number => d.items.filter((i) => i.activity).length;
+export const activitiesOf = (d: RoomDraft): Activity[] => d.items.flatMap((i) => i.activity ?? []);
+export const countActivities = (d: RoomDraft): number => activitiesOf(d).length;
+/** Durata stimata in minuti, arrotondata come nell'avviso del server. */
+export const estimatedMin = (d: RoomDraft): number => Math.ceil(activitiesOf(d).reduce((sum, a) => sum + (EXPECTED_SEC[a.level - 1] ?? 0), 0) / 60);
+
+/** Bozza di una stanza nuova con gli stessi contenuti; il nome resta entro il limite. */
+export const duplicate = (d: RoomDraft): RoomDraft => ({ ...d, title: `Copia di ${d.title.trim() || "stanza senza nome"}`.slice(0, TEXT.room[1]).trim() });
 
 function fitItem(env: RoomEnvironment, item: RoomItem): RoomItem {
   if (!item.activity || kindsOf(env, item).includes(item.activity.kind)) return item;
@@ -60,6 +69,11 @@ export function setActivity(d: RoomDraft, point: string, activity: Activity | un
   return { ...d, items: d.items.map((i) => (i.point !== point ? i : activity ? { ...i, activity } : { point: i.point, prop: i.prop })) };
 }
 
+export interface CopySource { item: RoomItem; activity: Activity }
+/** Attività di una bozza che questo arredo può ricevere, tranne la sua. */
+export const copyable = (env: RoomEnvironment | undefined, target: RoomItem, from: RoomDraft): CopySource[] =>
+  from.items.flatMap((item) => (item.activity && item !== target && kindsOf(env, target).includes(item.activity.kind) ? { item, activity: item.activity } : []));
+
 /* ---------- Attività ---------- */
 
 const EMPTY = { title: "", prompt: "", skill: "", level: 1, hints: [] as string[] };
@@ -80,6 +94,8 @@ export function toKind(kind: ActivityKind, from?: Activity): Activity {
     }
     case "procedure":
       return { ...base, kind, steps: from && "steps" in from ? from.steps : ["", "", ""] };
+    case "network":
+      return from?.kind === "network" ? from : { ...base, kind, system: "electric", nodes: [], links: [], materials: [] };
   }
 }
 
@@ -89,6 +105,7 @@ export function losesAnswer(from: Activity, kind: ActivityKind): boolean {
   if ("pairs" in from) return !("pairs" in kept) && from.pairs.some((p) => p.left.trim() || p.right.trim());
   if ("options" in from) return !("options" in kept) && from.options.some((o) => o.trim());
   if ("steps" in from) return !("steps" in kept) && from.steps.some((s) => s.trim());
+  if ("nodes" in from) return !("nodes" in kept) && from.nodes.length > 0;
   return !("value" in kept) && from.value !== null;
 }
 
@@ -152,6 +169,10 @@ export function activityProblems(a: Activity, path: string): DraftProblem[] {
   } else if ("steps" in a) {
     count("steps", a.steps.length);
     a.steps.forEach((s, i) => text(`steps.${i}`, s, [1, k.chars]));
+  } else if ("nodes" in a) {
+    if (a.nodes.length < 2) add("nodes", "Metti almeno 2 componenti sulla parete.");
+    if (a.materials.length === 0) add("materials", "Scegli almeno un materiale.");
+    if (a.links.length === 0) add("links", "Posa la rete giusta: serve almeno un collegamento.");
   } else {
     if (a.value === null) add("value", "Scrivi il valore giusto, in cifre.");
     if (a.tolerance < 0) add("tolerance", "Scrivi la tolleranza, da 0 in su.");
@@ -161,6 +182,9 @@ export function activityProblems(a: Activity, path: string): DraftProblem[] {
   a.hints.forEach((h, i) => text(`hints.${i}`, h, TEXT.hint));
   return out;
 }
+
+/** Un'attività appena creata, in cui non si è ancora scritto niente. */
+export const isBlank = (a: Activity): boolean => JSON.stringify(a) === JSON.stringify(toKind(a.kind));
 
 export function draftProblems(d: RoomDraft): DraftProblem[] {
   const out: DraftProblem[] = [];
@@ -195,6 +219,7 @@ export function placeOf(path: string, d: RoomDraft): { step: number; point?: str
 const LABELS: Record<string, string> = {
   title: "Titolo", prompt: "Testo per il candidato", skill: "Competenza", level: "Livello", kind: "Tipo di attività", correct: "Voce giusta",
   value: "Valore giusto", tolerance: "Tolleranza", unit: "Unità", pairs: "Righe", options: "Righe", steps: "Righe", hints: "Aiuti",
+  system: "Tipo di impianto", nodes: "Componenti", materials: "Materiali", links: "Rete giusta",
 };
 /** Nome del campo di un problema, es. "Morsetto giusto 2"; vuoto se il messaggio basta da solo. */
 export function fieldLabel(path: string, d: RoomDraft): string {
@@ -203,7 +228,7 @@ export function fieldLabel(path: string, d: RoomDraft): string {
   const [, index, part, field, row, side] = path.split(".");
   if (part !== "activity" || !field) return "";
   const kind = d.items[Number(index)]?.activity?.kind;
-  if (row === undefined || !kind) return LABELS[field] ?? "";
+  if (row === undefined || !kind || (kind === "network" && field !== "hints")) return LABELS[field] ?? "";
   const name = field === "hints" ? "Aiuto" : side === "right" ? KINDS[kind].row2 : KINDS[kind].row;
   return `${name} ${Number(row) + 1}`;
 }

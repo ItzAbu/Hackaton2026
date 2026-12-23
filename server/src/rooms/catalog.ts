@@ -88,11 +88,15 @@ export function roomSummaryBase(room: Room) {
 const hasCode = (p: Puzzle) => Array.isArray(p.data.code);
 const isPractical = (p: Puzzle) => p.data.view !== undefined;
 const isLogic = (p: Puzzle) => p.skill === "logica";
+/** Gli impianti stanno solo sulla parete di montaggio e la parete riceve solo impianti. */
+const isNetwork = (p: Puzzle) => p.type === "network";
+const isWall = (p: SceneProp) => p.type === "install-wall";
 
 /**
  * Estrae `pick` id di enigma dal pool della stanza, con `rng` (0 <= x < 1; passare Math.random in produzione,
  * un generatore con seme nei test). Regole: almeno metà enigmi con codice (arrotondato per eccesso)
- * e almeno uno di logica. Ruoli senza linguaggi: almeno una prova pratica (data.view) e una teorica. Si rimescola finché le regole sono rispettate. Per dev-1 restituisce tutti gli enigmi.
+ * e almeno uno di logica. Ruoli senza linguaggi: almeno una prova pratica (data.view) e una teorica.
+ * Con una parete per impianti (install-wall): esattamente un enigma `network`, fuori dal conto di pratiche e teoriche. Si rimescola finché le regole sono rispettate. Per dev-1 restituisce tutti gli enigmi.
  * Lancia se la stanza non esiste. L'ordine restituito è quello in cui compaiono nella stanza (e sulle prop).
  */
 export function pickPuzzleIds(roomId: string, rng: () => number): string[] {
@@ -100,6 +104,7 @@ export function pickPuzzleIds(roomId: string, rng: () => number): string[] {
   if (!room) throw new Error(`Stanza sconosciuta: ${roomId}`);
   if (!room.pick) return room.puzzles.map((p) => p.id);
   const pool = [...room.puzzles];
+  const networks = room.scene.props.some(isWall) ? 1 : 0;
   let picked: Puzzle[] = [];
   for (let attempt = 0; attempt < 1000; attempt++) {
     for (let i = pool.length - 1; i > 0; i--) {
@@ -107,8 +112,9 @@ export function pickPuzzleIds(roomId: string, rng: () => number): string[] {
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
     picked = pool.slice(0, room.pick);
-    const ok = !ROLES[room.role as RoleId].usesLanguages
-      ? picked.some(isPractical) && picked.some((p) => !isPractical(p))
+    const others = picked.filter((p) => !isNetwork(p));
+    const ok = others.length !== picked.length - networks ? false : !ROLES[room.role as RoleId].usesLanguages
+      ? others.some(isPractical) && others.some((p) => !isPractical(p))
       : picked.filter(hasCode).length >= Math.ceil(room.pick / 2) && picked.some(isLogic);
     if (ok) break;
   }
@@ -137,7 +143,7 @@ export interface PublicRoomOptions {
 /**
  * Vista per il candidato (forma `Room` di web/src/types/api.ts): solo gli enigmi estratti, nel linguaggio scelto,
  * senza soluzioni, aiuti, versioni accettate, punti e tempi attesi. Le prop `slot` ricevono a turno i puzzleId
- * (in ordine di puzzleIds: stessi id = stessa assegnazione). La porta è bloccata finché non sono risolti tutti.
+ * (in ordine di puzzleIds: stessi id = stessa assegnazione), quella `install-wall` solo l'enigma `network`. La porta è bloccata finché non sono risolti tutti.
  */
 export function toPublicRoom(room: Room, o: PublicRoomOptions) {
   const lang: LanguageId = isLanguage(o.language) ? o.language : "python";
@@ -163,9 +169,10 @@ export function toPublicRoom(room: Room, o: PublicRoomOptions) {
     };
   });
   const allSolved = puzzles.length > 0 && puzzles.every((p) => p.solved);
-  let k = 0;
+  const networks = chosen.filter(isNetwork);
+  const others = chosen.filter((p) => !isNetwork(p));
   const props = room.scene.props.map((pr: SceneProp) => {
-    const puzzleId = pr.slot ? chosen[k++]?.id : pr.puzzleId;
+    const puzzleId = pr.slot ? (isWall(pr) ? networks : others).shift()?.id : pr.puzzleId;
     // Solo campi pubblici noti: un campo riservato aggiunto in futuro non arriva al client
     return {
       id: pr.id,

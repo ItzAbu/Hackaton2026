@@ -14,7 +14,7 @@ let answer: (res: ServerResponse) => void;
 const json = (body: object, status = 200) => (res: ServerResponse) => {
   res.writeHead(status, { "Content-Type": "application/json" }).end(JSON.stringify(body));
 };
-const SSE = 'data: {"choices":[{"delta":{"content":"ciao"}}]}\n\ndata: {"choices":[],"usage":{"total_tokens":50}}\n\ndata: [DONE]\n\n';
+const SSE = 'data: {"choices":[{"delta":{"content":"ciao"}}]}\n\ndata: {"choices":[],"usage":{"total_tokens":5000}}\n\ndata: [DONE]\n\n';
 
 beforeAll(async () => {
   provider = createServer((req, res) => {
@@ -96,7 +96,8 @@ test("fornitore lento: 504", async () => {
 });
 
 test("streaming inoltrato com'è, con include_usage e token nel budget", async () => {
-  config.agentic.dailyTokens = 40;
+  // due stime (circa 1050 l'una) ci starebbero: il secondo rifiuto viene dai 5000 token veri
+  config.agentic.dailyTokens = 3000;
   answer = (res) => res.writeHead(200, { "Content-Type": "text/event-stream" }).end(SSE);
   const res = await ask({ stream: true });
   expect(res.headers["content-type"]).toContain("text/event-stream");
@@ -108,7 +109,7 @@ test("streaming inoltrato com'è, con include_usage e token nel budget", async (
 });
 
 test("i token si contano anche se il visitatore chiude lo stream", async () => {
-  config.agentic.dailyTokens = 40;
+  config.agentic.dailyTokens = 3000;
   answer = (res) => {
     res.writeHead(200, { "Content-Type": "text/event-stream" });
     res.write(SSE.slice(0, 20));
@@ -122,10 +123,33 @@ test("i token si contano anche se il visitatore chiude lo stream", async () => {
     body: JSON.stringify({ messages: [{ role: "user", content: "ciao" }], stream: true }),
     signal: abort.signal,
   });
+  expect(res.status).toBe(200);
   await res.body!.getReader().read();
   abort.abort();
   await new Promise((r) => setTimeout(r, 400));
   expect((await ask()).json().error).toBe("budget_exhausted");
+});
+
+test("i token si prenotano prima della chiamata, poi contano quelli veri", async () => {
+  config.agentic.dailyTokens = 1500; // una stima ci sta, due no
+  const both = await Promise.all([ask(), ask()]);
+  expect(both.map((r) => r.statusCode).sort()).toEqual([200, 429]);
+  expect(seen).toHaveLength(1);
+  expect((await ask()).statusCode).toBe(200); // spesi 10, non la stima
+});
+
+test("tetto di token al giorno per IP", async () => {
+  process.env.AGENTIC_LLM_DAILY_TOKENS_PER_IP = "1500";
+  try {
+    answer = json({ choices: [], usage: { total_tokens: 1400 } });
+    const from = (remoteAddress: string) =>
+      app.inject({ method: "POST", url: "/api/agentic/llm/chat/completions", remoteAddress, payload: { messages: [{ role: "user", content: "ciao" }] } });
+    expect((await from("10.0.0.1")).statusCode).toBe(200);
+    expect((await from("10.0.0.1")).json().error).toBe("budget_exhausted");
+    expect((await from("10.0.0.2")).statusCode).toBe(200);
+  } finally {
+    delete process.env.AGENTIC_LLM_DAILY_TOKENS_PER_IP;
+  }
 });
 
 test("budget di richieste e limite per IP", async () => {

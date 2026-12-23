@@ -2,10 +2,14 @@
 // Riferimenti: CEI 64-8, DM 37/08, CEI EN 50110. I contenuti vanno ricontrollati da un elettricista prima dell'uso con candidati veri.
 // Le soluzioni e gli aiuti stanno SOLO qui: toPublicRoom (catalog.ts) non li copia mai nella vista del candidato.
 import type { Puzzle, Room, SceneProp } from "../types.js";
-import { E, H, W, choice, door, match, numeric, sequence, slot } from "../build.js";
+import { E, H, W, choice, door, match, network, numeric, sequence, slot } from "../build.js";
 
 type CatalogPuzzle = Puzzle;
 type CatalogRoom = { id: string; level: number; title: string; layout: string; role: string; timeLimitSec: number; pick: number; skills: string[]; pool: Puzzle[]; props: SceneProp[] };
+
+// Impianti da costruire (CEI 64-8): i comandi interrompono la fase, blu solo per il neutro, giallo-verde solo per la terra.
+// Per la fase vanno bene marrone, nero e grigio: contano solo quelli offerti dall'enigma.
+const F = "marrone|nero|grigio";
 
 // ---------------------------------------------------------------- Livello 1: Apprendista
 const apprendista: CatalogPuzzle[] = [
@@ -28,6 +32,17 @@ const apprendista: CatalogPuzzle[] = [
   // lg-el-1: regola "se non verifichi l'assenza di tensione, non inizi" = "se inizi, hai verificato". Marco ha rispettato la regola → ha verificato.
   choice(H("el-1-08", 1, "logica", "La regola del cantiere", "Regola del cantiere: se non è stata verificata l'assenza di tensione, non si inizia a lavorare. Marco ha iniziato a lavorare e ha rispettato la regola. Cosa si può dire con certezza?", "Se Marco avesse saltato la verifica, avrebbe potuto iniziare?", "Se ha iniziato nel rispetto della regola, la verifica c'è stata."),
     ["Marco ha verificato l'assenza di tensione", "Marco non ha verificato l'assenza di tensione", "Nel cantiere non c'era mai tensione"], 0),
+  // IMPIANTI
+  // el-1-20: fase quadro → interruttore → lampada; neutro e terra diretti alla lampada. Interruttore aperto = lampada senza fase.
+  network(H("el-1-20", 1, "circuiti", "Il punto luce", "Monta un punto luce: la lampada si accende e si spegne con l'interruttore. Rispetta i colori dei fili e collega la lampada a terra.", "L'interruttore sta sulla strada della fase, mai su quella del neutro.", "Neutro e terra vanno dal quadro alla lampada senza passare dall'interruttore."), "electric",
+    { q: ["quadro", 0], i: ["interruttore", 5], l: ["lampada", 2] },
+    [["q.L", "i.1", F], ["i.2", "l.L", F], ["q.N", "l.N", "blu"], ["q.PE", "l.PE", "giallo-verde"]],
+    ["marrone", "nero", "blu", "giallo-verde"]),
+  // el-1-21: L-L, N-N, PE-PE, tutto in 2,5 mm² come chiede il testo per la linea della presa da 16 A.
+  network(H("el-1-21", 1, "circuiti", "Una presa da 16 A", "Collega la presa al quadro. È una presa da 16 A: tutta la linea va fatta con filo da 2,5 mm².", "Servono tre fili: fase, neutro e terra.", "Guarda la sezione scritta sulle bobine: qui 1,5 mm² non basta."), "electric",
+    { q: ["quadro", 0], p: ["presa", 6] },
+    [["q.L", "p.L", "marrone-2.5"], ["q.N", "p.N", "blu-2.5"], ["q.PE", "p.PE", "giallo-verde-2.5"]],
+    ["marrone", "blu", "giallo-verde", "marrone-2.5", "blu-2.5", "giallo-verde-2.5"]),
 ];
 
 // ---------------------------------------------------------------- Livello 2: Aiuto elettricista
@@ -60,6 +75,18 @@ const aiuto: CatalogPuzzle[] = [
   // el-2-10: Anna non è al 1 né al 3, quindi al 2; Bruno non è al 1, quindi al 3; Carla è al 1.
   choice(H("el-2-10", 2, "logica", "Chi è al primo piano?", "Anna, Bruno e Carla lavorano ognuno a un piano diverso (1, 2 o 3). Anna non è né al primo né al terzo piano. Bruno non è al primo piano. Chi lavora al primo piano?", "Parti da Anna: le resta un solo piano.", "Dopo Anna, a Bruno resta il terzo piano."),
     ["Anna", "Bruno", "Carla"], 2),
+  // IMPIANTI
+  // el-2-20: parallelo: le due L sullo stesso ritorno dell'interruttore, le due N sul neutro, quindi 230 V su ognuna.
+  network(H("el-2-20", 2, "circuiti", "Due lampade, un interruttore", "Un solo interruttore accende insieme due lampade da 230 V. Se una si brucia, l'altra deve restare accesa. Collega a terra tutte e due.", "Le lampade vanno in parallelo: ognuna riceve tutta la tensione.", "Il filo che esce dall'interruttore arriva alla L di entrambe le lampade."), "electric",
+    { q: ["quadro", 0], i: ["interruttore", 5], a: ["lampada", 2, "Lampada A"], b: ["lampada", 3, "Lampada B"] },
+    [["q.L", "i.1", F], ["i.2", "a.L", F], ["a.L", "b.L", F], ["q.N", "a.N", "blu"], ["a.N", "b.N", "blu"], ["q.PE", "a.PE", "giallo-verde"], ["a.PE", "b.PE", "giallo-verde"]],
+    ["marrone", "nero", "blu", "giallo-verde"]),
+  // el-2-21: fase del quadro su interruttore e presa (sempre in tensione), ritorno solo alla lampada, neutro e terra comuni. La scatola è facoltativa.
+  network(H("el-2-21", 2, "circuiti", "La scatola di derivazione", "Una sola linea da 1,5 mm² alimenta una presa da 10 A e una lampada. L'interruttore comanda solo la lampada: la presa resta sempre in tensione. Usa la scatola per unire i fili.", "Dalla scatola la fase va in due posti: alla presa e all'interruttore.", "Neutro e terra arrivano sia alla presa sia alla lampada."), "electric",
+    { q: ["quadro", 0], s: ["scatola", 1], l: ["lampada", 3], i: ["interruttore", 5], p: ["presa", 7] },
+    [["q.L", "s.L", F], ["s.L", "i.1", F], ["s.L", "p.L", F], ["i.2", "l.L", F], ["q.N", "s.N", "blu"], ["s.N", "l.N", "blu"], ["s.N", "p.N", "blu"],
+      ["q.PE", "s.PE", "giallo-verde"], ["s.PE", "l.PE", "giallo-verde"], ["s.PE", "p.PE", "giallo-verde"]],
+    ["marrone", "nero", "blu", "giallo-verde"]),
 ];
 
 // ---------------------------------------------------------------- Livello 3: Elettricista qualificato
@@ -86,6 +113,20 @@ const qualificato: CatalogPuzzle[] = [
     4),
   choice(H("el-3-09", 3, "normativa", "Il tasto T", "A cosa serve il tasto di prova (T) di un differenziale?", "Provoca una dispersione controllata.", "Va premuto periodicamente."),
     ["A verificare periodicamente che il differenziale scatti", "A togliere tensione per i lavori", "A regolare la soglia di intervento"], 0),
+  // IMPIANTI
+  // el-3-20: fase sul comune del deviatore vicino al quadro, due fili tra i morsetti deviati, comune dell'altro verso la lampada.
+  // Lampada accesa solo se i due deviatori sono sullo stesso filo: ogni manovra, da una parte o dall'altra, cambia lo stato.
+  network(H("el-3-20", 3, "circuiti", "Luce da due punti", "La lampada del corridoio si comanda da due punti. La fase arriva dal quadro al deviatore dell'ingresso; la lampada è alimentata dal deviatore in fondo. Collega la lampada a terra.", "Il morsetto comune di ogni deviatore guarda verso il quadro o verso la lampada.", "Tra un deviatore e l'altro passano due fili."), "electric",
+    { q: ["quadro", 0], l: ["lampada", 2], a: ["deviatore", 5, "Deviatore ingresso"], b: ["deviatore", 7, "Deviatore in fondo"] },
+    [["q.L", "a.C", F], ["a.1", "b.1", F], ["a.2", "b.2", F], ["b.C", "l.L", F], ["q.N", "l.N", "blu"], ["q.PE", "l.PE", "giallo-verde"]],
+    ["marrone", "nero", "grigio", "blu", "giallo-verde"]),
+  // el-3-21: i due magnetotermici in parallelo sul quadro; a valle le due linee non si toccano (neutri separati). Terra comune in 2,5 mm².
+  network(H("el-3-21", 3, "normativa", "Luci e prese separate", "Fai due linee separate, ognuna con il suo magnetotermico: una per la lampada con il suo interruttore, una per la presa. Usa 1,5 mm² solo per la fase e il neutro a valle del magnetotermico luci: tutto il resto, terra compresa, è da 2,5 mm².", "Fase e neutro del quadro arrivano all'ingresso di entrambi i magnetotermici.", "A valle dei magnetotermici i neutri delle due linee non si uniscono."), "electric",
+    { q: ["quadro", 0], a: ["magnetotermico", 1, "Magnetotermico luci"], l: ["lampada", 3], i: ["interruttore", 6], b: ["magnetotermico", 5, "Magnetotermico prese"], p: ["presa", 7] },
+    [["q.L", "a.in-L", "marrone-2.5"], ["a.in-L", "b.in-L", "marrone-2.5"], ["q.N", "a.in-N", "blu-2.5"], ["a.in-N", "b.in-N", "blu-2.5"],
+      ["a.out-L", "i.1", "marrone"], ["i.2", "l.L", "marrone"], ["a.out-N", "l.N", "blu"], ["b.out-L", "p.L", "marrone-2.5"], ["b.out-N", "p.N", "blu-2.5"],
+      ["q.PE", "l.PE", "giallo-verde-2.5"], ["l.PE", "p.PE", "giallo-verde-2.5"]],
+    ["marrone", "blu", "giallo-verde", "marrone-2.5", "blu-2.5", "giallo-verde-2.5"]),
 ];
 
 // ---------------------------------------------------------------- Livello 4: Elettricista specializzato
@@ -115,6 +156,18 @@ const specializzato: CatalogPuzzle[] = [
   // lg-el-4: lavoro = 3 elettricisti × 4 ore = 12 ore-persona; con 2 elettricisti 12 / 2 = 6 ore.
   numeric(H("el-4-10", 4, "logica", "Squadra ridotta", "Un lavoro richiede 3 elettricisti per 4 ore. Se ne lavorano solo 2, con lo stesso ritmo, quante ore servono?", "Calcola prima le ore di lavoro totali di tutta la squadra.", "12 ore di lavoro diviso 2 persone."),
     6, "ore"),
+  // IMPIANTI
+  // el-4-20: deviatore → invertitore → deviatore, due fili per tratto. L'invertitore scambia i due fili (1-3 e 2-4, oppure 1-4 e 2-3),
+  // quindi anche lui cambia lo stato a ogni manovra. Il lato dei morsetti è scritto nel testo: girato al contrario funzionerebbe lo stesso.
+  network(H("el-4-20", 4, "circuiti", "Luce da tre punti", "La luce del corridoio si comanda da tre punti: deviatore all'ingresso, invertitore a metà, deviatore in fondo. La fase arriva dal quadro all'ingresso, la lampada è alimentata dal fondo. Sull'invertitore, 1 e 2 sono il lato dell'ingresso, 3 e 4 il lato del fondo.", "Tra un comando e il successivo passano sempre due fili.", "I comuni dei deviatori vanno solo al quadro e alla lampada."), "electric",
+    { q: ["quadro", 0], l: ["lampada", 3], a: ["deviatore", 4, "Deviatore ingresso"], x: ["invertitore", 5], b: ["deviatore", 7, "Deviatore in fondo"] },
+    [["q.L", "a.C", F], ["a.1", "x.1", F], ["a.2", "x.2", F], ["x.3", "b.1", F], ["x.4", "b.2", F], ["b.C", "l.L", F], ["q.N", "l.N", "blu"], ["q.PE", "l.PE", "giallo-verde"]],
+    ["marrone", "nero", "grigio", "blu", "giallo-verde"]),
+  // el-4-21: pulsanti in parallelo tra fase e bobina, altro capo della bobina al neutro; contatto tra fase e lampada.
+  network(H("el-4-21", 4, "circuiti", "La luce delle scale", "La luce delle scale si comanda con due pulsanti e un relè passo-passo con bobina a 230 V: ogni pressione, da un pulsante o dall'altro, la accende o la spegne. Pulsanti e contatto del relè interrompono la fase. Collega la lampada a terra.", "I due pulsanti sono in parallelo: basta premerne uno per alimentare la bobina.", "La bobina sta tra i pulsanti e il neutro, il contatto tra la fase e la lampada."), "electric",
+    { q: ["quadro", 0], k: ["rele", 1, "Relè passo-passo"], l: ["lampada", 3], a: ["pulsante", 5, "Pulsante piano terra"], b: ["pulsante", 6, "Pulsante primo piano"] },
+    [["q.L", "a.1", F], ["a.1", "b.1", F], ["a.2", "b.2", F], ["a.2", "k.A1", F], ["k.A2", "q.N", "blu"], ["q.L", "k.1", F], ["k.2", "l.L", F], ["q.N", "l.N", "blu"], ["q.PE", "l.PE", "giallo-verde"]],
+    ["marrone", "nero", "grigio", "blu", "giallo-verde"]),
 ];
 
 // ---------------------------------------------------------------- Livello 5: Responsabile tecnico
@@ -143,6 +196,22 @@ const responsabile: CatalogPuzzle[] = [
   // lg-el-5: 3 piani, 2 giorni a piano, due squadre in parallelo: due piani in 2 giorni, il terzo in altri 2 giorni = 4 giorni.
   numeric(H("el-5-10", 5, "logica", "Le squadre del cantiere", "Ci sono 3 piani da cablare. Ogni piano richiede 2 giorni a una squadra, e ogni squadra lavora a un piano alla volta. Con 2 squadre in parallelo, in quanti giorni finite?", "Nei primi 2 giorni le due squadre fanno 2 piani.", "Resta un piano: altri 2 giorni."),
     4, "giorni"),
+  // IMPIANTI
+  // el-5-20: tutta la corrente passa dal differenziale, fase e neutro; a valle due magnetotermici in parallelo, neutri separati, terra fuori dalle protezioni.
+  network(H("el-5-20", 5, "normativa", "Il quadro dell'ufficio", "Cabla il quadro: un differenziale protegge tutto l'impianto, poi un magnetotermico per la lampada con il suo interruttore e uno per la presa. Usa 1,5 mm² solo per la fase e il neutro a valle del magnetotermico luci: tutto il resto, terra compresa, è da 2,5 mm².", "Fase e neutro passano entrambi dal differenziale, la terra no.", "A valle dei magnetotermici le due linee hanno neutri separati."), "electric",
+    { q: ["quadro", 0], d: ["differenziale", 1, "Differenziale generale"], a: ["magnetotermico", 2, "Magnetotermico luci"], l: ["lampada", 3], b: ["magnetotermico", 5, "Magnetotermico prese"], i: ["interruttore", 6], p: ["presa", 7] },
+    [["q.L", "d.in-L", "marrone-2.5"], ["q.N", "d.in-N", "blu-2.5"], ["d.out-L", "a.in-L", "marrone-2.5"], ["a.in-L", "b.in-L", "marrone-2.5"], ["d.out-N", "a.in-N", "blu-2.5"], ["a.in-N", "b.in-N", "blu-2.5"],
+      ["a.out-L", "i.1", "marrone"], ["i.2", "l.L", "marrone"], ["a.out-N", "l.N", "blu"], ["b.out-L", "p.L", "marrone-2.5"], ["b.out-N", "p.N", "blu-2.5"],
+      ["q.PE", "l.PE", "giallo-verde-2.5"], ["l.PE", "p.PE", "giallo-verde-2.5"]],
+    ["marrone", "blu", "giallo-verde", "marrone-2.5", "blu-2.5", "giallo-verde-2.5"]),
+  // el-5-21: due rami indipendenti, ognuno quadro → differenziale → magnetotermico → carico: una dispersione apre solo il differenziale del suo ramo.
+  network(H("el-5-21", 5, "diagnosi", "Il guasto non spegne tutto", "Un guasto a terra sulla presa non deve spegnere la luce di sicurezza, e viceversa: ogni linea ha il suo differenziale e, subito a valle, il suo magnetotermico. La luce resta sempre accesa. Fase in marrone, collega a terra i due apparecchi.", "I due differenziali prendono fase e neutro dal quadro, uno accanto all'altro.", "Dopo i differenziali le due linee non hanno più nessun filo in comune, a parte la terra."), "electric",
+    { q: ["quadro", 0], a: ["differenziale", 1, "Differenziale luce"], b: ["magnetotermico", 2, "Magnetotermico luce"], l: ["lampada", 3, "Luce di sicurezza"], c: ["differenziale", 5, "Differenziale presa"], d: ["magnetotermico", 6, "Magnetotermico presa"], p: ["presa", 7] },
+    [["q.L", "a.in-L", "marrone"], ["a.in-L", "c.in-L", "marrone"], ["q.N", "a.in-N", "blu"], ["a.in-N", "c.in-N", "blu"],
+      ["a.out-L", "b.in-L", "marrone"], ["a.out-N", "b.in-N", "blu"], ["b.out-L", "l.L", "marrone"], ["b.out-N", "l.N", "blu"],
+      ["c.out-L", "d.in-L", "marrone"], ["c.out-N", "d.in-N", "blu"], ["d.out-L", "p.L", "marrone"], ["d.out-N", "p.N", "blu"],
+      ["q.PE", "l.PE", "giallo-verde"], ["l.PE", "p.PE", "giallo-verde"]],
+    ["marrone", "blu", "giallo-verde"]),
 ];
 
 // ---------------------------------------------------------------- Stanze e prop
@@ -227,5 +296,8 @@ export const ROLE_ELETTRICISTA_ROOMS: Room[] = DEFS.map((d) => ({
   timeLimitSec: d.timeLimitSec,
   skills: d.skills,
   scene: { layout: d.layout, props: d.props },
-  puzzles: d.pool,
+  puzzles: d.pool.filter((p) => p.type !== "network"),
 }));
+
+/** Impianti già scritti ma fuori dalle stanze: ci entrano quando le stanze avranno la parete di montaggio (install-wall). */
+export const ELECTRICIAN_NETWORK_PUZZLES: Puzzle[] = DEFS.flatMap((d) => d.pool.filter((p) => p.type === "network"));

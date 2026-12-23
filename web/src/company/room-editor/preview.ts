@@ -14,6 +14,8 @@ const mix = <T,>(rows: T[]): T[] => [...rows.filter((_, i) => i % 2 === 1), ...r
 export function previewData(a: Activity): PreviewData {
   const list = (texts: string[], label = "") => texts.map((t, i) => ({ id: String(i), text: t.trim() || `${label} ${i + 1}` }));
   const k = KINDS[a.kind];
+  // nessun ambiente offre ancora gli impianti: qui non ci si arriva
+  if (a.kind === "network") throw new Error("Anteprima degli impianti non ancora disponibile");
   if ("pairs" in a) {
     return { type: "match", data: { view: a.kind, left: list(a.pairs.map((p) => p.left), k.row), right: mix(list(a.pairs.map((p) => p.right), k.row2)) } };
   }

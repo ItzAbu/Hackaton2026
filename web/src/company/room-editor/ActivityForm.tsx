@@ -45,7 +45,7 @@ export function ActivityForm({ activity: a, path, onChange, onFocus, onSay }: {
       <TextBox path={`${path}.steps.${i}`} label={`${k.row} ${i + 1}`} max={k.chars} value={a.steps[i]}
         onChange={(v) => onChange({ ...a, steps: a.steps.map((s, j) => (j === i ? v : s)) })} />
     ));
-  } else {
+  } else if ("value" in a) { // gli impianti hanno il loro modulo, NetworkForm: non ancora collegato
     answer = (
       <div className="re-three">
         <NumberBox path={`${path}.value`} label="Valore giusto" value={a.value} empty={null} onChange={(value) => onChange({ ...a, value })} />

@@ -1,7 +1,22 @@
 // Interfacce interne tra le parti del frontend (non il contratto con il server).
 // engine/ (fe-3d), puzzles/ (fe-rooms), telemetry/ (fe-telemetria), candidate/ (fe-ui).
 import type { ReactNode } from "react";
-import type { Answer, AnswerResult, EventDataMap, GameEventType, HintResult, Puzzle, Room } from "../types/api";
+import type { Answer, AnswerResult, EventDataMap, GameEventType, HintResult, NetworkLink, Puzzle, Room } from "../types/api";
+
+/** Che cosa indica il mirino sulla parete di montaggio: una bobina, un morsetto ("<nodo>.<morsetto>") o un cavo posato. */
+export type NetworkTarget = { puzzleId: string } & ({ material: string } | { terminal: string } | { link: number });
+
+/** Lavoro sulle pareti di montaggio della stanza (docs/proposte/impianti.md). Il motore disegna e avvisa, lo stato è di chi usa la scena. */
+export interface NetworkWork {
+  /** collegamenti posati, per id dell'enigma */
+  links: Record<string, NetworkLink[]>;
+  /** cavo o tubo in mano; from = morsetto dove è già fissato */
+  held: { puzzleId: string; material: string; from: string | null } | null;
+  /** clic su una bobina, un morsetto o un cavo entro la distanza di interazione; il resto della parete arriva a onPropClick */
+  onTarget: (target: NetworkTarget) => void;
+  /** il mirino entra in un bersaglio o lo lascia (null), per la scritta a schermo */
+  onAim?: (target: NetworkTarget | null) => void;
+}
 
 /** Props del componente <RoomScene> esportato da game/engine/index.ts.
  *  Movimento libero in prima persona: WASD/frecce + mouse (pointer lock), la mano col dito è il mirino. */
@@ -27,6 +42,8 @@ export interface RoomSceneProps {
   onPause?: () => void;
   /** elementi 3D extra da disegnare dentro la scena (es. il pannello degli enigmi in modalità VR). */
   overlay3d?: ReactNode;
+  /** pareti di montaggio: assente = si vedono ma non si possono toccare i morsetti */
+  network?: NetworkWork;
 }
 
 /** Funzione per emettere un evento: id e t li aggiunge la telemetria. */

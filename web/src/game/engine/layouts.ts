@@ -239,6 +239,6 @@ export function itemSize(it: Item): [number, number, number] {
 /** Ingombro delle prop interattive [larghezza, profondità] (la porta sta nel muro: nessun ingombro). */
 export const PROP_SIZE: Record<string, [number, number]> = {
   terminal: [1.7, 0.9], desk: [2.0, 0.9], whiteboard: [2.6, 0.4], "server-rack": [1, 0.85],
-  "log-monitor": [1.9, 0.9], cabinet: [0.9, 0.6], plant: [0.6, 0.6],
+  "log-monitor": [1.9, 0.9], cabinet: [0.9, 0.6], plant: [0.6, 0.6], "install-wall": [3.2, 0.3],
   ...CANTIERE_PROP_SIZE, ...OFFICE_PROP_SIZE,
 };

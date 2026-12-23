@@ -1,5 +1,5 @@
 // Tipi del catalogo lato server (contengono le soluzioni: non escono mai da qui).
-export type PuzzleType = "choice" | "code-fix" | "sequence" | "numeric" | "match";
+export type PuzzleType = "choice" | "code-fix" | "sequence" | "numeric" | "match" | "network";
 
 export type LanguageId =
   | "python" | "javascript" | "typescript" | "java" | "csharp" | "cpp" | "c" | "go"
@@ -13,13 +13,25 @@ export interface Language {
   name: string;
 }
 
+/* Impianto da costruire (docs/proposte/impianti.md). Le forme pubbliche sono le stesse di web/src/types/api.ts. */
+export type NetworkSystem = "electric" | "water";
+export interface NetworkTerminal { id: string; label: string; x: number; y: number }
+export interface NetworkNode { id: string; type: string; label: string; x: number; y: number; w: number; h: number; terminals: NetworkTerminal[] }
+export interface NetworkMaterial { id: string; label: string; color: string; color2?: string; size: number }
+export interface NetworkData { system: NetworkSystem; nodes: NetworkNode[]; materials: NetworkMaterial[] }
+/** from, to: "<nodo>.<morsetto>" */
+export interface NetworkLink { from: string; to: string; material: string }
+/** nets: gruppi di morsetti uniti e materiali ammessi in ognuno; groups: morsetti intercambiabili dello stesso componente */
+export interface NetworkSolution { nets: { materials: string[]; terminals: string[] }[]; groups: string[][] }
+
 export type Solution =
   | { optionId: string }
   | { line: number; text?: string }
   | { code: string[] }
   | { order: string[] }
   | { value: number; tolerance: number }
-  | { pairs: [string, string][] };
+  | { pairs: [string, string][] }
+  | NetworkSolution;
 
 /** Variante di un enigma per un linguaggio (codice diverso, stessa domanda). */
 export interface Variant {
