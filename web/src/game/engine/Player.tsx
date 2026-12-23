@@ -226,7 +226,9 @@ export function Player(props: PlayerProps) {
       const s = st.current;
       return { x: +s.x.toFixed(3), z: +s.z.toFixed(3), yaw: +s.yaw.toFixed(3), pitch: +s.pitch.toFixed(3), touch: touchInput.active };
     };
+    t.three = get; // scena e renderer, per scripts/foto-stanze.mjs
     return () => {
+      delete t.three;
       delete t.setPose;
       delete t.pose;
     };

@@ -250,3 +250,7 @@ File: web/src/guide/traceEvents.ts, web/src/guide/traceEvents.test.ts, web/src/g
 ## 2026-12-23 12:04 - cervello
 Base per il nuovo sito: una sola barra di scorrimento (.co-app relativa), zoom bloccato solo in partita, scelta della lingua condivisa in web/src/lang.ts.
 File: web/src/company/company.css, web/index.html, web/src/candidate/GameScreen.tsx, web/src/lang.ts, web/src/guide/i18n.ts
+
+## 2026-12-23 12:22 - cervello
+Faro d'emergenza del cantiere appeso a un cavo e spento quando torna la luce (prima era un cubo sospeso sempre acceso); foto delle stanze rifatte dal gioco vero con web/scripts/foto-stanze.mjs
+File: web/src/game/engine/cantiere/RoomLights.tsx, web/src/game/engine/Player.tsx, web/scripts/foto-stanze.mjs, web/src/company/landing/rooms

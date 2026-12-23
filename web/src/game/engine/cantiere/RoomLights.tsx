@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { Color, type AmbientLight, type DirectionalLight, type Fog, type HemisphereLight, type Mesh, type MeshStandardMaterial, type PointLight } from "three";
+import { Color, type AmbientLight, type DirectionalLight, type Fog, type Group, type HemisphereLight, type Mesh, type MeshStandardMaterial, type PointLight } from "three";
 import { reducedMotion } from "../anim";
 import type { LayoutDef } from "../layouts";
 
@@ -26,6 +26,7 @@ export function RoomLights({ def, lit }: { def: LayoutDef; lit: boolean }) {
   const hemi = useRef<HemisphereLight>(null);
   const dir = useRef<DirectionalLight>(null);
   const ember = useRef<PointLight>(null);
+  const emberLamp = useRef<Group>(null);
   const started = useRef(false);
   const reduced = useMemo(() => reducedMotion(), []);
   const onBg = useMemo(() => new Color(def.bg), [def.bg]);
@@ -75,6 +76,7 @@ export function RoomLights({ def, lit }: { def: LayoutDef; lit: boolean }) {
       dir.current.color.lerpColors(offTint, onDir, k);
     }
     if (ember.current) ember.current.intensity = 1.2 * (1 - k);
+    if (emberLamp.current) emberLamp.current.visible = k < 1;
   });
 
   const emberPos: V3 = [0, def.height - 0.35, 0];
@@ -85,12 +87,18 @@ export function RoomLights({ def, lit }: { def: LayoutDef; lit: boolean }) {
       <ambientLight ref={amb} intensity={def.amb[1]} color={def.amb[0]} />
       <hemisphereLight ref={hemi} args={[def.hemi[0], def.hemi[1], def.hemi[2]]} />
       <directionalLight ref={dir} position={[0, 8, 1]} intensity={def.dir[1] * 0.5} color={def.dir[0]} />
-      {/* faro d'emergenza: fisso, si vede anche a luci spente */}
+      {/* faro d'emergenza appeso al soffitto: c'è solo finché le luci non sono tornate del tutto */}
       <pointLight ref={ember} position={emberPos} color="#ff7a2a" intensity={0} distance={7} decay={2} />
-      <mesh position={emberPos}>
-        <boxGeometry args={[0.16, 0.1, 0.16]} />
-        <meshBasicMaterial color="#ff7a2a" />
-      </mesh>
+      <group ref={emberLamp} position={emberPos}>
+        <mesh>
+          <boxGeometry args={[0.16, 0.1, 0.16]} />
+          <meshBasicMaterial color="#ff7a2a" />
+        </mesh>
+        <mesh position={[0, 0.2, 0]}>
+          <boxGeometry args={[0.03, 0.3, 0.03]} />
+          <meshBasicMaterial color="#15181c" />
+        </mesh>
+      </group>
     </>
   );
 }
