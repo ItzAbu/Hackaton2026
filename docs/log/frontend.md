@@ -379,3 +379,7 @@ File: web/src/candidate, web/src/services/httpApi.ts
 ## 2026-12-23 19:01 - cervello
 Riprendi la prova: dopo una ricarica valgono i 30 secondi per rientrare, come durante la partita.
 File: web/src/candidate/CandidateFlow.tsx, web/src/candidate/CandidateFlow.test.tsx, web/src/candidate/RoomResultScreen.tsx, web/src/candidate/RoomResultScreen.test.tsx, web/src/candidate/fullscreen.tsx
+
+## 2026-12-23 19:03 - cervello
+Pagine pubbliche: testi piu' chiari per aiuto, privacy (tabella), roadmap, demo e accesso; tolte due immagini con enigmi veri.
+File: web/src/company/publicTexts.ts, web/src/company/PrivacyPage.tsx, web/src/company/HelpPage.tsx

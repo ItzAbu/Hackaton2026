@@ -8,7 +8,7 @@ import { GAMES } from "./games";
 export function DemoPage() {
   const [busy, setBusy] = useState<string | null>(null);
   // Si salva lo stato HTTP, non la frase: cambiando lingua il messaggio si traduce (0 = server non raggiunto)
-  const [error, setError] = useState<{ status: number; message?: string } | null>(null);
+  const [error, setError] = useState<{ role: string; status: number; message?: string } | null>(null);
   const [lang] = useLang();
   const t = TEXTS[lang].demo;
   // In italiano vale il messaggio del server; in inglese si sceglie dallo stato
@@ -26,13 +26,13 @@ export function DemoPage() {
       });
       const data = (await res.json().catch(() => ({}))) as { token?: string; message?: string };
       if (!res.ok || !data.token) {
-        setError({ status: res.status, message: data.message });
+        setError({ role, status: res.status, message: data.message });
         setBusy(null);
         return;
       }
       location.assign(`/play/${encodeURIComponent(data.token)}`);
     } catch {
-      setError({ status: 0 });
+      setError({ role, status: 0 });
       setBusy(null);
     }
   }
@@ -57,13 +57,13 @@ export function DemoPage() {
               <button type="button" className="co-btn co-btn-primary lp-btn-lg" disabled={busy !== null} onClick={() => start(g.role)}>
                 {busy === g.role ? t.preparing : <span>{t.play}<span className="co-sr">{t.playAs(x.title)}</span></span>}
               </button>
+              {error?.role === g.role && <p className="co-alert co-alert-err" role="alert">{errorText}</p>}
             </div>
           </section>
           );
         })}
       </div>
       <p className="co-sr" role="status">{busy ? t.preparingGame : ""}</p>
-      {error && <p className="co-alert co-alert-err" role="alert">{errorText}</p>}
     </>
   );
 }

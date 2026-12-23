@@ -23,8 +23,11 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
   const [lang] = usePageLang();
   const t = TEXTS[lang].auth;
   usePageTitle(mode === "login" ? t.loginDoc : t.registerDoc);
-  const next = new URLSearchParams(location.search).get("next");
+  const params = new URLSearchParams(location.search);
+  const next = params.get("next");
   const toCompany = next === "company";
+  // "Ho un invito" nel menu porta a /login?invito=1
+  const invited = mode === "login" && params.get("invito") === "1";
   const after = toCompany ? "/candidate/company" : "/candidate";
   const suffix = toCompany ? "?next=company" : "";
   const [name, setName] = useState("");
@@ -66,7 +69,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
   return (
     <PublicLayout
       title={mode === "login" ? t.loginTitle : t.registerTitle}
-      sub={mode === "login" ? t.loginSub : t.registerSub}
+      sub={toCompany ? t.companySub : invited ? t.inviteSub : mode === "login" ? t.loginSub : t.registerSub}
       auth
     >
         <div className="co-auth-box">

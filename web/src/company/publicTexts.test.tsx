@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { HelpPage } from "./HelpPage";
 import { PrivacyPage } from "./PrivacyPage";
 
-const count = (html: string) => (html.match(/<(li|dt|dd|details)\b/g) ?? []).length;
+const count = (html: string) => (html.match(/<(li|dt|dd|tr|details)\b/g) ?? []).length;
 
 it("privacy e aiuto: italiano se non si dice altro, inglese con le stesse voci", () => {
   for (const Page of [PrivacyPage, HelpPage]) {

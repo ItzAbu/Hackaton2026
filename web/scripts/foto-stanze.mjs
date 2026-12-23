@@ -21,10 +21,9 @@ const stanze = elenco.split(",").map(Number);
 
 /** p = camera, t = punto guardato (metri, stanza centrata nell'origine, porta a nord = -z). */
 const V = (p, t, fov = 62) => ({ p, t, fov });
-/** nome file -> vista; buio: prima di risolvere gli enigmi; hero: 2400x1350; enigma: id dell'oggetto da aprire. */
+/** nome file -> vista; buio: prima di risolvere gli enigmi; hero: 2400x1350. */
 const VISTE = {
   "elettricista-1:hero": { ...V([3.2, 1.6, 1.8], [-3, 1.2, -1.4], 58), hero: true, file: "hero-elettricista" },
-  "elettricista-1:enigma": { enigma: ["quadro-provvisorio"], file: "enigma-elettricista" },
   "elettricista-1": V([-2.4, 1.5, 2.6], [0.6, 1.25, -3]),
   "elettricista-2": V([3.5, 1.7, 0], [-5, 1, -2.8], 60),
   "elettricista-3": V([2.6, 1.7, 2.8], [-2, 1, -2]),
@@ -35,7 +34,6 @@ const VISTE = {
   "sviluppatore-3": V([-3.4, 1.9, 2.4], [1.5, 0.8, -1.5], 65),
   "sviluppatore-4:hero": { ...V([-2.8, 1.5, 0.3], [1.6, 1.3, -4.1], 60), hero: true, file: "hero-sviluppatore" },
   "sviluppatore-4": V([0, 1.7, 3.6], [0, 1.1, -2.5]),
-  "sviluppatore-4:enigma": { enigma: ["rack-a", "rack-b", "monitor-log", "console"], file: "enigma-sviluppatore" },
   "sviluppatore-5": V([-1, 1.8, 3.4], [1, 1, -2]),
 };
 if (visteFile) Object.assign(VISTE, JSON.parse(fs.readFileSync(visteFile, "utf8")));
@@ -144,28 +142,14 @@ try {
     if (stanze.includes(n)) {
       if (prova) console.log(await ev("window.__escapeEngineTest.propIds().join(' ')"));
       for (const [, v] of qui) {
-        if (v.enigma) {
-          // il primo oggetto il cui enigma ha del codice, altrimenti l'ultimo (quali enigmi escono cambia a ogni partita)
-          for (const [i, prop] of v.enigma.entries()) {
-            await ev(`window.__escapeTest.clickProp(${JSON.stringify(prop)})`);
-            await sleep(2000);
-            if (i === v.enigma.length - 1 || (await ev("!!document.querySelector('pre, textarea, .cm-editor')"))) break;
-            await click("button", "Chiudi");
-            await sleep(800);
-          }
-          const r = await send("Page.captureScreenshot", { format: "webp", quality: 82 });
-          fs.writeFileSync(path.join(prova ?? OUT, v.file + ".webp"), Buffer.from(r.result.data, "base64"));
-          console.log(v.file, "schermata", Math.round(r.result.data.length * 0.75 / 1024) + " KB");
-          await click("button[aria-label*='Chiudi'], button", "Chiudi");
-          await sleep(800);
-        } else if (v.buio && !prova) await foto(v.file ?? nome, v);
+        if (v.buio && !prova) await foto(v.file ?? nome, v);
       }
     }
     for (let i = 0; i < 8 && (await ev("!!document.querySelector('.gm-todo li:not(.is-done)')")); i++) { await ctrlQ(); await sleep(500); }
     await sleep(1500);
     if (stanze.includes(n)) {
-      if (prova) await tavola(nome, visteFile ? qui.flatMap(([, v]) => (v.enigma ? [] : [v])) : provini(n));
-      else for (const [, v] of qui) if (!v.enigma && !v.buio) await foto(v.file ?? nome, v);
+      if (prova) await tavola(nome, visteFile ? qui.map(([, v]) => v) : provini(n));
+      else for (const [, v] of qui) if (!v.buio) await foto(v.file ?? nome, v);
     }
     if (n === Math.max(...stanze)) break;
     await ev("window.__escapeTest.clickProp('porta')"); await sleep(900);

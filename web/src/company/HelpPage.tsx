@@ -7,20 +7,17 @@ export function HelpPage({ lang = "it" }: { lang?: Lang }) {
   return (
     <div className="co-stack">
       <section className="co-card">
-        <h2 className="co-h2">{t.guide}</h2>
-        <ol className="co-questions">
-          {t.steps.map((s) => (
-            <li key={s.t}>
-              <strong>{s.t}</strong>
-              <p className="co-muted">{s.d}</p>
-            </li>
-          ))}
-        </ol>
+        <h2 className="co-h2">{t.companyTitle}</h2>
+        <p className="co-lead">{t.company}</p>
         {t.note && <p className="co-muted co-top">{t.note}</p>}
       </section>
       <section className="co-card">
+        <h2 className="co-h2">{t.candidateTitle}</h2>
+        <p className="co-lead">{t.candidate}</p>
+      </section>
+      <section className="co-card">
         <h2 className="co-h2">{t.faqTitle}</h2>
-        {[...t.faq, ...(lang === "it" ? FAQ : FAQ_EN)].map((f) => (
+        {[...(lang === "it" ? FAQ : FAQ_EN), ...t.faq].map((f) => (
           <details key={f.q} className="co-faq">
             <summary>{f.q}</summary>
             <p>{f.a}</p>
