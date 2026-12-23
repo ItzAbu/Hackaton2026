@@ -8,7 +8,8 @@ export const BODY_LIMIT = 256 * 1024;
 // I campi non elencati vengono scartati, quindi non arrivano al fornitore
 export const chatSchema = z.object({
   messages: z.array(z.looseObject({ role: z.string() })).min(1).max(60),
-  tools: z.array(z.looseObject({})).max(32).optional(),
+  // Solo funzioni: niente strumenti lato fornitore (ricerca web e simili) pagati con la nostra chiave
+  tools: z.array(z.looseObject({ type: z.literal("function"), function: z.looseObject({ name: z.string().min(1).max(64) }) })).max(32).optional(),
   tool_choice: z.union([z.string(), z.looseObject({})]).optional(),
   temperature: z.number().min(0).max(2).optional(),
   max_tokens: z.number().int().positive().optional(),

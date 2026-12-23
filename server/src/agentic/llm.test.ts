@@ -175,3 +175,9 @@ test("modo finto: strumento nominato, campi da JSON, enum trovato nel testo", as
   expect(await first("chiedi a training_advisor dei corsi")).toEqual({ name: "training_advisor", arguments: JSON.stringify({ inquiry: "chiedi a training_advisor dei corsi" }) });
   expect(await first('{"role":"sviluppatore"}')).toEqual({ name: "room_catalog", arguments: JSON.stringify({ role: "sviluppatore" }) });
 });
+
+test("router del sito: solo strumenti di tipo function, mai quelli del fornitore", async () => {
+  const res = await ask({ tools: [{ type: "web_search_preview" }] });
+  expect(res.statusCode).toBe(400);
+  expect(seen).toHaveLength(0);
+});
