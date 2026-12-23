@@ -383,3 +383,7 @@ File: web/src/candidate/CandidateFlow.tsx, web/src/candidate/CandidateFlow.test.
 ## 2026-12-23 19:03 - cervello
 Pagine pubbliche: testi piu' chiari per aiuto, privacy (tabella), roadmap, demo e accesso; tolte due immagini con enigmi veri.
 File: web/src/company/publicTexts.ts, web/src/company/PrivacyPage.tsx, web/src/company/HelpPage.tsx
+
+## 2026-12-23 19:12 - cervello
+Corridoio 3D a luci spente dietro a tutte le pagine pubbliche: si ferma da fermo, foto al posto del 3D se manca WebGL.
+File: docs/design.md, web/src/company/landing/landing.css, web/src/company/routes.tsx, web/src/game/engine/OfficeCorridorBackdrop.tsx, web/src/company/SiteBackdrop.tsx, web/src/company/SiteBackdrop.test.tsx, web/src/company/siteBackdrop.css

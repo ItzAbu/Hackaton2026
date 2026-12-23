@@ -17,12 +17,10 @@
 .lp-small { font-size: .9375rem; line-height: 1.45; }
 
 /* ===== Barra superiore ===== */
-.lp-navwrap { position: sticky; top: 0; z-index: 60; background: var(--se-cabinet); border-bottom: 1px solid transparent; }
-.lp-navwrap.is-scrolled { border-color: var(--se-seam); }
-/* Home, in cima: barra scura sulla foto, che si intravede */
-.lp-navwrap.is-over { background: rgb(5 8 15 / .82); color: #fff; }
+.lp-navwrap { position: sticky; top: 0; z-index: 60; background: #05080f; color: #fff; border-bottom: 1px solid #2a3547; }
 .lp-home .lp-navwrap { margin-bottom: calc(-1px - var(--nav)); }
 .lp-nav { max-width: calc(var(--se-page) + 80px); min-height: var(--nav); margin: 0 auto; padding: 0 40px; display: flex; align-items: center; gap: 40px; }
+.co-app :is(.lp-navwrap, .lp-footer) .brand-logo { color: #fff; }
 .lp-nav-brand { display: flex; align-items: center; min-height: 44px; }
 .lp-nav-links, .lp-nav-cta { display: none; gap: 30px; }
 .lp-nav-cta { margin-left: auto; }
@@ -33,7 +31,7 @@
 .lp-burger.is-open span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
 .lp-burger.is-open span:nth-child(2) { visibility: hidden; }
 .lp-burger.is-open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
-.co-app .lp-navwrap.is-over :focus-visible { outline-color: #fff; }
+.co-app :is(.lp-navwrap, .lp-menu, .lp-pagehead, .lp-footer) :focus-visible { outline-color: #fff; }
 @media (hover: hover) and (pointer: fine) {
   .lp :is(.lp-nav a:not(.lp-nav-brand), .lp-langbtn, .lp-footer nav a):hover { text-decoration: underline; text-underline-offset: 6px; }
 }
@@ -44,11 +42,14 @@
 }
 
 /* Menu a tutto schermo: da chiuso è inert e nascosto, quindi fuori dal Tab */
-.lp-menu { position: fixed; inset: 0; z-index: 55; padding: 96px 40px 96px; overflow-y: auto; background: var(--se-cabinet); visibility: hidden; }
+.lp-menu { position: fixed; inset: 0; z-index: 55; padding: 96px 40px 96px; overflow-y: auto; background: #05080f; color: #fff; visibility: hidden; }
 .lp-menu.is-open { visibility: visible; }
 .lp-menu ul + ul { margin-top: 28px; }
 .lp-menu :is(a, button) { display: flex; align-items: center; width: 100%; min-height: 56px; font-size: 1.75rem; line-height: 1.2; }
 .lp-menu ul + ul :is(a, button) { min-height: 48px; font-size: 1.1875rem; }
+
+/* Una sezione della home senza porta ([data-door], SiteBackdrop.tsx) è scritta per il fondo chiaro */
+:where(.lp-home main > section:not([data-door])) { background: var(--se-cabinet); }
 
 /* ===== Home: ogni sezione ha la sua composizione. --side = margine laterale, uguale al filo della barra ===== */
 .lp-home { --side: max(40px, calc((100% - var(--se-page)) / 2)); }
@@ -156,22 +157,24 @@
 
 /* Il pulsante della guida (guide/launcher.css) resta su ogni pagina, ma il blu pieno è solo dell'azione principale */
 .co-app > .co-btn.gl-open:not(:disabled) { border-color: var(--se-edge); background: var(--se-sheet); color: var(--se-ink) !important; }
+/* Sta sopra il corridoio o sopra un foglio: un bordo bianco tiene visibile il segno blu del fuoco su tutti e due */
+.co-app > .co-btn.gl-open:focus-visible { box-shadow: 0 0 0 7px #fff; }
 
-/* ===== Piè di pagina ===== */
-.lp-footer { max-width: calc(var(--se-page) + 80px); margin: 0 auto; padding: 48px 40px 40px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 40px; }
+/* ===== Piè di pagina: sul corridoio, quindi bianco ===== */
+.lp-footer { max-width: calc(var(--se-page) + 80px); margin: 0 auto; padding: 48px 40px 40px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 40px; color: #fff; }
 .lp-footer nav { display: flex; flex-wrap: wrap; gap: 0 28px; }
 .lp-footer a { display: inline-flex; align-items: center; min-height: 44px; }
-.lp-footer p { flex-basis: 100%; font-size: .9375rem; color: var(--se-ink-2); }
+.lp-footer p { flex-basis: 100%; font-size: .9375rem; }
 
-/* ===== Pagine senza accesso (PublicLayout) ===== */
+/* ===== Pagine senza accesso (PublicLayout): titolo bianco sul corridoio, contenuto su un foglio pieno ===== */
 .lp-sub { max-width: 48ch; }
-.lp-pagemain { max-width: calc(var(--se-page) + 80px); margin: 0 auto; padding: 44px 40px 104px; }
-.lp-pagehead { max-width: 860px; }
+.lp-pagemain { max-width: calc(var(--se-page) + 80px); margin: 0 auto; padding: clamp(56px, 14vh, 136px) 40px 104px; }
+.lp-pagehead { max-width: 860px; color: #fff; }
 .lp-pagehead h1 { font-size: clamp(2.4rem, 5vw, 3.8rem); letter-spacing: -.022em; line-height: 1; }
 .lp-pagehead .lp-sub { margin-top: 20px; }
-.lp-public { margin-top: 36px; }
-.lp-pagemain-auth { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 40px 72px; align-items: start; padding-top: 64px; }
-.lp-public-auth { margin: 0; }
+.lp-public { margin-top: 44px; padding: 40px; background: var(--se-cabinet); }
+.lp-pagemain-auth { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 40px 72px; align-items: start; }
+.lp-public-auth { margin: 0; padding: 0; background: none; }
 .co-auth-box { display: flex; flex-direction: column; gap: 20px; padding: 26px 36px 34px; background: var(--se-sheet); }
 
 /* Demo: due ingressi */
@@ -237,8 +240,8 @@
   .lp-data .lp-data-text { font-size: 1.25rem; }
   .lp-end img { height: 300px; }
   .lp-end > div { position: static; padding: 32px 18px 8px; }
-  .lp-pagemain { padding-bottom: 72px; }
-  .lp-pagemain-auth { padding-top: 30px; }
+  .lp-pagemain { padding-block: 48px 72px; }
+  .lp-public:not(.lp-public-auth) { margin: 32px -18px 0; padding: 28px 18px; }
   .lp-demo { grid-template-columns: minmax(0, 1fr); }
   .co-auth-box { width: auto; margin-inline: -18px; padding: 20px 18px 30px; }
   .lp-road-step { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }

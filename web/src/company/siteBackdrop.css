@@ -1,0 +1,11 @@
+/* Corridoio dietro alle pagine pubbliche (SiteBackdrop.tsx): sta prima di .co-app, che ci scorre sopra */
+.sb { position: fixed; inset: 0; overflow: hidden; background: #05080f; pointer-events: none; }
+.sb + .co-app { background: none; }
+.sb + .co-app > .co-loader { min-height: 60vh; }
+.sb + .co-app > .co-loader .brand-logo { color: #fff; }
+/* Scurita quanto basta perché anche le plafoniere accese reggano il testo bianco (AA) */
+.sb img { display: block; width: 100%; height: 100%; object-fit: cover; filter: brightness(.4); }
+.sb-3d { position: absolute; inset: 0; opacity: 0; transition: opacity .4s linear; }
+.sb-3d.is-ready { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .sb-3d { transition: none; } }
+@media print { .sb { display: none; } }

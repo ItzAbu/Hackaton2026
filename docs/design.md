@@ -5,8 +5,9 @@ componenti in `web/src/company/company.css` (`co-*`), pagine pubbliche in `web/s
 
 ## L'idea
 Una partita è tempo che passa stanza dopo stanza. La si disegna com'è: **una linea blu in scala con i minuti**, in cui ogni
-stanza è lunga quanto il suo tempo massimo (6, 8, 10, 12 e 14 minuti). Tutto il resto è fondo chiaro, titoli leggeri e respiro.
-L'unica parte scura del sito è l'inizio della home: lì si vede il gioco, e il gioco è una stanza chiusa.
+stanza è lunga quanto il suo tempo massimo (6, 8, 10, 12 e 14 minuti). Tutto il resto è foglio chiaro, titoli leggeri e respiro.
+Le pagine senza accesso stanno tutte nello stesso luogo: il corridoio del gioco a luci spente (`company/SiteBackdrop.tsx`). I
+contenuti sono fogli chiari appoggiati davanti. Le aree con accesso restano su fondo chiaro.
 
 L'elemento da ricordare è uno solo e torna dove il tempo o l'ordine contano:
 - **Home**: la partita di esempio. Ogni schermata è larga quanto i minuti della stanza (alta, sul telefono) e la linea sotto è
@@ -24,7 +25,7 @@ La linea delle cinque stanze piegata su sé stessa: cinque tratti lunghi 6, 8, 1
 ## Colore
 | Token | Valore | Uso |
 | --- | --- | --- |
-| `--se-cabinet` | #f3f5f3 | fondo di ogni pagina |
+| `--se-cabinet` | #f3f5f3 | fondo delle aree con accesso; foglio delle pagine pubbliche |
 | `--se-sheet` | #ffffff | foglio: tabelle, moduli, la linea della partita |
 | `--se-plate` | #e4e8e5 | avvisi, comandi spenti |
 | `--se-metal` | #d5d9d5 | fondo delle barre e delle immagini |
@@ -35,8 +36,11 @@ La linea delle cinque stanze piegata su sé stessa: cinque tratti lunghi 6, 8, 1
 | `--se-lamp` | #f5c400 | solo "adesso" e "selezionato", sempre con bordo o testo navy |
 | `--se-ok` / `--se-err` | #1c6841 / #a3261b | messaggi di esito, sempre con una parola |
 
-Il giallo non decora mai. Niente fasce di colore pieno: il blu è della linea e del pulsante principale. Il fondo scuro della home
-(#05080f e #0b0f16) è quello delle stanze a luci spente e non si usa altrove.
+Il giallo non decora mai. Niente fasce di colore pieno: il blu è della linea e del pulsante principale. Il fondo scuro
+(#05080f e #0b0f16) è quello delle stanze a luci spente: corridoio, barra e menu del sito, enigma della home. Mai nelle aree.
+
+Sul corridoio il testo è sempre bianco pieno, mai grigio: il punto più chiaro (la lampada accesa) dà 4,8:1 e la foto di riserva
+5,7:1. Chi cambia le tinte in `NIGHT` (`OfficeCorridorBackdrop.tsx`) rimisura.
 
 ## Caratteri
 Un carattere solo, **Barlow** (licenza OFL, in locale). Titoli h1 e h2 a 400, grandi e stretti di spaziatura; h3, pulsanti ed
@@ -69,7 +73,9 @@ etichette a 600; testo a 400, 16 px nelle aree con accesso e 17 px sul sito, rig
 ## Movimento
 Si muove solo ciò che una persona ha azionato: il pulsante premuto (scala .97, 160 ms ease-out), l'interruttore, la luce che
 torna nella stanza. L'hover esiste solo con un puntatore fine.
-Fa eccezione il caricamento. Niente comparse allo scorrimento. Con `prefers-reduced-motion` non si muove nulla.
+Fanno eccezione il caricamento e il corridoio della home: scorrendo si avanza, e ogni sezione con `data-door` ha la sua porta, con
+la lampada accesa quando ci si arriva. Un inseguimento breve dello scorrimento, poi fermo: da fermo non disegna fotogrammi.
+Niente comparse allo scorrimento. Con `prefers-reduced-motion` non si muove nulla, nemmeno il corridoio.
 
 ## Testi
 - Frasi brevi, "tu", verbi concreti. Si dice cosa succede: "Scegli Pro", "Gioca la demo", non "Scopri di più".
@@ -83,7 +89,9 @@ Fa eccezione il caricamento. Niente comparse allo scorrimento. Con `prefers-redu
 - **Home**: apertura con una stanza vera a tutto schermo, titolo sul pavimento (sopra la porta, sui telefoni) e un solo pulsante;
   un enigma giocabile scritto per la pagina, mai preso dalle stanze vere; la partita in scala; il report con i componenti veri
   dell'area aziende e dati segnati "Esempio"; la domanda alla guida; prezzi in tabella; dati; invito finale.
-- **Menu pubblico**: quattro voci, accesso e lingua. Sulla foto è scuro e pieno, poi chiaro. Tutto il resto sta nel piè di pagina.
+- **Altre pagine pubbliche** (demo, guida, aiuto, privacy, roadmap, accesso, 404): corridoio fermo davanti alla prima porta, titolo
+  bianco sul corridoio, contenuto su un foglio pieno, piè di pagina bianco sul corridoio. Senza WebGL c'è una foto scurita.
+- **Menu pubblico**: quattro voci, accesso e lingua. Sempre scuro e pieno. Tutto il resto sta nel piè di pagina.
 - **Aziende e admin**: menu di solo testo a sinistra, titolo grande, tabelle su fogli.
 - **Area utente**: menu in alto, un foglio alla volta.
 - **Gioco**: barra chiara in alto con la linea e il tempo; l'enigma è agganciato a destra, al centro sui telefoni in
@@ -91,14 +99,14 @@ Fa eccezione il caricamento. Niente comparse allo scorrimento. Con `prefers-redu
 
 ## Da non fare
 - Etichette maiuscole sopra i titoli, sfumature, bagliori, vetro sfocato, ombre, viola.
-- Velature sopra le foto: si sceglie una stanza buia o si sposta il testo dove l'immagine è scura. Sola eccezione il telefono in
-  orizzontale, dove la foto dell'apertura si scurisce tutta.
+- Velature sopra le foto: si sceglie una stanza buia o si sposta il testo dove l'immagine è scura. Sole eccezioni il telefono in
+  orizzontale, dove la foto dell'apertura si scurisce tutta, e la foto di riserva del corridoio.
 - File di schede uguali con icona; iniziali in un cerchio al posto delle foto; frecce dopo i pulsanti.
 - La linea usata come decorazione, dove non c'è un tempo o una sequenza.
 - Promesse non dimostrate: "oggettiva", "senza bias", "per qualsiasi settore". Clienti, numeri o recensioni inventati.
 - Immagini di repertorio o generate al posto delle schermate del gioco.
 
 ## Accessibilità
-Contrasto AA (4,5:1 per i testi, 3:1 per bordi dei comandi), focus blu di 3 px, bersagli da 44 px, link di salto, pagina `inert`
+Contrasto AA (4,5:1 per i testi, 3:1 per bordi dei comandi), focus blu di 3 px (bianco sul corridoio), bersagli da 44 px, link di salto, pagina `inert`
 col menu aperto, nessuno scorrimento orizzontale a 360 px. Il colore non è mai l'unico segnale: i segni della linea hanno
 anche il testo per i lettori di schermo.
