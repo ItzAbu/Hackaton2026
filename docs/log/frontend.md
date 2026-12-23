@@ -355,3 +355,7 @@ File: web/src/agentic/consent.ts, web/src/agentic/consent.test.ts, web/src/agent
 ## 2026-12-23 06:06 - fe-ui
 pagina Chiedi alla guida
 File: web/src/guide, web/src/company/routes.tsx, web/src/company/landing/parts.tsx, web/vite.config.ts
+
+## 2026-12-23 06:12 - prova-agentic
+prova completa delle 7 prove di conformità
+File: web/scripts/prova-agentic.mjs, docs/agentic-web/prove.md
