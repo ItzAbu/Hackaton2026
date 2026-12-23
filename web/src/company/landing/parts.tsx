@@ -7,6 +7,8 @@ import { getToken } from "../api";
 import { Link } from "../router";
 import { HOME_TEXTS } from "./texts";
 
+export const REGISTER = "/candidate/register?next=company";
+
 const hasCandidateToken = () => !!localStorage.getItem("candidateToken");
 
 const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -14,28 +16,19 @@ const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-r
 /** Contenitore che scorre la pagina (.co-app in routes.tsx); null se scorre la finestra. */
 const scroller = (el: Element | null) => el?.closest<HTMLElement>(".co-app") ?? null;
 
-/** home: prefisso delle ancore. Vuoto nella home, dove la barra sta sopra la foto finché non si scorre. */
+/** home: prefisso delle ancore, vuoto nella home. */
 export function LandingNav({ home = "" }: { home?: string }) {
   const [lang, setLang] = useLang();
   const { nav: t, skip, otherLang } = HOME_TEXTS[lang];
   const company = !!getToken();
   const user = hasCandidateToken();
   const [open, setOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
 
   // Chiude il menu e riporta il focus sul pulsante che l'ha aperto.
   const closeMenu = useCallback(() => {
     setOpen(false);
     btnRef.current?.focus();
-  }, []);
-
-  // La pagina scorre dentro .co-app (company.css), non nella finestra: si ascolta lo scroll in cattura.
-  useEffect(() => {
-    const onScroll = () => setScrolled((scroller(btnRef.current)?.scrollTop ?? 0) > 40 || window.scrollY > 40);
-    onScroll();
-    document.addEventListener("scroll", onScroll, { passive: true, capture: true });
-    return () => document.removeEventListener("scroll", onScroll, { capture: true });
   }, []);
 
   // Menu aperto: blocca lo scroll (body e contenitore), toglie dal Tab la pagina coperta e chiudi con Esc. Il ripristino avviene anche allo smontaggio.
@@ -81,24 +74,28 @@ export function LandingNav({ home = "" }: { home?: string }) {
   // Le stesse voci nella barra (schermi larghi) e nel menu a tutto schermo
   const links = [
     <a key="how" href={`${home}#come-funziona`}>{t.how}</a>,
+    <a key="games" href={`${home}#giochi`}>{t.games}</a>,
     <a key="prices" href={`${home}#prezzi`}>{t.prices}</a>,
-    <Link key="demo" to="/demo">{t.demo}</Link>,
     <Link key="guide" to="/guida">{t.guide}</Link>,
   ];
+  const invite = <Link to="/login?invito=1">{t.invite}</Link>;
+  const start = !company && !user && <Link to={REGISTER} className="lp-nav-start">{t.start}</Link>;
   const other = lang === "it" ? "en" : "it";
   const langButton = <button type="button" className="lp-langbtn" lang={other} onClick={() => setLang(other)}>{otherLang}</button>;
 
   return (
     <>
       <a href="#contenuto" className="lp-skip" lang={lang}>{skip}</a>
-      <header lang={lang} className={`lp-navwrap${!home && !scrolled && !open ? " is-over" : ""}${scrolled ? " is-scrolled" : ""}`}>
+      <header lang={lang} className="lp-navwrap">
         <div className="lp-nav">
           <Link to="/" className="lp-nav-brand"><BrandLogo height={36} /></Link>
           {/* Schermi larghi: le voci sono in vista e il pulsante del menu sparisce (landing.css) */}
           <nav className="lp-nav-links" aria-label={t.main} onClick={onMenuClick}>{links}</nav>
           <div className="lp-nav-cta">
-            <Link to={area}>{areaLabel}</Link>
             {langButton}
+            {invite}
+            <Link to={area}>{areaLabel}</Link>
+            {start}
           </div>
           <button
             ref={btnRef}
@@ -119,7 +116,12 @@ export function LandingNav({ home = "" }: { home?: string }) {
       <div id="lp-menu" lang={lang} className={`lp-menu${open ? " is-open" : ""}`} inert={!open} onClick={onMenuClick}>
         <nav aria-label={t.main}>
           <ul>{links.map((l) => <li key={l.key}>{l}</li>)}</ul>
-          <ul><li><Link to={area}>{areaLabel}</Link></li><li>{langButton}</li></ul>
+          <ul>
+            <li>{invite}</li>
+            <li><Link to={area}>{areaLabel}</Link></li>
+            {start && <li>{start}</li>}
+            <li>{langButton}</li>
+          </ul>
         </nav>
       </div>
     </>
@@ -128,12 +130,13 @@ export function LandingNav({ home = "" }: { home?: string }) {
 
 export function LandingFooter() {
   const [lang] = useLang();
-  const { nav, footer: t } = HOME_TEXTS[lang];
+  const { nav, cta, footer: t } = HOME_TEXTS[lang];
   const user = hasCandidateToken();
   return (
     <footer className="lp-footer" lang={lang}>
       <Link to="/"><BrandLogo height={36} /></Link>
       <nav aria-label={t.label}>
+        <Link to="/demo">{cta.demo}</Link>
         <Link to="/help">{t.help}</Link>
         <Link to="/privacy">{t.privacy}</Link>
         <Link to="/roadmap">{t.roadmap}</Link>

@@ -4,7 +4,9 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { buildLine } from "../line";
 import { EXAMPLE } from "./example";
+import { FAQ_EN } from "./faq";
 import { LandingPage } from "./LandingPage";
+import { REGISTER } from "./parts";
 import { HOME_TEXTS } from "./texts";
 import { LAMP, WIRES } from "./wires";
 
@@ -30,29 +32,51 @@ it("i fili dell'enigma non si sovrappongono e uno solo porta al faretto", () => 
 it("la partita di esempio torna: 45 minuti, stanze in scala, punti uguali tra enigmi, stanze e competenze", () => {
   const sum = (l: number[]) => l.reduce((a, b) => a + b, 0);
   const { score, rooms, session } = EXAMPLE;
-  expect(Math.floor(session!.durationSec! / 60)).toBe(45); // titolo della sezione
+  expect(Math.floor(session!.durationSec! / 60)).toBe(45);
   expect(session!.timeLimitSec).toBe(3000);
   expect(sum(rooms!.map((r) => r.score))).toBe(score!.total);
   expect(sum(score!.bySkill.map((s) => s.score))).toBe(score!.total);
+  for (const p of EXAMPLE.puzzles!) expect(p.title).not.toMatch(/^Enigma \d/);
+  expect(rooms!.map((r) => r.solvedCount)).toEqual([3, 3, 2, 4, 2]);
+  expect(EXAMPLE.levelReached).toBe(4);
   const line = buildLine(EXAMPLE);
   expect(line.limits).toBe(true);
   expect(sum(line.rooms.map((r) => r.dots.length))).toBe(EXAMPLE.puzzles!.length);
 });
 
-it("un errore si conta, il filo giusto accende la stanza; la lingua cambia tutta la pagina", async () => {
+it("un errore si conta, il filo giusto accende la stanza e gli interruttori restano fermi; la lingua cambia tutta la pagina", async () => {
   await act(async () => root.render(<LandingPage />));
   const say = () => box.querySelector(".lp-wire-say")!.textContent;
-  const flip = (i: number) => act(async () => box.querySelectorAll<HTMLElement>(".lp-switches button")[i].click());
+  const switches = () => [...box.querySelectorAll<HTMLElement>(".lp-switches button")];
+  const flip = (i: number) => act(async () => switches()[i].click());
+  const demo = () => box.querySelector('.lp-puzzle a[href="/demo"]');
   const good = WIRES.findIndex((w) => w.at(-1) === LAMP);
   await flip((good + 1) % 4);
   expect(say()).toContain("ancora spento");
   expect(box.querySelector(".is-lit")).toBeNull();
+  expect(demo()).toBeNull();
   await flip(good);
+  await flip((good + 1) % 4); // risolto: non cambia più nulla
   expect(say()).toContain("dopo un errore");
+  expect(switches().map((b) => b.getAttribute("aria-disabled"))).toEqual(Array(4).fill("true"));
   expect(box.querySelector(".lp-puzzle.is-lit")).not.toBeNull();
+  expect(demo()!.textContent).toBe("Gioca due stanze da elettricista");
 
   await act(async () => box.querySelector<HTMLElement>(".lp-langbtn")!.click());
   expect(box.querySelector("h1")!.textContent).toBe(HOME_TEXTS.en.hero.h1);
   expect(document.documentElement.lang).toBe("en");
   expect(say()).toContain("after one mistake");
+  expect([...box.querySelectorAll("summary")].map((s) => s.textContent)).toEqual(FAQ_EN.map((f) => f.q));
+  expect(HOME_TEXTS.en.puzzle.solved(0)).toMatch(/^Lights on, first try\./);
+});
+
+it("ogni voce del menu porta a una sezione che c'è; chi è collegato vede la sua area e non \"Inizia\"", async () => {
+  await act(async () => root.render(<LandingPage />));
+  const hrefs = () => [...box.querySelectorAll("#lp-menu a")].map((a) => a.getAttribute("href")!);
+  expect(hrefs()).toEqual(["#come-funziona", "#giochi", "#prezzi", "/guida", "/login?invito=1", "/login", REGISTER]);
+  for (const h of hrefs().filter((h) => h.startsWith("#"))) expect(box.querySelector(`main > section[data-door]${h}`)).not.toBeNull();
+
+  localStorage.setItem("candidateToken", "x");
+  await act(async () => root.render(<LandingPage key="di-nuovo" />));
+  expect(hrefs().slice(4)).toEqual(["/login?invito=1", "/candidate"]);
 });

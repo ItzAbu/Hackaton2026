@@ -8,13 +8,11 @@ import { PLANS, type Plan } from "../plans";
 import { Link } from "../router";
 import { Progress } from "../ui";
 import { EXAMPLE } from "./example";
-import { GAMES, HERO_IMAGE, SITE_IMAGE } from "./games";
-import { LandingFooter, LandingNav } from "./parts";
-import { RoomLine } from "./RoomLine";
+import { FAQ, FAQ_EN } from "./faq";
+import { GAMES, SITE_IMAGE } from "./games";
+import { LandingFooter, LandingNav, REGISTER } from "./parts";
 import { HOME_TEXTS, type HomeTexts } from "./texts";
 import { WirePuzzle } from "./WirePuzzle";
-
-const REGISTER = "/candidate/register?next=company";
 
 /** Righe del listino: una voce, un valore per piano (plans.ts). */
 function priceRows(t: HomeTexts["prices"], lang: string): [string, (p: Plan) => string][] {
@@ -27,11 +25,55 @@ function priceRows(t: HomeTexts["prices"], lang: string): [string, (p: Plan) => 
   ];
 }
 
+function Actions({ t }: { t: HomeTexts["cta"] }) {
+  return (
+    <div className="lp-actions">
+      <Link to="/demo" className="co-btn co-btn-primary lp-btn-lg">{t.demo}</Link>
+      <Link to={REGISTER} className="co-btn lp-btn-night lp-btn-lg">{t.company}</Link>
+    </div>
+  );
+}
+
+/** Componenti e calcoli dell'area aziende, che per ora è solo in italiano. */
+function SampleReport({ t, lang }: { t: HomeTexts["report"]; lang: string }) {
+  const score = EXAMPLE.score!;
+  return (
+    <div className="lp-sheet lp-report-page" lang="it">
+      <p className="lp-report-name">{EXAMPLE.candidate.name} <span className="lp-tag" lang={lang}>{t.tag}</span></p>
+      <RoomsPath data={EXAMPLE} />
+      <div className="co-cols">
+        <section aria-labelledby="lp-h-score">
+          <h3 className="co-h2" id="lp-h-score">Punteggio</h3>
+          <p className="co-score-big">{score.total}<span> / {score.max}</span></p>
+          <p lang={lang}>{t.score}</p>
+          <div className="co-skillbars">
+            {score.bySkill.map((s) => (
+              <div key={s.skill} className="co-skillrow">
+                <span>{skillName(s.skill)}</span>
+                <Progress value={s.score} max={s.max} label={`Competenza ${skillName(s.skill)}`} />
+                <span>{s.score}/{s.max}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+        <section aria-labelledby="lp-h-q">
+          <h3 className="co-h2" id="lp-h-q">Domande suggerite per il colloquio</h3>
+          <ol className="co-questions">
+            {buildInterviewQuestions(EXAMPLE).slice(0, 3).map((q) => (
+              <li key={q.text}><p>{q.text}</p><p className="co-caption">Collegata a: {q.link}</p></li>
+            ))}
+          </ol>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+/** Ogni sezione con data-door ha la sua porta nel corridoio (SiteBackdrop.tsx): la prima a destra, poi alternate. */
 export function LandingPage() {
   const [lang] = usePageLang();
   const t = HOME_TEXTS[lang];
   const [lit, setLit] = useState(false);
-  const score = EXAMPLE.score!;
 
   useEffect(() => { document.title = t.title; }, [t]);
   useEffect(() => {
@@ -43,120 +85,92 @@ export function LandingPage() {
     <div className="lp lp-home">
       <LandingNav />
       <main id="contenuto" tabIndex={-1}>
-        <section className="lp-hero" aria-labelledby="lp-h1">
-          <img className="lp-hero-room" src={HERO_IMAGE} width={2400} height={1350} fetchPriority="high" alt={t.hero.shot} />
+        <section data-door className="lp-hero" aria-labelledby="lp-h1">
           <h1 id="lp-h1">{t.hero.h1}</h1>
-          <div className="lp-hero-low">
-            <p>{t.hero.text} {t.hero.langNote}</p>
-            <Link to="/demo" className="co-btn co-btn-primary lp-btn-lg">{t.hero.cta}</Link>
+          <p>{t.hero.text} {t.hero.langNote}</p>
+          <Actions t={t.cta} />
+        </section>
+
+        <section data-door id="come-funziona" className="lp-how" aria-labelledby="lp-h-how">
+          <h2 id="lp-h-how">{t.how.h2}</h2>
+          <div className="lp-sheet">
+            <ol>
+              {t.how.steps.map(([title, text]) => <li key={title}><h3>{title}</h3><p>{text}</p></li>)}
+            </ol>
+            <p className="lp-how-note">{t.how.note}</p>
           </div>
         </section>
 
-        <section className={`lp-puzzle${lit ? " is-lit" : ""}`} aria-labelledby="lp-h-puzzle">
-          <div className="lp-puzzle-room"><img src={SITE_IMAGE} loading="lazy" width={2400} height={1350} alt={t.puzzle.shot} /></div>
-          <div className="lp-puzzle-panel">
-            <h2 id="lp-h-puzzle">{t.puzzle.h2}</h2>
-            <p>{t.puzzle.text}</p>
-            <WirePuzzle t={t.puzzle} onSolved={() => setLit(true)} />
-            <p className="lp-small">{t.puzzle.note}</p>
-          </div>
+        <section data-door className="lp-report" aria-labelledby="lp-h-report">
+          <h2 id="lp-h-report">{t.report.h2}</h2>
+          <p>{t.report.text}</p>
+          <SampleReport t={t.report} lang={lang} />
         </section>
 
-        <section id="come-funziona" className="lp-story" aria-labelledby="lp-h-match">
-          <h2 id="lp-h-match">{t.match.h2}</h2>
-          <p className="lp-story-sub lp-wide">{t.match.text}</p>
-          <p className="lp-story-sub lp-tall">{t.match.textTall}</p>
-          <RoomLine t={t.match} />
-        </section>
-
-        <section className="lp-report" aria-labelledby="lp-h-report">
-          <div className="lp-report-head">
-            <h2 id="lp-h-report">{t.report.h2}</h2>
-            <p>{t.report.text}</p>
-          </div>
-          {/* Componenti e calcoli dell'area aziende, che per ora è solo in italiano */}
-          <div className="lp-report-page" lang="it">
-            <p className="lp-report-name">{EXAMPLE.candidate.name} <span className="lp-tag" lang={lang}>{t.report.tag}</span></p>
-            <RoomsPath data={EXAMPLE} />
-            <div className="co-cols">
-              <section aria-labelledby="lp-h-score">
-                <h3 className="co-h2" id="lp-h-score">Punteggio</h3>
-                <p className="co-score-big">{score.total}<span> / {score.max}</span></p>
-                <div className="co-skillbars">
-                  {score.bySkill.map((s) => (
-                    <div key={s.skill} className="co-skillrow">
-                      <span>{skillName(s.skill)}</span>
-                      <Progress value={s.score} max={s.max} label={`Competenza ${skillName(s.skill)}`} />
-                      <span>{s.score}/{s.max}</span>
-                    </div>
-                  ))}
-                </div>
-              </section>
-              <section aria-labelledby="lp-h-q">
-                <h3 className="co-h2" id="lp-h-q">Domande suggerite per il colloquio</h3>
-                <ol className="co-questions">
-                  {buildInterviewQuestions(EXAMPLE).slice(0, 3).map((q) => (
-                    <li key={q.text}><p>{q.text}</p><p className="co-caption">Collegata a: {q.link}</p></li>
-                  ))}
-                </ol>
-              </section>
-            </div>
-          </div>
-        </section>
-
-        <section className="lp-ask" aria-labelledby="lp-h-ask">
-          <h2 id="lp-h-ask">{t.guide.h2}</h2>
-          {/* Modulo nativo: apre /guida?q=..., la guida mette la domanda nel campo senza inviarla */}
-          <form action="/guida">
-            <input name="q" type="text" required maxLength={500} autoComplete="off" aria-label={t.guide.label} placeholder={t.guide.placeholder} />
-            <button type="submit" className="co-btn co-btn-secondary lp-btn-lg">{t.guide.send}</button>
-          </form>
-          <ul>
-            {t.guide.samples.map((q) => <li key={q}><Link to={`/guida?q=${encodeURIComponent(q)}`}>{q}</Link></li>)}
-          </ul>
-          <p className="lp-small">{t.guide.note}</p>
-        </section>
-
-        <section id="prezzi" className="lp-prices" aria-labelledby="lp-h-prices">
-          <div>
-            <h2 id="lp-h-prices">{t.prices.h2}</h2>
-            <p>{t.prices.text}</p>
-          </div>
-          <table>
-            <caption className="co-sr">{t.prices.caption}</caption>
-            <thead>
-              <tr><td />{PLANS.map((p) => <th key={p.id} scope="col">{p.name}</th>)}</tr>
-            </thead>
-            <tbody>
-              {priceRows(t.prices, lang).map(([label, value]) => (
-                <tr key={label}><th scope="row">{label}</th>{PLANS.map((p) => <td key={p.id}>{value(p)}</td>)}</tr>
+        <section data-door id="giochi" className="lp-games" aria-labelledby="lp-h-games">
+          <h2 id="lp-h-games">{t.games.h2}</h2>
+          <p>{t.games.text}</p>
+          <div className="lp-games-row">
+            <div className="lp-sheet">
+              {t.games.list.map(([title, text, levels], i) => (
+                <article key={title}>
+                  <img src={GAMES[i].rooms[1].image} loading="lazy" width={1920} height={1080} alt={t.games.shot(title)} />
+                  <div><h3>{title}</h3><p>{text}</p><p>{levels}</p></div>
+                </article>
               ))}
-            </tbody>
-          </table>
-          <div className="lp-prices-foot">
-            <p>{t.prices.report}</p>
-            <div>
-              <p>{t.prices.next}</p>
-              <Link to={REGISTER} className="co-btn co-btn-secondary lp-btn-lg">{t.prices.cta}</Link>
+              <p className="lp-games-own">{t.games.own}</p>
+            </div>
+            <div className={`lp-puzzle${lit ? " is-lit" : ""}`}>
+              <img src={SITE_IMAGE} loading="lazy" width={2400} height={1350} alt={t.puzzle.shot} />
+              <div>
+                <h3>{t.puzzle.h3}</h3>
+                <p>{t.puzzle.text}</p>
+                <WirePuzzle t={t.puzzle} onSolved={() => setLit(true)} />
+                {lit && <p><Link to="/demo">{t.puzzle.demo}</Link></p>}
+                <p className="lp-small">{t.puzzle.note}</p>
+              </div>
             </div>
           </div>
         </section>
 
-        <section className="lp-data" aria-labelledby="lp-h-data">
-          <h2 id="lp-h-data">{t.data.h2}</h2>
-          {/* La linea, in scala con i giorni: la partita sta tutta nella prima tacca */}
-          <p className="lp-keep"><span>{t.data.start}</span><span>{t.data.end}</span></p>
-          <p className="lp-data-text">{t.data.text}</p>
-          <p>{t.data.who} <Link to="/privacy">{t.data.link}</Link></p>
+        <section data-door id="prezzi" className="lp-prices" aria-labelledby="lp-h-prices">
+          <h2 id="lp-h-prices">{t.prices.h2}</h2>
+          <div className="lp-sheet">
+            <p>{t.prices.text}</p>
+            <table>
+              <caption className="co-sr">{t.prices.caption}</caption>
+              <thead>
+                <tr><td />{PLANS.map((p) => <th key={p.id} scope="col">{p.name}</th>)}</tr>
+              </thead>
+              <tbody>
+                {priceRows(t.prices, lang).map(([label, value]) => (
+                  <tr key={label}><th scope="row">{label}</th>{PLANS.map((p) => <td key={p.id}>{value(p)}</td>)}</tr>
+                ))}
+              </tbody>
+            </table>
+            <p>{t.prices.report}</p>
+          </div>
         </section>
 
-        <section className="lp-end" aria-labelledby="lp-h-end">
-          <img src={GAMES[1].rooms[0].image} loading="lazy" width={1920} height={1080} alt={t.end.shot} />
-          <div>
-            <h2 id="lp-h-end">{t.end.h2}</h2>
-            <p>{t.end.text}</p>
-            <Link to="/demo" className="co-btn co-btn-primary lp-btn-lg">{t.end.cta}</Link>
+        <section data-door className="lp-faq" aria-labelledby="lp-h-faq">
+          <h2 id="lp-h-faq">{t.faq.h2}</h2>
+          <div className="lp-sheet">
+            {(lang === "it" ? FAQ : FAQ_EN).map(({ q, a }) => (
+              <details key={q} className="co-faq"><summary>{q}</summary><p>{a}</p></details>
+            ))}
+            {/* Modulo nativo: apre /guida?q=..., la guida mette la domanda nel campo senza inviarla */}
+            <form action="/guida">
+              <label htmlFor="lp-q">{t.faq.label}</label>
+              <input id="lp-q" name="q" type="text" required maxLength={500} autoComplete="off" placeholder={t.faq.placeholder} />
+              <button type="submit" className="co-btn co-btn-secondary lp-btn-lg">{t.faq.send}</button>
+              <p className="lp-small">{t.faq.note}</p>
+            </form>
           </div>
+        </section>
+
+        <section data-door className="lp-end" aria-labelledby="lp-h-end">
+          <h2 id="lp-h-end">{t.end.h2}</h2>
+          <Actions t={t.cta} />
         </section>
       </main>
       <LandingFooter />

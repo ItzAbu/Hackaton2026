@@ -18,13 +18,13 @@
 
 /* ===== Barra superiore ===== */
 .lp-navwrap { position: sticky; top: 0; z-index: 60; background: #05080f; color: #fff; border-bottom: 1px solid #2a3547; }
-.lp-home .lp-navwrap { margin-bottom: calc(-1px - var(--nav)); }
 .lp-nav { max-width: calc(var(--se-page) + 80px); min-height: var(--nav); margin: 0 auto; padding: 0 40px; display: flex; align-items: center; gap: 40px; }
 .co-app :is(.lp-navwrap, .lp-footer) .brand-logo { color: #fff; }
 .lp-nav-brand { display: flex; align-items: center; min-height: 44px; }
 .lp-nav-links, .lp-nav-cta { display: none; gap: 30px; }
 .lp-nav-cta { margin-left: auto; }
 .lp :is(.lp-nav-links a, .lp-nav-cta a, .lp-nav-cta button) { display: flex; align-items: center; min-height: 44px; white-space: nowrap; font-weight: 500; }
+.lp .lp-nav-cta .lp-nav-start { padding: 0 18px; border: 1.5px solid #fff; border-radius: var(--se-radius); font-weight: 600; }
 .lp-langbtn { padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; }
 .lp-burger { width: 44px; height: 44px; margin-left: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 0; border: 0; background: none; color: inherit; }
 .lp-burger span { width: 24px; height: 2px; background: currentColor; transition: transform var(--se-snap); }
@@ -35,7 +35,7 @@
 @media (hover: hover) and (pointer: fine) {
   .lp :is(.lp-nav a:not(.lp-nav-brand), .lp-langbtn, .lp-footer nav a):hover { text-decoration: underline; text-underline-offset: 6px; }
 }
-@media (min-width: 900px) {
+@media (min-width: 1080px) {
   .lp-nav-links, .lp-nav-cta { display: flex; }
   /* Menu aperto e poi schermo allargato: il pulsante resta, serve a chiuderlo */
   .lp-burger:not(.is-open) { display: none; }
@@ -48,29 +48,64 @@
 .lp-menu :is(a, button) { display: flex; align-items: center; width: 100%; min-height: 56px; font-size: 1.75rem; line-height: 1.2; }
 .lp-menu ul + ul :is(a, button) { min-height: 48px; font-size: 1.1875rem; }
 
-/* Una sezione della home senza porta ([data-door], SiteBackdrop.tsx) è scritta per il fondo chiaro */
-:where(.lp-home main > section:not([data-door])) { background: var(--se-cabinet); }
+/* ===== Home: ogni sezione [data-door] ha una porta del corridoio (SiteBackdrop.tsx) e sta dal lato opposto. =====
+   Sul corridoio solo titoli e frasi in bianco pieno; quello che si legge sta su un foglio (.lp-sheet). */
+.lp-home main { max-width: calc(var(--se-page) + 80px); margin: 0 auto; padding-inline: 40px; }
+.lp-home main > section { color: #fff; }
+/* Tra una sezione e l'altra si vede il corridoio: è il pezzo in cui si cammina */
+.lp-home main > section + section { margin-top: clamp(240px, 48svh, 460px); }
+.lp-home main > section:nth-of-type(even) { margin-left: auto; }
+.lp-home main h2:not(.co-h2) { font-size: clamp(2.1rem, 4.4vw, 3.5rem); letter-spacing: -.02em; line-height: 1.02; }
+.lp-home main h2 + p { margin-top: 14px; font-size: 1.1875rem; line-height: 1.45; }
+.lp-sheet { margin-top: 32px; padding: 40px; background: var(--se-cabinet); color: var(--se-ink); }
+.co-app :is(.lp-hero, .lp-end, .lp-puzzle) :focus-visible { outline-color: #fff; }
+.co-btn.lp-btn-night { border-color: #fff; color: #fff !important; }
+@media (hover: hover) and (pointer: fine) {
+  .co-btn.lp-btn-night:hover:not(:disabled) { background: #1b2533; }
+}
 
-/* ===== Home: ogni sezione ha la sua composizione. --side = margine laterale, uguale al filo della barra ===== */
-.lp-home { --side: max(40px, calc((100% - var(--se-page)) / 2)); }
-.lp-home h2:not(.co-h2) { font-size: clamp(2.1rem, 4.4vw, 3.75rem); letter-spacing: -.02em; line-height: 1.02; }
+/* Apertura */
+.lp-hero { display: grid; align-content: center; justify-items: start; gap: 24px; max-width: 760px; min-height: max(520px, calc(100svh - var(--nav))); padding-block: 40px 88px; }
+.lp-hero h1 { font-size: clamp(2.5rem, min(6.4vw, 10.5svh), 4.75rem); letter-spacing: -.025em; line-height: .98; }
+.lp-hero > p { max-width: 34rem; font-size: 1.25rem; line-height: 1.45; }
 
-/* Apertura: la stanza a tutto schermo, il testo sul pavimento e la porta sopra. In verticale (sotto) il testo si divide: titolo in alto, porta, pulsante.
-   A destra in basso resta il posto per il pulsante della guida (guide/launcher.css). */
-.lp-hero { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) 20rem; align-content: end; align-items: end; gap: 24px 48px; min-height: max(560px, 100svh); padding: 116px var(--side) 92px; overflow: hidden; background: #05080f; color: #fff; }
-.lp-hero-room { position: absolute; left: 0; bottom: 0; z-index: -1; width: 100%; height: 114%; object-fit: cover; object-position: 30% 100%; }
-.lp-hero h1 { max-width: 11.5em; font-size: clamp(2.6rem, min(5.6vw, 11svh), 4.8rem); letter-spacing: -.025em; line-height: .98; }
-.lp-hero-low { display: grid; justify-items: start; gap: 20px; max-width: 31rem; font-size: 1.125rem; line-height: 1.45; }
+/* Come funziona: tre righe, il verbo a sinistra */
+.lp-how { max-width: 760px; }
+.lp-how li { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 8px 32px; padding-bottom: 26px; }
+.lp-how li + li { padding-top: 26px; border-top: 1px solid var(--se-seam); }
+.lp-how h3 { font-size: 1.625rem; font-weight: 400; letter-spacing: -.012em; line-height: 1.12; }
+.lp-how-note { padding-top: 22px; border-top: 1px solid var(--se-ink); }
 
-/* Enigma: la stanza al buio accanto al quadro dei fili; la luce torna quando è risolto */
-.lp-puzzle { display: grid; grid-template-columns: minmax(0, 1fr) minmax(420px, 540px); background: #0b0f16; color: #fff; }
-.lp-puzzle-room { position: relative; overflow: hidden; min-height: 100%; }
-.lp-puzzle-room img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.22); }
-.is-lit .lp-puzzle-room img { filter: none; animation: lp-lit .45s linear; }
+/* Report: il foglio bianco dell'area aziende */
+.lp-report { max-width: 1000px; }
+.lp-report-page { background: var(--se-sheet); font-size: 1rem; line-height: 1.5; }
+.lp-report-name { font-size: 2rem; line-height: 1.2; }
+.lp-report-page .co-card { margin-inline: 0; padding: 24px 0 48px; }
+.lp-report-page h3.co-h2 { font-size: 1.625rem; }
+.lp .co-questions { list-style: decimal; padding-left: 1.5em; }
+.lp-report-page .co-questions { margin: 0; }
+
+/* Giochi: il foglio dei due giochi e, attaccato, l'enigma al buio; la luce torna quando è risolto */
+/* Titolo in fila con i testi del foglio: a sinistra c'è la porta */
+.lp-games :is(h2, h2 + p) { margin-left: calc(50% - 240px); }
+.lp-games-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 480px); margin-top: 32px; }
+.lp-games .lp-sheet { display: grid; grid-template-rows: 1fr 1fr auto; margin: 0; padding: 0; }
+.lp-games article { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.lp-games article + article { border-top: 1px solid var(--se-seam); }
+.lp-games img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.lp-games article img { min-height: 240px; }
+.lp-games article > div { display: grid; align-content: center; gap: 10px; padding: 28px 32px; }
+.lp-games article h3 { font-size: 1.75rem; font-weight: 400; letter-spacing: -.012em; }
+.lp-games article p:last-child { font-weight: 600; }
+.lp-games-own { padding: 22px 32px; border-top: 1px solid var(--se-ink); }
+.lp-puzzle { display: grid; grid-template-rows: minmax(180px, 1fr) auto; background: #0b0f16; }
+.lp-puzzle > img { min-height: 0; filter: brightness(.22); }
+.lp-puzzle.is-lit > img { filter: none; animation: lp-lit .45s linear; }
 @keyframes lp-lit { 0% { filter: brightness(.22); } 35% { filter: brightness(.9); } 50% { filter: brightness(.35); } 100% { filter: none; } }
-.lp-puzzle-panel { display: grid; align-content: center; gap: 16px; padding: 64px 48px; }
-.lp-puzzle-panel .lp-small { color: #b9c2d0; }
-.lp-wires { margin: 14px 0 6px; }
+.lp-puzzle > div { display: grid; align-content: start; gap: 12px; padding: 28px 32px 32px; }
+.lp-puzzle h3 { font-size: 1.75rem; font-weight: 400; letter-spacing: -.012em; }
+.lp main .lp-puzzle p a { display: inline-flex; align-items: center; min-height: 44px; color: #fff; font-weight: 600; }
+.lp-wires { margin-top: 8px; }
 .lp-wires svg { display: block; width: 100%; height: auto; }
 .lp-wires g path:first-child { stroke: #0b0f16; stroke-width: 15; }
 .lp-wires g path:last-child { stroke: #8d98a8; stroke-width: 5; }
@@ -85,75 +120,30 @@
 .lp-switches button::before { content: ""; position: absolute; left: 6px; right: 6px; bottom: 6px; height: 30px; border-radius: 2px; background: #8d98a8; transition: transform var(--se-snap); }
 .lp-switches button[aria-pressed="true"] { padding: 30px 0 0; border-color: var(--se-lamp); }
 .lp-switches button[aria-pressed="true"]::before { transform: translateY(-30px); background: var(--se-lamp); }
-.co-app .lp-puzzle :focus-visible { outline-color: #fff; }
-.lp-wire-say { min-height: 3.1em; margin-top: 20px; font-weight: 600; }
-
-/* Partita: cinque schermate larghe quanto i minuti, con la linea sotto */
-.lp-story { padding: 120px 0 0; }
-.lp-story > :is(h2, .lp-story-sub) { padding-inline: var(--side); }
-.lp-story-sub { margin-top: 18px; color: var(--se-ink-2); }
-.lp-tall { display: none; }
-.lp-match { display: flex; margin-top: 44px; }
-.lp-match li { flex: var(--min) 1 0; min-width: 0; }
-.lp-match-pic { height: clamp(280px, 31vw, 560px); background: var(--se-metal); }
-.lp-match-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.lp-match-text { position: relative; padding: 30px 16px 0; }
-/* La linea: grigia per tutto il tempo massimo, blu fino a dove si è giocato */
-.lp-match-text::before, .lp-match-text i { position: absolute; left: 0; top: 0; height: 6px; }
-.lp-match-text::before { content: ""; width: 100%; background: var(--se-track); }
-.lp-match-text i { width: var(--run); background: var(--se-blue); }
-.lp-match-text::after { content: ""; position: absolute; left: 0; top: -7px; width: 4px; height: 20px; background: var(--se-ink); }
-.lp-match h3 { font-size: 1.125rem; }
-.lp-match p { line-height: 1.42; }
-.lp-match-time { margin-bottom: 10px; color: var(--se-ink-2); font-variant-numeric: tabular-nums; }
-
-/* Report: il foglio bianco dell'area aziende, da bordo a bordo */
-.lp-report { margin-top: 120px; padding: 88px var(--side) 96px; background: var(--se-sheet); }
-.lp-report-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 14px 40px; }
-.lp-report-head p { color: var(--se-ink-2); }
-.lp-report-page { margin-top: 48px; padding-top: 28px; border-top: 1px solid var(--se-ink); font-size: 1rem; line-height: 1.5; }
-.lp-report-name { font-size: 2rem; line-height: 1.2; }
-.lp-report-page .co-card { padding: 28px 0 56px; margin-inline: 0; }
-.lp-report-page h3.co-h2 { font-size: 1.75rem; }
-.lp .co-questions { list-style: decimal; padding-left: 1.5em; }
-.lp-report-page .co-questions { margin: 0; }
-
-/* Guida: una riga sola, larga quanto la pagina */
-.lp-ask { padding: 120px var(--side) 0; }
-.lp-ask form { display: flex; align-items: stretch; margin: 36px 0 18px; border-bottom: 2px solid var(--se-ink); }
-.lp-ask input { flex: 1; min-width: 0; min-height: 76px; padding: 8px 16px 8px 0; border: 0; border-radius: 0; background: none; color: var(--se-ink); font-size: clamp(1.25rem, 2.6vw, 2.125rem); }
-.lp-ask input::placeholder { color: #5d6675; opacity: 1; }
-.lp-ask form .co-btn { align-self: center; }
-.lp-ask ul { display: flex; flex-wrap: wrap; gap: 0 32px; }
-.lp-ask li a { display: inline-flex; align-items: center; min-height: 44px; }
-.lp-ask .lp-small { margin-top: 10px; color: var(--se-ink-2); }
+.co-app .lp-switches button[aria-disabled="true"] { cursor: default; }
+.lp-wire-say { min-height: 3.1em; margin-top: 16px; font-weight: 600; }
 
 /* Prezzi: una tabella */
-.lp-prices { padding: 128px var(--side) 0; }
-.lp-prices > div:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 32px; }
-.lp-prices table { width: 100%; margin-top: 36px; border-collapse: collapse; font-size: 1.1875rem; font-variant-numeric: tabular-nums; }
-.lp-prices :is(th, td) { width: 22%; padding: 16px 12px 16px 0; border-bottom: 1px solid var(--se-seam); font-weight: 400; line-height: 1.3; text-align: left; vertical-align: baseline; }
-.lp-prices :is(th, td):first-child { width: 34%; }
+.lp-prices { max-width: 920px; }
+.lp-prices .lp-sheet > p:first-child { max-width: 38rem; font-size: 1.25rem; line-height: 1.45; }
+.lp-prices table { width: 100%; margin: 28px 0 22px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.lp-prices :is(th, td) { width: 23%; padding: 15px 12px 15px 0; border-bottom: 1px solid var(--se-seam); font-weight: 400; line-height: 1.3; text-align: left; vertical-align: baseline; }
+.lp-prices :is(th, td):first-child { width: 31%; }
 .lp-prices tbody th { color: var(--se-ink-2); }
 .lp-prices thead :is(th, td) { border-color: var(--se-ink); font-weight: 600; }
-.lp-prices tbody tr:first-child td { font-size: clamp(1.25rem, 3vw, 2.25rem); letter-spacing: -.015em; }
-.lp-prices-foot { display: grid; grid-template-columns: minmax(0, 34fr) minmax(0, 66fr); gap: 28px 12px; margin-top: 32px; }
-.lp-prices-foot > p { max-width: 24rem; color: var(--se-ink-2); }
-.lp-prices-foot > div { display: grid; justify-items: start; gap: 20px; max-width: 38rem; }
+.lp-prices tbody tr:first-child td { font-size: clamp(1.25rem, 3vw, 2.125rem); letter-spacing: -.015em; }
 
-/* Dati: la stessa linea, lunga 180 giorni. La partita sta tutta nella prima tacca */
-.lp-data { padding: 128px var(--side) 128px; }
-.lp-keep { position: relative; display: flex; justify-content: space-between; margin-top: 52px; padding-top: 22px; border-top: 6px solid var(--se-track); font-weight: 600; }
-.lp-keep :is(span)::before { content: ""; position: absolute; top: -13px; width: 4px; height: 20px; background: var(--se-ink); }
-.lp-keep span:first-child::before { left: 0; }
-.lp-keep span:last-child::before { right: 0; }
-.lp-data-text ~ p, .lp-data .lp-data-text { max-width: 48rem; }
-.lp-data .lp-data-text { margin-block: 40px 18px; font-size: 1.375rem; line-height: 1.45; }
+/* Domande frequenti e, sotto, quella per la guida */
+.lp-faq { max-width: 760px; }
+.lp-faq .lp-sheet { padding-top: 24px; }
+.lp-faq .co-faq:first-child { border: 0; }
+.lp-faq summary { font-size: 1.1875rem; }
+.lp-faq form { display: grid; justify-items: start; gap: 12px; padding-top: 26px; border-top: 1px solid var(--se-ink); }
+.lp-faq label { font-size: 1.1875rem; font-weight: 600; }
+.lp-faq input { width: 100%; min-height: 52px; padding: 10px 14px; border: 1px solid var(--se-edge); border-radius: var(--se-radius); background: var(--se-sheet); color: var(--se-ink); font: inherit; }
 
-/* Invito finale: la stanza accesa, con il testo in un angolo tagliato via */
-.lp-end { position: relative; }
-.lp-end img { display: block; width: 100%; height: clamp(420px, 56vw, 86svh); object-fit: cover; }
-.lp-end > div { position: absolute; left: 0; bottom: 0; display: grid; justify-items: start; gap: 18px; padding: 44px 56px 12px var(--side); background: var(--se-cabinet); }
+/* Invito finale */
+.lp-end { display: grid; align-content: center; justify-items: start; gap: 28px; max-width: 700px; min-height: 62svh; }
 
 /* Il pulsante della guida (guide/launcher.css) resta su ogni pagina, ma il blu pieno è solo dell'azione principale */
 .co-app > .co-btn.gl-open:not(:disabled) { border-color: var(--se-edge); background: var(--se-sheet); color: var(--se-ink) !important; }
@@ -198,48 +188,39 @@
 .lp-road-now { grid-column: 1; color: var(--se-ink-2); }
 .lp-road-list { grid-column: 2; grid-row: 1 / span 2; display: grid; gap: 6px; }
 
+@media (max-width: 1180px) {
+  .lp-games article { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .lp-games-row { grid-template-columns: minmax(0, 1fr) minmax(0, 460px); }
+}
 @media (max-width: 1000px) {
-  .lp-hero { grid-template-columns: minmax(0, 1fr) 17rem; gap: 24px 32px; min-height: 100svh; }
-  .lp-hero h1 { font-size: clamp(2.2rem, min(5.1vw, 11svh), 4.8rem); }
   .lp-pagemain-auth { grid-template-columns: minmax(0, 1fr); }
   .lp-public-auth { width: 100%; max-width: 560px; }
-  .lp-puzzle { grid-template-columns: minmax(0, 1fr); }
-  /* Resta in vista sopra i fili: si vede la luce che torna */
-  .lp-puzzle-room { position: sticky; top: var(--nav); z-index: 1; min-height: 0; height: 30svh; }
-  .lp-puzzle-panel { justify-self: center; width: 100%; max-width: 620px; }
-}
-/* La partita in verticale: le schermate sono alte quanto i minuti */
-@media (max-width: 900px) {
-  .lp-wide { display: none; }
-  .lp-tall { display: block; }
-  .lp-match { flex-direction: column; }
-  .lp-match li { display: grid; grid-template-columns: 40% minmax(0, 1fr); flex: none; min-height: calc(var(--min) * 21px); }
-  .lp-match-pic { position: relative; height: auto; }
-  .lp-match-pic img { position: absolute; inset: 0; }
-  .lp-match-text { padding: 12px 18px 20px 24px; }
-  .lp-match-text::before { width: 6px; height: 100%; }
-  .lp-match-text i { width: 6px; height: var(--run); }
-  .lp-match-text::after { left: -7px; top: 0; width: 20px; height: 4px; }
+  .lp-games :is(h2, h2 + p) { margin-left: 0; }
+  .lp-games-row { grid-template-columns: minmax(0, 1fr); }
+  .lp-games article { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lp-puzzle { grid-template: auto / minmax(0, 2fr) minmax(0, 3fr); }
 }
 @media (max-width: 720px) {
-  .lp-home { --side: 18px; }
   .lp-nav, .lp-menu, .lp-pagemain, .lp-footer { padding-inline: 18px; }
   .lp { --nav: 60px; }
-  .lp-puzzle-panel { padding: 40px 18px 56px; }
-  .lp-story, .lp-ask, .lp-prices, .lp-data { padding-top: 80px; }
-  .lp-report { margin-top: 80px; padding-block: 56px; }
-  .lp-report-page .co-card { padding-bottom: 40px; }
-  .lp-ask form { flex-direction: column; gap: 14px; border: 0; }
-  .lp-ask input { min-height: 60px; border-bottom: 2px solid var(--se-ink); }
-  .lp-ask form .co-btn { width: 100%; }
+  .lp-home main { padding-inline: 18px; }
+  .lp-hero { padding-block: 32px 96px; }
+  .lp-hero > p { font-size: 1.125rem; }
+  .lp-sheet { margin: 26px -18px 0; padding: 28px 18px; }
+  .lp-how li { grid-template-columns: minmax(0, 1fr); padding-bottom: 20px; }
+  .lp-how li + li { padding-top: 20px; }
+  .lp-report-page .co-card { padding-bottom: 36px; }
+  .lp-games-row { margin: 26px -18px 0; }
+  .lp-games article { grid-template-columns: minmax(0, 1fr); }
+  .lp-games article img { height: 200px; min-height: 0; }
+  .lp-games article > div { padding: 22px 18px 28px; }
+  .lp-games-own { padding-inline: 18px; }
+  .lp-puzzle { grid-template: 200px auto / minmax(0, 1fr); }
+  .lp-puzzle > div { padding-inline: 18px; }
   .lp-prices table { font-size: 1rem; }
-  .lp-prices :is(th, td) { padding: 13px 6px 13px 0; }
+  .lp-prices :is(th, td) { width: 24%; padding: 13px 6px 13px 0; }
   .lp-prices :is(th, td):first-child { width: 28%; }
-  .lp-prices-foot { grid-template-columns: minmax(0, 1fr); }
-  .lp-data { padding-bottom: 80px; }
-  .lp-data .lp-data-text { font-size: 1.25rem; }
-  .lp-end img { height: 300px; }
-  .lp-end > div { position: static; padding: 32px 18px 8px; }
+  .lp-faq form .co-btn { width: 100%; }
   .lp-pagemain { padding-block: 48px 72px; }
   .lp-public:not(.lp-public-auth) { margin: 32px -18px 0; padding: 28px 18px; }
   .lp-demo { grid-template-columns: minmax(0, 1fr); }
@@ -247,21 +228,7 @@
   .lp-road-step { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   .lp-road-list { grid-column: 1; grid-row: auto; margin-top: 6px; }
 }
-/* Schermo in verticale: il titolo sta sopra la porta, non sul pavimento */
-@media (max-aspect-ratio: 1/1) {
-  .lp-hero { grid-template-columns: minmax(0, 1fr); align-content: space-between; min-height: max(560px, 100svh); padding-block: 116px 92px; }
-  .lp-hero-room { height: 104%; }
-  .lp-hero h1 { font-size: clamp(2.2rem, max(5.6vw, min(6svh, 2.6rem)), 4.8rem); }
-}
-@media (max-aspect-ratio: 1/1) and (max-width: 720px) {
-  .lp-hero { padding-block: 88px 28px; }
-}
-/* Telefono in orizzontale: il testo copre il monitor acceso, quindi la foto si scurisce */
-@media (min-aspect-ratio: 1/1) and (max-height: 500px) {
-  .lp-hero { padding-top: 84px; }
-  .lp-hero-room { filter: brightness(.45); }
-}
 @media (prefers-reduced-motion: reduce) {
-  .is-lit .lp-puzzle-room img { animation: none; }
+  .lp-puzzle.is-lit > img { animation: none; }
   .lp-burger span, .lp-switches button::before { transition: none; }
 }

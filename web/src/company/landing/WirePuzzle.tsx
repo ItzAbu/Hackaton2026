@@ -49,7 +49,7 @@ export function WirePuzzle({ t, onSolved }: { t: HomeTexts["puzzle"]; onSolved: 
       </ul>
       <div className="lp-switches" role="group" aria-label={t.switches}>
         {NAMES.map((name, i) => (
-          <button key={name} type="button" aria-pressed={on === i} aria-label={t.switch(name)} onClick={() => flip(i)}>{name}</button>
+          <button key={name} type="button" aria-pressed={on === i} aria-disabled={solved || undefined} aria-label={t.switch(name)} onClick={() => flip(i)}>{name}</button>
         ))}
       </div>
       <p className="lp-wire-say" role="status">

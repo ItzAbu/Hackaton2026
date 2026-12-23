@@ -387,3 +387,7 @@ File: web/src/company/publicTexts.ts, web/src/company/PrivacyPage.tsx, web/src/c
 ## 2026-12-23 19:12 - cervello
 Corridoio 3D a luci spente dietro a tutte le pagine pubbliche: si ferma da fermo, foto al posto del 3D se manca WebGL.
 File: docs/design.md, web/src/company/landing/landing.css, web/src/company/routes.tsx, web/src/game/engine/OfficeCorridorBackdrop.tsx, web/src/company/SiteBackdrop.tsx, web/src/company/SiteBackdrop.test.tsx, web/src/company/siteBackdrop.css
+
+## 2026-12-23 19:27 - cervello
+Home nuova: sette sezioni lungo il corridoio, due strade chiare all'inizio, menu con Inizia e Ho un invito.
+File: web/src/company/landing, web/src/company/brand/logo.css
