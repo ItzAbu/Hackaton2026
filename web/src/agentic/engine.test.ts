@@ -5,9 +5,11 @@ import {
   MAX_LIMITS,
   type AgentDef,
   type ChatMessage,
+  type ConfirmRequest,
   type LlmRequest,
   type LoadedNetwork,
   type McpClient,
+  type RunClock,
   type RunOptions,
   type SiteAction,
   type TraceEvent,
@@ -144,11 +146,73 @@ describe("runNetwork", () => {
     expect(t.errors()).toEqual(["CAPABILITY_UNAVAILABLE"]);
   });
 
-  it("nome doppio: vince il primo", async () => {
-    const t = setup(net("n", [agent("guide", { url: "/a" }, { url: "/b", tools: ["list_rooms"] })]), { guide: () => say("ok") });
+  it("nome doppio: suffisso, e ogni nome porta alla sua destinazione", async () => {
+    const root = net("n", [agent("guide", { url: "/a", tools: ["list_rooms"] }, { url: "/b", tools: ["list_rooms"] })]);
+    const t = setup(root, { guide: relay(["list_rooms_2", { role: "x" }]) });
     await t.run();
-    expect(t.offered("guide")).toEqual(["hidden", "list_rooms"]);
-    expect(t.errors()).toEqual(["CAPABILITY_UNAVAILABLE"]);
+    expect(t.offered("guide")).toEqual(["list_rooms", "list_rooms_2"]);
+    expect(t.mcp.callTool).toHaveBeenCalledWith(`${SELF}/b`, "list_rooms", { role: "x" }, expect.anything());
+  });
+
+  it("stessa destinazione da link slot e rete collegata: una volta sola, senza errori", async () => {
+    const advisor = net("advisor", [agent("adv")], { origin: PEER });
+    const namesake = net("training", [agent("oth")], { origin: "https://other.example" });
+    const root = net("n", [agent("guide", "training")], { slots: ["training"], links: { training: advisor.url } });
+    const t = setup(root, { guide: () => say("ok") }, { connected: [advisor, namesake] });
+    await t.run();
+    expect(t.offered("guide")).toEqual(["training", "training_2"]);
+    expect(t.errors()).toEqual([]);
+  });
+
+  it("nomi per il modello: solo caratteri ammessi, al massimo 64, unici", async () => {
+    const long = "x".repeat(90);
+    const peers = ["my.network", "my_network", `${long}.a`, `${long}.b`].map((n) => net(n, [agent(n)], { origin: PEER }));
+    const script = Object.fromEntries(peers.map((p) => [p.name, () => say(p.name)]));
+    const x = "x".repeat(64);
+    const names = ["my_network", "my_network_2", x, `${x.slice(2)}_2`];
+    Object.assign(script, { guide: relay(...names.map((n): [string] => [n])) });
+    const t = setup(net("n", [agent("guide", ...peers.map((p) => p.url))]), script, { limits: { ...MAX_LIMITS, maxCallsPerPeer: 9 } }, peers);
+    expect(await t.run()).toBe(peers.map((p) => p.name).join("|"));
+    expect(t.offered("guide")).toEqual(names);
+  });
+
+  it("MCP di un altro sito: elenco e chiamate contano nei limiti remoti", async () => {
+    const url = "https://m.example/mcp";
+    const root = net("n", [agent("guide", { url, tools: ["list_rooms"] })]);
+    const one: [string, unknown] = ["list_rooms", { role: "x" }];
+    for (const limits of [{ maxCallsPerPeer: 2 }, { maxRemoteCalls: 2 }]) {
+      const t = setup(root, { guide: relay(one, one) }, { limits: { ...MAX_LIMITS, ...limits } });
+      expect(await t.run()).toContain("BUDGET_EXCEEDED");
+      expect(t.mcp.listTools).toHaveBeenCalledTimes(1);
+      expect(t.mcp.callTool).toHaveBeenCalledTimes(1);
+    }
+    const none = setup(root, { guide: () => say("ok") }, { limits: { ...MAX_LIMITS, maxRemoteCalls: 0 } });
+    expect(await none.run()).toBe("ok");
+    expect(none.mcp.listTools).not.toHaveBeenCalled();
+    expect(none.errors()).toEqual(["BUDGET_EXCEEDED"]);
+  });
+
+  it("al massimo 48 chiamate di strumenti per risposta", async () => {
+    const root = net("n", [agent("guide", { url: "/api/mcp", tools: ["list_rooms"] })]);
+    const t = setup(root, { guide: relay(...Array(50).fill(["list_rooms", { role: "x" }])) });
+    expect(await t.run()).toContain("Too many tool calls");
+    expect(t.mcp.callTool).toHaveBeenCalledTimes(48);
+  });
+
+  it("maxConcurrency vale per l'intera risposta sulle chiamate foglia, senza blocchi", async () => {
+    let running = 0;
+    let peak = 0;
+    const one: [string, unknown] = ["list_rooms", { role: "x" }];
+    const root = net("n", [agent("guide", "a", "b"), agent("a", { url: "/api/mcp", tools: ["list_rooms"] }), agent("b", { url: "/api/mcp", tools: ["list_rooms"] })]);
+    const t = setup(root, { guide: relay(["a"], ["b"]), a: relay(one, one), b: relay(one, one) });
+    vi.mocked(t.mcp.callTool).mockImplementation(async () => {
+      peak = Math.max(peak, ++running);
+      await new Promise((r) => setTimeout(r, 5));
+      running--;
+      return "ok";
+    });
+    expect(await t.run()).toBe("ok|ok|ok|ok");
+    expect(peak).toBe(2);
   });
 
   it("link slot e URL esterno; slot senza indirizzo non offerto", async () => {
@@ -218,22 +282,25 @@ describe("runNetwork", () => {
     expect(t.requests.some((r) => r.agent === "k5")).toBe(false);
   });
 
-  it("limite per sito e limite remoto totale fermano la risposta", async () => {
+  it("limite per sito e limite remoto totale tornano all'agente che chiama", async () => {
     const same = chain(4, () => PEER);
     const t = setup(same[0], chainScript(4), {}, same);
-    await expect(t.run()).rejects.toMatchObject({ code: "BUDGET_EXCEEDED" });
+    expect(await t.run()).toContain("BUDGET_EXCEEDED");
     expect(t.load).toHaveBeenCalledTimes(2);
     expect(t.errors()).toEqual(["BUDGET_EXCEEDED"]);
 
     const peer = net("p", [agent("p")], { origin: PEER });
     const u = setup(net("n", [agent("guide", peer.url)]), { guide: relay(["p"], ["p"]), p: () => say("ok") }, { limits: { ...MAX_LIMITS, maxRemoteCalls: 1 } }, [peer]);
-    await expect(u.run()).rejects.toMatchObject({ code: "BUDGET_EXCEEDED" });
+    expect(await u.run()).toMatch(/^ok\|.*BUDGET_EXCEEDED/);
   });
 
-  it("limiti di chiamate di agenti e di turni", async () => {
+  it("limiti di chiamate di agenti e di turni: fatali solo i turni del front man", async () => {
     const script = { guide: relay(["catalog"], ["catalog"]), catalog: () => say("ok") };
     const t = setup(net("n", [agent("guide", "catalog"), agent("catalog")]), script, { limits: { ...MAX_LIMITS, maxAgentCalls: 2 } });
-    await expect(t.run()).rejects.toMatchObject({ code: "BUDGET_EXCEEDED" });
+    expect(await t.run()).toMatch(/^ok\|.*BUDGET_EXCEEDED/);
+
+    const inner = setup(net("n", [agent("guide", "catalog"), agent("catalog")]), { guide: relay(["catalog"]), catalog: () => call(["nope"]) });
+    expect(await inner.run()).toContain("used all its turns");
 
     const loop = setup(ours, { guide: () => call(["nope"]) });
     await expect(loop.run()).rejects.toMatchObject({ code: "BUDGET_EXCEEDED" });
@@ -286,10 +353,16 @@ describe("runNetwork", () => {
       const confirm = vi.fn(async () => ok);
       const t = setup(root, { guide: relay(["create_game", { name: "A" }]) }, { actions: [action(run)], confirm });
       const answer = await t.run();
-      expect(confirm).toHaveBeenCalledWith({ action: "create_game", method: "POST", url: "/api/company/custom-games", args: { name: "A" } });
+      const requestId = expect.stringMatching(/^[0-9a-f-]{36}$/);
+      expect(confirm).toHaveBeenCalledWith({ action: "create_game", method: "POST", url: `${SELF}/api/company/custom-games`, args: { name: "A" }, requestId });
       expect(run).toHaveBeenCalledTimes(ok ? 1 : 0);
       expect(answer).toContain(ok ? "g1" : "ACTION_REJECTED");
       expect(t.trace.some((e) => e.type === "receipt")).toBe(ok);
+      if (ok) {
+        const id = (confirm.mock.calls[0] as unknown as [ConfirmRequest])[0].requestId;
+        expect(run).toHaveBeenCalledWith({ name: "A" }, expect.anything(), id);
+        expect(t.trace).toContainEqual({ type: "receipt", action: "create_game", requestId: id, receipt: { id: "g1" } });
+      }
     }
   });
 
@@ -307,12 +380,41 @@ describe("runNetwork", () => {
     expect(t.errors()).toEqual(["ACTION_UNKNOWN_OUTCOME", "ACTION_UNKNOWN_OUTCOME"]);
   });
 
-  it("nessuna scrittura se la conferma arriva dopo la scadenza", async () => {
-    const run = vi.fn(async () => 1);
-    const confirm = () => new Promise<boolean>((r) => setTimeout(() => r(true), 40));
-    const t = setup(root, { guide: relay(["create_game", { name: "A" }]) }, { actions: [action(run)], confirm, limits: { ...MAX_LIMITS, deadlineMs: 10 } });
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  it("la conferma ferma la scadenza, e la scadenza non interrompe l'invio", async () => {
+    let signal: AbortSignal | undefined;
+    const run = vi.fn<SiteAction["run"]>(async (_args, s) => {
+      signal = s;
+      await wait(60);
+      return 1;
+    });
+    const confirm = async () => (await wait(60), true);
+    const t = setup(root, { guide: relay(["create_game", { name: "A" }]) }, { actions: [action(run)], confirm, limits: { ...MAX_LIMITS, deadlineMs: 30 } });
     await expect(t.run()).rejects.toMatchObject({ code: "BUDGET_EXCEEDED" });
-    await new Promise((r) => setTimeout(r, 50));
+    expect(signal!.aborted).toBe(false);
+    expect(t.trace.some((e) => e.type === "receipt")).toBe(true);
+  });
+
+  it("l'interfaccia ferma l'orologio ricevuto con onClock", async () => {
+    let clock: RunClock;
+    const guide = async () => {
+      clock.pause();
+      await wait(60);
+      clock.resume();
+      return say("ok");
+    };
+    const t = setup(root, { guide }, { onClock: (c) => (clock = c), limits: { ...MAX_LIMITS, deadlineMs: 30 } });
+    expect(await t.run()).toBe("ok");
+  });
+
+  it("nessuna scrittura se la conferma arriva dopo l'annullamento", async () => {
+    const run = vi.fn(async () => 1);
+    const stop = new AbortController();
+    const confirm = async () => (stop.abort(), await wait(10), true);
+    const t = setup(root, { guide: relay(["create_game", { name: "A" }]) }, { actions: [action(run)], confirm, signal: stop.signal });
+    await expect(t.run()).rejects.toMatchObject({ name: "AbortError" });
+    await wait(30);
     expect(run).not.toHaveBeenCalled();
   });
 

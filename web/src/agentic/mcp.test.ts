@@ -39,18 +39,28 @@ describe("mcp", () => {
   });
 
   it("senza testi usa structuredContent", async () => {
-    expect(await client(server({ call: { structuredContent: { a: 1 } } })).callTool("/mcp", "t", {})).toBe('{"a":1}');
+    expect(await client(server({ call: { structuredContent: { a: 1 } } })).callTool("/api/agentic/mcp", "t", {})).toBe('{"a":1}');
   });
 
   it.each([{ call: { isError: true, content: [{ type: "text", text: "no" }] } }, { status: 500 }])("errore %o", async (opts) => {
     await expect(client(server(opts)).callTool(URL_MCP, "t", {})).rejects.toMatchObject({ code: "CAPABILITY_UNAVAILABLE" });
   });
 
+  it.each(["/api/demo", "https://noi.example/api/agentic/mcp/x", "/api/agentic/mcp/../../demo"])(
+    "sulla nostra origine solo /api/agentic/mcp: %s",
+    async (url) => {
+      const fetch = server();
+      await expect(client(fetch).listTools(url)).rejects.toMatchObject({ code: "CAPABILITY_UNAVAILABLE" });
+      await expect(client(fetch).callTool(url, "t", {})).rejects.toMatchObject({ code: "CAPABILITY_UNAVAILABLE" });
+      expect(fetch).not.toHaveBeenCalled();
+    },
+  );
+
   it("consenso rifiutato: nessuna richiesta", async () => {
     const fetch = server();
     const ensure = vi.fn(async () => Promise.reject(new AgenticError("CONSENT_REFUSED", "no")));
     await expect(client(fetch, { ensure }).listTools(URL_MCP)).rejects.toMatchObject({ code: "CONSENT_REFUSED" });
-    expect(ensure).toHaveBeenCalledWith({ origin: "https://m.example", purpose: "use MCP tools" });
+    expect(ensure).toHaveBeenCalledWith({ origin: "https://m.example", purpose: "usare gli strumenti MCP" });
     expect(fetch).not.toHaveBeenCalled();
   });
 });

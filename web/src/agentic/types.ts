@@ -209,15 +209,27 @@ export interface SiteAction {
   /** Mostrati all'utente nella conferma delle scritture */
   target: { method: string; url: string };
   available(): boolean;
-  /** Ricevuta. Dopo l'invio, timeout o rete caduta: AgenticError ACTION_UNKNOWN_OUTCOME, mai nuovi tentativi */
-  run(args: Record<string, unknown>, signal: AbortSignal): Promise<unknown>;
+  /**
+   * Ricevuta. Dopo l'invio, timeout o rete caduta: AgenticError ACTION_UNKNOWN_OUTCOME, mai nuovi tentativi.
+   * `requestId` è lo stesso mostrato nella conferma (va inviato come Idempotency-Key).
+   */
+  run(args: Record<string, unknown>, signal: AbortSignal, requestId?: string): Promise<unknown>;
 }
 
 export interface ConfirmRequest {
   action: string;
   method: string;
+  /** Indirizzo assoluto, con l'origine */
   url: string;
   args: Record<string, unknown>;
+  /** Identificativo della richiesta: lega conferma, invio e ricevuta (spec §5) */
+  requestId: string;
+}
+
+/** Orologio della scadenza: si ferma mentre l'utente legge una finestra (consenso, conferma) */
+export interface RunClock {
+  pause(): void;
+  resume(): void;
 }
 
 export type TraceEvent =
@@ -228,7 +240,7 @@ export type TraceEvent =
   | { type: "agent"; name: string; network: string; depth: number }
   | { type: "tool"; name: string; kind: "agent" | "mcp" | "network" | "action"; target?: string }
   | { type: "sly_data"; network: string; origin: string; keys: string[] }
-  | { type: "receipt"; action: string; receipt: unknown }
+  | { type: "receipt"; action: string; requestId: string; receipt: unknown }
   | { type: "error"; code: ErrorCode; message: string };
 
 export interface RunOptions {
@@ -250,5 +262,7 @@ export interface RunOptions {
   onTrace(event: TraceEvent): void;
   /** Testo della risposta del front man mentre arriva */
   onDelta?(text: string): void;
+  /** Riceve l'orologio della risposta: l'interfaccia lo ferma mentre chiede un consenso */
+  onClock?(clock: RunClock): void;
   signal?: AbortSignal;
 }

@@ -359,3 +359,7 @@ File: web/src/guide, web/src/company/routes.tsx, web/src/company/landing/parts.t
 ## 2026-12-23 06:12 - prova-agentic
 prova completa delle 7 prove di conformità
 File: web/scripts/prova-agentic.mjs, docs/agentic-web/prove.md
+
+## 2026-12-23 06:14 - correzioni-revisione
+correzioni dalla revisione di sicurezza del runtime agentico
+File: web/src/agentic/engine.ts, web/src/agentic/mcp.ts, web/src/agentic/peers.ts, web/src/agentic/actions.ts, web/src/agentic/engine.test.ts, web/src/agentic/mcp.test.ts, web/src/agentic/actions.test.ts, web/src/guide/GuidePage.tsx, web/src/guide/Dialogs.tsx, web/src/guide/guide.css, web/src/guide/trace.ts, web/src/guide/trace.test.ts

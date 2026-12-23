@@ -11,6 +11,8 @@ import {
   type LoadedNetwork,
   type Manifest,
   type McpRef,
+  type McpTool,
+  type RunClock,
   type RunOptions,
   type SiteAction,
   type ToolCall,
@@ -20,7 +22,10 @@ import {
 import { validateArgs } from "./validate";
 
 const HISTORY = 20;
-const FATAL: ErrorCode[] = ["BUDGET_EXCEEDED", "LLM_NOT_CONFIGURED", "LLM_ERROR"];
+// shortcut: tetto fisso, non nel manifest; renderlo un limite se una rete legittima lo raggiunge
+const MAX_TOOL_CALLS = 48;
+// I limiti di una singola chiamata non sono qui: tornano all'agente che chiama (fail closed)
+const FATAL: ErrorCode[] = ["LLM_NOT_CONFIGURED", "LLM_ERROR"];
 const INQUIRY: JsonSchema = { type: "object", properties: { inquiry: { type: "string" } }, required: ["inquiry"] };
 
 export function limitsFromManifest(m?: Manifest): Limits {
@@ -57,6 +62,36 @@ interface Tool {
 const keyOf = (n: LoadedNetwork) => `${n.origin}|${n.name}`;
 const absolute = (url: string, net: LoadedNetwork) => (url.startsWith("/") ? net.base + url : url);
 
+/** Scadenza fermabile; le pause si possono sovrapporre (consenso e conferma insieme) */
+function deadlineClock(ms: number) {
+  const expired = new AbortController();
+  let left = ms;
+  let since = 0;
+  let paused = 0;
+  let done = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const start = () => {
+    since = performance.now();
+    timer = setTimeout(() => expired.abort(new DOMException("Time limit reached", "TimeoutError")), left);
+  };
+  start();
+  const clock: RunClock = {
+    pause() {
+      if (done || paused++) return;
+      clearTimeout(timer);
+      left -= performance.now() - since;
+    },
+    resume() {
+      if (!done && paused && !--paused) start();
+    },
+  };
+  const end = () => {
+    done = true;
+    clearTimeout(timer);
+  };
+  return { clock, signal: expired.signal, end };
+}
+
 /** Sistema + ultimi messaggi, senza risultati di strumenti rimasti senza la richiesta */
 function recent(messages: ChatMessage[]): ChatMessage[] {
   const [system, ...rest] = messages;
@@ -70,10 +105,15 @@ function recent(messages: ChatMessage[]): ChatMessage[] {
 export async function runNetwork(opts: RunOptions): Promise<string> {
   const { limits, llm, mcp, selfOrigin, onTrace } = opts;
   const stop = new AbortController();
-  const deadline = AbortSignal.timeout(limits.deadlineMs);
+  const time = deadlineClock(limits.deadlineMs);
+  const deadline = time.signal;
   const signal = AbortSignal.any([stop.signal, deadline, ...(opts.signal ? [opts.signal] : [])]);
   let agentCalls = 0;
   let remoteCalls = 0;
+  let toolCalls = 0;
+  let busy = 0;
+  const waiting: (() => void)[] = [];
+  const listed = new Map<string, Promise<McpTool[]>>();
   const callsPerPeer = new Map<string, number>();
   const unknownOutcome = new Set<string>();
   let confirmQueue: Promise<unknown> = Promise.resolve();
@@ -99,10 +139,25 @@ export async function runNetwork(opts: RunOptions): Promise<string> {
     return JSON.stringify({ error });
   };
 
+  /** maxConcurrency per l'intera risposta, solo sulle chiamate foglia: sulle deleghe bloccherebbe */
+  async function leaf<T>(work: () => Promise<T>): Promise<T> {
+    while (busy >= limits.maxConcurrency) await new Promise<void>((resolve) => waiting.push(resolve));
+    signal.throwIfAborted();
+    busy++;
+    try {
+      return await work();
+    } finally {
+      busy--;
+      waiting.shift()?.();
+    }
+  }
+
+  /** Una chiamata rifiutata non consuma il limite */
   function countRemote(origin: string) {
     const perPeer = (callsPerPeer.get(origin) ?? 0) + 1;
-    if (++remoteCalls > limits.maxRemoteCalls) throw new AgenticError("BUDGET_EXCEEDED", "Too many remote calls");
+    if (remoteCalls >= limits.maxRemoteCalls) throw new AgenticError("BUDGET_EXCEEDED", "Too many remote calls");
     if (perPeer > limits.maxCallsPerPeer) throw new AgenticError("BUDGET_EXCEEDED", `Too many calls to ${origin}`);
+    remoteCalls++;
     callsPerPeer.set(origin, perPeer);
   }
 
@@ -166,6 +221,7 @@ export async function runNetwork(opts: RunOptions): Promise<string> {
   async function runCall(tools: Map<string, Tool>, call: ToolCall): Promise<string> {
     try {
       const { name, arguments: raw } = call.function;
+      if (++toolCalls > MAX_TOOL_CALLS) throw new AgenticError("BUDGET_EXCEEDED", "Too many tool calls");
       const tool = tools.get(name);
       if (!tool) throw new AgenticError("CAPABILITY_UNAVAILABLE", `Unknown tool "${name}"`);
       let args: unknown;
@@ -184,13 +240,20 @@ export async function runNetwork(opts: RunOptions): Promise<string> {
     }
   }
 
-  /** Strumenti offerti al modello, nell'ordine di `tools`; con due nomi uguali vince il primo */
+  /** Strumenti offerti al modello, nell'ordine di `tools`, con nomi accettati dal modello e unici */
   async function toolsFor(scope: Scope, agent: AgentDef, top: boolean): Promise<Map<string, Tool>> {
     const { net } = scope;
     const tools = new Map<string, Tool>();
+    const added = new Set<string>();
     const add = (tool: Tool) => {
-      if (tools.has(tool.name)) report(new AgenticError("CAPABILITY_UNAVAILABLE", `Duplicate tool name "${tool.name}" ignored`));
-      else tools.set(tool.name, tool);
+      // Stessa destinazione (es. rete collegata a mano e già in un link slot): una volta sola
+      const target = [tool.kind, tool.target ?? tool.name, tool.kind === "network" ? "" : tool.name].join("|");
+      if (added.has(target)) return;
+      added.add(target);
+      const base = tool.name.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 64) || "tool";
+      let name = base;
+      for (let i = 2; tools.has(name); i++) name = `${base.slice(0, 63 - String(i).length)}_${i}`;
+      tools.set(name, { ...tool, name });
     };
     for (const ref of agent.tools ?? []) {
       if (typeof ref !== "string") {
@@ -226,15 +289,29 @@ export async function runNetwork(opts: RunOptions): Promise<string> {
   async function mcpTools(ref: McpRef, net: LoadedNetwork): Promise<Tool[]> {
     const url = absolute(ref.url, net);
     try {
-      const listed = await until(mcp.listTools(url, signal));
-      const wanted = ref.tools ? ref.tools.flatMap((n) => listed.find((t) => t.name === n) ?? []) : listed;
+      const origin = new URL(url, selfOrigin).origin;
+      const count = () => {
+        if (origin !== selfOrigin) countRemote(origin);
+      };
+      // Un elenco per indirizzo e per risposta: conta una volta sola
+      let listing = listed.get(url);
+      if (!listing) {
+        count();
+        listing = leaf(() => mcp.listTools(url, signal));
+        listed.set(url, listing);
+      }
+      const all = await until(listing);
+      const wanted = ref.tools ? ref.tools.flatMap((n) => all.find((t) => t.name === n) ?? []) : all;
       return wanted.map((t) => ({
         name: t.name,
         description: t.description,
         schema: t.inputSchema ?? { type: "object" },
         kind: "mcp",
         target: url,
-        run: (args) => until(mcp.callTool(url, t.name, args, signal)),
+        run: async (args) => {
+          count();
+          return until(leaf(() => mcp.callTool(url, t.name, args, signal)));
+        },
       }));
     } catch (e) {
       if (isFatal(e)) throw e;
@@ -259,7 +336,7 @@ export async function runNetwork(opts: RunOptions): Promise<string> {
       target: url,
       run: async (args) => {
         countRemote(loaded?.origin ?? new URL(url).origin);
-        const net = loaded ?? (await until(opts.peers.load(url, signal)));
+        const net = loaded ?? (await until(leaf(() => opts.peers.load(url, signal))));
         if (scope.chain.includes(keyOf(net))) throw new AgenticError("COMPOSITION_CYCLE", `Cycle through ${net.url}`);
         if (scope.chain.length >= limits.maxDepth)
           throw new AgenticError("COMPOSITION_DEPTH", `Too many nested networks at ${net.url}`);
@@ -287,12 +364,19 @@ export async function runNetwork(opts: RunOptions): Promise<string> {
             throw new AgenticError("ACTION_UNKNOWN_OUTCOME", `${name}: outcome unknown, not retried`);
         };
         assertKnown();
+        const requestId = crypto.randomUUID();
         if (effect === "write") {
           // Una conferma alla volta
-          const asked = confirmQueue.then(() => {
+          const asked = confirmQueue.then(async () => {
             signal.throwIfAborted();
             assertKnown();
-            return opts.confirm({ action: name, method: target.method, url: target.url, args });
+            const url = new URL(target.url, selfOrigin).href;
+            time.clock.pause();
+            try {
+              return await opts.confirm({ action: name, method: target.method, url, args, requestId });
+            } finally {
+              time.clock.resume();
+            }
           });
           confirmQueue = asked.catch(() => {});
           const ok = await until(asked);
@@ -302,8 +386,14 @@ export async function runNetwork(opts: RunOptions): Promise<string> {
         }
         try {
           // Senza until: dopo l'invio è l'azione a dire se l'esito è sconosciuto
-          const receipt = (await action.run(args, signal)) ?? null;
-          onTrace({ type: "receipt", action: name, receipt });
+          // Solo l'annullamento dell'utente, non la scadenza: l'azione ha il suo timeout
+          const cancel = opts.signal ?? new AbortController().signal;
+          const receipt =
+            (await leaf(async () => {
+              assertKnown();
+              return action.run(args, cancel, requestId);
+            })) ?? null;
+          onTrace({ type: "receipt", action: name, requestId, receipt });
           return JSON.stringify(receipt);
         } catch (e) {
           if (e instanceof AgenticError && e.code === "ACTION_UNKNOWN_OUTCOME") {
@@ -328,6 +418,7 @@ export async function runNetwork(opts: RunOptions): Promise<string> {
   }
 
   onTrace({ type: "router", label: llm.label });
+  opts.onClock?.(time.clock);
   try {
     signal.throwIfAborted();
     const net = opts.network;
@@ -346,5 +437,7 @@ export async function runNetwork(opts: RunOptions): Promise<string> {
           : e;
     if (error instanceof AgenticError) onTrace({ type: "error", code: error.code, message: error.message });
     throw error;
+  } finally {
+    time.end();
   }
 }

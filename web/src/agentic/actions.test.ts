@@ -34,6 +34,12 @@ describe("create_game", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
+  it("invia l'identificativo come Idempotency-Key", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => Response.json({ id: "g1" }, { status: 201 }));
+    await createGameAction({ fetch, getToken: () => "tok" }).run(args, new AbortController().signal, "req-1");
+    expect(fetch.mock.calls[0]![1]!.headers).toMatchObject({ "Idempotency-Key": "req-1" });
+  });
+
   it("annullata prima dell'invio: nessuna richiesta", async () => {
     const fetch = vi.fn();
     await expect(run(fetch, AbortSignal.abort())).rejects.toThrow();

@@ -28,7 +28,7 @@ export function createGameAction(opts: { fetch?: typeof fetch; getToken?: () => 
     effect: "write",
     target: { method: "POST", url: URL_PATH },
     available: () => !!getToken(),
-    async run({ name, role, roomIds }, signal) {
+    async run({ name, role, roomIds }, signal, requestId) {
       const token = getToken();
       if (!token) throw new AgenticError("ACTION_REJECTED", "Accedi come azienda per creare un gioco");
       signal.throwIfAborted(); // non ancora inviata: l'esito è noto
@@ -36,7 +36,11 @@ export function createGameAction(opts: { fetch?: typeof fetch; getToken?: () => 
       try {
         res = await doFetch(URL_PATH, {
           method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+            ...(requestId && { "Idempotency-Key": requestId }),
+          },
           body: JSON.stringify({ name, role, roomIds }),
           credentials: "omit",
           redirect: "error",

@@ -63,6 +63,7 @@ export function AskDialog({ ask }: { ask: Ask }) {
       <dl className="gd-facts">
         <dt>Azione</dt><dd>{ask.req.action}</dd>
         <dt>Destinazione</dt><dd>{ask.req.method} {ask.req.url}</dd>
+        <dt>Identificativo</dt><dd>{ask.req.requestId}</dd>
       </dl>
       <p>Dati che verranno inviati:</p>
       <pre className="gd-pre" tabIndex={0}>{JSON.stringify(ask.req.args, null, 2)}</pre>

@@ -39,7 +39,7 @@ export function describeEvent(e: TraceEvent): string {
     case "agent": return `Lavora l'agente ${e.name} della rete ${e.network}`;
     case "tool": return `${TOOL_KIND[e.kind]} ${e.name}${e.target ? ` (${e.target})` : ""}`;
     case "sly_data": return `Dati di contesto passati alla rete ${e.network} (${e.origin}): ${e.keys.length ? e.keys.join(", ") : "nessuno"}`;
-    case "receipt": return `Ricevuta dell'azione ${e.action}`;
+    case "receipt": return `Ricevuta dell'azione ${e.action} (identificativo ${e.requestId})`;
     case "error": return `Errore ${e.code}: ${e.message}`;
   }
 }

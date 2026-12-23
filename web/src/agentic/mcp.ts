@@ -3,7 +3,10 @@ import { AgenticError, type Consent, type McpClient, type McpTool, type TraceEve
 
 export const MAX_RESPONSE_BYTES = 512 * 1024;
 const TIMEOUT_MS = 20_000;
+const PURPOSE = "usare gli strumenti MCP";
 const PROTOCOL = "2025-06-18";
+/** L'unico percorso della nostra origine a cui una rete può far fare POST */
+const OWN_PATH = "/api/agentic/mcp";
 
 async function* textChunks(res: Response, maxBytes: number) {
   const reader = res.body?.getReader();
@@ -140,12 +143,15 @@ export function createMcpClient(opts: { consent: Consent; onTrace(event: TraceEv
       throw unavailable("Indirizzo MCP non valido");
     }
     if (target.protocol !== "https:" && target.protocol !== "http:") throw unavailable("Indirizzo MCP non valido");
-    await opts.consent.ensure({ origin: target.origin, purpose: "use MCP tools" });
+    if (target.origin === globalThis.location?.origin && target.pathname !== OWN_PATH) {
+      throw unavailable(`Su questo sito l'unico server MCP è ${OWN_PATH}`);
+    }
+    await opts.consent.ensure({ origin: target.origin, purpose: PURPOSE });
     const url = target.href;
     try {
       let session = sessions.get(url);
       if (!session) {
-        opts.onTrace({ type: "origin", origin: target.origin, purpose: "use MCP tools" });
+        opts.onTrace({ type: "origin", origin: target.origin, purpose: PURPOSE });
         session = await open(url, signal);
         sessions.set(url, session);
       }

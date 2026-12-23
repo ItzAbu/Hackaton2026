@@ -4,7 +4,7 @@ import { AgenticError, type Consent, type LoadedNetwork, type Manifest, type Net
 import { validateNetwork } from "./validate";
 
 const TIMEOUT_MS = 20_000;
-const PURPOSE = "load agent network";
+const PURPOSE = "caricare una rete di agenti";
 
 export function parseNetworkUrl(url: string): { base: string; name: string; origin: string } {
   const invalid = () => new AgenticError("INVALID_NETWORK", "Indirizzo di rete non valido: serve un URL http(s) che finisce col nome della rete");

@@ -8,7 +8,7 @@ import { limitsFromManifest, runNetwork } from "../agentic/engine";
 import { createLlmClient } from "../agentic/llm";
 import { createMcpClient } from "../agentic/mcp";
 import { createPeerLoader, loadOwnNetwork } from "../agentic/peers";
-import { AgenticError, type ErrorCode, type LoadedNetwork, type Manifest, type TraceEvent } from "../agentic/types";
+import { AgenticError, type ErrorCode, type LoadedNetwork, type Manifest, type RunClock, type TraceEvent } from "../agentic/types";
 import { getToken } from "../company/api";
 import { PRODUCT_NAME } from "../company/brand";
 import { PublicLayout } from "../company/landing/PublicPage";
@@ -88,6 +88,7 @@ function Guide({ manifest, own }: { manifest: Manifest; own: LoadedNetwork }) {
   const lastTurn = useRef<HTMLLIElement>(null);
   const abort = useRef<AbortController | null>(null);
   const sink = useRef<(e: TraceEvent) => void>(() => {});
+  const clock = useRef<RunClock | null>(null);
   const seq = useRef(0);
   const pending = useRef(new Set<(ok: boolean) => void>());
 
@@ -109,7 +110,16 @@ function Guide({ manifest, own }: { manifest: Manifest; own: LoadedNetwork }) {
   const [runtime] = useState(() => {
     const onTrace = (e: TraceEvent) => sink.current(e);
     const consent = createConsent({
-      ask: (req) => ask("consent", req),
+      // Il tempo della risposta non scorre mentre si legge la finestra
+      ask: async (req) => {
+        const running = clock.current;
+        running?.pause();
+        try {
+          return await ask("consent", req);
+        } finally {
+          running?.resume();
+        }
+      },
       denyOrigins: manifest.peer_policy?.deny_origins ?? [],
       selfOrigin: location.origin,
       onTrace,
@@ -164,6 +174,7 @@ function Guide({ manifest, own }: { manifest: Manifest; own: LoadedNetwork }) {
         slyData: { companyLoggedIn: !!getToken(), page: "/guida" },
         limits: limitsFromManifest(manifest),
         onTrace: runtime.onTrace,
+        onClock: (c) => { clock.current = c; },
         onDelta: (piece) => update((t) => ({ answer: t.answer + piece })),
         signal: controller.signal,
       });
@@ -185,6 +196,7 @@ function Guide({ manifest, own }: { manifest: Manifest; own: LoadedNetwork }) {
 
   const connect = async (url: string) => {
     setConnecting(true);
+    setProblem(null);
     setConnectProblem(null);
     setConnectEvents([]);
     sink.current = (e) => setConnectEvents((list) => addEvent(list, e));
@@ -290,7 +302,7 @@ function TurnView({ turn }: { turn: Turn }) {
       </div>
       {receipts.map((r, i) => (
         <div key={i} className="co-alert co-alert-ok" role="status">
-          <p>Azione eseguita: {r.action}. Ricevuta:</p>
+          <p>Azione eseguita: {r.action}. Identificativo: {r.requestId}. Ricevuta:</p>
           <pre className="gd-pre" tabIndex={0}>{JSON.stringify(r.receipt, null, 2)}</pre>
         </div>
       ))}
