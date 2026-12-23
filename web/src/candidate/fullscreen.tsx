@@ -125,6 +125,21 @@ export function useFullscreenGuard(enabled: boolean, onExpire: () => void) {
   return { outside: enabled && outside, secondsLeft, dismiss };
 }
 
+/** Conto finito: la chiusura della prova va confermata dal server. */
+export function ExpiredAlert({ failed, onRetry }: { failed: boolean; onRetry: () => void }) {
+  return (
+    <div role="alertdialog" aria-modal="true" aria-labelledby="exp-title" className="gm-alert">
+      <h1 id="exp-title">Il tempo per rientrare è finito</h1>
+      {!failed ? <p>Chiusura in corso...</p> : (
+        <>
+          <p>La chiusura della prova non è arrivata al server. Controlla la connessione.</p>
+          <button className="gm-btn gm-primary" onClick={onRetry} autoFocus>Riprova</button>
+        </>
+      )}
+    </div>
+  );
+}
+
 /**
  * Pannello opaco, grande e ad alto contrasto. In modalità "fullscreen" il clic su "Torna a schermo intero"
  * chiede lo schermo intero in modo sincrono; in modalità "visibility" (niente schermo intero) "Riprendi" chiude solo l'overlay.

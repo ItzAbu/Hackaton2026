@@ -8,7 +8,7 @@ import { CandidateFlow } from "./CandidateFlow";
 const api = vi.hoisted(() => ({ getPlay: vi.fn(), finish: vi.fn(), feedback: vi.fn() }));
 vi.mock("../services", () => ({ loadApi: async () => api }));
 vi.mock("./GameScreen", () => ({ GameScreen: (p: { fullscreenRule: boolean }) => <p>STANZA{p.fullscreenRule && " con regola"}</p> }));
-vi.mock("./fullscreen", () => ({ fullscreenSupported: () => true, requestFullscreenNow: async () => false }));
+vi.mock("./fullscreen", async (real) => ({ ...(await real<object>()), fullscreenSupported: () => true, requestFullscreenNow: async () => false }));
 vi.mock("./webgl", () => ({ hasWebGL: () => true, NO_WEBGL_TEXT: "" }));
 vi.mock("./IntroScreen", () => ({ IntroScreen: () => null }));
 vi.mock("./RoomResultScreen", () => ({ RoomResultScreen: () => null }));
@@ -53,6 +53,30 @@ it("questionario già inviato: dopo la ricarica il server lo rifiuta e il modulo
   await act(async () => box.querySelector<HTMLButtonElement>("button[type=submit]")!.click());
   expect(api.feedback).toHaveBeenCalledTimes(1);
   expect(box.querySelector("form")).toBeNull();
+});
+
+it("in ripresa valgono i 30 secondi: scaduti, la prova si chiude", async () => {
+  // il vero useFullscreenGuard guarda il documento: qui lo schermo intero esiste ma non è attivo
+  Object.defineProperty(document, "fullscreenEnabled", { value: true, configurable: true });
+  document.documentElement.requestFullscreen = async () => {};
+  vi.useFakeTimers();
+  try {
+    api.finish.mockResolvedValue({ roomsSolved: 1, roomsTotal: 5, solvedCount: 3, totalPuzzles: 15, durationSec: 65, message: "" });
+    api.getPlay.mockResolvedValue({
+      status: "playing", candidateName: "G", companyName: "Acme", languages: [], rooms: [], session: { sessionId: "s", currentRoomId: "r2" },
+    });
+    await act(async () => root.render(<CandidateFlow token="t" />));
+    await act(async () => vi.advanceTimersByTime(29_000));
+    expect(box.querySelector("[role=timer]")!.textContent).toBe("1");
+    expect(api.finish).not.toHaveBeenCalled();
+    await act(async () => vi.advanceTimersByTime(1_500));
+    expect(api.finish).toHaveBeenCalledTimes(1);
+    expect(text()).toContain("Grazie per aver partecipato");
+  } finally {
+    vi.useRealTimers();
+    Reflect.deleteProperty(document, "fullscreenEnabled");
+    Reflect.deleteProperty(document.documentElement, "requestFullscreen");
+  }
 });
 
 it("a partita iniziata la stanza si monta solo dopo il clic su Riprendi", async () => {

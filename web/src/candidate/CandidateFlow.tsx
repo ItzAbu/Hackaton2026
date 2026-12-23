@@ -10,7 +10,7 @@ import { RoomResultScreen, type RoomOutcome } from "./RoomResultScreen";
 import { EndScreen } from "./EndScreen";
 import { Steps } from "./Steps";
 import { MusicToggle } from "./MusicControls";
-import { fullscreenSupported, requestFullscreenNow } from "./fullscreen";
+import { ExpiredAlert, fullscreenSupported, requestFullscreenNow, useFullscreenGuard } from "./fullscreen";
 import { RotateHint } from "./RotateHint";
 import { isTouch } from "../game/input/device";
 import { OfficeShell } from "./OfficeShell";
@@ -127,6 +127,9 @@ export function CandidateFlow({ token }: { token: string }) {
     case "resume":
       screen = (
         <ResumeScreen
+          api={api}
+          token={token}
+          onFinished={(result) => setState({ name: "end", result, fullscreenClosed: true })}
           role={info.role?.id}
           roomTitle={rooms.find((r) => r.id === state.roomId)?.title}
           fullscreenRule={fsRule}
@@ -190,11 +193,22 @@ export function CandidateFlow({ token }: { token: string }) {
 }
 
 /** Ripresa dopo ricarica o chiusura: il clic chiede lo schermo intero prima di montare la stanza. */
-function ResumeScreen({ role, roomTitle, fullscreenRule, onResume }: {
+function ResumeScreen({ api, token, role, roomTitle, fullscreenRule, onResume, onFinished }: {
+  api: GameApi; token: string; onFinished: (result: FinishResult) => void;
   role?: string; roomTitle?: string; fullscreenRule: boolean; onResume: (fullscreen: boolean) => void;
 }) {
   const [webgl] = useState(hasWebGL);
+  const [resuming, setResuming] = useState(false);
+  const [expiry, setExpiry] = useState<"sending" | "failed" | null>(null);
+  const expire = () => {
+    setExpiry("sending");
+    api.finish(token).then(onFinished).catch(() => setExpiry("failed"));
+  };
+  // Ricaricare non deve aggirare i 30 secondi. Senza WebGL non si può riprendere: niente conto, o la prova finirebbe senza rimedio.
+  // shortcut: ogni ricarica riparte da 30 s, salvare la scadenza se qualcuno ne abusa
+  const fs = useFullscreenGuard(fullscreenRule && webgl && !resuming, expire);
   async function resume() {
+    setResuming(true);
     startMusic();
     onResume(await requestFullscreenNow()); // la richiesta parte SINCRONA nel gesto
   }
@@ -205,13 +219,17 @@ function ResumeScreen({ role, roomTitle, fullscreenRule, onResume }: {
       {fullscreenRule && (
         <p role="note" className="gm-warn">
           {fullscreenSupported()
-            ? "Si gioca a schermo intero. Se ne esci hai 30 secondi per rientrare, poi la prova termina."
+            ? "Si gioca a schermo intero. Hai 30 secondi per rientrare, poi la prova termina."
             : "Se esci dall'app o cambi scheda hai 30 secondi per tornare, poi la prova termina."}
         </p>
       )}
+      {fs.outside && !expiry && (
+        <div role="timer" aria-label={`Secondi rimasti: ${fs.secondsLeft}`} className={`gm-count${fs.secondsLeft <= 10 ? " is-low" : ""}`}>{fs.secondsLeft}</div>
+      )}
+      {expiry && <ExpiredAlert failed={expiry === "failed"} onRetry={expire} />}
       {!webgl && <p role="alert" className="gm-err">{NO_WEBGL_TEXT}</p>}
       <div className="gm-actions">
-        <button className="gm-btn gm-primary" onClick={() => void resume()} disabled={!webgl}>Riprendi la prova</button>
+        <button className="gm-btn gm-primary" onClick={() => void resume()} disabled={!webgl || resuming || !!expiry}>Riprendi la prova</button>
       </div>
     </OfficeShell>
   );

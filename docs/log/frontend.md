@@ -375,3 +375,7 @@ File: web/src/guide, web/src/company/landing/PublicPage.tsx
 ## 2026-12-23 18:48 - cervello con Ruflo
 Percorso candidato: 11 punti della revisione (ripresa, rotazione, WebGL, scadenza richieste, pausa).
 File: web/src/candidate, web/src/services/httpApi.ts
+
+## 2026-12-23 19:01 - cervello
+Riprendi la prova: dopo una ricarica valgono i 30 secondi per rientrare, come durante la partita.
+File: web/src/candidate/CandidateFlow.tsx, web/src/candidate/CandidateFlow.test.tsx, web/src/candidate/RoomResultScreen.tsx, web/src/candidate/RoomResultScreen.test.tsx, web/src/candidate/fullscreen.tsx

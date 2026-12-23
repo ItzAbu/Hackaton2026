@@ -5,7 +5,8 @@ import { expect, it, vi } from "vitest";
 import { RoomResultScreen } from "./RoomResultScreen";
 
 vi.mock("./OfficeShell", () => ({ OfficeShell: ({ children }: { children: React.ReactNode }) => <main>{children}</main> }));
-vi.mock("./fullscreen", () => ({
+vi.mock("./fullscreen", async (real) => ({
+  ...(await real<object>()),
   FullscreenOverlay: () => null,
   fullscreenSupported: () => true,
   requestFullscreenNow: async () => true,

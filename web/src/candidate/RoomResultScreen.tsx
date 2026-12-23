@@ -4,7 +4,7 @@ import { ApiError, type FinishResult, type RoomSummary } from "../types/api";
 import { OfficeShell } from "./OfficeShell";
 import { puzzlesText } from "./roomsText";
 import { requestXr, useXrSupported, xrState } from "../game/engine/xr/xrState";
-import { FullscreenOverlay, fullscreenSupported, requestFullscreenNow, useFullscreenGuard } from "./fullscreen";
+import { ExpiredAlert, FullscreenOverlay, fullscreenSupported, requestFullscreenNow, useFullscreenGuard } from "./fullscreen";
 
 export interface RoomOutcome {
   roomId: string;
@@ -95,17 +95,7 @@ export function RoomResultScreen({ api, token, role, outcome, fullscreenRule, on
   const ok = outcome.reason === "solved";
   return (
     <OfficeShell title={ok ? "Stanza completata" : "Tempo scaduto"} role={role}>
-      {expiry && (
-        <div role="alertdialog" aria-modal="true" aria-labelledby="exp-title" className="gm-alert">
-          <h1 id="exp-title">Il tempo per rientrare è finito</h1>
-          {expiry === "sending" ? <p>Chiusura in corso...</p> : (
-            <>
-              <p>La chiusura della prova non è arrivata al server. Controlla la connessione.</p>
-              <button className="gm-btn gm-primary" onClick={expire} autoFocus>Riprova</button>
-            </>
-          )}
-        </div>
-      )}
+      {expiry && <ExpiredAlert failed={expiry === "failed"} onRetry={expire} />}
       {fs.outside && !expiry && (
         <FullscreenOverlay
           secondsLeft={fs.secondsLeft}
