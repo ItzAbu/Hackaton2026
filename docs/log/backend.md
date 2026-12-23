@@ -427,3 +427,7 @@ File: server/src/agentic/mcp.ts, server/src/agentic/mcp.test.ts
 ## 2026-12-22 23:43 - be-core
 T3 Agentic Web: router del modello del sito (limiti, budget, modo finto, streaming) e proxy BYOK, senza inoltrare header in arrivo
 File: server/src/agentic/llm.ts, server/src/agentic/byok.ts, server/src/agentic/upstream.ts, server/src/agentic/llm.test.ts, server/src/agentic/byok.test.ts, docs/stato-backend.md
+
+## 2026-12-23 09:34 - cervello
+Istruzioni della guida: regola per create_game (usarla solo se offerta e richiesta, con le stanze di room_catalog; il sito chiede conferma, poi riferire esito o annullamento).
+File: server/src/agentic/public.ts
