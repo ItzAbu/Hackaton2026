@@ -246,3 +246,7 @@ File: docs/agentic-web/cosa-resta.md
 ## 2026-12-23 11:46 - cervello
 Branch Agentic Web unito a main. Trace.tsx e trace.ts erano lo stesso file su Windows (build ferma, 4 test rossi): trace.ts ora è traceEvents.ts. Server 857/857, web 463/463, build e lint ok, guida provata in Edge col modello finto (pagina e pulsante della home).
 File: web/src/guide/traceEvents.ts, web/src/guide/traceEvents.test.ts, web/src/guide/Trace.tsx, web/src/guide/GuidePage.tsx, docs/agentic-web/cosa-resta.md, CLAUDE.md
+
+## 2026-12-23 12:04 - cervello
+Base per il nuovo sito: una sola barra di scorrimento (.co-app relativa), zoom bloccato solo in partita, scelta della lingua condivisa in web/src/lang.ts.
+File: web/src/company/company.css, web/index.html, web/src/candidate/GameScreen.tsx, web/src/lang.ts, web/src/guide/i18n.ts

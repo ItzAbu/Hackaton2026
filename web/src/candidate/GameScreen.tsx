@@ -73,6 +73,15 @@ export function GameScreen(props: GameScreenProps) {
     cb.current = { rooms, onFinished, onRoomDone };
   });
 
+  // Zoom bloccato solo durante la partita: nelle altre pagine serve a chi ingrandisce per leggere
+  useEffect(() => {
+    const meta = document.querySelector<HTMLMetaElement>("meta[name=viewport]");
+    if (!meta) return;
+    const before = meta.content;
+    meta.content = before + ", maximum-scale=1, user-scalable=no";
+    return () => { meta.content = before; };
+  }, []);
+
   const runFinish = useCallback(async () => {
     setClosing(true);
     setCloseError(null);

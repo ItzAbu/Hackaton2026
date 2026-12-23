@@ -18,6 +18,8 @@
   --co-series-2: var(--se-ink);
   min-height: 100%;
   height: 100%;
+  /* relative: i testi .co-sr assoluti restano qui dentro, senza allungare il documento (doppia barra) */
+  position: relative;
   overflow-y: auto;
   scroll-behavior: smooth;
   background: var(--se-cabinet);

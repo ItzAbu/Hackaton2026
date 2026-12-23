@@ -181,3 +181,10 @@ Piano dell'utente (SkillEscape_piano_completo.md), via libera a fare tutto duran
 - Guida in italiano e inglese: vince `?lang`, poi la scelta salvata, poi la lingua del browser. La preferenza resta solo nel browser (riga in docs/dati.md); il resto del sito resta in italiano.
 - Avviso P4 del controllo accettato: il controllo conta ogni chiamata MCP come scrittura, anche le letture.
 - Sito di prova documentato in inglese come strumento per chi scrive altri runtime; Otari con il modello `alibaba/qwen3.8-flash`, come consiglia la documentazione della gara.
+
+## 2026-12-23 - nuovo aspetto del sito (via libera dell'utente, "pieno controllo")
+- Obiettivo: il sito non deve sembrare fatto con l'IA. Riferimento micro1.ai per l'apertura a tutto schermo; la scena è una stanza vera del gioco. Restano linea, blu e Barlow.
+- Logo nuovo in SVG al posto dell'immagine; meno sezioni nella home, ognuna diversa; roadmap e FAQ fuori dalla home.
+- Pagine pubbliche in italiano e inglese con una scelta sola (web/src/lang.ts); gioco e aree con accesso restano in italiano.
+- Per adesso partecipa solo l'utente: la home non elenca più il team.
+- Il sito resta in rete privata: nessun tunnel e nessun hosting. La voce del 17/12 sulla pubblicazione automatica con Railway non vale: nessun hosting risulta collegato al repository.
