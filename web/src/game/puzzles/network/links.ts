@@ -1,10 +1,10 @@
 // Collegamenti di un impianto: regole di posa e nomi da leggere. Se la rete è giusta lo sa solo il server.
-import type { NetworkData, NetworkLink, NetworkSystem } from "../../../types/api";
+import type { NetworkData, NetworkLink, NetworkNode, NetworkSystem } from "../../../types/api";
 
 export const MAX_LINKS = 24;
-/** come si chiama quello che si posa */
-export const PIECE: Record<NetworkSystem, { one: string; many: string }> = {
-  electric: { one: "cavo", many: "cavi" }, water: { one: "tubo", many: "tubi" },
+/** come si chiamano quello che si posa e il punto dove si attacca */
+export const PIECE: Record<NetworkSystem, { one: string; many: string; end: string }> = {
+  electric: { one: "cavo", many: "cavi", end: "morsetto" }, water: { one: "tubo", many: "tubi", end: "attacco" },
 };
 
 /** Stessi due morsetti, in qualsiasi verso e con qualsiasi materiale. */
@@ -13,8 +13,8 @@ export const sameLink = (a: Pick<NetworkLink, "from" | "to">, b: Pick<NetworkLin
 
 /** Perché il collegamento non si può posare; null = si può. */
 export function linkError(links: NetworkLink[], link: NetworkLink): string | null {
-  if (link.from === link.to) return "Scegli due morsetti diversi.";
-  if (links.some((l) => sameLink(l, link))) return "Questi due morsetti sono già collegati.";
+  if (link.from === link.to) return "Scegli due punti diversi.";
+  if (links.some((l) => sameLink(l, link))) return "Questi due punti sono già collegati.";
   if (links.length >= MAX_LINKS) return `Hai già posato ${MAX_LINKS} collegamenti: è il massimo.`;
   return null;
 }
@@ -32,10 +32,16 @@ export function findTerminal(data: NetworkData, ref: string) {
   return undefined;
 }
 
+/** Etichetta del componente, con un numero se più componenti si chiamano uguale: "Lampada (2)". */
+export function nodeName(data: NetworkData, node: NetworkNode): string {
+  const same = data.nodes.filter((n) => n.label === node.label);
+  return same.length > 1 ? `${node.label} (${same.indexOf(node) + 1})` : node.label;
+}
+
 /** "Quadro L" */
 export function terminalName(data: NetworkData, ref: string): string {
   const f = findTerminal(data, ref);
-  return f ? `${f.node.label} ${f.terminal.label}` : ref;
+  return f ? `${nodeName(data, f.node)} ${f.terminal.label}` : ref;
 }
 
 export const materialName = (data: NetworkData, id: string): string => data.materials.find((m) => m.id === id)?.label ?? id;

@@ -1,9 +1,10 @@
 // Catalogo di PROVA del gioco per ELETTRICISTA (proposta in docs/log/decisioni.md). Solo sviluppo, solo server finto.
 // Riferimenti: CEI 64-8 (impianti utilizzatori in bassa tensione), DM 37/08, CEI EN 50110 (lavori elettrici).
 // I contenuti vanno ricontrollati da un elettricista prima dell'uso con candidati veri.
-// Prove PRATICHE = con `data.view` (wiring, panel, multimeter, procedure); TEORICHE = senza view.
+// Prove PRATICHE = con `data.view` (wiring, panel, multimeter, procedure) e impianti da costruire (network); TEORICHE = le altre.
 // Testi e soluzioni definitivi stanno solo in server/. Mai nella build di produzione (vedi services/index.ts).
-import type { Answer, Puzzle, PuzzleView } from "../../../types/api";
+import type { Answer, NetworkData, NetworkLink, Puzzle, PuzzleView } from "../../../types/api";
+import { linksMatch, type MockNet } from "../mockCheck";
 import { mockSecrets, type CatalogProp, type CatalogPuzzle, type CatalogRoom } from "../mockCatalog";
 
 const base = { hintsAvailable: 2, hintsUsed: 0, solved: false, attempts: 0 };
@@ -51,9 +52,37 @@ export function match(h: Head, pairs: [string, string][], view?: PuzzleView): Ca
   return { ...head(h), type: "match", data: { left, right: scramble(right), ...(view && { view }) } as Extract<Puzzle, { type: "match" }>["data"] };
 }
 
+/** links: una rete giusta, per devSolve e per i test. */
+function network(h: Head, data: NetworkData, solution: MockNet, links: NetworkLink[]): CatalogPuzzle {
+  secret(h, { links }, (a) => "links" in a && linksMatch(a.links, solution));
+  return { ...head(h), type: "network", data };
+}
+const lnpe = (y: number) => ["L", "N", "PE"].map((id, i) => ({ id, label: id, x: (i - 1) * 0.15, y }));
+/** come server/src/rooms/network/parts.ts */
+const POINT_OF_LIGHT: NetworkData = {
+  system: "electric",
+  nodes: [
+    { id: "q", type: "quadro", label: "Quadro", x: -1.15, y: 1.75, w: 0.5, h: 0.6, terminals: lnpe(-0.22) },
+    { id: "i", type: "interruttore", label: "Interruttore", x: -0.38, y: 0.95, w: 0.34, h: 0.4, terminals: [{ id: "1", label: "1", x: -0.08, y: -0.13 }, { id: "2", label: "2", x: 0.08, y: -0.13 }] },
+    { id: "l", type: "lampada", label: "Lampada", x: 0.38, y: 1.75, w: 0.44, h: 0.44, terminals: lnpe(0.13) },
+  ],
+  materials: [["marrone", "#7a4522"], ["nero", "#1f1f22"], ["blu", "#2b6fd4"], ["giallo-verde", "#e6cf1c", "#2f9e44"]].map(([id, color, color2]) =>
+    ({ id, label: `Filo ${id} da 1,5 mm²`, color, ...(color2 && { color2 }), size: 0.018 })),
+};
+
 // ---------------------------------------------------------------- Livello 1: Apprendista
 const apprendista: CatalogPuzzle[] = [
   // PRATICHE
+  network(H("el-1-20", 1, "circuiti", "Il punto luce", "Monta un punto luce: la lampada si accende e si spegne con l'interruttore. Rispetta i colori dei fili e collega la lampada a terra.", "L'interruttore sta sulla strada della fase, mai su quella del neutro.", "Neutro e terra vanno dal quadro alla lampada senza passare dall'interruttore."),
+    POINT_OF_LIGHT,
+    {
+      nets: [
+        { materials: ["marrone", "nero"], terminals: ["q.L", "i.1"] }, { materials: ["marrone", "nero"], terminals: ["i.2", "l.L"] },
+        { materials: ["blu"], terminals: ["q.N", "l.N"] }, { materials: ["giallo-verde"], terminals: ["q.PE", "l.PE"] },
+      ],
+      swaps: [["i.1", "i.2"]],
+    },
+    [["q.L", "i.1", "marrone"], ["i.2", "l.L", "nero"], ["q.N", "l.N", "blu"], ["q.PE", "l.PE", "giallo-verde"]].map(([from, to, material]) => ({ from, to, material }))),
   match(H("el-1-01", 1, "sicurezza", "I colori dei fili", "Collega ogni filo alla sua funzione.", "Il giallo-verde è sempre il filo di terra.", "Il blu è il neutro; marrone, nero e grigio sono le fasi."),
     [["Filo blu", "Neutro (N)"], ["Filo giallo-verde", "Protezione di terra (PE)"], ["Filo marrone", "Fase (L)"]], "wiring"),
   choice(H("el-1-02", 1, "sicurezza", "Quale interruttore apro?", "Devi cambiare il faretto del corridoio. Nel quadro vuoi togliere tensione solo alla linea delle luci del corridoio, per poi verificare con il tester. Quale interruttore abbassi?", "Leggi le targhette: cerca la linea che alimenta le luci.", "Le prese e il generale non servono: togli tensione solo dove lavori."),
@@ -203,7 +232,7 @@ export const elettricistaCatalog: CatalogRoom[] = [
     skills: ["sicurezza", "circuiti", "logica"], pool: apprendista,
     props: [
       slot({ id: "quadro-provvisorio", type: "electrical-panel", position: [-4.85, 0, -1], rotationY: W, label: "Quadro provvisorio di cantiere" }),
-      slot({ id: "scatola-derivazione", type: "junction-box", position: [-4.85, 0, 1.8], rotationY: W, label: "Scatola di derivazione" }),
+      slot({ id: "parete-montaggio", type: "install-wall", position: [-4.85, 0, 1.7], rotationY: W, label: "Parete di montaggio" }),
       slot({ id: "banco-tester", type: "workbench", position: [4.5, 0, 0.5], rotationY: E, label: "Banco con il tester" }),
       { id: "scala", type: "ladder", position: [2.8, 0, -3.3], rotationY: E, label: "Scala" },
       { id: "bobina", type: "cable-reel", position: [-2.3, 0, -3.2], label: "Bobina di cavo" },

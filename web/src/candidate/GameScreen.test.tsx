@@ -4,10 +4,14 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { GameApi } from "../services";
 import { ApiError, type GameEvent, type Puzzle, type Room, type RoomStatus, type RoomSummary } from "../types/api";
+import type { NetworkTarget, RoomSceneProps } from "../game/contracts";
 import { GameScreen } from "./GameScreen";
 
-vi.mock("../game/engine", () => ({ RoomScene: () => null, XrBoard: () => null, getBinds: () => ({ forward: [], left: [], back: [], right: [], pause: [] }), onBindsChange: () => () => {}, actionForCode: () => null, keyLabel: (c: string) => c, lockPointer: () => {} }));
+const engine = vi.hoisted(() => ({ scene: null as unknown }));
+vi.mock("../game/engine", () => ({ RoomScene: (p: unknown) => { engine.scene = p; return null; }, XrBoard: () => null, getBinds: () => ({ forward: [], left: [], back: [], right: [], pause: [] }), onBindsChange: () => () => {}, actionForCode: (c: string) => (c === "Tab" || c === "KeyP" ? "pause" : null), keyLabel: (c: string) => c, lockPointer: () => {} }));
 vi.mock("../game/puzzles/vr/VrPuzzlePanel", () => ({ VrPuzzlePanel: () => null }));
+
+vi.mock("./MusicControls", () => ({ SettingsSection: () => null }));
 
 const base = { level: 1, skill: "s", prompt: "q", hintsAvailable: 2, hintsUsed: 0, solved: false, attempts: 0 };
 const options = [{ id: "si", text: "Giusta" }, { id: "no", text: "Sbagliata" }];
@@ -81,10 +85,10 @@ const openPuzzle = (id: string) => act(async () => hook().clickProp(`o-${id}`));
 const pick = (id: string) => click(box.querySelector<HTMLElement>(`input[value=${id}]`)!);
 const types = () => server.s.events.map((e) => e.type);
 async function solve(id: string) { await openPuzzle(id); await pick("si"); await click(button("Invia")); }
-async function start(limitSec?: number) {
+async function start(limitSec?: number, fullscreenRule = false) {
   server = fakeServer(limitSec);
   await act(async () => root.render(
-    <GameScreen api={server.api} token="t" sessionId="s" sessionStartMs={Date.now()} roomId="r1" rooms={server.rooms()} fullscreenRule={false} onRoomDone={done} onFinished={() => {}} />,
+    <GameScreen api={server.api} token="t" sessionId="s" sessionStartMs={Date.now()} roomId="r1" rooms={server.rooms()} fullscreenRule={fullscreenRule} onRoomDone={done} onFinished={() => {}} />,
   ));
   await wait();
 }
@@ -93,6 +97,7 @@ beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.useFakeTimers();
   Element.prototype.scrollIntoView = () => {};
+  document.exitPointerLock = () => {}; // jsdom non ce l'ha
   done.mockReset();
   sessionStorage.clear();
   box = document.body.appendChild(document.createElement("div"));
@@ -205,4 +210,96 @@ it("chiudere e riaprire tiene aiuto e risposta, e conta le modifiche una volta s
   await wait(20_000);
   expect(server.s.events.filter((e) => e.type === "answer_change").map((e) => e.data)).toEqual([{ changes: 2 }]);
   expect(types().filter((t) => t === "hint_request")).toHaveLength(1);
+});
+
+const scene = () => engine.scene as RoomSceneProps;
+const lock = (on: boolean) => act(async () => scene().onLockChange!(on));
+/** true se il gioco si è preso il tasto (preventDefault) */
+async function press(code: string) {
+  const e = new KeyboardEvent("keydown", { code, key: code, bubbles: true, cancelable: true });
+  await act(async () => { (document.activeElement ?? document.body).dispatchEvent(e); });
+  await wait();
+  return e.defaultPrevented;
+}
+const pauseMenu = () => box.querySelector('[role=dialog][aria-label="Pausa"]');
+
+it("con l'avviso dello schermo intero Tab muove il fuoco, non apre la pausa", async () => {
+  const page = document as unknown as Record<string, unknown>, html = document.documentElement as unknown as Record<string, unknown>;
+  Object.assign(page, { fullscreenEnabled: true, fullscreenElement: html });
+  html.requestFullscreen = () => Promise.resolve();
+  try {
+    await start(600, true);
+    await lock(true);
+    page.fullscreenElement = null;
+    await act(async () => { document.dispatchEvent(new Event("fullscreenchange")); });
+    expect(text()).toContain("Sei uscito dallo schermo intero");
+    expect(await press("Tab")).toBe(false);
+    expect(pauseMenu()).toBeNull();
+    // e il fuoco non può finire sotto l'avviso
+    expect(box.querySelector(".gm-layer")!.hasAttribute("inert")).toBe(true);
+  } finally { delete page.fullscreenEnabled; delete page.fullscreenElement; delete html.requestFullscreen; }
+});
+
+it("dall'elenco si apre il pannello, chiuso il pannello il fuoco torna alla voce, e la porta si apre senza mouse", async () => {
+  await start();
+  // senza mouse agganciato Tab non è la pausa: serve ad arrivare all'elenco
+  expect(await press("Tab")).toBe(false);
+  await click(button("Enigma p1"));
+  expect(box.querySelector('[role=dialog][aria-label="Enigma p1"]')).toBeTruthy();
+  await pick("si"); await click(button("Invia")); await click(button("Chiudi e continua"));
+  expect(document.activeElement).toBe(button("Enigma p1"));
+  await click(button("Enigma p2")); await pick("si"); await click(button("Invia")); await click(button("Chiudi e continua"));
+  await click(button("Apri la porta")); await click(button("Vai avanti"));
+  await wait(2000);
+  expect(done).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ reason: "solved", solved: 2 }));
+});
+
+it("la pausa si chiude con il tasto che l'ha aperta; aperta con P, Tab muove il fuoco nel menu", async () => {
+  await start();
+  await lock(true);
+  await press("Tab"); expect(pauseMenu()).toBeTruthy();
+  await lock(false);
+  await press("Tab"); expect(pauseMenu()).toBeNull();
+  await press("KeyP"); expect(pauseMenu()).toBeTruthy();
+  expect(await press("Tab")).toBe(false); expect(pauseMenu()).toBeTruthy();
+  await press("KeyP"); expect(pauseMenu()).toBeNull();
+});
+
+it("i cavi posati sulla parete e nel pannello sono gli stessi", async () => {
+  const node = (id: string, label: string, x: number) => ({ id, type: "quadro", label, x, y: 1.75, w: 0.4, h: 0.4, terminals: ["L", "N"].map((t, i) => ({ id: t, label: t, x: i * 0.2, y: -0.1 })) });
+  server = fakeServer();
+  Object.assign(server.s.puzzles[0], { type: "network", data: { system: "electric", nodes: [node("q", "Quadro", -1), node("l", "Lampada", 1)], materials: [{ id: "blu", label: "Filo blu", color: "#00f", size: 0.02 }] } });
+  const sent = vi.spyOn(server.api, "answer");
+  await act(async () => root.render(
+    <GameScreen api={server.api} token="t" sessionId="s" sessionStartMs={Date.now()} roomId="r1" rooms={server.rooms()} fullscreenRule={false} onRoomDone={done} onFinished={() => {}} />,
+  ));
+  await wait();
+  const aimAt = (t: object) => ({ puzzleId: "p1", ...t }) as NetworkTarget;
+  const tap = (t: object) => act(async () => scene().network!.onTarget(aimAt(t)));
+  const laid = () => scene().network!.links.p1;
+
+  await tap({ terminal: "q.L" }); expect(text()).toContain("Prendi prima un cavo da una bobina");
+  await tap({ material: "blu" }); await tap({ terminal: "q.L" });
+  expect(text()).toContain("In mano: Filo blu, fissato a Quadro L");
+  await tap({ terminal: "q.L" }); expect(scene().network!.held).toEqual({ puzzleId: "p1", material: "blu", from: null });
+  await tap({ terminal: "q.L" }); await tap({ terminal: "l.L" });
+  expect(laid()).toEqual([{ from: "q.L", to: "l.L", material: "blu" }]);
+  await act(async () => scene().network!.onAim!(aimAt({ terminal: "q.N" })));
+  expect(text()).toContain("Quadro, morsetto N");
+
+  // nel pannello c'è lo stesso cavo; quello posato lì torna sulla parete e il materiale resta in mano
+  await openPuzzle("p1");
+  expect(box.querySelector(".nb-list")!.textContent).toContain("Quadro L con Lampada L, Filo blu");
+  const board = (name: string) => [...box.querySelectorAll<HTMLElement>(".nb button")].find((b) => (b.getAttribute("aria-label") ?? b.textContent) === name)!;
+  await click(board("Quadro N")); expect(text()).toContain("Prendi prima un cavo");
+  await click(board("Filo blu")); await click(board("Quadro N")); await click(board("Lampada N"));
+  expect(laid()).toHaveLength(2);
+  await click(button("Prova l'impianto"));
+  expect(sent.mock.calls[0][3]).toEqual({ links: laid() });
+  await click(button("Togli"));
+  expect(laid()).toEqual([{ from: "q.N", to: "l.N", material: "blu" }]);
+  await click(button("Chiudi"));
+  expect(scene().network!.held?.material).toBe("blu");
+  await tap({ link: 0 }); expect(laid()).toEqual([]);
+  await tap({ material: "blu" }); expect(scene().network!.held).toBeNull();
 });

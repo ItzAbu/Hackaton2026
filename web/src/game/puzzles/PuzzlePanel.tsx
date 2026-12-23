@@ -3,7 +3,7 @@ import { ApiError, type Answer, type HintResult } from "../../types/api";
 import type { PuzzlePanelProps } from "../contracts";
 import { isTouch } from "../input/device";
 import { ChoiceInput, CodeFixInput, MatchInput, NumericInput, SequenceInput } from "./types-components";
-import { CalculatorInput, MultimeterInput, PanelInput, WiringInput } from "./practical";
+import { CalculatorInput, MultimeterInput, NetworkInput, PanelInput, WiringInput } from "./practical";
 import type { Draft, PanelMemory, Work } from "./types";
 import "./puzzles.css";
 
@@ -185,6 +185,7 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track, clock
     case "numeric": body = puzzle.data.view === "multimeter" ? <MultimeterInput data={puzzle.data} {...common} />
       : puzzle.data.view === "calculator" ? <CalculatorInput data={puzzle.data} {...common} /> : <NumericInput data={puzzle.data} {...common} />; break;
     case "match": body = puzzle.data.view === "wiring" ? <WiringInput data={puzzle.data} {...common} /> : <MatchInput data={puzzle.data} ledger={puzzle.data.view === "ledger"} {...common} />; break;
+    case "network": body = <NetworkInput data={puzzle.data} {...common} />; break;
     default: body = <p>Enigma non disponibile</p>;
   }
   const available = puzzle.type !== "priority";
@@ -226,7 +227,7 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track, clock
             ? <button type="button" className="gm-btn gm-primary" onClick={close}>Chiudi e continua</button>
             : (
               <>
-                <button type="button" className="gm-btn gm-primary" onClick={doSubmit} disabled={!available || !complete || busy}>Invia</button>
+                <button type="button" className="gm-btn gm-primary" onClick={doSubmit} disabled={!available || !complete || busy}>{puzzle.type === "network" ? "Prova l'impianto" : "Invia"}</button>
                 <button type="button" className="gm-btn" onClick={doHint}
                   disabled={!available || hintBusy || busy || noHintsLeft}>Chiedi aiuto</button>
                 <button type="button" className="gm-btn" onClick={close}>Chiudi</button>

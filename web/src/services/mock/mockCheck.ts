@@ -1,6 +1,6 @@
-// Valutazione del codice libero (code-fix con expects "code") nel server finto. Solo sviluppo.
+// Valutazione del codice libero (code-fix con expects "code") e degli impianti (network) nel server finto. Solo sviluppo.
 // Niente esecuzione di codice: si confronta il testo normalizzato con le soluzioni accettate.
-import { ApiError } from "../../types/api";
+import { ApiError, type NetworkData, type NetworkLink } from "../../types/api";
 
 export const MAX_CODE_LINES = 200;
 export const MAX_CODE_BYTES = 10 * 1024;
@@ -34,4 +34,31 @@ export function validateCode(code: unknown): asserts code is string[] {
   if (new TextEncoder().encode(code.join("\n")).length > MAX_CODE_BYTES) {
     throw new ApiError(400, "validation_error", "Il codice supera i 10 KB.");
   }
+}
+
+/** 400 se i collegamenti non sono al massimo 24 o usano morsetti e materiali che non ci sono */
+export function validateLinks(data: NetworkData, links: unknown): asserts links is NetworkLink[] {
+  const ends = new Set(data.nodes.flatMap((n) => n.terminals.map((t) => `${n.id}.${t.id}`)));
+  const ok = (l: NetworkLink | null) => !!l && l.from !== l.to && ends.has(l.from) && ends.has(l.to) && data.materials.some((m) => m.id === l.material);
+  if (!Array.isArray(links) || links.length > 24 || !links.every(ok)) throw new ApiError(400, "validation_error", "Collegamenti non validi.");
+}
+
+/** swaps: coppie di morsetti scambiabili (i due di un interruttore) */
+export interface MockNet { nets: { materials: string[]; terminals: string[] }[]; swaps: [string, string][] }
+
+/** Versione breve di server/src/rooms/network/check.ts: contano i gruppi di morsetti uniti, non i singoli cavi. Senza giunzioni. */
+export function linksMatch(links: NetworkLink[], { nets, swaps }: MockNet): boolean {
+  if (swaps.length) {
+    const [[a, b], ...rest] = swaps;
+    const turn = (x: string) => (x === a ? b : x === b ? a : x);
+    return linksMatch(links, { nets, swaps: rest }) || linksMatch(links.map((l) => ({ ...l, from: turn(l.from), to: turn(l.to) })), { nets, swaps: rest });
+  }
+  const groups: Set<string>[] = [];
+  for (const { from, to } of links) {
+    const touched = groups.filter((g) => g.has(from) || g.has(to));
+    for (const g of touched) groups.splice(groups.indexOf(g), 1);
+    groups.push(new Set([from, to, ...touched.flatMap((g) => [...g])]));
+  }
+  return groups.length === nets.length && groups.every((g) => nets.some((n) =>
+    n.terminals.length === g.size && n.terminals.every((t) => g.has(t)) && links.every((l) => !g.has(l.from) || n.materials.includes(l.material))));
 }

@@ -8,7 +8,8 @@ import { useTouchMode } from "../game/input/device";
 import { ApiError, type Answer, type AnswerResult, type FinishResult, type HintResult, type Room, type RoomSummary } from "../types/api";
 import { RoomScene, XrBoard, actionForCode, keyLabel, lockPointer } from "../game/engine";
 import { PuzzlePanel } from "../game/puzzles";
-import type { Draft } from "../game/puzzles/types";
+import { useNetwork } from "../game/puzzles/network/useNetwork";
+import { WallText } from "../game/puzzles/network/WallText";
 import { VrPuzzlePanel } from "../game/puzzles/vr/VrPuzzlePanel";
 import { SceneErrorBoundary } from "./SceneErrorBoundary";
 import { useTelemetry } from "../game/telemetry";
@@ -173,6 +174,10 @@ function GameView({
   const pauseOpenRef = useRef(initialRoom.paused);
   const lockedRef = useRef(false);
   const suppressLockPauseRef = useRef(false);
+  // si giocava col mouse agganciato: solo allora va riagganciato alla ripresa, chi usa la tastiera lo perderebbe
+  const mouseRef = useRef(initialRoom.paused);
+  // tasto che ha aperto la pausa
+  const pauseCodeRef = useRef<string | null>(null);
   const binds = useBinds();
   const [ending, setEnding] = useState(false);
   const [endError, setEndError] = useState<string | null>(null);
@@ -190,7 +195,7 @@ function GameView({
   const unsureRef = useRef(false);
   const lastSyncRef = useRef(0);
   // bozze e aiuti degli enigmi: solo in memoria, finché dura la stanza
-  const draftsRef = useRef(new Map<string, Draft>());
+  const { network, draftOf, aimText, heldText } = useNetwork(room.puzzles, showBubble);
   const [hints, setHints] = useState<Record<string, HintResult[]>>({});
   const bubbleTimer = useRef<number | undefined>(undefined);
   const focusRef = useRef<{ id: string; since: number } | null>(null);
@@ -202,9 +207,11 @@ function GameView({
     [],
   );
 
-  function openPause() {
+  function openPause(code: string | null = null) {
     if (pauseOpenRef.current) return;
     pauseOpenRef.current = true;
+    pauseCodeRef.current = code;
+    if (lockedRef.current) mouseRef.current = true;
     setPauseOpen(true);
     setPauseNotice(null);
   }
@@ -213,6 +220,7 @@ function GameView({
     const was = lockedRef.current;
     lockedRef.current = l;
     setLocked(l);
+    if (l) mouseRef.current = true;
     // mouse perso mentre si gioca e non per colpa nostra (Esc del browser): si apre la pausa,
     // tranne se Esc ha fatto uscire anche dallo schermo intero: allora c'è l'overlay e il gioco non si ferma.
     if (!l && was && !suppressLockPauseRef.current && !pauseOpenRef.current && !xrState.active) {
@@ -260,9 +268,9 @@ function GameView({
     if (xrState.active && roomSolvedRef.current && !doorOpened) showBubble("Porta sbloccata! Raggiungila e usala per aprirla");
   }
 
-  /** In VR immersiva il mouse non va agganciato. */
+  /** In VR immersiva il mouse non va agganciato, e nemmeno per chi gioca senza. */
   function relock() {
-    if (!xrState.active) lockPointer();
+    if (!xrState.active && mouseRef.current) lockPointer();
   }
 
   const endRoom = useCallback(
@@ -372,7 +380,7 @@ function GameView({
   useEffect(() => {
     testHookRef.current = {
       clickProp: (id: string) => onPropClick(id),
-      enterPortal: () => { if (!endedRef.current) void endRoom("solved"); },
+      enterPortal,
     };
   });
   useEffect(() => {
@@ -385,6 +393,15 @@ function GameView({
     return () => { delete w.__escapeTest; };
   }, []);
 
+  function enterPortal() {
+    if (!endedRef.current) void endRoom("solved");
+  }
+  function leaveByButton() {
+    closePause();
+    if (doorOpened) enterPortal();
+    else setDoorOpened(true);
+  }
+
   function onPropClick(propId: string) {
     if (endedRef.current) return;
     const prop = room.scene.props.find((p) => p.id === propId);
@@ -396,6 +413,7 @@ function GameView({
       return;
     }
     if (prop.puzzleId && room.puzzles.some((p) => p.id === prop.puzzleId)) {
+      mouseRef.current = lockedRef.current;
       changeFocus(propId);
       return;
     }
@@ -410,16 +428,35 @@ function GameView({
     suppressLockPauseRef.current = !!openPuzzle || ending;
   }, [openPuzzle, ending]);
 
-  // Il tasto di pausa (azione "pause") apre il menu. Con un enigma aperto Tab serve all'editor.
-  const pauseKeysOff = !!openPuzzle || ending || pauseOpen;
+  // Schermo intero: scaduti i 30 secondi la prova termina come "Termina prova".
+  const touch = useTouchMode();
+  const fs = useFullscreenGuard(fullscreenRule && !ending, () => {
+    if (endedRef.current) return;
+    fsExpiredRef.current = true;
+    pauseOpenRef.current = false;
+    setConfirmExit(false);
+    void endRoom("exit");
+  });
+
+  // Il tasto di pausa (azione "pause") apre il menu e lo stesso tasto lo chiude. Con un enigma o un avviso aperto Tab serve al pannello.
+  // Tab è un tasto di pausa solo col mouse agganciato: senza, muove il fuoco (elenco degli enigmi, pulsanti del menu).
+  const pauseKeysOff = !!openPuzzle || ending || fs.outside;
   useEffect(() => {
     if (pauseKeysOff) return;
     const onKey = (e: KeyboardEvent) => {
+      if (e.repeat) return;
+      if (pauseOpenRef.current) {
+        const same = e.code === pauseCodeRef.current || (e.code !== "Tab" && actionForCode(e.code) === "pause");
+        // Esc fuori dallo schermo intero: è il tasto che libera il mouse e apre la pausa
+        if (!same && (e.code !== "Escape" || document.fullscreenElement)) return;
+        e.preventDefault();
+        return continueRef.current();
+      }
       const t = e.target;
       if (t instanceof HTMLElement && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName))) return;
-      if (actionForCode(e.code) === "pause") {
+      if (actionForCode(e.code) === "pause" && (e.code !== "Tab" || lockedRef.current)) {
         e.preventDefault();
-        openPause(); // prima del rilascio del mouse: così l'evento di lock perso non conta come Esc
+        openPause(e.code); // prima del rilascio del mouse: così l'evento di lock perso non conta come Esc
         document.exitPointerLock();
       }
     };
@@ -437,6 +474,8 @@ function GameView({
     closePause();
     relock(); // sincrono nel clic; se fallisce non si riapre nulla
   }
+  const continueRef = useRef(continueGame);
+  useEffect(() => { continueRef.current = continueGame; });
 
   async function enterXr() {
     const session = requestXr(); // SINCRONO nel clic
@@ -448,16 +487,6 @@ function GameView({
     setConfirmExit(false);
     void endRoom("exit");
   }
-
-  // Schermo intero: scaduti i 30 secondi la prova termina come "Termina prova".
-  const touch = useTouchMode();
-  const fs = useFullscreenGuard(fullscreenRule && !ending, () => {
-    if (endedRef.current) return;
-    fsExpiredRef.current = true;
-    pauseOpenRef.current = false;
-    setConfirmExit(false);
-    void endRoom("exit");
-  });
 
   // uscite e rientri dallo schermo intero (dove il browser lo supporta)
   const fsOutside = fs.outside && fullscreenSupported();
@@ -559,11 +588,22 @@ function GameView({
   }
 
   /** Memoria dell'enigma aperto, uguale per il pannello 2D e per quello del visore. */
-  const memoryOf = (puzzleId: string) => ({
-    loadDraft: () => draftsRef.current.get(puzzleId),
-    saveDraft: (d: Draft) => { draftsRef.current.set(puzzleId, d); },
-    hints: hints[puzzleId] ?? NO_HINTS,
-  });
+  const memoryOf = (puzzleId: string) => ({ ...draftOf(puzzleId), hints: hints[puzzleId] ?? NO_HINTS });
+
+  // Dall'elenco si apre lo stesso pannello dell'oggetto nella stanza; chiuso il pannello il fuoco torna alla voce.
+  const openerRef = useRef<HTMLElement | null>(null);
+  function openFromList(puzzleId: string, opener: HTMLElement) {
+    const prop = room.scene.props.find((p) => p.puzzleId === puzzleId);
+    if (!prop) return;
+    closePause();
+    openerRef.current = opener;
+    onPropClick(prop.id);
+  }
+  useEffect(() => {
+    if (openPuzzle || !openerRef.current) return;
+    openerRef.current.focus();
+    openerRef.current = null;
+  }, [openPuzzle]);
 
   const menuOpen = pauseOpen && !openPuzzle && !ending;
   const xrActive = useXrActive();
@@ -619,13 +659,14 @@ function GameView({
         <RoomScene
           room={room}
           doorState={doorState}
-          onPortalEnter={() => { if (!endedRef.current) void endRoom("solved"); }}
+          onPortalEnter={enterPortal}
           paused={paused}
           onPropClick={onPropClick}
           onPosition={setPosition}
           onFps={setFps}
           onLockChange={onLockChange}
-          onPause={openPause}
+          onPause={() => openPause()}
+          network={network}
           overlay3d={xrActive && openPuzzle ? (
             <VrPuzzlePanel
               key={openPuzzle.id}
@@ -635,12 +676,15 @@ function GameView({
               {...memoryOf(openPuzzle.id)}
               onClose={closePanel}
               track={track}
+              // a scatti di 10 secondi: ogni cambio ridisegna tutto il pannello
+              clock={fmtTime(left > 60 ? left - (left % 10) : left)}
             />
           ) : xrBoard}
         />
       </SceneErrorBoundary>
 
-      <div className="gm-layer">
+      {/* sotto l'avviso dello schermo intero nulla deve prendere il fuoco */}
+      <div className="gm-layer" inert={fs.outside}>
         <header className={`gm-hud${touch ? " is-touch" : ""}`} aria-label="Stato della stanza">
           <div>
             <h1>{room.title}</h1>
@@ -661,28 +705,34 @@ function GameView({
           </div>
         </header>
 
-        <ul className="gm-todo" aria-label={`Enigmi risolti ${solvedCount} di ${room.puzzles.length}`}>
+        <ul className="gm-todo" aria-label={`Enigmi risolti ${solvedCount} di ${room.puzzles.length}`} inert={!!openPuzzle || ending}>
           {room.puzzles.map((p) => {
             const state = p.solved ? "is-done" : p.id === openPuzzle?.id ? "is-now" : "";
             return (
               <li key={p.id} className={state}>
-                <span className={`gm-node ${state}`} aria-hidden />
-                <span>{p.title}{p.solved ? " (risolto)" : <span className="gm-sr"> (da risolvere)</span>}</span>
+                <button type="button" onClick={(e) => openFromList(p.id, e.currentTarget)}>
+                  <span className={`gm-node ${state}`} aria-hidden />
+                  <span>{p.title}{p.solved ? " (risolto)" : <span className="gm-sr"> (da risolvere)</span>}</span>
+                </button>
               </li>
             );
           })}
         </ul>
 
         {doorOpen && !openPuzzle && (
-          <div className="gm-plate gm-say at-door" role="status">
+          <div className="gm-plate gm-say at-door">
             <span className="gm-node is-now" aria-hidden />
-            {doorOpened ? "Attraversa il portale per entrare nella stanza successiva" : "Porta sbloccata! Raggiungila e usala per aprirla"}
+            <span role="status">{doorOpened ? "Attraversa il portale per entrare nella stanza successiva" : "Porta sbloccata! Raggiungila e usala per aprirla"}</span>
+            {/* senza mouse la porta non si può cliccare */}
+            <button type="button" className="gm-btn gm-small" onClick={leaveByButton}>{doorOpened ? "Vai avanti" : "Apri la porta"}</button>
           </div>
         )}
         {left <= 0 && !doorOpen && !ending && (
           <div className="gm-plate gm-say at-door" role="status">Tempo finito. Aspetto dal server l'esito dell'ultima risposta.</div>
         )}
         {bubble && <div className="gm-plate gm-say at-bubble" role="status">{bubble}</div>}
+
+        {!openPuzzle && !menuOpen && !ending && <WallText aim={aimText} held={heldText} />}
 
         {openPuzzle || menuOpen ? null : touch ? (
           <div className="gm-plate gm-help is-touch">Joystick: cammina. Trascina: guarda. Usa: interagisci.</div>
@@ -696,7 +746,7 @@ function GameView({
           </div>
         )}
 
-        {showInvite && !touch && <div className="gm-plate gm-say at-invite" role="status">Clicca sulla scena per guardarti intorno</div>}
+        {showInvite && !touch && <div className="gm-plate gm-say at-invite" role="status">Clicca sulla scena per guardarti intorno{!doorOpen && ", oppure apri un enigma dall'elenco"}</div>}
 
         {menuOpen && (
           <PauseMenu
@@ -725,7 +775,7 @@ function GameView({
         )}
       </div>
 
-      {showTouch && <TouchControls onPause={openPause} />}
+      {showTouch && <TouchControls onPause={() => openPause()} />}
       {touchDebugOn && <TouchDebug />}
 
       {fs.outside && !ending && (

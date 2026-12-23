@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { addLink, linkError, linkName, MAX_LINKS, removeLink, sameLink } from "./links";
+import { addLink, linkError, linkName, MAX_LINKS, removeLink, sameLink, terminalName } from "./links";
 import type { NetworkData } from "../../../types/api";
 
 const node = (id: string, label: string, terminal: string) =>
@@ -37,4 +37,9 @@ it(`al massimo ${MAX_LINKS} collegamenti`, () => {
 it("un collegamento si legge a parole", () => {
   expect(linkName(lamp, a)).toBe("Quadro L con Interruttore 1, marrone");
   expect(linkName(lamp, { ...a, to: "x.9" })).toBe("Quadro L con x.9, marrone");
+});
+
+it("due componenti con lo stesso nome si distinguono", () => {
+  const two = { ...lamp, nodes: [...lamp.nodes, node("b", "Quadro", "L")] };
+  expect([terminalName(two, "q.L"), terminalName(two, "b.L"), terminalName(two, "i.1")]).toEqual(["Quadro (1) L", "Quadro (2) L", "Interruttore 1"]);
 });

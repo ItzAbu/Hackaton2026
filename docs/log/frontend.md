@@ -403,3 +403,7 @@ File: web/src/guide, web/src/agentic, server/src/agentic, web/src/company/landin
 ## 2026-12-23 23:50 - cervello
 Crea con l'IA: bozze di stanze scritte con la chiave dell'azienda, controllate prima di salvare; aiuti dell'IA sulla singola attività.
 File: web/src/company/ai, web/src/company/room-editor, server/src/agentic/byok.ts
+
+## 2026-12-24 00:00 - cervello
+Impianti: schema 2D con mouse, tocco e tastiera, unito alla parete; enigmi apribili dall'elenco e porta apribile senza mouse.
+File: web/src/game/puzzles, web/src/candidate/GameScreen.tsx

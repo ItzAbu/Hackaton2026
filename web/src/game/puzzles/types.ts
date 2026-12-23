@@ -1,4 +1,4 @@
-import type { Answer, HintResult } from "../../types/api";
+import type { Answer, HintResult, NetworkLink } from "../../types/api";
 import type { CalcState } from "./calculator";
 
 /** Lavoro non inviato, nella forma comune al pannello 2D e a quello del visore (nomi di NavState). */
@@ -11,6 +11,8 @@ export interface Work {
   /** riga scelta (0-based) e righe modificate */
   marked?: number | null;
   edited?: number[];
+  /** cavi o tubi posati, nel pannello o sulla parete */
+  links?: NetworkLink[];
   /** solo 2D: posizione (1-based) della riga da inserire, conto della calcolatrice */
   insertAt?: number;
   calc?: CalcState;

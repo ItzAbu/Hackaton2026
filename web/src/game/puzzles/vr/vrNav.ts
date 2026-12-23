@@ -2,7 +2,7 @@
  * Navigazione degli enigmi nel visore: pressioni (su, giù, sinistra, destra, Usa, Indietro) e puntatore.
  * Logica pura, senza React né three.js. La correttezza non si calcola qui: la decide solo il server.
  */
-import type { Answer, Puzzle } from "../../../types/api";
+import type { Answer, NetworkLink, Puzzle } from "../../../types/api";
 import type { PadPress } from "../../engine/vr/vrState";
 import { parseNumber } from "../number";
 import type { Work } from "../types";
@@ -18,7 +18,7 @@ export const KEYPAD_COLS = 4;
 const MAX_DIGITS = 12;
 
 export interface NavState {
-  kind: "choice" | "sequence" | "numeric" | "match" | "codefix" | "flat";
+  kind: "choice" | "sequence" | "numeric" | "match" | "codefix" | "network" | "flat";
   /** choice/sequence/match: riga (le ultime due sono Invia e Chiedi aiuto); numeric: indice nel tastierino */
   cursor: number;
   /** match: colonna (0 sinistra, 1 destra) */
@@ -35,6 +35,8 @@ export interface NavState {
   /** match: sinistra -> destra */
   pairs: Record<string, string>;
   held: string | null;
+  /** network: cavi o tubi posati, solo da leggere: si posano e si tolgono sulla parete */
+  links: NetworkLink[];
   /** codefix: cosa chiede il server */
   expects: "line" | "line+text" | "code";
   /** codefix: righe di codice (copia, aggiornata dalle modifiche); cursore: righe, poi Invia e Chiedi aiuto */
@@ -79,7 +81,8 @@ export function resumeNav(nav: NavState, work: Work | undefined): NavState {
   if (!work) return nav;
   return {
     ...nav,
-    ids: nav.kind === "sequence" && work.order ? work.order : nav.ids,
+    ids: nav.kind === "sequence" && work.order ? work.order : nav.kind === "network" ? (work.links ?? []).map((_, i) => String(i)) : nav.ids,
+    links: work.links ?? nav.links,
     selected: work.selected ?? nav.selected,
     order: work.order ?? nav.order,
     // il testo di una riga da inserire (solo 2D) qui non ha un posto
@@ -94,7 +97,7 @@ export function resumeNav(nav: NavState, work: Work | undefined): NavState {
 function createNavBase(puzzle: Puzzle): NavState {
   const base: NavState = {
     kind: "flat", cursor: 0, col: 0, ids: [], rightIds: [], selected: null,
-    order: [], grabbed: false, text: "", pairs: {}, held: null,
+    order: [], grabbed: false, text: "", pairs: {}, held: null, links: [],
     expects: "line", lines: [], marked: null, edited: [], hasMore: false, reading: false,
   };
   switch (puzzle.type) {
@@ -116,6 +119,8 @@ function createNavBase(puzzle: Puzzle): NavState {
       };
     case "code-fix":
       return { ...base, kind: "codefix", expects: puzzle.data.expects, lines: puzzle.data.code.slice() };
+    case "network":
+      return { ...base, kind: "network" };
     default:
       return base;
   }
@@ -158,6 +163,8 @@ export function getAnswer(s: NavState): Answer | null {
       const text = s.lines[s.marked];
       return s.edited.includes(s.marked) && text.trim() !== "" ? { line: s.marked + 1, text } : null;
     }
+    case "network":
+      return s.links.length ? { links: s.links } : null;
     default:
       return null;
   }
@@ -180,6 +187,7 @@ export function navPress(s: NavState, p: PadPress): NavResult {
   switch (s.kind) {
     case "choice":
     case "sequence":
+    case "network":
       return pressList(s, p);
     case "numeric":
       return pressNumeric(s, p);
@@ -226,6 +234,7 @@ function pressList(s: NavState, p: PadPress): NavResult {
   if (p !== "use") return none(s);
   if (s.cursor === n) return { state: { ...s, grabbed: false }, effect: "submit", changed: false };
   if (s.cursor === n + 1) return { state: s, effect: "hint", changed: false };
+  if (s.kind === "network") return none(s);
   if (s.kind === "choice") {
     const selected = s.ids[s.cursor];
     return { state: { ...s, selected }, effect: null, changed: selected !== s.selected };

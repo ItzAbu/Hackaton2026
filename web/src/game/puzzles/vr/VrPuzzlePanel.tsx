@@ -72,7 +72,11 @@ interface Session {
   zones: Zone[];
   hover: string | null;
   writing: Writing | null;
+  clock: string | undefined;
 }
+
+/** clock: tempo rimasto, in alto a destra come nel pannello 2D. */
+type VrPanelProps = PuzzlePanelProps & PanelMemory & { clock?: string };
 
 function errorText(e: unknown): string {
   if (e instanceof ApiError) {
@@ -84,16 +88,16 @@ function errorText(e: unknown): string {
   return "Si è verificato un errore, riprova.";
 }
 
-function makeSession({ puzzle, loadDraft, hints }: PuzzlePanelProps & PanelMemory): Session {
+function makeSession({ puzzle, loadDraft, hints, clock }: VrPanelProps): Session {
   const draft = loadDraft?.();
   return {
     id: puzzle.id, nav: resumeNav(createNav(puzzle), draft), status: null, hint: hints?.at(-1)?.hint ?? null, solved: puzzle.solved,
     busy: false, hintBusy: false, changes: draft?.changes ?? 0, openedAt: performance.now(), acted: false, needsCenter: true, dirty: true,
-    scroll: 0, maxScroll: 0, zones: [], hover: null, writing: null,
+    scroll: 0, maxScroll: 0, zones: [], hover: null, writing: null, clock,
   };
 }
 
-export function VrPuzzlePanel(props: PuzzlePanelProps & PanelMemory) {
+export function VrPuzzlePanel(props: VrPanelProps) {
   const { puzzle } = props;
   const camera = useThree((s) => s.camera);
   const gl = useThree((s) => s.gl);
@@ -146,8 +150,8 @@ export function VrPuzzlePanel(props: PuzzlePanelProps & PanelMemory) {
 
   /** Bozza da ritrovare riaprendo, qui o nel pannello 2D. */
   const keep = (s: Session) => {
-    const { selected, order, text, pairs, lines, marked, edited } = s.nav;
-    propsRef.current.saveDraft?.({ selected, order, text, pairs, lines, marked, edited, answer: getAnswer(s.nav), changes: s.changes });
+    const { kind, selected, order, text, pairs, lines, marked, edited, links } = s.nav;
+    propsRef.current.saveDraft?.({ selected, order, text, pairs, lines, marked, edited, ...(kind === "network" && { links }), answer: getAnswer(s.nav), changes: s.changes });
   };
 
   const doSubmit = async (s: Session, a: Answer) => {
@@ -283,7 +287,7 @@ export function VrPuzzlePanel(props: PuzzlePanelProps & PanelMemory) {
     else if (r.effect === "submit" && !s.busy) {
       const a = getAnswer(s.nav);
       if (a) void doSubmit(s, a);
-      else { s.status = { kind: "err", text: "Completa la risposta prima di inviare" }; }
+      else { s.status = { kind: "err", text: s.nav.kind === "network" ? "Prima posa qualcosa sulla parete" : "Completa la risposta prima di inviare" }; }
     }
     return false;
   };
@@ -349,7 +353,7 @@ export function VrPuzzlePanel(props: PuzzlePanelProps & PanelMemory) {
     s.dirty = false;
     const w = s.writing;
     const layout = drawPanel(res.ctx, {
-      puzzle, nav: s.nav, status: s.status, hint: s.hint, solved: s.solved,
+      puzzle, nav: s.nav, status: s.status, hint: s.hint, solved: s.solved, clock: s.clock,
       scroll: s.scroll,
       keyboard: w ? { ...w.kb, hover: s.hover, system: w.input !== null } : undefined,
     });
@@ -368,6 +372,8 @@ export function VrPuzzlePanel(props: PuzzlePanelProps & PanelMemory) {
       s.status = { kind: "ok", text: "Giusto!" };
       s.dirty = true;
     }
+    const { clock } = propsRef.current;
+    if (clock !== s.clock) { s.clock = clock; s.dirty = true; }
     const mesh = groupRef.current;
 
     if (mesh) xrFrame(s, mesh);

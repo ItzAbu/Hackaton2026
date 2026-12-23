@@ -86,6 +86,12 @@ button.gm-btn.gm-small { min-height: 44px; min-width: 44px; padding: 6px 12px; }
 
 .gm-todo { position: absolute; left: max(22px, env(safe-area-inset-left)); top: 84px; display: grid; gap: 4px; justify-items: start; margin: 0; padding: 0; list-style: none; }
 .gm-todo li { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 5px 14px 5px 10px; background: var(--se-cabinet); border-radius: var(--se-radius); font-size: 1rem; line-height: 1.2; }
+/* voci cliccabili: dentro una riga alta almeno 44px, sopra i comandi a tocco */
+.gm-todo:has(button) { z-index: 6; }
+.gm-todo li:has(button) { min-height: 0; padding: 0; }
+.gm-todo button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 5px 14px 5px 10px; font: inherit; color: inherit; text-align: left; background: transparent; border: 0; border-radius: var(--se-radius); cursor: pointer; pointer-events: auto; }
+.gm-todo button:focus-visible { outline-offset: -3px; }
+.gm-todo button:hover { text-decoration: underline; text-underline-offset: 4px; }
 .gm-todo .is-done { color: var(--se-ink-2); }
 .gm-todo .is-now { font-weight: 600; }
 
@@ -98,9 +104,13 @@ button.gm-btn.gm-small { min-height: 44px; min-width: 44px; padding: 6px 12px; }
   color: var(--se-ink); background: var(--se-sheet); border: 1.5px solid var(--se-edge); border-radius: 3px;
 }
 .gm-say { position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; width: max-content; max-width: min(560px, calc(100% - 32px)); font-weight: 600; }
-.gm-say.at-door { top: 84px; }
+.gm-say.at-door { top: 84px; z-index: 6; }
+.gm-say button.gm-btn { flex: none; pointer-events: auto; }
 .gm-say.at-bubble { bottom: 84px; }
 .gm-say.at-invite { top: 62%; }
+/* parete di montaggio: che cosa si indica e che cosa si ha in mano, sotto il mirino. Vuote restano per i lettori di schermo */
+.gm-wall { position: absolute; left: 50%; top: 56%; transform: translateX(-50%); display: grid; justify-items: center; gap: 6px; width: max-content; max-width: calc(100% - 32px); font-weight: 600; text-align: center; }
+.gm-wall > :empty { padding: 0; }
 
 /* Comandi a tocco */
 .gm-touch { position: fixed; inset: 0; z-index: 5; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }

@@ -24,6 +24,7 @@ beforeEach(async () => {
 });
 
 const isPractical = (p: { data: unknown }) => !!(p.data as { view?: string }).view;
+const isNetwork = (p: { type: string }) => p.type === "network";
 
 /** una risposta sbagliata sicuramente per il tipo di enigma */
 function wrongFor(p: Puzzle): Answer {
@@ -35,6 +36,7 @@ function wrongFor(p: Puzzle): Answer {
   if ("value" in sol) return { value: sol.value + 1 };
   if ("order" in sol) return { order: [...sol.order].reverse() };
   if ("pairs" in sol) return { pairs: sol.pairs.map(([l], i, a) => [l, a[(i + 1) % a.length][1]] as [string, string]) };
+  if ("links" in sol) return { links: sol.links.slice(1) };
   throw new Error("tipo non gestito");
 }
 
@@ -95,6 +97,31 @@ describe("catalogo elettricista", () => {
         expect(new Set(picked.map((p) => p.id)).size).toBe(r.pick);
       }
     }
+  });
+});
+
+describe("impianto (network)", () => {
+  const right = () => (secrets["el-1-20"].solutionFor() as { links: { from: string; to: string; material: string }[] }).links;
+  const check = (links: ReturnType<typeof right>) => secrets["el-1-20"].check({ links });
+
+  it("contano i gruppi: interruttore girato e verso dei cavi vanno bene, colori e cavi in più no", () => {
+    const turn: Record<string, string> = { "i.1": "i.2", "i.2": "i.1" };
+    expect(check(right().map((l) => ({ from: turn[l.to] ?? l.to, to: turn[l.from] ?? l.from, material: l.material })))).toBe(true);
+    expect(check(right().map((l) => ({ ...l, material: "blu" })))).toBe(false);
+    expect(check([...right(), { from: "q.L", to: "l.L", material: "marrone" }])).toBe(false);
+    expect(check([])).toBe(false);
+  });
+
+  it("la prima stanza ha sempre l'impianto, sulla parete di montaggio; collegamenti inventati: 400", async () => {
+    for (let i = 0; i < 20; i++) expect(pick(catalog[0]).filter(isNetwork)).toHaveLength(1);
+    await api.consent(T, VERSION);
+    await api.start(T);
+    const room = await api.getRoom(T, "el-apprendista");
+    const wall = room.scene.props.find((p) => p.type === "install-wall")!;
+    expect(wall.puzzleId).toBe("el-1-20");
+    expect(new Set(room.scene.props.flatMap((p) => p.puzzleId ?? [])).size).toBe(3);
+    const err = await api.answer(T, room.id, "el-1-20", { links: [{ from: "q.L", to: "x.1", material: "blu" }] }).then(() => null, (e: unknown) => e);
+    expect((err as ApiErrorT).status).toBe(400);
   });
 });
 

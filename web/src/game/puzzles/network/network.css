@@ -1,0 +1,54 @@
+/* Schema di un impianto, nel pannello dell'enigma e nell'editor delle aziende: nessuna regola dipende dalla pagina. */
+.nb { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; color: var(--se-ink); font: 400 1rem/1.35 var(--se-font-text); }
+.nb * { box-sizing: border-box; }
+.nb p { margin: 0; }
+.nb :focus-visible { outline: 3px solid var(--se-blue-deep); outline-offset: 1px; }
+.nb i { flex: none; width: 28px; height: 14px; border: 1.5px solid var(--se-ink); border-radius: 7px; }
+
+.nb-materials { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.nb-materials button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 5px 10px; font: 600 1rem/1.2 var(--se-font-text); text-align: left; color: var(--se-ink); background: var(--se-sheet); border: 1.5px solid var(--se-edge); border-radius: var(--se-radius); cursor: pointer; }
+.nb-materials button:hover:not(:disabled) { background: var(--se-cabinet); }
+.nb-materials .nb-on, .nb-materials .nb-on:hover:not(:disabled) { background: var(--se-lamp); border-color: var(--se-ink); box-shadow: inset 0 0 0 1px var(--se-ink); }
+.nb button:disabled { cursor: default; opacity: 1; }
+.nb-says { min-height: 2.7em; color: var(--se-ink-2); }
+
+/* si vede solo se lo schema (--w) non sta nella pagina: la differenza, ingrandita, diventa l'altezza della riga */
+.nb-more { max-height: clamp(0px, calc((var(--w) - 100cqw) * 999), 3em); margin-bottom: -6px !important; overflow: hidden; font-weight: 600; }
+/* su telefono lo schema scorre di lato: i morsetti non scendono mai sotto i 44 px */
+.nb-scroll { overflow-x: auto; background: var(--se-cabinet); border: 1px solid var(--se-seam); border-radius: var(--se-radius); }
+.nb-board { position: relative; margin: 0 auto; }
+.nb-board svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.nb-wire { cursor: pointer; }
+.nb-wire path { fill: none; stroke-width: 4.5; stroke-linejoin: round; }
+.nb-wire .nb-hit { stroke: transparent; stroke-width: 14; pointer-events: stroke; }
+.nb-wire .nb-gap { stroke: var(--se-cabinet); stroke-width: 9; }
+.nb-wire .nb-edge { stroke: var(--se-ink); stroke-width: 6.5; }
+.nb-wire circle { fill: var(--se-sheet); stroke: var(--se-ink); stroke-width: 1.5; }
+.nb-wire text { font: 600 12px var(--se-font-text); fill: var(--se-ink); text-anchor: middle; dominant-baseline: central; }
+.nb-hot .nb-edge { stroke-width: 9; }
+.nb-hot circle { fill: var(--se-lamp); }
+.nb-node { position: absolute; background: var(--se-sheet); border: 1.5px solid var(--se-edge); border-radius: 6px; pointer-events: none; }
+.nb-node span { position: absolute; left: 2px; right: 2px; transform: translateY(-50%); font-size: .9rem; font-weight: 600; line-height: 1.05; text-align: center; overflow-wrap: anywhere; }
+.nb-end { position: absolute; display: grid; place-items: center; padding: 2px; font: 600 .85rem/1.05 var(--se-font-text); color: var(--se-ink); background: transparent; border: 0; cursor: pointer; }
+.nb-end::before { content: ""; position: absolute; inset: 3px; z-index: -1; background: var(--se-plate); border: 1.5px solid var(--se-edge); border-radius: 4px; }
+.nb-board button { z-index: 1; }
+.nb-end:hover:not(:disabled)::before { border-color: var(--se-ink); }
+.nb-end.nb-joined::before { border-color: var(--se-ink); border-bottom-width: 5px; }
+.nb-end.nb-joined.nb-up::before { border-bottom-width: 1.5px; border-top-width: 5px; }
+.nb-end.nb-on::before { background: var(--se-lamp); border-color: var(--se-ink); box-shadow: 0 0 0 1.5px var(--se-ink); }
+
+.nb-form { display: grid; grid-template-columns: 1fr 1fr 1.4fr auto; gap: 8px; align-items: end; }
+.nb-form label { display: grid; gap: 2px; min-width: 0; font-weight: 600; }
+.nb-form select { width: 100%; min-width: 0; min-height: 44px; padding: 6px 8px; font: 400 1rem/1.3 var(--se-font-text); color: var(--se-ink); background-color: var(--se-sheet); border: 1.5px solid var(--se-edge); border-radius: var(--se-radius); }
+.nb-form .gm-btn { min-height: 44px; }
+.nb-count { font-weight: 600; }
+.nb-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.nb-list li { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 2px 0; border-top: 1px solid var(--se-seam); }
+.nb-list b { min-width: 1.4em; text-align: right; }
+.nb-list span { flex: 1; min-width: 0; }
+
+@media (max-width: 720px) {
+  .nb-says { min-height: 4.05em; }
+  .nb-form { grid-template-columns: 1fr 1fr; }
+  .nb-form label:nth-of-type(3) { grid-column: 1; }
+}

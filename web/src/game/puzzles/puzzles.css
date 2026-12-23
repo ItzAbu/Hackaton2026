@@ -10,8 +10,9 @@
 .pz-tool, .pz-use { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); align-content: start; }
 /* il codice ha bisogno di righe più lunghe */
 @media (min-width: 1100px) { .pz-root:has(.pz-code, .pz-ed) { width: min(660px, 52vw); } }
+@media (min-width: 721px) and (min-height: 501px) { .pz-root:has(.nb) { width: min(780px, 100%); } }
 
-.pz-steps summary { display: flex; align-items: center; gap: 8px; width: fit-content; min-height: 40px; margin: -4px 0; color: var(--se-blue-deep); text-decoration: underline; text-underline-offset: 4px; list-style: none; cursor: pointer; }
+.pz-steps summary { display: flex; align-items: center; gap: 8px; width: fit-content; min-height: 44px; margin: -6px 0; color: var(--se-blue-deep); text-decoration: underline; text-underline-offset: 4px; list-style: none; cursor: pointer; }
 .pz-steps summary::-webkit-details-marker { display: none; }
 .pz-steps summary::before { content: ""; width: 7px; height: 7px; margin-top: -3px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .pz-steps[open] summary::before { margin-top: 4px; transform: rotate(225deg); }
@@ -224,7 +225,7 @@ button.pz-line:disabled, button.pz-gap:disabled { opacity: 1; }
 }
 
 @media (pointer: coarse) {
-  .pz-steps summary { min-height: 44px; margin: 0; }
+  .pz-steps summary { margin: 0; }
   .pz-root .pz-gap, .pz-root .pz-gap:hover:not(:disabled), .pz-root .pz-gap.pz-sel { height: 24px; }
 }
 
@@ -247,6 +248,8 @@ button.pz-line:disabled, button.pz-gap:disabled { opacity: 1; }
   .pz-head { padding: 10px 18px 3px; }
   .pz-clock { display: block; font-size: 1.35rem; line-height: 1; }
   .pz-body { grid-template: auto auto 1fr / minmax(0, 2fr) minmax(0, 3fr); gap: 4px 24px; padding-top: 3px; font-size: 1rem; line-height: 1.35; }
+  /* lo schema di un impianto chiede più larghezza */
+  .pz-body:has(.nb) { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: 4px 18px; }
   .pz-tool { display: contents; }
   .pz-prompt { grid-area: 1 / 1; }
   .pz-steps { grid-area: 2 / 1; }

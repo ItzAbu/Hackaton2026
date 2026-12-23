@@ -3,6 +3,8 @@ import { TouchControls } from "../../candidate/TouchControls";
 import { lockPointer, RoomScene } from "../../game/engine";
 import { useTouchMode } from "../../game/input/device";
 import { PuzzlePanel } from "../../game/puzzles";
+import { useNetwork } from "../../game/puzzles/network/useNetwork";
+import { WallText } from "../../game/puzzles/network/WallText";
 import { ApiError, type Answer, type AnswerResult, type HintResult, type Room } from "../../types/api";
 import type { RoomPreviewProps } from "./RoomPreview";
 
@@ -30,6 +32,7 @@ export default function PreviewStage({ room: source, checkAnswer, hintsOf }: Omi
     () => ({ ...source, puzzles: source.puzzles.map((p) => ({ ...p, ...(progress[p.id] ?? NOT_STARTED) })) }),
     [source, progress],
   );
+  const { network, draftOf, aimText, heldText } = useNetwork(room.puzzles, setBubble);
   const solvedCount = room.puzzles.filter((p) => p.solved).length;
   const allSolved = solvedCount === room.puzzles.length;
   const open = room.puzzles.find((p) => p.id === openId);
@@ -80,6 +83,7 @@ export default function PreviewStage({ room: source, checkAnswer, hintsOf }: Omi
         onPropClick={onPropClick}
         onPortalEnter={() => setDone(true)}
         onLockChange={setLocked}
+        network={network}
       />
       {touch && playing && <TouchControls onPause={noop} />}
 
@@ -101,6 +105,7 @@ export default function PreviewStage({ room: source, checkAnswer, hintsOf }: Omi
             Porta aperta: attraversa il portale
           </div>
         )}
+        {playing && <WallText aim={aimText} held={heldText} />}
         {playing && bubble && <div className="gm-plate gm-say at-bubble" role="status">{bubble}</div>}
         {playing && (
           <div className={`gm-plate gm-help${touch ? " is-touch" : ""}`}>
@@ -124,6 +129,7 @@ export default function PreviewStage({ room: source, checkAnswer, hintsOf }: Omi
           puzzle={open}
           submit={(a) => submit(open.id, a)}
           requestHint={async () => hint(open.id)}
+          {...draftOf(open.id)}
           track={noop}
           onClose={closePanel}
         />

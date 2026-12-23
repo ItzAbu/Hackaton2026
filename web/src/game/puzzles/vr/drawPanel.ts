@@ -6,6 +6,7 @@
 import type { Puzzle } from "../../../types/api";
 import { KB_CHARS, KB_SPECIAL, type KbState } from "./vrKeyboard";
 import { CODE_ROWS, codeOf, KEYPAD, KEYPAD_COLS, listRows, type NavState } from "./vrNav";
+import { linkName, PIECE } from "../network/links";
 import { parseNumber } from "../number";
 
 export const SCALE = 2;
@@ -22,6 +23,8 @@ export interface PanelModel {
   status: PanelStatus | null;
   hint: string | null;
   solved: boolean;
+  /** tempo rimasto nella stanza, in alto a destra */
+  clock?: string;
   /** prima riga visibile: non dipende dal cursore, altrimenti la lista scapperebbe sotto il raggio */
   scroll?: number;
   /** scrittura di una riga in corso; system: c'è la tastiera del visore, niente tasti disegnati */
@@ -163,7 +166,13 @@ export function drawPanel(ctx: CanvasRenderingContext2D, m: PanelModel): PanelLa
   // titolo
   font(ctx, 56);
   ctx.fillStyle = C.ink;
-  ctx.fillText(fit(ctx, puzzle.title, innerW), PAD, 50);
+  const clockW = m.clock ? ctx.measureText(m.clock).width + 24 : 0;
+  ctx.fillText(fit(ctx, puzzle.title, innerW - clockW), PAD, 50);
+  if (m.clock) {
+    ctx.textAlign = "right";
+    ctx.fillText(m.clock, W - PAD, 50);
+    ctx.textAlign = "left";
+  }
 
   if (m.keyboard) {
     drawKeyboard(ctx, m.keyboard);
@@ -230,6 +239,13 @@ function moreRow(ctx: CanvasRenderingContext2D, nav: NavState, yy: number): void
 function drawList(ctx: CanvasRenderingContext2D, m: PanelModel, top: number): void {
   const { nav, puzzle } = m;
   const n = nav.ids.length;
+  const net = puzzle.type === "network" ? puzzle.data : null;
+  if (net && n === 0) {
+    const { one } = PIECE[net.system];
+    ctx.fillStyle = C.ink;
+    ctx.fillText(shrink(ctx, `Nessun ${one} posato. Chiudi e posa i ${PIECE[net.system].many} sulla parete.`, W - PAD * 2, 44, "normal"), PAD, top + ROW_H / 2);
+    top += ROW_STEP;
+  }
   const off = offset(nav);
   const total = n + 2 + off;
   const visible = visibleRows(top);
@@ -242,10 +258,11 @@ function drawList(ctx: CanvasRenderingContext2D, m: PanelModel, top: number): vo
     const at = i === nav.cursor;
     zone(x, yy, w, ROW_H, i);
     if (i === n) {
-      row(ctx, x, yy, w, ROW_H, m.solved ? "Fatto" : "Invia", at, { center: true, bold: true, color: m.solved ? C.dim : C.ink });
+      row(ctx, x, yy, w, ROW_H, m.solved ? "Fatto" : net ? "Prova l'impianto" : "Invia", at, { center: true, bold: true, color: m.solved ? C.dim : C.ink });
     } else if (i === n + 1) {
       row(ctx, x, yy, w, ROW_H, "Chiedi aiuto", at, { center: true });
     } else {
+      if (net) { row(ctx, x, yy, w, ROW_H, `${i + 1}. ${linkName(net, nav.links[i])}`, at); continue; }
       const id = nav.ids[i];
       const text = optionText(puzzle, "main", id);
       if (nav.kind === "choice") {

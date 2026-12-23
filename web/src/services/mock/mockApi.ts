@@ -1,7 +1,7 @@
 // Server finto in memoria, flusso a 5 stanze con enigmi a caso (proposta in docs/log/decisioni.md). Solo sviluppo.
 import { ApiError, type Answer, type AnswerResult, type Language, type LanguageId, type Puzzle, type Room, type RoomStatus, type RoomSummary, type RoleInfo } from "../../types/api";
 import type { GameApi } from "../gameApi";
-import { validateCode } from "./mockCheck";
+import { validateCode, validateLinks } from "./mockCheck";
 import { LANGUAGES, mockCatalog, mockSecrets, type CatalogPuzzle, type CatalogRoom } from "./mockCatalog";
 import { assistenzaCatalog } from "./assistenza/catalog";
 import { contabileCatalog } from "./contabile/catalog";
@@ -113,26 +113,31 @@ const hasCode = (p: CatalogPuzzle) => "code" in p.data && Array.isArray(p.data.c
 
 const isLogic = (p: CatalogPuzzle) => p.skill === "logica";
 
+const isNetwork = (p: Pick<Puzzle, "type">) => p.type === "network";
+/** la parete di montaggio riceve solo impianti e un impianto va solo lì */
+const wallsOf = (c: CatalogRoom) => c.props.filter((p) => p.type === "install-wall").length;
+
 const isPractical = (p: CatalogPuzzle) => "view" in p.data && !!p.data.view;
 
 // Estrae pick enigmi a caso. Sviluppatore: almeno metà con codice e uno di logica. Altri ruoli: almeno una prova pratica (con view) e una teorica.
 // Gli enigmi con codice si rendono nel linguaggio scelto.
 // Si rimescola finché le regole sono rispettate (i pool sono grandi: pochi tentativi).
 export function pickPuzzles(c: CatalogRoom, language: LanguageId = "python"): Puzzle[] {
-  const pool = [...c.pool];
+  const pool = c.pool.filter((p) => !isNetwork(p)), walls = wallsOf(c);
   let picked: CatalogPuzzle[] = [];
   for (let attempt = 0; attempt < 1000; attempt++) {
     for (let i = pool.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
-    picked = pool.slice(0, c.pick);
+    picked = pool.slice(0, c.pick - walls);
     const ok = c.role
       ? picked.some(isPractical) && picked.some((p) => !isPractical(p))
       : picked.filter(hasCode).length >= Math.ceil(c.pick / 2) && picked.some(isLogic);
     if (ok) break;
   }
-  return picked.map(({ variants, ...p }) => {
+  const networks = c.pool.filter(isNetwork).sort(() => Math.random() - 0.5).slice(0, walls);
+  return [...networks, ...picked].map(({ variants, ...p }) => {
     const puzzle = structuredClone(p) as Puzzle;
     if (variants && language in variants) puzzle.data = structuredClone(variants[language].data) as never;
     return puzzle;
@@ -165,6 +170,7 @@ function submit(roomId: string, puzzleId: string, answer: Answer | null): Answer
   if (!s.puzzles) throw new ApiError(409, "conflict", "Stanza non ancora aperta.");
   if (answer && "code" in answer) validateCode(answer.code);
   const p = puzzleOf(s, puzzleId);
+  if (answer && "links" in answer && p.type === "network") validateLinks(p.data, answer.links);
   if (p.solved) throw new ApiError(409, "conflict", "Enigma già risolto.");
   p.attempts += 1;
   const secret = mockSecrets[puzzleId];
@@ -236,9 +242,8 @@ export const mockApi: GameApi = {
       s.pauseAtStart = pauseUsedMs();
       s.status = "playing";
     }
-    const ids = s.puzzles.map((p) => p.id);
-    let k = 0;
-    const props = c.props.map(({ slot, ...p }) => (slot ? { ...p, puzzleId: ids[k++] } : p));
+    const next = { wall: s.puzzles.filter(isNetwork).values(), other: s.puzzles.filter((p) => !isNetwork(p)).values() };
+    const props = c.props.map(({ slot, ...p }) => (slot ? { ...p, puzzleId: next[p.type === "install-wall" ? "wall" : "other"].next().value?.id } : p));
     const room: Room = {
       id: c.id, title: c.title, level: c.level, timeLimitSec: c.timeLimitSec, remainingSec: remainingSec(c, s),
       paused: state.pausedAt > 0, pauseLeftSec: pauseLeftSec(),

@@ -1,10 +1,12 @@
 import { useState, type KeyboardEvent } from "react";
-import type { ChoiceData, MatchData, NumericData } from "../../types/api";
+import type { ChoiceData, MatchData, NetworkData, NumericData } from "../../types/api";
 import type { TypeProps } from "./types";
 import { ReadValue, Steps } from "./types-components";
 import { CALC_START, calcPress, OPS, type CalcState } from "./calculator";
 import { parseNumber } from "./number";
 import { CodeBlock, languageOf } from "./highlight";
+import { NetworkBoard } from "./network/NetworkBoard";
+import { PIECE } from "./network/links";
 
 /* Presentazioni delle prove pratiche (data.view). Il formato di answer è quello dei componenti base. */
 
@@ -19,6 +21,25 @@ function wireLook(text: string): { bg: string; label: string } {
   ];
   for (const [re, bg, label] of map) if (re.test(t)) return { bg, label };
   return { bg: "#6c727c", label: "" };
+}
+
+/** Impianto da costruire: gli stessi collegamenti della parete di montaggio. */
+export function NetworkInput({ data, disabled, onAnswer, work }: TypeProps<NetworkData>) {
+  const [links, setLinks] = useState(work?.links ?? []);
+  const { one, end } = PIECE[data.system];
+  return (
+    <div className="pz-tool">
+      <Steps items={[
+        `Scegli un ${one}, tocca un ${end} e poi un altro: il ${one} resta posato. Puoi farlo anche con i campi sotto lo schema.`,
+        `Per togliere un ${one} toccalo nello schema, oppure premi Togli nell'elenco.`,
+        "Quando hai finito premi Prova l'impianto.",
+      ]} />
+      <div className="pz-use">
+        <NetworkBoard data={data} links={links} disabled={disabled}
+          onChange={(next) => { setLinks(next); onAnswer(next.length ? { links: next } : null, true, { links: next }); }} />
+      </div>
+    </div>
+  );
 }
 
 export function WiringInput({ data, disabled, onAnswer, work }: TypeProps<MatchData>) {
