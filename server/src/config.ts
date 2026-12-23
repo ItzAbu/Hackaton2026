@@ -65,5 +65,6 @@ export const config = {
     peerTrainingUrl: (process.env.AGENTIC_PEER_TRAINING_URL ?? "").trim(),
     denyOrigins: envList(process.env.AGENTIC_DENY_ORIGINS),
     timeoutMs: 60_000, // non da env: i test lo abbassano
+    byokTimeoutMs: 180_000, // fino all'ultimo carattere: "Crea con l'IA" riceve più stanze in una risposta sola
   },
 };

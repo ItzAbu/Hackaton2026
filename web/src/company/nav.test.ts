@@ -16,6 +16,7 @@ it.each([
   ["/company/positions", "/company/candidates", "Posizioni", "Inizio / Candidati / Posizioni"],
   ["/company/games", "/company/games", "Giochi", "Inizio / Giochi"],
   ["/company/games/new", "/company/games", "Crea gioco", "Inizio / Giochi / Crea gioco"],
+  ["/company/games/ai", "/company/games", "Crea con l'IA", "Inizio / Giochi / Crea con l'IA"],
   ["/company/games/sviluppatore", "/company/games", "Dettaglio gioco", "Inizio / Giochi / Sviluppatore"],
   ["/company/games/abc/edit", "/company/games", "Modifica gioco", "Inizio / Giochi / Modifica"],
   ["/company/rooms", "/company/games", "Le mie stanze", "Inizio / Giochi / Le mie stanze"],

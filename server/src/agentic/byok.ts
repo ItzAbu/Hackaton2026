@@ -19,7 +19,7 @@ export const byokRoutes: FastifyPluginAsync = async (app) => {
     if (!config.agentic.byokRouters.includes(router)) throw new AppError(400, "validation_error", "Router non ammesso");
     const input = parse(byokSchema, req.body);
 
-    const res = await callUpstream(router, authorization, input);
+    const res = await callUpstream(router, authorization, input, config.agentic.byokTimeoutMs);
     if (!input.stream) return readJson(res);
     return reply
       .header("Content-Type", "text/event-stream; charset=utf-8")

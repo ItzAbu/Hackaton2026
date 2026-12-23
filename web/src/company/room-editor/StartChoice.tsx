@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { activitiesCount } from "../customGames";
+import { Link } from "../router";
 import { countActivities } from "./draft";
 import type { RoomDraft, RoomTemplate } from "./types";
 
@@ -26,6 +27,7 @@ export function StartChoice({ onPick }: { onPick: (draft?: RoomDraft) => void })
       </header>
       <div className="co-actions">
         <button type="button" className="co-btn co-btn-primary" onClick={() => onPick()}>Stanza vuota</button>
+        <Link to="/company/games/ai" className="co-btn co-btn-secondary">Falla scrivere all'IA</Link>
       </div>
       <section className="co-card" aria-labelledby="re-h-templates">
         <h3 id="re-h-templates">Parti da un modello</h3>

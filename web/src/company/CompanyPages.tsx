@@ -16,6 +16,7 @@ import { ReviewPage } from "./ReviewPage";
 import { RoomsPage } from "./RoomsPage";
 import { SettingsPage } from "./SettingsPage";
 import { Shell } from "./Shell";
+import { AiPage } from "./ai/AiPage";
 import { PositionsPage, TeamPage } from "./SoonPages";
 import { ReportsPage } from "./reports/ReportsPage";
 
@@ -36,6 +37,7 @@ function pageFor(path: string): ReactNode {
   if (path === "/company/compare") return <ComparePage />;
   if (path === "/company/games") return <GamesPage />;
   if (path === "/company/games/new") return <GameEditorPage key="new" />;
+  if (path === "/company/games/ai") return <AiPage />;
   if ((m = /^\/company\/games\/([^/]+)\/edit$/.exec(path)))
     return <GameEditorPage key={m[1]} id={decodeURIComponent(m[1])} />;
   if ((m = /^\/company\/games\/([^/]+)$/.exec(path)))

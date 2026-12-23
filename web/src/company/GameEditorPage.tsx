@@ -149,6 +149,7 @@ function Editor({ games, own, game }: { games: Game[]; own: CustomRoomItem[]; ga
             })}
           </ul>
         )}
+        <p className="co-caption co-top">Non sai da dove partire? <Link to="/company/games/ai">Fai scrivere una bozza all'IA</Link>.</p>
       </section>
 
       {base && <section className="co-card" aria-labelledby="co-h-rooms">

@@ -1,0 +1,30 @@
+/* "Crea con l'IA". Il resto viene da company.css (co-*) e room-editor.css (re-more). */
+.ai-set { min-width: 0; margin: 0; padding: 0; border: 0; }
+.co-field .ai-short { min-height: 4em; }
+.ai-key-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.ai-key-foot p { margin: 0; }
+.ai-wait { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 18px; border-left: 4px solid var(--se-blue); background: var(--se-plate); }
+.ai-wait p { margin: 0; }
+.ai-progress .co-progress { margin-left: 10px; }
+
+.ai-list { display: grid; gap: 24px; margin: 20px 0 0; padding: 0; list-style: none; }
+.ai-list > li { padding-top: 18px; border-top: 1px solid var(--se-seam); overflow-wrap: anywhere; }
+.ai-list h4 { margin: 0; font-size: 1.125rem; font-weight: 600; }
+.ai-list p { max-width: 80ch; margin: 4px 0 0; }
+.ai-list .ai-label { margin-top: 10px; font-weight: 600; }
+.ai-answer { display: grid; gap: 4px; max-width: 80ch; margin: 8px 0; padding: 0; list-style: none; }
+.ai-answer li { padding: 4px 0 4px 14px; border-left: 4px solid var(--se-metal); }
+.ai-answer .ai-right { border-left-color: var(--se-ok); }
+.ai-right strong { color: var(--se-ok); }
+.ai-right strong::before { content: "\2713\00a0"; }
+.ai-steps { padding-left: 1.6em; list-style: decimal; }
+.ai-steps li { padding-left: 4px; border: 0; }
+.ai-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 20px; }
+.ai-more { margin-top: 12px; }
+
+.ai-tools { padding-block: 8px; }
+.ai-tools > .co-actions { margin: 8px 0 12px; }
+@media (max-width: 560px) {
+  .ai-wait .co-btn, .ai-key-foot .co-btn { width: 100%; }
+  .ai-pair { grid-template-columns: minmax(0, 1fr); }
+}

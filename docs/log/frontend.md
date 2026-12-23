@@ -399,3 +399,7 @@ File: web/src/company/nav.ts, web/src/company/Shell.tsx, web/src/company/Overvie
 ## 2026-12-23 23:36 - cervello
 Guida: più fatti veri, memoria delle ultime 3 domande, avviso che risponde un'IA, conferma in parole. Menu leggibile nel sito compilato.
 File: web/src/guide, web/src/agentic, server/src/agentic, web/src/company/landing/landing.css
+
+## 2026-12-23 23:50 - cervello
+Crea con l'IA: bozze di stanze scritte con la chiave dell'azienda, controllate prima di salvare; aiuti dell'IA sulla singola attività.
+File: web/src/company/ai, web/src/company/room-editor, server/src/agentic/byok.ts

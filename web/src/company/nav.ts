@@ -30,6 +30,7 @@ export const NAV: NavSection[] = [
     to: "/company/games", label: "Giochi", tabs: [
       { to: "/company/games", label: "Tutti i giochi" },
       { to: "/company/games/new", label: "Crea gioco" },
+      { to: "/company/games/ai", label: "Crea con l'IA" },
       { to: "/company/rooms", label: "Le mie stanze" },
     ],
   },

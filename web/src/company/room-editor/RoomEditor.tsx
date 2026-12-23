@@ -1,4 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { AiTools } from "../ai/AiTools";
+import type { Rewrite } from "../ai/generate";
 import { skillName } from "../format";
 import { ActivityForm } from "./ActivityForm";
 import { ActivityPreview } from "./ActivityPreview";
@@ -32,6 +34,8 @@ export interface RoomEditorProps {
   history: { previous?: RoomDraft; next?: RoomDraft; undo: () => void; redo: () => void };
   /** altre stanze dell'azienda da cui copiare un'attività */
   others?: OtherRooms;
+  /** riscrive un'attività con l'IA dell'azienda; senza, i pulsanti non ci sono */
+  rewrite?: Rewrite;
   /** ultima prova fatta nell'anteprima */
   trial?: Trial | null;
 }
@@ -46,7 +50,7 @@ const INTRO = [
 const TITLE = "heading";
 
 /** Editor di una stanza dell'azienda. Non chiama il server: riceve la bozza e avvisa chi lo usa. */
-export function RoomEditor({ environments, draft, problems, notice, onChange, onSave, onPublish, onPreview, saving, published = false, history, others, trial = null }: RoomEditorProps) {
+export function RoomEditor({ environments, draft, problems, notice, onChange, onSave, onPublish, onPreview, saving, published = false, history, others, rewrite, trial = null }: RoomEditorProps) {
   const [step, setStep] = useState(0);
   const [picked, setPicked] = useState("");
   const [confirmed, setConfirmed] = useState(false);
@@ -148,6 +152,13 @@ export function RoomEditor({ environments, draft, problems, notice, onChange, on
     setPicked(current.point);
     setSaid(`Attività copiata: ${activity.title || KINDS[activity.kind].name}.`);
     return true;
+  }
+
+  /** Il risultato dell'IA può arrivare quando si sta guardando altro: si applica alla bozza di adesso. */
+  function applyAi(at: string, part: Partial<Activity>): boolean {
+    const now = draft.items.find((i) => i.point === at)?.activity;
+    if (!now || (part.kind && part.kind !== now.kind)) return false;
+    return change(setActivity(draft, at, { ...now, ...part } as Activity));
   }
 
   const estimate = estimatedMin(draft);
@@ -277,38 +288,41 @@ export function RoomEditor({ environments, draft, problems, notice, onChange, on
       )}
 
       {step === 2 && env && current && (
-        <>
-          <div className="re-tabs" role="group" aria-label="Arredi con attività">
-            {usable.map((i) => (
-              <button key={i.point} type="button" aria-pressed={i === current} onClick={() => { setPicked(i.point); setFixing(null); }}>
-                <span>{env.points.findIndex((p) => p.id === i.point) + 1}. {propName(env, i)}</span>
-                <small>{!i.activity ? "Nessuna attività" : `${KINDS[i.activity.kind].name}: ${activityProblems(i.activity, "").length ? "da completare" : "compilata"}`}</small>
-              </button>
-            ))}
-          </div>
-          <div className="re-two">
-            <section className="co-card re-form" aria-label={`Attività: ${propName(env, current)}`}>
-              <label className="co-field">
-                <span>Tipo di attività</span>
-                <select id={fieldId(path)} value={kind ?? ""} onChange={(e) => chooseKind(e.target.value as ActivityKind | "")}>
-                  <option value="">Nessuna attività</option>
-                  {[...new Set([...kindsOf(env, current), ...(kind ? [kind] : [])])].map((k) => <option key={k} value={k}>{KINDS[k].name}</option>)}
-                </select>
-              </label>
-              <CopyActivity key={current.point} env={env} draft={draft} target={current} others={others} onPick={copy} />
-              {current.activity ? (
-                <>
-                  <ActivityForm key={current.point} activity={current.activity} path={path} onSay={setSaid} onFocus={(p) => setFocus({ path: p })}
-                    onChange={(a) => change(setActivity(draft, current.point, a))} />
-                  {missing.length > 0
-                    ? <details className="re-missing"><summary>Campi da completare: {missing.length}</summary><ProblemList named={named} problems={missing} onFix={fix} /></details>
-                    : <p className="co-alert co-alert-ok">Tutti i campi sono compilati.</p>}
-                </>
-              ) : <p className="co-muted">Senza attività l'arredo resta nella stanza, ma il candidato non può usarlo.</p>}
-            </section>
-            {current.activity && <ActivityPreview activity={current.activity} />}
-          </div>
-        </>
+        <div className="re-tabs" role="group" aria-label="Arredi con attività">
+          {usable.map((i) => (
+            <button key={i.point} type="button" aria-pressed={i === current} onClick={() => { setPicked(i.point); setFixing(null); }}>
+              <span>{env.points.findIndex((p) => p.id === i.point) + 1}. {propName(env, i)}</span>
+              <small>{!i.activity ? "Nessuna attività" : `${KINDS[i.activity.kind].name}: ${activityProblems(i.activity, "").length ? "da completare" : "compilata"}`}</small>
+            </button>
+          ))}
+        </div>
+      )}
+      {rewrite && (
+        <AiTools activity={step === 2 ? current?.activity : undefined} point={current?.point ?? ""} name={env && current ? propName(env, current) : ""} rewrite={rewrite} onResult={applyAi} />
+      )}
+      {step === 2 && env && current && (
+        <div className="re-two">
+          <section className="co-card re-form" aria-label={`Attività: ${propName(env, current)}`}>
+            <label className="co-field">
+              <span>Tipo di attività</span>
+              <select id={fieldId(path)} value={kind ?? ""} onChange={(e) => chooseKind(e.target.value as ActivityKind | "")}>
+                <option value="">Nessuna attività</option>
+                {[...new Set([...kindsOf(env, current), ...(kind ? [kind] : [])])].map((k) => <option key={k} value={k}>{KINDS[k].name}</option>)}
+              </select>
+            </label>
+            <CopyActivity key={current.point} env={env} draft={draft} target={current} others={others} onPick={copy} />
+            {current.activity ? (
+              <>
+                <ActivityForm key={current.point} activity={current.activity} path={path} onSay={setSaid} onFocus={(p) => setFocus({ path: p })}
+                  onChange={(a) => change(setActivity(draft, current.point, a))} />
+                {missing.length > 0
+                  ? <details className="re-missing"><summary>Campi da completare: {missing.length}</summary><ProblemList named={named} problems={missing} onFix={fix} /></details>
+                  : <p className="co-alert co-alert-ok">Tutti i campi sono compilati.</p>}
+              </>
+            ) : <p className="co-muted">Senza attività l'arredo resta nella stanza, ma il candidato non può usarlo.</p>}
+          </section>
+          {current.activity && <ActivityPreview activity={current.activity} />}
+        </div>
       )}
 
       {step === 3 && (

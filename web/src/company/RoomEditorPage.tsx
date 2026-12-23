@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Answer, Room } from "../types/api";
-import { ApiError, api, getToken } from "./api";
+import { rewriteActivity } from "./ai/generate";
+import { ApiError, api, companyId, getToken } from "./api";
 import { useHistory } from "./room-editor/history";
 import type { Trial } from "./room-editor/LastStep";
 import { RoomEditor } from "./room-editor/RoomEditor";
@@ -15,16 +16,6 @@ import { ErrorBox, Loader } from "./ui";
 const EMPTY: RoomDraft = { title: "", environment: "", timeLimitMin: 10, items: [] };
 const editPath = (id: string) => `/company/rooms/${encodeURIComponent(id)}/edit`;
 const message = (e: unknown) => (e instanceof Error ? e.message : "Errore imprevisto.");
-
-/** Id dell'azienda collegata, letto dal token (solo per non mescolare le bozze: i permessi li controlla il server). */
-function companyId(): string | null {
-  try {
-    const part = getToken()!.split(".")[1]!.replace(/-/g, "+").replace(/_/g, "/");
-    return (JSON.parse(atob(part)) as { sub?: string }).sub ?? null;
-  } catch {
-    return null;
-  }
-}
 
 // Accesso scaduto con modifiche aperte: la bozza aspetta qui il nuovo accesso della stessa azienda, solo in questa scheda.
 const stashKey = (owner: string, id?: string) => `room-draft:${owner}:${id ?? "new"}`;
@@ -246,7 +237,7 @@ function Editor({ data, onNewId }: { data: Loaded; onNewId: (id: string) => void
           </p>
         )}
         <RoomEditor environments={data.environments} draft={draft} problems={check.problems} notice={notice} saving={saving}
-          published={isPublished && !dirty} history={history} others={others} trial={trial} onChange={history.change} onSave={() => void save()} onPublish={() => void publish()} onPreview={() => void openPreview()} />
+          published={isPublished && !dirty} history={history} others={others} rewrite={rewriteActivity} trial={trial} onChange={history.change} onSave={() => void save()} onPublish={() => void publish()} onPreview={() => void openPreview()} />
       </div>
       {preview && (
         <RoomPreview room={preview.room} onClose={() => setPreview(null)}

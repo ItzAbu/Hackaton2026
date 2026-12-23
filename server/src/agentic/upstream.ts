@@ -36,7 +36,7 @@ export const upstreamError = (err: unknown) =>
     : new AppError(502, "upstream_error", "Fornitore del modello non raggiungibile");
 
 // Header costruiti da zero (mai quelli in arrivo) e nessun redirect seguito
-export async function callUpstream(baseUrl: string, authorization: string, body: object) {
+export async function callUpstream(baseUrl: string, authorization: string, body: object, timeoutMs = config.agentic.timeoutMs) {
   let res: Response;
   try {
     res = await fetch(`${baseUrl}/chat/completions`, {
@@ -44,7 +44,7 @@ export async function callUpstream(baseUrl: string, authorization: string, body:
       headers: { "Content-Type": "application/json", Authorization: authorization },
       body: JSON.stringify(body),
       redirect: "manual",
-      signal: AbortSignal.timeout(config.agentic.timeoutMs),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (err) {
     throw upstreamError(err);

@@ -22,6 +22,16 @@ export const getToken = (): string | null => localStorage.getItem(TOKEN_KEY);
 export const setToken = (t: string): void => localStorage.setItem(TOKEN_KEY, t);
 export const clearToken = (): void => localStorage.removeItem(TOKEN_KEY);
 
+/** Id dell'azienda collegata, letto dal token (solo per non mescolare le bozze: i permessi li controlla il server). */
+export function companyId(): string | null {
+  try {
+    const part = getToken()!.split(".")[1]!.replace(/-/g, "+").replace(/_/g, "/");
+    return (JSON.parse(atob(part)) as { sub?: string }).sub ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export class ApiError extends Error {
   status: number;
   code: string;

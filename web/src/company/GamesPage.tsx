@@ -50,7 +50,7 @@ export function GamesPage() {
       {toast.node}
       <p className="co-lead">
         Ogni gioco è un'escape room 3D pensata per un ruolo. Usa un gioco pronto oppure scegli tu le stanze e il loro ordine.
-        Puoi anche <Link to="/company/rooms">scrivere stanze tue</Link>.
+        Puoi anche <Link to="/company/rooms">scrivere stanze tue</Link> o <Link to="/company/games/ai">farne scrivere una bozza all'IA</Link>.
       </p>
 
       <section aria-labelledby="co-h-own">
