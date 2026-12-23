@@ -83,16 +83,18 @@ Proposta del team backend del 17/12/2026: **da confermare con il frontend** (reg
 - L'amministratore (gestore della piattaforma) vede numeri aggregati, l'anagrafica delle aziende clienti e l'elenco dei candidati di tutte le aziende (nome, email, azienda, stato, livello, punteggio in percentuale), per gestire il servizio e rispondere alle richieste di cancellazione. Decisione dell'utente del 17/12/2026. Non vede gli eventi né il dettaglio delle metriche. Le recensioni dei candidati restano senza nome.
 - Il testo delle recensioni non si usa per valutare nessuno.
 
-## Guida agentica "Chiedi alla guida" (23/12/2026, decisione dell'utente: via libera al piano della gara)
+## Guida agentica "Guida" (23/12/2026, decisione dell'utente: via libera al piano della gara)
 
 | Dato | Chi lo fornisce | Scopo | Conservazione |
 | --- | --- | --- | --- |
 | Testo delle domande alla guida e risposte | il visitatore | rispondere: il testo va al fornitore del modello (scelto da SkillEscape, o dal visitatore con la sua chiave) | **non salvato** sul server; la cronologia resta nella scheda aperta e sparisce chiudendola |
+| Ultime 3 domande e risposte della conversazione (fino a 1200 caratteri ciascuna) | il visitatore e la guida | capire le domande che seguono: vanno al fornitore del modello insieme alla domanda nuova | **non salvate** sul server; restano nella pagina aperta e spariscono chiudendola o con "Nuova conversazione" |
 | Chiave del modello del visitatore (BYOK, facoltativa) | il visitatore | usare il suo modello | solo nel suo browser (localStorage) finché non la cancella; il server la inoltra al router scelto e non la salva né la scrive nei log |
 | Lingua scelta per la guida (it o en, facoltativa) | il visitatore, col commutatore o con ?lang | mostrare la guida nella sua lingua | solo nel suo browser (localStorage `skillescape.lang`) finché non la cambia; mai inviata al server |
 | Contatori dei limiti della guida (richieste e token al giorno, richieste per IP) | calcolati dal server | limiti di spesa e di abuso | in memoria, azzerati ogni giorno; nessun IP su disco |
 | Nome, ruolo ed elenco delle stanze di un gioco creato dalla guida | l'azienda, dopo conferma | come i giochi composti | come i giochi composti |
 
 - Agli agenti, interni o di altri siti, non arriva nessun dato dei candidati: né nomi né punteggi né eventi.
+- La conversazione precedente non passa alle reti di altri siti: ricevono solo la richiesta che la guida scrive per loro. Il visitatore legge, prima della prima domanda, che risponde un'IA e può sbagliare.
 - Le reti di altri siti si caricano solo con il consenso del visitatore e girano nel suo browser; non ricevono la chiave né i dati privati della sessione.
 - Il catalogo pubblico delle stanze (MCP) dà solo titoli, livelli, tempi e competenze: mai domande, soluzioni o aiuti.

@@ -1,4 +1,4 @@
-/* "Chiedi alla guida": foglio con domanda e risposte a sinistra, chi risponde e impostazioni a destra (docs/design.md). */
+/* "Guida": foglio con domanda e risposte a sinistra, chi risponde e impostazioni a destra (docs/design.md). */
 .gd-lang { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-bottom: 12px; }
 .gd-lang button { min-height: 44px; min-width: 44px; padding: 8px 6px; border: 0; background: none; color: var(--se-blue-deep); font: inherit; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 .gd-lang button[aria-pressed="true"] { color: var(--se-ink); font-weight: 600; text-decoration: none; }
@@ -11,7 +11,8 @@
 
 /* Domanda: campo, invio ed esempi */
 .gd-composer { display: grid; gap: 14px; }
-.gd-turns + .gd-composer { margin-top: 8px; padding-top: 28px; border-top: 1px solid var(--se-seam); }
+.gd-new { justify-self: start; }
+.gd-new + .gd-composer { margin-top: 8px; padding-top: 28px; border-top: 1px solid var(--se-seam); }
 .gd-composer .co-field > span { font-size: 1.1875rem; font-weight: 600; }
 .gd-composer textarea { min-height: 76px; max-height: 40vh; padding: 12px 14px; font-size: 1.0625rem; line-height: 1.45; field-sizing: content; }
 .gd-send { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }

@@ -3,7 +3,7 @@ import { AgenticError, type Consent, type McpClient, type McpTool, type TraceEve
 
 export const MAX_RESPONSE_BYTES = 512 * 1024;
 const TIMEOUT_MS = 20_000;
-const PURPOSE = "usare gli strumenti MCP";
+const PURPOSE = "leggere i dati che pubblica per gli agenti";
 const PROTOCOL = "2025-06-18";
 /** L'unico percorso della nostra origine a cui una rete può far fare POST */
 const OWN_PATH = "/api/agentic/mcp";

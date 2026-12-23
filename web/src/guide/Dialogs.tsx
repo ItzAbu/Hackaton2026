@@ -66,15 +66,28 @@ export function AskDialog({ ask }: { ask: Ask }) {
         <p className="co-caption">{t.consentInfo}</p>
       </Modal>
     );
+  const { action, method, url, args, requestId } = ask.req;
+  // Argomenti già controllati dal motore sullo schema dell'azione
+  const game = action === "create_game" ? (args as { name: string; role: string; roomIds: string[] }) : null;
   return (
-    <Modal closing={ask.closing} title={t.confirmTitle} no={t.cancel} yes={t.confirm} onAnswer={ask.answer}>
-      <dl className="gd-facts">
-        <dt>{t.action}</dt><dd>{ask.req.action}</dd>
-        <dt>{t.destination}</dt><dd>{ask.req.method} {ask.req.url}</dd>
-        <dt>{t.requestId}</dt><dd>{ask.req.requestId}</dd>
-      </dl>
-      <p>{t.dataSent}</p>
-      <pre className="gd-pre" tabIndex={0}>{JSON.stringify(ask.req.args, null, 2)}</pre>
+    <Modal
+      closing={ask.closing}
+      title={game ? t.createGame(game.name, game.roomIds.length) : t.confirmTitle}
+      no={t.cancel}
+      yes={game ? t.createGameYes : t.confirm}
+      onAnswer={ask.answer}
+    >
+      {game && <p>{t.createGameInfo(t.rooms.role(game.role))}</p>}
+      <details>
+        <summary>{t.technical}</summary>
+        <dl className="gd-facts">
+          <dt>{t.action}</dt><dd>{action}</dd>
+          <dt>{t.destination}</dt><dd>{method} {url}</dd>
+          <dt>{t.requestId}</dt><dd>{requestId}</dd>
+        </dl>
+        <p>{t.dataSent}</p>
+        <pre className="gd-pre" tabIndex={0}>{JSON.stringify(args, null, 2)}</pre>
+      </details>
     </Modal>
   );
 }

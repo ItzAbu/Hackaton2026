@@ -94,7 +94,30 @@ it("la ricevuta dice nome e identificativo del gioco creato", async () => {
   await act(async () => button(sample).click());
   const [game, other] = [...box.querySelectorAll(".gd-receipt")].map((r) => r.textContent!);
   for (const part of ["Gioco creato: Selezione maggio", "g-7", "req-1", '"status": 201']) expect(game).toContain(part);
-  expect(other).toContain("Azione eseguita: altro");
+  expect(other).toContain("Operazione eseguita: altro");
+});
+
+it("la guida riceve le risposte precedenti; Nuova conversazione le svuota", async () => {
+  const sent: unknown[] = [];
+  vi.mocked(runNetwork).mockImplementation(async ({ history }) => {
+    sent.push(history);
+    return `risposta ${sent.length}`;
+  });
+  await act(async () => root.render(<GuideApp />));
+  expect(button("Nuova conversazione")).toBeUndefined();
+  await act(async () => button(sample).click());
+  await act(async () => button(sample).click());
+  await act(async () => button("Nuova conversazione").click());
+  expect(box.querySelector(".gd-turn")).toBeNull();
+  expect(document.activeElement).toBe(box.querySelector("textarea"));
+  await act(async () => button(sample).click());
+  expect(sent).toEqual([[], [expect.objectContaining({ question: sample, answer: "risposta 1" })], []]);
+});
+
+it("prima della prima domanda si legge che risponde un'IA", async () => {
+  await act(async () => root.render(<GuideApp />));
+  const input = box.querySelector('[data-agent-check="input"]')!;
+  expect(box.querySelector(`#${input.getAttribute("aria-describedby")}`)!.textContent).toContain("Risponde un'IA e può sbagliare");
 });
 
 it("la domanda preparata resta nel campo e non parte da sola", async () => {

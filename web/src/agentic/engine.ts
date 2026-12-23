@@ -22,6 +22,9 @@ import {
 import { validateArgs } from "./validate";
 
 const HISTORY = 20;
+/** Memoria della conversazione: ultime coppie, e caratteri di ogni testo */
+const PAST_TURNS = 3;
+const PAST_CHARS = 1200;
 // shortcut: tetto fisso, non nel manifest; renderlo un limite se una rete legittima lo raggiunge
 const MAX_TOOL_CALLS = 48;
 // I limiti di una singola chiamata non sono qui: tornano all'agente che chiama (fail closed)
@@ -173,8 +176,14 @@ export async function runNetwork(opts: RunOptions): Promise<string> {
       type: "function",
       function: { name: t.name, description: t.description, parameters: t.schema },
     }));
+    // Mai a reti di altri siti né agli agenti interni
+    const past = top && scope.net.origin === selfOrigin ? (opts.history ?? []).slice(-PAST_TURNS) : [];
     const messages: ChatMessage[] = [
       { role: "system", content: agent.instructions ?? agent.function?.description ?? "" },
+      ...past.flatMap(({ question, answer }): ChatMessage[] => [
+        { role: "user", content: question.slice(0, PAST_CHARS) },
+        { role: "assistant", content: answer.slice(0, PAST_CHARS) },
+      ]),
       { role: "user", content: input },
     ];
 

@@ -76,6 +76,23 @@ test("corpo non valido o troppo grande", async () => {
   expect(seen).toHaveLength(0);
 });
 
+test("solo testo: immagini e altri contenuti rifiutati, campi ignoti dei messaggi scartati", async () => {
+  const image = { type: "image_url", image_url: { url: "https://altro.example/a.png" } };
+  for (const content of [[image], [{ type: "text", text: "ciao" }, image], { url: "x" }]) {
+    const res = await ask({ messages: [{ role: "user", content }] });
+    expect([res.statusCode, res.json().error]).toEqual([400, "validation_error"]);
+  }
+  expect(seen).toHaveLength(0);
+  const call = { id: "c1", type: "function", function: { name: "f", arguments: "{}" } };
+  const messages = [
+    { role: "user", content: [{ type: "text", text: "ciao" }] },
+    { role: "assistant", content: null, tool_calls: [call] },
+    { role: "tool", tool_call_id: "c1", content: "ok" },
+  ];
+  expect((await ask({ messages: messages.map((m) => ({ ...m, images: [image] })) })).statusCode).toBe(200);
+  expect(seen[0].body.messages).toEqual(messages);
+});
+
 test("errori del fornitore: 502 senza il suo corpo, redirect non seguito", async () => {
   answer = json({ error: "segreto del fornitore" }, 401);
   const res = await ask();

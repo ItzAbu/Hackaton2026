@@ -395,3 +395,7 @@ File: web/src/company/landing, web/src/company/brand/logo.css
 ## 2026-12-23 19:41 - cervello
 Area aziende: menu da 5 voci con schede, Inizio con le cose da fare, corridoio fermo ai bordi di tutte le aree.
 File: web/src/company/nav.ts, web/src/company/Shell.tsx, web/src/company/OverviewPage.tsx
+
+## 2026-12-23 23:36 - cervello
+Guida: più fatti veri, memoria delle ultime 3 domande, avviso che risponde un'IA, conferma in parole. Menu leggibile nel sito compilato.
+File: web/src/guide, web/src/agentic, server/src/agentic, web/src/company/landing/landing.css

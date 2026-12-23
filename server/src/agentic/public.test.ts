@@ -1,4 +1,5 @@
 // File pubblici della guida agentica, CORS e CSP (docs/agentic-web.md)
+import { readFileSync } from "node:fs";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../app.js";
 import { config } from "../config.js";
@@ -77,6 +78,20 @@ describe("file pubblici", () => {
     expect(rooms.function.parameters.properties.role.enum).toEqual(["sviluppatore", "elettricista"]);
     expect(rooms.tools).toEqual([{ url: `${origin}/api/agentic/mcp`, tools: ["list_rooms", "list_roles"] }]);
     expect(net.link_slots).toEqual({ training_advisor: { callers: ["guide"] } });
+    expect(net.link_labels.training_advisor).toContain("training courses");
+  });
+
+  it("la guida conosce i prezzi e i limiti del listino, i giorni di invito e di conservazione", async () => {
+    const [guide] = (await get("/agents/skillescape_guide.network.json")).tools;
+    const plans = readFileSync(new URL("../../../web/src/company/plans.ts", import.meta.url), "utf8");
+    const listed = [...plans.matchAll(/name: "(\w+)", yearlyPriceEur: (\d+), candidatesPerMonth: (\w+), games: (\w+)/g)];
+    expect(listed).toHaveLength(3);
+    for (const [, name, price, candidates, games] of listed)
+      expect(guide.instructions).toContain(`${name} ${price} euros (${candidates === "null" ? "no limits" : `${candidates} candidates a month, ${games} games`})`);
+    expect(guide.instructions).toContain(`lasts ${config.inviteTtlDays} days`);
+    expect(guide.instructions).toContain(`${config.retentionDays} days after the end`);
+    expect(guide.instructions).toContain(`${origin}/demo`);
+    expect(guide.instructions).toContain("say that you do not know");
   });
 
   it("links.json con e senza la rete collegata", async () => {

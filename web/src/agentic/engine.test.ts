@@ -130,6 +130,29 @@ describe("runNetwork", () => {
     expect(t.errors()).toEqual([]);
   });
 
+  it("la memoria va solo al front man della nostra rete: ultime 3 coppie, accorciate", async () => {
+    const history = [1, 2, 3, 4].map((n) => ({ question: `domanda-${n}`, answer: `risposta-${n}` + "x".repeat(5000) }));
+    const advisor = net("advisor_net", [agent("advisor", "helper"), agent("helper")], { origin: PEER });
+    const inside = { advisor: relay(["helper"]), helper: () => say("corso") };
+    const home = net("guide_net", [agent("guide", "catalog", "slot"), agent("catalog")], { slots: ["slot"], links: { slot: advisor.url } });
+    const t = setup(home, { ...inside, guide: relay(["catalog"], ["slot"]), catalog: () => say("ok") }, { history }, [advisor]);
+    await t.run();
+    const [first] = t.requests;
+    expect(first.messages.map((m) => m.role)).toEqual(["system", "user", "assistant", "user", "assistant", "user", "assistant", "user"]);
+    expect(first.messages[1].content).toBe("domanda-2");
+    expect(first.messages[2].content).toHaveLength(1200);
+    expect(first.messages[7].content).toBe("ciao");
+    const others = t.requests.filter((r) => r.agent !== "guide");
+    expect(new Set(others.map((r) => r.agent))).toEqual(new Set(["catalog", "advisor", "helper"]));
+    expect(JSON.stringify(others.map((r) => r.messages))).not.toMatch(/domanda-|risposta-/);
+
+    // Neanche quando la rete esterna è quella attiva
+    const direct = setup(advisor, inside, { history });
+    await direct.run();
+    expect(direct.requests.length).toBeGreaterThan(1);
+    expect(JSON.stringify(direct.requests.map((r) => r.messages))).not.toMatch(/domanda-|risposta-/);
+  });
+
   it("argomenti non validi, JSON rotto e strumento ignoto tornano all'agente", async () => {
     const t = setup(ours, { guide: relay(["catalog", {}], ["catalog", "{"], ["ghost"]), catalog: () => say("no") });
     const answer = await t.run();

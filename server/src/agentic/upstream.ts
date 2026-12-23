@@ -5,9 +5,23 @@ import { AppError } from "../middleware/errors.js";
 
 export const BODY_LIMIT = 256 * 1024;
 
+// Solo testo: un'immagine via URL costerebbe token che la stima della richiesta non vede
+const contentSchema = z.union([z.string(), z.array(z.object({ type: z.literal("text"), text: z.string() }))]);
+
 // I campi non elencati vengono scartati, quindi non arrivano al fornitore
 export const chatSchema = z.object({
-  messages: z.array(z.looseObject({ role: z.string() })).min(1).max(60),
+  messages: z
+    .array(
+      z.object({
+        role: z.string(),
+        content: contentSchema.nullish(),
+        name: z.string().optional(),
+        tool_calls: z.array(z.looseObject({ type: z.literal("function") })).optional(),
+        tool_call_id: z.string().optional(),
+      }),
+    )
+    .min(1)
+    .max(60),
   // Solo funzioni: niente strumenti lato fornitore (ricerca web e simili) pagati con la nostra chiave
   tools: z.array(z.looseObject({ type: z.literal("function"), function: z.looseObject({ name: z.string().min(1).max(64) }) })).max(32).optional(),
   tool_choice: z.union([z.string(), z.looseObject({})]).optional(),

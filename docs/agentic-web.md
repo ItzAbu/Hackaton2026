@@ -22,7 +22,7 @@ Implementazione di riferimento: [nsDeploy](https://github.com/cognizant-ai-lab/n
 | MCP pubblico, sola lettura | `ORIGIN/api/agentic/mcp` |
 | Router predefinito (chiave del sito) | `ORIGIN/api/agentic/llm/chat/completions` |
 | Proxy BYOK (chiave del visitatore) | `ORIGIN/api/agentic/byok/chat/completions` |
-| Pagina "Chiedi alla guida" | `ORIGIN/guida` e `ORIGIN/skillescape_guide` |
+| Pagina "Guida" | `ORIGIN/guida` e `ORIGIN/skillescape_guide` |
 
 Secondo la spec (§3.2) la base del sito è il percorso prima del nome della rete: qui la radice, quindi il manifest sta alla radice.
 
@@ -88,7 +88,7 @@ Due agenti con nome unico, descrizione, istruzioni e input in JSON Schema. Istru
     }
   ],
   "link_slots": { "training_advisor": { "callers": ["guide"] } },
-  "link_labels": {}
+  "link_labels": { "training_advisor": "Partner agent on another website: suggests training courses for one skill. Send one short question that names the skill, without personal data. It cannot see this conversation." }
 }
 ```
 L'enum dei ruoli viene dai ruoli disponibili del catalogo (`isRoleId`), non scritto a mano.
@@ -114,6 +114,7 @@ Tutte sotto il limite per IP già esistente; mai nei log il contenuto delle rich
 
 ### `POST /api/agentic/llm/chat/completions` (router predefinito)
 - Corpo: sottoinsieme di OpenAI chat completions: `messages` (max 60), `tools` (max 32), `tool_choice`, `temperature`, `max_tokens`, `stream`. Corpo max 256 KB. Il server impone `model = AGENTIC_LLM_MODEL` (quello del client si ignora) e `max_tokens ≤ AGENTIC_LLM_MAX_TOKENS` (1024). Con `stream: true` aggiunge `stream_options: { include_usage: true }` e passa gli eventi SSE così come arrivano.
+- `content` è solo testo: una stringa, `null` o parti `{ type: "text", text }`. Immagini e altri contenuti: 400 `validation_error`, perché falserebbero la stima dei token. Vale anche per il BYOK. I campi dei messaggi non previsti si scartano.
 - Chiave da `AGENTIC_LLM_API_KEY`, inviata solo a `AGENTIC_LLM_BASE_URL`. Timeout 60 s.
 - Limiti: per IP 20 al minuto e 200 al giorno; in tutto `AGENTIC_LLM_DAILY_REQUESTS` (1000) richieste e `AGENTIC_LLM_DAILY_TOKENS` (1.000.000, da `usage.total_tokens`) al giorno, azzerati a mezzanotte UTC. In memoria (su Netlify valgono per istanza: scriverlo come `shortcut:`).
 - Errori nel formato del contratto `{ "error": "codice", "message": "testo" }`: 503 `llm_not_configured`, 429 `rate_limited` / `budget_exhausted` (con `Retry-After`), 400 `validation_error`, 502 `upstream_error` (solo lo stato del fornitore, mai il suo corpo), 504 `upstream_timeout`.
@@ -142,6 +143,7 @@ Niente React nei moduli del runtime; niente dipendenze nuove. Test vitest accant
 - **Traccia visibile**: router scelto, origini contattate, chiamate di agenti e strumenti, consensi, errori, ricevute. Mai segreti.
 - **Moduli (23/12)**: tipi comuni in `web/src/agentic/types.ts` (li cambia il cervello). `validate.ts` (`validateNetwork(def, frontMan): string[]`, `validateArgs(schema, value): string[]`), `engine.ts` (`runNetwork(opts: RunOptions): Promise<string>`, `limitsFromManifest(manifest)`), `consent.ts` (`createConsent`), `peers.ts` (`parseNetworkUrl`, `createPeerLoader`, `loadOwnNetwork`), `mcp.ts` (`createMcpClient`), `llm.ts` (`createLlmClient(choice: RouterChoice)`), `byok.ts` (impostazioni BYOK in localStorage, `BYOK_ROUTERS`), `actions.ts` (`createGameAction`).
 - **Regole precise del motore (23/12)**:
+  - Memoria: `RunOptions.history` porta le domande e risposte precedenti. Il motore passa le ultime 3 coppie, 1200 caratteri per testo, solo al front man della nostra rete al primo livello: mai agli agenti interni, a reti di altri siti o a una rete esterna scelta come attiva. Vive nella pagina aperta; "Nuova conversazione" la svuota.
   - Un agente chiamato riceve come messaggio utente `JSON.stringify(argomenti)`; il front man al primo livello riceve il testo del visitatore. Argomenti validati con `validateArgs` sullo schema del destinatario; non validi: errore `ACTION_INVALID_ARGS` restituito a chi chiama.
   - Strumenti offerti al modello, nell'ordine di `tools`: agenti interni (schema del loro `function.parameters`, altrimenti `{ inquiry: string }`); link slot con URL in `links` (schema `{ inquiry: string }`, descrizione da `link_labels`; slot senza URL: non offerto); URL di rete esterna (nome = ultimo segmento; "/nome" si risolve rispetto alla base del sito della rete); server MCP (strumenti da `tools/list`, filtrati e ordinati come `tools` del riferimento; server irraggiungibile: strumenti non offerti ed errore nella traccia). Solo il front man della nostra rete riceve anche le azioni del sito disponibili e le reti collegate dal visitatore.
   - Ogni esecuzione di una rete di un'altra origine (anche quella scelta come "Rete attiva") conta una chiamata remota per quell'origine. Una rete esterna si esegue sempre col nostro router: il `llm_router` del suo manifest si ignora.
@@ -152,13 +154,13 @@ Niente React nei moduli del runtime; niente dipendenze nuove. Test vitest accant
 - **Codici di errore**: `INVALID_NETWORK`, `NETWORK_NOT_FOUND`, `COMPOSITION_CYCLE`, `COMPOSITION_DEPTH`, `BUDGET_EXCEEDED`, `ORIGIN_DENIED`, `CONSENT_REFUSED`, `CAPABILITY_UNAVAILABLE`, `LLM_NOT_CONFIGURED`, `LLM_ERROR`, `ACTION_INVALID_ARGS`, `ACTION_REJECTED`, `ACTION_UNKNOWN_OUTCOME`.
 
 ## Interfaccia (team frontend)
-- Pagina `/guida` (anche `/skillescape_guide`) con la veste delle pagine pubbliche: chat, esempi di domande, stato del modello (predefinito, BYOK, finto, non configurato), traccia richiudibile, errori in chiaro con il codice. Avviso fisso: le domande vanno al fornitore del modello; non scrivere dati personali.
-- Collegamento a "Chiedi alla guida" dalla home e dal menu dell'area aziende (il menu è del team backend).
-- Finestra di consenso: origine, rete, scopo, "Consenti per questa sessione" / "Rifiuta".
-- Finestra di conferma per le scritture: destinazione (metodo e indirizzo), argomenti, "Conferma" / "Annulla", poi ricevuta.
+- Pagina `/guida` (anche `/skillescape_guide`) con la veste delle pagine pubbliche: chat, esempi di domande, stato del modello (predefinito, BYOK, finto, non configurato), traccia richiudibile, errori in chiaro con il codice. Avviso fisso: le domande vanno al fornitore del modello; non scrivere dati personali. Vicino al campo, prima della prima domanda, si legge che risponde un'IA e può sbagliare (art. 50 del regolamento europeo sull'IA).
+- Collegamento a "Guida" dalla home e dal menu dell'area aziende (il menu è del team backend).
+- Finestra di consenso: origine, rete, scopo, "Consenti per questa visita" / "Rifiuta".
+- Finestra di conferma per le scritture: per `create_game` la domanda è a parole (nome del gioco, numero di stanze, ruolo) con "Crea il gioco" / "Annulla", poi ricevuta. Azione, metodo e indirizzo, ID richiesta e argomenti stanno sotto "Dettagli tecnici".
 - Impostazioni BYOK: router (elenco), modello, chiave (salvata solo in questo browser), "Cancella chiave". La guida funziona anche senza.
-- Campo "Collega un'altra rete" (URL): carica una rete esterna con consenso e la rende chiamabile dalla guida.
-- Scelta "Rete attiva": la guida SkillEscape oppure una rete collegata, a cui si parla direttamente (serve anche alle prove di conformità).
+- Campo "Collega gli agenti di un altro sito" (URL): carica una rete esterna con consenso e la rende chiamabile dalla guida.
+- Scelta "Con chi parli": la guida SkillEscape oppure una rete collegata, a cui si parla direttamente (serve anche alle prove di conformità).
 
 ## Secondo sito di prova (team frontend)
 `tools/sito-prova/`: file statici di un sito diverso (origine diversa) e `tools/sito-prova.mjs`, server senza dipendenze con CORS aperto (porta 4180; la 4181 serve da origine negata).

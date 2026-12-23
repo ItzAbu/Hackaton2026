@@ -2,8 +2,8 @@
 // Uso: cd web && npm run build && node scripts/prova-agentic.mjs
 // Avvia da sé server (3100, database temporaneo, modello finto) e sito di prova (4180, 4181, 4182);
 // scrive le schermate in docs/agentic-web/schermate/ e la tabella in docs/agentic-web/prove.md.
-// Variabili facoltative: PLAYWRIGHT_PATH (cartella di playwright o playwright-core, se non è installato in globale)
-// e WEB_DIST (sito compilato altrove). Su Windows usa Edge, già installato.
+// Variabili facoltative: PLAYWRIGHT_PATH (cartella di playwright o playwright-core, se non è installato in globale),
+// WEB_DIST (sito compilato altrove), PROVA_PORT (se la 3100 è occupata) e PROVA_OUT (cartella di schermate e tabella). Su Windows usa Edge, già installato.
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
@@ -26,8 +26,10 @@ try {
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const SERVER = path.join(ROOT, "server");
 const DIST = path.resolve(process.env.WEB_DIST ?? path.join(ROOT, "web/dist"));
-const SHOTS = path.join(ROOT, "docs/agentic-web/schermate");
-const APP = "http://127.0.0.1:3100";
+const OUT = path.resolve(process.env.PROVA_OUT ?? path.join(ROOT, "docs/agentic-web"));
+const SHOTS = path.join(OUT, "schermate");
+const PORT = process.env.PROVA_PORT ?? "3100";
+const APP = `http://127.0.0.1:${PORT}`;
 const PEER = "http://127.0.0.1:4180";
 const DENIED = "http://127.0.0.1:4181";
 const ROUTER = "http://127.0.0.1:4182";
@@ -98,7 +100,7 @@ try {
     DATABASE_URL: `file:${db}`, // sempre nuovo e temporaneo
     SEED_PASSWORD: "demo-password-123",
     NODE_ENV: "development",
-    PORT: "3100",
+    PORT,
     WEB_URL: APP,
     WEB_DIST: DIST,
     AGENTIC_LLM_BASE_URL: "mock",
@@ -123,14 +125,17 @@ try {
   page.setDefaultTimeout(20_000);
   const requests = [];
   const llmTimes = [];
+  const llmBodies = [];
   page.on("request", (r) => {
     requests.push(r.url());
-    if (r.url().includes("/api/agentic/llm/")) llmTimes.push(Date.now());
+    if (!r.url().includes("/api/agentic/llm/")) return;
+    llmTimes.push(Date.now());
+    llmBodies.push(r.postDataJSON());
   });
 
   // [open]: una finestra già chiusa resta un attimo sullo schermo mentre esce
   const dialog = page.locator("dialog[open]");
-  const netPanel = page.getByRole("region", { name: "Rete attiva" });
+  const netPanel = page.getByRole("region", { name: "Con chi parli" });
   const modelPanel = page.getByRole("region", { name: "Modello" });
   const turns = page.locator(".gd-turn");
 
@@ -179,10 +184,12 @@ try {
     };
   }
   const ask = async (question) => finish(await send(question));
+  /** Testi inviati al modello, senza istruzioni, dagli agenti con queste istruzioni */
+  const heard = (start) => JSON.stringify(llmBodies.filter((b) => b.messages[0].content.startsWith(start)).map((b) => b.messages.slice(1)));
 
   /** "Collega un'altra rete"; consent: true consente, false rifiuta, se la finestra compare */
   async function connect(url, { consent = true, onDialog } = {}) {
-    await netPanel.getByLabel("Collega un'altra rete").fill(url);
+    await netPanel.getByLabel("Collega gli agenti di un altro sito").fill(url);
     await netPanel.getByRole("button", { name: "Collega" }).click();
     const button = netPanel.locator('button[type="submit"]');
     let asked = false;
@@ -191,7 +198,7 @@ try {
       if (await dialog.isVisible()) {
         asked = true;
         await onDialog?.(await dialog.innerText());
-        await dialog.getByRole("button", { name: consent ? "Consenti per questa sessione" : "Rifiuta" }).click();
+        await dialog.getByRole("button", { name: consent ? "Consenti per questa visita" : "Rifiuta" }).click();
       } else if ((await button.innerText()) === "Collega") break;
     }
     const alert = netPanel.getByRole("alert");
@@ -252,8 +259,11 @@ try {
     trovato(r.trace, "Modello usato: router del sito", "Lavora l'agente guide della rete skillescape_guide", "room_catalog", "list_rooms");
   });
 
-  await prova("P3", "Agente interno, MCP e azione del sito confermata", "guide -> room_catalog -> MCP list_rooms; create_game con Conferma e con Annulla (la scelta dello strumento create_game è simulata)", async (shots) => {
+  await prova("P3", "Agente interno, MCP e azione del sito confermata", "guide -> room_catalog -> MCP list_rooms; create_game con Crea il gioco e con Annulla (la scelta dello strumento create_game è simulata)", async (shots) => {
     const mcp = await ask("Stanze per elettricista: usa il catalogo");
+    // Memoria: la guida riceve la domanda di prima, il suo agente interno no
+    trovato(JSON.stringify(llmBodies.at(-1).messages), "Quali stanze per un elettricista?", "[mock]");
+    assert.ok(!heard("You list the SkillEscape").includes("[mock]"), "la conversazione è arrivata a room_catalog");
     trovato(mcp.trace, "Passa la richiesta all'agente room_catalog", "Usa lo strumento MCP list_rooms", "/api/agentic/mcp");
     assert.equal(await mcp.turn.locator(".gd-line li").count(), 5, "le stanze lette dal catalogo non sono disegnate");
     shots.push(await shot("03a-strumento-mcp", mcp.turn.locator(".gd-trace")));
@@ -289,6 +299,9 @@ try {
       );
       const turn = await send(`Crea il gioco ${name} per un elettricista`);
       await dialog.waitFor();
+      trovato(await dialog.innerText(), `Creo il gioco «${name}» con 2 stanze?`);
+      if (name === "Prova conferma") shots.push(await shot("03b-conferma-scrittura"));
+      await dialog.locator("summary").click();
       const text = await dialog.innerText();
       trovato(text, "create_game", `POST ${APP}/api/company/custom-games`, "ID richiesta", name, ...roomIds);
       const id = text.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/)?.[0];
@@ -297,11 +310,12 @@ try {
     };
 
     const yes = await propose("Prova conferma");
-    shots.push(await shot("03b-conferma-scrittura"));
+    shots.push(await shot("03b-conferma-dettagli"));
     assert.ok(!(await games()).includes("Prova conferma"), "scritto prima della conferma");
-    await dialog.getByRole("button", { name: "Conferma" }).click();
+    await dialog.getByRole("button", { name: "Crea il gioco" }).click();
     const done = await finish(yes.turn);
     // la ricevuta porta lo stesso identificativo mostrato nella conferma (spec §5)
+    await done.turn.locator(".co-alert-ok summary").click();
     trovato(await done.turn.locator(".co-alert-ok").innerText(), "Gioco creato: Prova conferma", "ID gioco", "ID richiesta", yes.id);
     assert.ok((await games()).includes("Prova conferma"), "il gioco non risulta creato");
     shots.push(await shot("03c-ricevuta", done.turn));
@@ -333,13 +347,17 @@ try {
     shots.push(await shot("04c-rete-esterna-traccia", r.turn.locator(".gd-trace")));
     assert.ok(r.answer.startsWith("[mock]"), `risposta: ${r.answer.slice(0, 200)} ${r.problem}`);
     trovato(r.trace, "Modello usato: router del sito", `Apre la rete training_advisor di ${PEER}`);
+    const advisor = heard("You are a training advisor");
+    trovato(advisor, "Which course helps with electrical safety?");
+    assert.ok(!/elettricista|list_rooms/.test(advisor), `la conversazione precedente è arrivata alla rete esterna: ${advisor}`);
+    assert.ok(JSON.parse(advisor).every((m) => m.filter((x) => x.role === "user").length === 1), `più di una domanda alla rete esterna: ${advisor}`);
     assert.ok(!requests.some((u) => u.includes("router.invalid")), "usato il router dichiarato dal secondo sito");
   });
 
   await prova("P5", "BYOK: la chiave del visitatore non va al secondo sito", "router \"Altro\" con chiave finta; registro delle richieste del secondo sito", async (shots) => {
     await modelPanel.getByText("Usa la tua chiave", { exact: true }).click();
     await modelPanel.getByRole("combobox").selectOption("altro");
-    await modelPanel.getByLabel("Indirizzo del router").fill(`${ROUTER}/v1`);
+    await modelPanel.getByLabel("Indirizzo del servizio").fill(`${ROUTER}/v1`);
     await modelPanel.getByLabel("Modello", { exact: true }).fill("test-model");
     await modelPanel.getByLabel("Chiave", { exact: true }).fill(KEY);
     await modelPanel.getByRole("button", { name: "Salva in questo browser" }).click();
@@ -371,7 +389,7 @@ try {
     const c = await connect(`${PEER}/sly_probe`);
     assert.equal(c.problem, "");
     const nessuno = `Dati di contesto passati alla rete sly_probe (${PEER}): nessuno`;
-    await select(/Guida SkillEscape/);
+    await select(/^Guida/);
     const viaGuida = await ask("Usa sly_probe: quali dati privati ricevi?");
     trovato(viaGuida.trace, "Chiama la rete sly_probe", nessuno);
     shots.push(await shot("06a-sly-data-dalla-guida", viaGuida.turn.locator(".gd-trace")));
@@ -423,7 +441,7 @@ if (results.length) {
   const rows = results.map(
     (r) => `| ${r.id} ${r.title} | ${cell(r.what)} | ${r.esito}${r.error ? `: ${cell(r.error)}` : ""} | ${r.shots.map((s) => `[${s.replace(".png", "")}](schermate/${s})`).join(", ")} |`,
   );
-  const file = path.join(ROOT, "docs/agentic-web/prove.md");
+  const file = path.join(OUT, "prove.md");
   // La sezione scritta a mano sul controllo ufficiale resta
   const old = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
   const kept = old.indexOf("\n## Controllo ufficiale");

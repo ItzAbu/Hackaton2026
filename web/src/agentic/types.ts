@@ -243,10 +243,18 @@ export type TraceEvent =
   | { type: "receipt"; action: string; requestId: string; receipt: unknown }
   | { type: "error"; code: ErrorCode; message: string };
 
+/** Una domanda già fatta con la sua risposta */
+export interface PastTurn {
+  question: string;
+  answer: string;
+}
+
 export interface RunOptions {
   network: LoadedNetwork;
   /** Testo del visitatore */
   input: string;
+  /** Conversazione precedente, dalla più vecchia: la riceve solo il front man della nostra rete, accorciata */
+  history?: PastTurn[];
   /** Origine della pagina (location.origin) */
   selfOrigin: string;
   llm: LlmClient;

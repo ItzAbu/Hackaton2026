@@ -18,8 +18,14 @@ test("lo stesso errore non compare due volte", () => {
 });
 
 test("conferma e ricevuta mostrano indirizzo e identificativo", () => {
-  const req = { action: "create_game", method: "POST", url: "https://noi.example/api/x", args: {}, requestId: "req-1" };
+  const args = { name: "Selezione maggio", role: "elettricista", roomIds: ["a", "b"] };
+  const req = { action: "create_game", method: "POST", url: "https://noi.example/api/x", args, requestId: "req-1" };
   const html = renderToStaticMarkup(createElement(AskDialog, { ask: { id: 1, kind: "confirm", req, answer: () => {} } }));
+  // Fuori dai dettagli tecnici la domanda è a parole
+  const [plain, technical] = html.split("<details>");
+  expect(plain).toContain("Creo il gioco «Selezione maggio» con 2 stanze?");
+  expect(plain).not.toMatch(/create_game|https:|req-1/);
+  expect(technical).toContain(">Crea il gioco</button>");
   expect(html).toContain("POST https://noi.example/api/x");
   expect(html).toContain("req-1");
   expect(describeEvent({ type: "receipt", action: "create_game", requestId: "req-1", receipt: null })).toContain("req-1");
@@ -31,7 +37,7 @@ test("i passi dal vivo dicono chi fa cosa, col ruolo chiesto al catalogo", () =>
     { type: "agent", name: "guide", network: "skillescape_guide", depth: 0 },
     { type: "tool", name: "room_catalog", kind: "agent" },
     { type: "agent", name: "room_catalog", network: "skillescape_guide", depth: 0 },
-    { type: "origin", origin: "https://noi.example", purpose: "usare gli strumenti MCP" },
+    { type: "origin", origin: "https://noi.example", purpose: "leggere i dati che pubblica per gli agenti" },
     { type: "tool", name: "list_rooms", kind: "mcp", target: "/api/agentic/mcp" },
     { type: "tool", name: "list_rooms", kind: "mcp", target: "/api/agentic/mcp" },
   ];

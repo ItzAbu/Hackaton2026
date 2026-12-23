@@ -26,7 +26,7 @@ const CandidateApp = later(() => import("./candidate/CandidateApp").then((m) => 
 const AdminApp = later(() => import("./admin/AdminApp").then((m) => m.AdminApp), "Pagina non caricata.");
 const AuthPage = later(() => import("./candidate/AuthPage").then((m) => m.AuthPage), "Accesso non caricato.");
 const ResetPage = later(() => import("./candidate/ResetPage").then((m) => m.ResetPage), "Pagina non caricata.");
-// "Chiedi alla guida": porta con sé il runtime degli agenti
+// La guida porta con sé il runtime degli agenti
 const GuidePage = later(() => import("../guide/GuidePage").then((m) => m.default), "Guida non caricata.");
 
 // Pagine visibili anche senza accesso: sono testi statici.

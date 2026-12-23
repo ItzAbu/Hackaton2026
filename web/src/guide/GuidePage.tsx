@@ -1,4 +1,4 @@
-// "Chiedi alla guida": la rete di agenti di SkillEscape eseguita nel browser (docs/agentic-web.md, "Interfaccia").
+// "Guida": la rete di agenti di SkillEscape eseguita nel browser (docs/agentic-web.md, "Interfaccia").
 // Il testo di modelli e reti non è mai HTML: risposte in Markdown.tsx, il resto come testo semplice.
 import { Fragment, useCallback, useContext, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { createGameAction } from "../agentic/actions";
@@ -242,6 +242,8 @@ function Guide({ manifest, own, autoFocus, shown, question: prepared }: {
     // La domanda in cima: sotto c'è posto per passi e risposta
     requestAnimationFrame(() => lastTurn.current?.scrollIntoView({ block: "start" }));
     const runtime = getRuntime();
+    // Solo le risposte complete della nostra guida: ciò che ha scritto un altro sito resta fuori
+    const history = turns.filter((t) => t.state === "done" && !t.network && t.answer);
     const callTool: McpClient["callTool"] = async (url, name, args, signal) => {
       // Solo il nostro catalogo: un altro sito non può disegnare stanze di SkillEscape
       const catalog = name === "list_rooms" && new URL(url, location.origin).origin === location.origin;
@@ -255,6 +257,7 @@ function Guide({ manifest, own, autoFocus, shown, question: prepared }: {
       const answer = await runNetwork({
         network: active,
         input: question,
+        history,
         selfOrigin: location.origin,
         llm: createLlmClient(byok ? { kind: "byok", ...byok } : { kind: "default" }, { model: router?.model }),
         mcp: { ...runtime.mcp, callTool },
@@ -285,6 +288,12 @@ function Guide({ manifest, own, autoFocus, shown, question: prepared }: {
       abort.current = null;
       setRunning(false);
     }
+  };
+
+  const restart = () => {
+    if (running) return;
+    setTurns([]);
+    inputRef.current?.focus();
   };
 
   const connect = async (url: string) => {
@@ -328,6 +337,7 @@ function Guide({ manifest, own, autoFocus, shown, question: prepared }: {
             ))}
           </ol>
         )}
+        {turns.length > 0 && <button type="button" className="co-btn gd-new" aria-disabled={running} onClick={restart}>{t.newChat}</button>}
         <form className="gd-composer" onSubmit={submit}>
           <label className="co-field">
             <span>{t.yourQuestion}</span>
@@ -444,12 +454,12 @@ function Receipt({ event: { action, requestId, receipt } }: { event: Extract<Tra
     <div className="co-alert co-alert-ok gd-receipt">
       <p><b>{game ? t.gameCreated(game.name) : t.receiptOf(action)}</b></p>
       {game && <p>{t.gameWhere}</p>}
-      <dl className="gd-facts">
-        {game && <><dt>{t.gameId}</dt><dd>{game.id}</dd></>}
-        <dt>{t.requestId}</dt><dd>{requestId}</dd>
-      </dl>
       <details>
-        <summary>{t.receiptJson}</summary>
+        <summary>{t.technical}</summary>
+        <dl className="gd-facts">
+          {game && <><dt>{t.gameId}</dt><dd>{game.id}</dd></>}
+          <dt>{t.requestId}</dt><dd>{requestId}</dd>
+        </dl>
         <pre className="gd-pre" tabIndex={0}>{JSON.stringify(receipt, null, 2)}</pre>
       </details>
     </div>

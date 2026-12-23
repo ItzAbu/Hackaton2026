@@ -22,7 +22,7 @@ SkillEscape lets companies assess candidates with 3D escape rooms built around r
 
 ### What it does
 - **SkillEscape is an agent site.** It publishes a public, data-only agent network (`skillescape_guide`) with two agents: `guide`, the front agent, and `room_catalog`, grounded in the live room catalog through a public read-only MCP server.
-- **"Ask the guide" runs in the browser.** The page `/guida` runs the network in JavaScript: it validates the network before any model call, delegates between agents, calls MCP tools and streams the answer, with a visible trace of every step.
+- **The Guide runs in the browser.** The page `/guida` runs the network in JavaScript: it validates the network before any model call, delegates between agents, calls MCP tools and streams the answer, with a visible trace of every step.
 - **One click from any page.** A "Chat with the guide" button on every public page opens the same chat in place, so a visitor (or the organizers' check) can start from the home page. The guide and all public pages are in English and Italian; the games are in Italian for now.
 - **Answers you can read at a glance.** While the agents work the page shows each step in plain words. When the catalog answers, its rooms are drawn on a line in scale with their minutes, using only the data the tool returned.
 - **Pluggable inference.** By default the site's own router answers (key kept on the server, with per-IP and daily spending limits). Visitors can bring their own key (BYOK) for an allowed OpenAI-compatible router, including Mozilla Otari. The key is stored only in their browser (one click deletes it); SkillEscape's server relays it to the chosen router without storing or logging it, and it never goes to partner networks or any other site.
@@ -42,7 +42,7 @@ SkillEscape lets companies assess candidates with 3D escape rooms built around r
 [Nota per te: per condividerlo davvero, pubblica il sito di prova e, se volete, la cartella tools/sito-prova come piccolo repository pubblico con licenza MIT: decisione vostra.]
 
 ### What's new since the challenge opened
-SkillEscape was started on 17 December 2026, after the challenge opened (decision log in the repository). The game and the company area came first; everything agentic was added for this challenge: the published network and manifest, the public MCP catalog, the in-browser runtime and the "Ask the guide" page, the default router and BYOK, consent-based peer loading, the confirmed write action and the conformance tests.
+SkillEscape was started on 17 December 2026, after the challenge opened (decision log in the repository). The game and the company area came first; everything agentic was added for this challenge: the published network and manifest, the public MCP catalog, the in-browser runtime and the Guide page, the default router and BYOK, consent-based peer loading, the confirmed write action and the conformance tests.
 
 [Nota per te: la data viene da docs/log/decisioni.md (prima voce: 17/12/2026). Se il regolamento chiede altro (per esempio progetti nati prima di una certa data), controlla e correggi.]
 
