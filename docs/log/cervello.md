@@ -222,3 +222,7 @@ File: server/src/config.ts, server/src/app.ts, server/src/agentic, web/src/compa
 ## 2026-12-23 06:02 - cervello
 Ripresa dopo il limite d'uso: tipi comuni del runtime (web/src/agentic/types.ts), regole del motore e del sito di prova nel contratto, modello finto che sceglie lo strumento nominato e prende i campi da JSON ed enum, ordine degli strumenti MCP
 File: web/src/agentic/types.ts, docs/agentic-web.md, server/src/agentic/llm.ts, server/src/agentic/public.ts
+
+## 2026-12-23 06:16 - cervello
+Revisione di sicurezza (revisore) sul lavoro agentico: 8 punti, tutti corretti con un operatore (MCP della nostra origine solo su /api/agentic/mcp, limiti remoti anche per MCP esterni, scadenza ferma durante consenso e conferma, fail closed per chiamata, nomi delle funzioni validi, parallelismo unico, requestId tra conferma e ricevuta, testi in italiano) più 3 dalla prova nel browser; router del sito solo con strumenti function; contratto aggiornato; testo Devpost corretto sulla chiave BYOK (passa dal nostro server verso il router scelto, non resta solo nel browser).
+File: web/src/agentic/types.ts, server/src/agentic/upstream.ts, docs/agentic-web.md, docs/agentic-web/devpost.md

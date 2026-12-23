@@ -272,22 +272,26 @@ try {
       );
       const turn = await send(`Crea il gioco ${name} per un elettricista`);
       await dialog.waitFor();
-      trovato(await dialog.innerText(), "create_game", "POST /api/company/custom-games", name, ...roomIds);
-      return turn;
+      const text = await dialog.innerText();
+      trovato(text, "create_game", `POST ${APP}/api/company/custom-games`, "Identificativo", name, ...roomIds);
+      const id = text.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/)?.[0];
+      assert.ok(id, "manca l'identificativo della richiesta nella conferma");
+      return { turn, id };
     };
 
     const yes = await propose("Prova conferma");
     shots.push(await shot("03b-conferma-scrittura"));
     assert.ok(!(await games()).includes("Prova conferma"), "scritto prima della conferma");
     await dialog.getByRole("button", { name: "Conferma" }).click();
-    const done = await finish(yes);
-    trovato(await done.turn.locator(".co-alert-ok").innerText(), "Azione eseguita: create_game", "Prova conferma");
+    const done = await finish(yes.turn);
+    // la ricevuta porta lo stesso identificativo mostrato nella conferma (spec §5)
+    trovato(await done.turn.locator(".co-alert-ok").innerText(), "Azione eseguita: create_game", `Identificativo: ${yes.id}`, "Prova conferma");
     assert.ok((await games()).includes("Prova conferma"), "il gioco non risulta creato");
     shots.push(await shot("03c-ricevuta", done.turn));
 
     const no = await propose("Prova annulla");
     await dialog.getByRole("button", { name: "Annulla" }).click();
-    const refused = await finish(no);
+    const refused = await finish(no.turn);
     trovato(refused.errors, "ACTION_REJECTED");
     assert.ok(!(await games()).includes("Prova annulla"), "scritto nonostante Annulla");
     shots.push(await shot("03d-annullata", refused.turn));

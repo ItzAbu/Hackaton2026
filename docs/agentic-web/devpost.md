@@ -22,7 +22,7 @@ SkillEscape lets companies assess candidates with 3D escape rooms built around r
 ### What it does
 - **SkillEscape is an agent site.** It publishes a public, data-only agent network (`skillescape_guide`) with two agents: `guide`, the front agent, and `room_catalog`, grounded in the live room catalog through a public read-only MCP server.
 - **"Ask the guide" runs in the browser.** The page `/guida` runs the network in JavaScript: it validates the network before any model call, delegates between agents, calls MCP tools and streams the answer, with a visible trace of every step.
-- **Pluggable inference.** By default the site's own router answers (key kept on the server, with per-IP and daily spending limits). Visitors can bring their own key (BYOK) for an allowed OpenAI-compatible router, including Mozilla Otari; the key stays in their browser and is never sent to other sites.
+- **Pluggable inference.** By default the site's own router answers (key kept on the server, with per-IP and daily spending limits). Visitors can bring their own key (BYOK) for an allowed OpenAI-compatible router, including Mozilla Otari. The key is stored only in their browser (one click deletes it); SkillEscape's server relays it to the chosen router without storing or logging it, and it never goes to partner networks or any other site.
 - **Composable with other sites.** With the visitor's consent the guide loads an exact named network from another origin (our demo partner `training_advisor`) and runs it locally with SkillEscape's router. Private context does not cross the boundary unless a field is explicitly allowed.
 - **User-owned writes.** A logged-in company can ask the guide to create a game from the suggested rooms. The runtime, not the model, shows the destination and the arguments and waits for confirmation; then it shows the receipt.
 - **Safe by default.** Invalid networks, composition cycles, over-budget requests and denied origins stop with visible errors. Room solutions never leave the server, and no candidate data is ever given to agents.
@@ -43,7 +43,10 @@ SkillEscape was started on 17 December 2026, after the challenge opened (decisio
 Keeping one strict rule from the original product, room solutions exist only on the server, while publishing instructions that are public by design. The agents only see public catalog data; scoring stays on the server.
 
 ### Accomplishments
-<Da completare dopo le prove: numero di test, schermate, prove di conformità superate.>
+- All seven interoperability checks of the MVP profile pass in an automated end-to-end browser test against a second site on other origins: published network, in-browser execution with the site router, internal agent + MCP + confirmed site action, a cross-origin network after consent, BYOK isolation, private-context isolation, and visible errors (invalid network, cycle, limit, denied origin, missing network, refused consent). Every step has a screenshot.
+- 857 server tests and 456 web tests pass; 132 of them cover the agentic part (100 for the browser runtime and the guide page, 32 for the server endpoints).
+- A security review of our own runtime found eight issues, for example an external network could point an "MCP" tool at another route of our site; all were fixed with tests before submission.
+- No new dependencies: the runtime is about 1,400 lines of plain TypeScript on top of the existing stack.
 
 ### What's next
 More roles (accountant, customer support), more partner networks (training providers, job boards), and model-compatibility declarations in the manifest.
@@ -66,7 +69,7 @@ react, typescript, three.js, vite, node.js, fastify, prisma, sqlite, mcp, json-s
 | 0:50-1:10 | Consenso e `training_advisor` | "With my consent, the guide loads an exact named network from another site and runs it locally, with our router. No keys and no private context go to that site." |
 | 1:10-1:30 | Conferma di `create_game` e ricevuta | "Writes are owned by the user: the runtime shows the destination and arguments, I confirm, and I get a receipt." |
 | 1:30-1:45 | Errori: ciclo, rete non valida, origine negata | "Invalid networks, cycles, budgets and denied origins fail closed, with visible errors." |
-| 1:45-1:58 | Impostazioni BYOK, poi home | "Inference is pluggable: our default router, or your own key, which never leaves your browser. SkillEscape: hiring through play, on the open agentic web." |
+| 1:45-1:58 | Impostazioni BYOK, poi home | "Inference is pluggable: our default router, or your own key, kept in your browser and relayed only to the router you pick. SkillEscape: hiring through play, on the open agentic web." |
 
 ## Cosa devi fare tu (in ordine)
 1. Collegare GitHub alla sessione per il push (vedi il resoconto della notte) e unire il branch.
