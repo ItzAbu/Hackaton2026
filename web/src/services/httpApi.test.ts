@@ -52,6 +52,18 @@ describe("httpApi", () => {
     expect(e.code).toBe("network_error");
   });
 
+  it("rete appesa: la richiesta ha una scadenza, anche a risposta iniziata", async () => {
+    const ctl = new AbortController();
+    vi.spyOn(AbortSignal, "timeout").mockReturnValue(ctl.signal);
+    stubFetch((_u, init) => new Promise((_r, reject) => init!.signal!.addEventListener("abort", () => reject(init!.signal!.reason))));
+    const hung = caught(httpApi.start("TOKEN", "python"));
+    ctl.abort();
+    expect((await hung).code).toBe("network_error");
+    stubFetch(async () => new Response("{", { status: 200 }));
+    expect((await caught(httpApi.getPlay("TOKEN"))).code).toBe("network_error");
+    vi.restoreAllMocks();
+  });
+
   it("consent invia { accepted, version } al percorso giusto", async () => {
     const fn = stubFetch(async () => new Response(null, { status: 204 }));
     await httpApi.consent("TOKEN", "2026-12-17");

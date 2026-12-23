@@ -40,18 +40,28 @@ export function ConsentScreen({ api, token, info, onAccepted }: {
       <h3>Cosa misuriamo</h3>
       <ul className="gm-list">
         <li>tempi, tentativi, aiuti usati e oggetti toccati;</li>
-        <li>il percorso nella stanza e le uscite dalla finestra;</li>
-        <li>il tipo di dispositivo e la fascia di larghezza dello schermo.</li>
+        <li>il tempo tra l'apertura di un enigma e la tua prima azione;</li>
+        <li>il percorso nella stanza (una posizione ogni 2 secondi) e le pause (numero e durata);</li>
+        <li>le uscite dalla finestra e dallo schermo intero, e dopo quanto rientri;</li>
+        <li>quando incolli del testo (solo il numero di caratteri, mai il contenuto);</li>
+        <li>il tipo di dispositivo, la fascia di larghezza dello schermo e gli fps medi;</li>
+        <li>la modalità di gioco (computer, telefono o visore VR) e quando la cambi;</li>
+        <li>i problemi tecnici: immagine poco fluida, rete assente, uscita dalla VR;</li>
+        <li>il linguaggio di programmazione che scegli;</li>
+        <li>se vuoi, alla fine, un voto da 1 a 5 su chiarezza, difficoltà e comandi.</li>
       </ul>
       <h3>Cosa NON raccogliamo</h3>
       <ul className="gm-list">
         <li>niente webcam, microfono o registrazione dello schermo;</li>
         <li>niente movimenti del mouse né tasti premuti;</li>
+        <li>non salviamo il tuo indirizzo IP;</li>
+        <li>con il visore, niente movimenti di testa, mani, occhi e controller, né altezza, forma della stanza o malesseri;</li>
         <li>nessuna stima di emozioni, stress o personalità.</li>
       </ul>
       <h3>Chi vede i dati e per quanto</h3>
       <ul className="gm-list">
-        <li>l'azienda vede punteggi e metriche, non i dati grezzi;</li>
+        <li>l'azienda vede punteggi e metriche, non i dati grezzi e non i voti del questionario;</li>
+        <li>il gestore della piattaforma vede nome, email, azienda, stato della prova e punteggio in percentuale;</li>
         <li>i dati sono conservati 180 giorni, poi cancellati (puoi chiedere la cancellazione prima);</li>
         <li>decide sempre una persona: il punteggio non esclude nessuno in automatico.</li>
       </ul>

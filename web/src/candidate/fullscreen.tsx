@@ -77,7 +77,19 @@ export function useFullscreenGuard(enabled: boolean, onExpire: () => void) {
       deadline.current = null;
       return;
     }
+    const tick = () => {
+      if (deadline.current === null) return;
+      const ms = deadline.current - Date.now();
+      setSecondsLeft(Math.max(0, Math.ceil(ms / 1000)));
+      if (ms <= 0 && !expired.current) {
+        expired.current = true;
+        cb.current();
+      }
+    };
     const sync = () => {
+      // a pagina sospesa il timer si ferma: la scadenza si controlla prima di azzerarla
+      tick();
+      if (expired.current) return;
       // conto già partito e richiesta XR in corso: non si azzera (un rifiuto non regala altri 30 s)
       if (deadline.current !== null && xrState.hold && isOutside({ active: false, hold: false }, pageState())) return;
       if (!isOutside(xrState, pageState())) {
@@ -87,15 +99,6 @@ export function useFullscreenGuard(enabled: boolean, onExpire: () => void) {
       } else {
         if (deadline.current === null) deadline.current = Date.now() + FULLSCREEN_GRACE_SEC * 1000;
         setOutside(true);
-      }
-    };
-    const tick = () => {
-      if (deadline.current === null) return;
-      const ms = deadline.current - Date.now();
-      setSecondsLeft(Math.max(0, Math.ceil(ms / 1000)));
-      if (ms <= 0 && !expired.current) {
-        expired.current = true;
-        cb.current();
       }
     };
     sync();

@@ -159,9 +159,9 @@ button.gm-music { position: fixed; top: 10px; right: 16px; z-index: 6; width: 44
 .gm-rooms b { font-weight: 600; }
 
 .gm-langs { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
-button.gm-lang { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; font: 400 1.0625rem/1.2 var(--se-font-text); text-align: left; color: var(--se-ink); background: var(--se-sheet); border: 1.5px solid var(--se-edge); border-radius: var(--se-radius); }
-button.gm-lang:hover:not(:disabled) { background: var(--se-plate); }
-button.gm-lang[aria-checked="true"] { font-weight: 600; border-color: var(--se-ink); box-shadow: inset 0 0 0 1px var(--se-ink); }
+.gm-lang { cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; font: 400 1.0625rem/1.2 var(--se-font-text); text-align: left; color: var(--se-ink); background: var(--se-sheet); border: 1.5px solid var(--se-edge); border-radius: var(--se-radius); }
+.gm-lang:hover { background: var(--se-plate); }
+.gm-lang:has(input:checked) { font-weight: 600; border-color: var(--se-ink); box-shadow: inset 0 0 0 1px var(--se-ink); }
 
 .gm-controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin: 16px 0 20px; padding: 0; list-style: none; }
 .gm-controls li { display: grid; grid-template-rows: 84px auto; gap: 8px; justify-items: start; align-items: end; line-height: 1.25; }
@@ -188,8 +188,10 @@ button.gm-lang[aria-checked="true"] { font-weight: 600; border-color: var(--se-i
 .gm-alert p { margin: 0; max-width: 46ch; font-size: 1.15rem; }
 .gm-count { font-size: clamp(4.5rem, 24vh, 9rem); line-height: 1; font-variant-numeric: tabular-nums; }
 .gm-count.is-low { color: var(--se-err); font-weight: 600; }
-.gm-rotate { display: none; z-index: 2000; }
+.gm-rotate { display: none; z-index: 999; }
 @media (orientation: portrait) and (pointer: coarse) and (max-width: 700px) { .gm-rotate { display: grid; } }
+/* il conto alla rovescia dello schermo intero deve restare visibile */
+.gm-game:has([role="alertdialog"]) ~ .gm-rotate { display: none; }
 
 /* ================= Verticale stretto ================= */
 @media (max-width: 720px) and (min-height: 501px), (max-width: 479px) {

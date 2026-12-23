@@ -1,14 +1,6 @@
 import { Component, useMemo, type ReactNode } from "react";
 import { OfficeCorridorBackdrop, SiteCorridorBackdrop } from "../game/engine";
-
-function hasWebGL(): boolean {
-  try {
-    const c = document.createElement("canvas");
-    return !!(c.getContext("webgl2") || c.getContext("webgl"));
-  } catch {
-    return false;
-  }
-}
+import { hasWebGL } from "./webgl";
 
 /** Se il rendering 3D fallisce a runtime resta il fondo pieno. */
 class BackdropBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {

@@ -10,15 +10,19 @@ import { RoomResultScreen, type RoomOutcome } from "./RoomResultScreen";
 import { EndScreen } from "./EndScreen";
 import { Steps } from "./Steps";
 import { MusicToggle } from "./MusicControls";
-import { fullscreenSupported } from "./fullscreen";
+import { fullscreenSupported, requestFullscreenNow } from "./fullscreen";
 import { RotateHint } from "./RotateHint";
 import { isTouch } from "../game/input/device";
+import { OfficeShell } from "./OfficeShell";
+import { startMusic } from "../game/audio";
+import { hasWebGL, NO_WEBGL_TEXT } from "./webgl";
 
 type State =
   | { name: "loading" }
   | { name: "error"; title: string; text: string; retry?: boolean }
   | { name: "consent" }
   | { name: "intro" }
+  | { name: "resume"; roomId: string }
   | { name: "room"; roomId: string }
   | { name: "roomResult"; outcome: RoomOutcome }
   | { name: "end"; result: FinishResult; fullscreenClosed?: boolean };
@@ -41,7 +45,7 @@ interface Session {
   language?: LanguageId;
 }
 
-const stepOf: Record<string, 1 | 2 | 3 | 4> = { consent: 1, intro: 2, room: 3, roomResult: 3, end: 4 };
+const stepOf: Record<string, 1 | 2 | 3 | 4> = { consent: 1, intro: 2, resume: 3, room: 3, roomResult: 3, end: 4 };
 
 export function CandidateFlow({ token }: { token: string }) {
   const [api, setApi] = useState<GameApi | null>(null);
@@ -73,7 +77,8 @@ export function CandidateFlow({ token }: { token: string }) {
           setSession({ sessionId: i.session.sessionId, startMs: Date.now(), language: i.session.language });
           // telefoni senza schermo intero (iPhone): la regola vale lo stesso (uscita dall'app)
           setFsRule(fullscreenSupported() || isTouch());
-          setState({ name: "room", roomId: i.session.currentRoomId });
+          // la stanza si monta dopo un clic, che può chiedere lo schermo intero
+          setState({ name: "resume", roomId: i.session.currentRoomId });
         } else if (i.status === "consented" || i.status === "playing") {
           setState({ name: "intro" });
         } else {
@@ -119,22 +124,40 @@ export function CandidateFlow({ token }: { token: string }) {
         />
       );
       break;
+    case "resume":
+      screen = (
+        <ResumeScreen
+          role={info.role?.id}
+          roomTitle={rooms.find((r) => r.id === state.roomId)?.title}
+          fullscreenRule={fsRule}
+          onResume={(fullscreen) => {
+            // come all'avvio: se il browser rifiuta lo schermo intero la regola non vale, o il conto partirebbe senza rimedio
+            setFsRule(fullscreen || (!fullscreenSupported() && isTouch()));
+            setState({ name: "room", roomId: state.roomId });
+          }}
+        />
+      );
+      break;
     case "room":
       if (!session) return <Loader variant="screen" />;
       return (
-        <GameScreen
-          key={state.roomId}
-          api={api}
-          token={token}
-          sessionId={session.sessionId}
-          sessionStartMs={session.startMs}
-          roomId={state.roomId}
-          languageName={langName}
-          rooms={rooms}
-          fullscreenRule={fsRule}
-          onRoomDone={(outcome) => setState({ name: "roomResult", outcome })}
-          onFinished={(result, fullscreenClosed) => setState({ name: "end", result, fullscreenClosed })}
-        />
+        <>
+          <GameScreen
+            key={state.roomId}
+            api={api}
+            token={token}
+            sessionId={session.sessionId}
+            sessionStartMs={session.startMs}
+            roomId={state.roomId}
+            languageName={langName}
+            rooms={rooms}
+            fullscreenRule={fsRule}
+            onRoomDone={(outcome) => setState({ name: "roomResult", outcome })}
+            onFinished={(result, fullscreenClosed) => setState({ name: "end", result, fullscreenClosed })}
+          />
+          {/* dopo la stanza: il CSS lo nasconde quando c'è il conto alla rovescia */}
+          <RotateHint />
+        </>
       );
     case "roomResult":
       screen = (
@@ -159,10 +182,37 @@ export function CandidateFlow({ token }: { token: string }) {
 
   return (
     <div className="gm-page">
-      <RotateHint />
       <Steps current={stepOf[state.name]} />
       <MusicToggle />
       {screen}
     </div>
+  );
+}
+
+/** Ripresa dopo ricarica o chiusura: il clic chiede lo schermo intero prima di montare la stanza. */
+function ResumeScreen({ role, roomTitle, fullscreenRule, onResume }: {
+  role?: string; roomTitle?: string; fullscreenRule: boolean; onResume: (fullscreen: boolean) => void;
+}) {
+  const [webgl] = useState(hasWebGL);
+  async function resume() {
+    startMusic();
+    onResume(await requestFullscreenNow()); // la richiesta parte SINCRONA nel gesto
+  }
+  return (
+    <OfficeShell title="Riprendi la prova" role={role}>
+      <p className="gm-lead">La partita è già iniziata: il tempo ha continuato a scorrere anche con la pagina chiusa.</p>
+      {roomTitle && <p>Riprendi dalla stanza <strong>{roomTitle}</strong>.</p>}
+      {fullscreenRule && (
+        <p role="note" className="gm-warn">
+          {fullscreenSupported()
+            ? "Si gioca a schermo intero. Se ne esci hai 30 secondi per rientrare, poi la prova termina."
+            : "Se esci dall'app o cambi scheda hai 30 secondi per tornare, poi la prova termina."}
+        </p>
+      )}
+      {!webgl && <p role="alert" className="gm-err">{NO_WEBGL_TEXT}</p>}
+      <div className="gm-actions">
+        <button className="gm-btn gm-primary" onClick={() => void resume()} disabled={!webgl}>Riprendi la prova</button>
+      </div>
+    </OfficeShell>
   );
 }

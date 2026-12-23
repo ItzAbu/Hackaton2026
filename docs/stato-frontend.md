@@ -1,3 +1,7 @@
+## Percorso del candidato (23/12)
+- Fatto: "Riprendi la prova" dopo una ricarica, avviso di rotazione solo dove si gioca in 3D, controllo di WebGL prima che parta il tempo, richieste con scadenza, fuoco nel menu di pausa, testi su durata, Esc e dati raccolti.
+- Da provare: telefoni e iPhone veri, visore, Esc in Chrome a finestra vera.
+
 ## Nuovo aspetto del sito (23/12)
 - Fatto: home (web/src/company/landing/, testi it/en in texts.ts, enigma dei fili in WirePuzzle.tsx, partita di esempio in example.ts), logo SVG (company/brand/Logo.tsx, web/public/favicon.svg), pagine pubbliche in due lingue (company/publicTexts.ts, BiPage.tsx), guida rifatta (guide/Markdown.tsx, Rooms.tsx). Regole in docs/design.md, bozze scartate in docs/proposte/apertura/.
 - Lingua: una scelta sola per tutto il sito in web/src/lang.ts. Gioco e aree con accesso restano in italiano.

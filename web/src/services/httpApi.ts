@@ -3,21 +3,26 @@ import { ApiError, type ApiErrorCode } from "../types/api";
 import type { GameApi } from "./gameApi";
 
 const BASE = "/api";
+const TIMEOUT_MS = 20_000;
+const lost = () => new ApiError(0, "network_error", "Connessione al server non riuscita.");
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const signal = AbortSignal.timeout?.(TIMEOUT_MS); // browser vecchi: senza scadenza
   let res: Response;
   try {
     res = await fetch(BASE + path, {
       method,
       headers: body === undefined ? undefined : { "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
+      signal,
       keepalive: method === "POST" && path.endsWith("/events"),
     });
   } catch {
-    throw new ApiError(0, "network_error", "Connessione al server non riuscita.");
+    throw lost();
   }
   if (res.status === 204) return undefined as T;
   const json = await res.json().catch(() => null);
+  if (json === null && signal?.aborted) throw lost(); // risposta rimasta a metà
   if (!res.ok) {
     const retry = Number(res.headers.get("Retry-After")) || undefined;
     const code = (json?.error ?? "validation_error") as ApiErrorCode;

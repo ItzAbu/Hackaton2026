@@ -4,7 +4,7 @@ import { ApiError, type FinishResult, type RoomSummary } from "../types/api";
 import { OfficeShell } from "./OfficeShell";
 import { puzzlesText } from "./roomsText";
 import { requestXr, useXrSupported, xrState } from "../game/engine/xr/xrState";
-import { FullscreenOverlay, requestFullscreenNow, useFullscreenGuard } from "./fullscreen";
+import { FullscreenOverlay, fullscreenSupported, requestFullscreenNow, useFullscreenGuard } from "./fullscreen";
 
 export interface RoomOutcome {
   roomId: string;
@@ -25,10 +25,11 @@ export function RoomResultScreen({ api, token, role, outcome, fullscreenRule, on
   onEnter: (roomId: string, rooms: RoomSummary[]) => void;
   onFinished: (result: FinishResult, fullscreenClosed?: boolean) => void;
 }) {
-  const [expiring, setExpiring] = useState(false);
+  // prova scaduta fuori dallo schermo intero: la chiusura va confermata dal server
+  const [expiry, setExpiry] = useState<"sending" | "failed" | null>(null);
   const expire = () => {
-    setExpiring(true);
-    api.finish(token).then((r) => onFinished(r, true)).catch(() => setExpiring(false));
+    setExpiry("sending");
+    api.finish(token).then((r) => onFinished(r, true)).catch(() => setExpiry("failed"));
   };
   const fs = useFullscreenGuard(fullscreenRule, expire);
   const [rooms, setRooms] = useState<RoomSummary[] | null>(null);
@@ -94,10 +95,22 @@ export function RoomResultScreen({ api, token, role, outcome, fullscreenRule, on
   const ok = outcome.reason === "solved";
   return (
     <OfficeShell title={ok ? "Stanza completata" : "Tempo scaduto"} role={role}>
-      {fs.outside && !expiring && (
+      {expiry && (
+        <div role="alertdialog" aria-modal="true" aria-labelledby="exp-title" className="gm-alert">
+          <h1 id="exp-title">Il tempo per rientrare è finito</h1>
+          {expiry === "sending" ? <p>Chiusura in corso...</p> : (
+            <>
+              <p>La chiusura della prova non è arrivata al server. Controlla la connessione.</p>
+              <button className="gm-btn gm-primary" onClick={expire} autoFocus>Riprova</button>
+            </>
+          )}
+        </div>
+      )}
+      {fs.outside && !expiry && (
         <FullscreenOverlay
           secondsLeft={fs.secondsLeft}
-          onReturn={() => void requestFullscreenNow()}
+          mode={fullscreenSupported() ? "fullscreen" : "visibility"}
+          onReturn={fullscreenSupported() ? () => void requestFullscreenNow() : fs.dismiss}
           onVr={xr && rooms && next ? () => void enterXr(next.id, rooms) : undefined}
         />
       )}
@@ -127,7 +140,7 @@ export function RoomResultScreen({ api, token, role, outcome, fullscreenRule, on
       )}
       {rooms && next && (
         <>
-          <p style={{ marginTop: 22 }}>Prossima stanza: <strong>{next.title}</strong>, {puzzlesText(next.puzzleCount)} in {Math.round(next.timeLimitSec / 60)} minuti. Il suo tempo parte quando entri.</p>
+          <p style={{ marginTop: 22 }}>Prossima stanza: <strong>{next.title}</strong>, {puzzlesText(next.puzzleCount)} in {Math.round(next.timeLimitSec / 60)} minuti. Il suo tempo parte quando entri; intanto il tempo massimo di tutta la partita sta scorrendo.</p>
           {error && <p role="alert" className="gm-err">{error}</p>}
           <div className="gm-actions">
             {fromXr && xr && (

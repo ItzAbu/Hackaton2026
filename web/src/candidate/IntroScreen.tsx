@@ -9,6 +9,8 @@ import { useTouchMode } from "../game/input/device";
 import { endXr, requestXr, useXrSupported } from "../game/engine/xr/xrState";
 import { XR_HELP } from "./xrText";
 import { roomsText } from "./roomsText";
+import { hasWebGL, NO_WEBGL_TEXT } from "./webgl";
+import { RotateHint } from "./RotateHint";
 import { SceneErrorBoundary } from "./SceneErrorBoundary";
 
 // la stanza di prova si scarica solo quando si apre
@@ -64,6 +66,7 @@ export function IntroScreen({ api, token, info, onStarted }: {
   const [language, setLanguage] = useState<LanguageId | null>(null);
   const touch = useTouchMode();
   const xr = useXrSupported();
+  const [webgl] = useState(hasWebGL);
   const [practice, setPractice] = useState(false);
   const practiceBtn = useRef<HTMLButtonElement>(null);
   const wasPractice = useRef(false);
@@ -116,7 +119,7 @@ export function IntroScreen({ api, token, info, onStarted }: {
     }
   }
 
-  const disabled = busy || !ready;
+  const disabled = busy || !ready || !webgl;
 
   // al posto delle istruzioni: lo sfondo 3D si smonta e resta una sola scena
   if (practice) {
@@ -124,6 +127,7 @@ export function IntroScreen({ api, token, info, onStarted }: {
       <SceneErrorBoundary>
         <Suspense fallback={<div className="gm-alert"><p>Caricamento della prova...</p></div>}>
           <PracticeRoom onExit={() => setPractice(false)} />
+          <RotateHint />
         </Suspense>
       </SceneErrorBoundary>
     );
@@ -149,12 +153,21 @@ export function IntroScreen({ api, token, info, onStarted }: {
           <>
             <li>Clicca sulla scena per guardarti intorno, WASD o frecce per camminare.</li>
             <li>Punta un oggetto con il dito e clicca per usarlo.</li>
-            <li>Tab (o P) apre la pausa: da lì puoi riprendere, rivedere i comandi o terminare la prova. In pausa il tempo continua a scorrere. Esc esce dallo schermo intero.</li>
+            <li>Tab (o P) apre la pausa: da lì puoi riprendere, rivedere i comandi o terminare la prova. In pausa il tempo continua a scorrere. {noFullscreen ? "Anche Esc apre la pausa." : "Esc esce dallo schermo intero: hai 30 secondi per rientrare."}</li>
           </>
         )}
         <li>Ogni stanza ha il suo tempo, che parte quando entri. Lo scadere non chiude la prova: passi alla stanza successiva.</li>
         {info.role?.id === "elettricista" && (
           <li>Trovi prove teoriche e prove pratiche: collegare fili, scegliere interruttori, usare il multimetro, ordinare le fasi di lavoro.</li>
+        )}
+        {info.role?.id === "elettricista" && (
+          <li>Alla parete di montaggio prendi il cavo dalla bobina, poi {touch ? "tocca" : "clicca"} i due morsetti.</li>
+        )}
+        {info.role?.id === "idraulico" && (
+          <>
+            <li>Trovi prove teoriche e prove pratiche sugli impianti idraulici: collegare tubi, fare scelte, ordinare le fasi di lavoro.</li>
+            <li>Alla parete di montaggio prendi il tubo dalla rastrelliera, poi {touch ? "tocca" : "clicca"} i due attacchi.</li>
+          </>
         )}
         {info.role?.id === "contabile" && (
           <li>Trovi prove teoriche e prove pratiche: confrontare documenti, compilare il registro, fare i conti con la calcolatrice, ordinare le fasi di una procedura. Nei numeri il punto separa le migliaia e la virgola i decimali.</li>
@@ -163,10 +176,10 @@ export function IntroScreen({ api, token, info, onStarted }: {
           <li>Trovi prove teoriche e prove pratiche: collegare le richieste, confrontare schede e documenti, calcolare importi, ordinare i passi di una procedura. Le regole aziendali che servono sono scritte nel testo. Nei numeri il punto separa le migliaia e la virgola i decimali.</li>
         )}
         {info.role?.id === "personalizzato" && (
-          <li>Le attività sono preparate dall'azienda: puoi trovare collegamenti da fare, scelte, calcoli e passaggi da ordinare. Nei numeri il punto separa le migliaia e la virgola i decimali.</li>
+          <li>Le attività sono preparate dall'azienda: puoi trovare collegamenti da fare, scelte, calcoli e passaggi da ordinare. Se c'è una parete di montaggio, prendi il cavo o il tubo, poi {touch ? "tocca" : "clicca"} i due punti da unire. Nei numeri il punto separa le migliaia e la virgola i decimali.</li>
         )}
         <li>I tentativi sono illimitati, ma errori e aiuti richiesti contano nella valutazione.</li>
-        <li>Se ricarichi la pagina, la partita riprende dalla stanza in cui eri.</li>
+        <li>Se ricarichi la pagina, la partita riprende dalla stanza in cui eri, ma intanto il tempo continua a scorrere.</li>
       </ul>
 
       <p role="note" className="gm-warn" style={{ marginTop: 22 }}>
@@ -179,15 +192,12 @@ export function IntroScreen({ api, token, info, onStarted }: {
       <h2>Linguaggio</h2>
       <p id="lang-help">Scegli il linguaggio in cui vuoi gli esercizi con codice.</p>
       <div role="radiogroup" aria-labelledby="lang-help" className="gm-langs">
-        {info.languages.map((l) => {
-          const on = language === l.id;
-          return (
-            <button key={l.id} role="radio" aria-checked={on} className="gm-lang" onClick={() => setLanguage(l.id)} disabled={busy}>
-              <span className={`gm-node${on ? " is-now" : ""}`} aria-hidden />
-              {l.name}
-            </button>
-          );
-        })}
+        {info.languages.map((l) => (
+          <label key={l.id} className="gm-lang">
+            <input type="radio" name="language" value={l.id} checked={language === l.id} onChange={() => setLanguage(l.id)} disabled={busy} />
+            {l.name}
+          </label>
+        ))}
       </div>
       </>)}
 
@@ -195,9 +205,10 @@ export function IntroScreen({ api, token, info, onStarted }: {
         <button className="gm-btn gm-primary" onClick={start} disabled={disabled}>
           {busy ? "Avvio..." : "Inizia"}
         </button>
-        <button ref={practiceBtn} className="gm-btn" onClick={() => setPractice(true)} disabled={busy}>Prova i comandi</button>
+        <button ref={practiceBtn} className="gm-btn" onClick={() => setPractice(true)} disabled={busy || !webgl}>Prova i comandi</button>
         {xr && <button className="gm-btn" onClick={startXr} disabled={disabled}>Entra in VR con il visore</button>}
       </div>
+      {!webgl && <p role="alert" className="gm-err">{NO_WEBGL_TEXT}</p>}
       {error && <p role="alert" className="gm-err">{error}</p>}
       {!ready && <p className="gm-soft">Scegli il linguaggio per poter iniziare.</p>}
       {xr && <p className="gm-soft">{XR_HELP}</p>}

@@ -371,3 +371,7 @@ File: web/src/guide, web/src/company/routes.tsx, web/scripts/prova-agentic.mjs
 ## 2026-12-23 09:46 - fe-a
 revisione guida: la finestra resta montata e alla chiusura ferma la risposta, avviso di esito sconosciuto dopo Ferma, lingua non salvabile, dettaglio errori e titolo in inglese
 File: web/src/guide, web/src/company/landing/PublicPage.tsx
+
+## 2026-12-23 18:48 - cervello con Ruflo
+Percorso candidato: 11 punti della revisione (ripresa, rotazione, WebGL, scadenza richieste, pausa).
+File: web/src/candidate, web/src/services/httpApi.ts

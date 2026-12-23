@@ -8,3 +8,9 @@ export function roomsText(rooms: RoomSummary[]): string {
   const rising = rooms.every((r, i) => i === 0 || r.level > rooms[i - 1].level);
   return `${rooms.length} stanze${rising ? " di difficoltà crescente" : ""}`;
 }
+
+/** Minuti di gioco e tetto dall'avvio: il server concede 5 minuti oltre le stanze (PAUSE_BUDGET_SEC). */
+export function gameMinutes(rooms: { timeLimitSec: number }[]): { play: number; max: number } {
+  const play = Math.round(rooms.reduce((n, r) => n + r.timeLimitSec, 0) / 60);
+  return { play, max: play + 5 };
+}

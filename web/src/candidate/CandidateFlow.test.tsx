@@ -7,7 +7,9 @@ import { CandidateFlow } from "./CandidateFlow";
 
 const api = vi.hoisted(() => ({ getPlay: vi.fn(), finish: vi.fn(), feedback: vi.fn() }));
 vi.mock("../services", () => ({ loadApi: async () => api }));
-vi.mock("./GameScreen", () => ({ GameScreen: () => null }));
+vi.mock("./GameScreen", () => ({ GameScreen: (p: { fullscreenRule: boolean }) => <p>STANZA{p.fullscreenRule && " con regola"}</p> }));
+vi.mock("./fullscreen", () => ({ fullscreenSupported: () => true, requestFullscreenNow: async () => false }));
+vi.mock("./webgl", () => ({ hasWebGL: () => true, NO_WEBGL_TEXT: "" }));
 vi.mock("./IntroScreen", () => ({ IntroScreen: () => null }));
 vi.mock("./RoomResultScreen", () => ({ RoomResultScreen: () => null }));
 vi.mock("./MusicControls", () => ({ MusicToggle: () => null }));
@@ -51,4 +53,19 @@ it("questionario già inviato: dopo la ricarica il server lo rifiuta e il modulo
   await act(async () => box.querySelector<HTMLButtonElement>("button[type=submit]")!.click());
   expect(api.feedback).toHaveBeenCalledTimes(1);
   expect(box.querySelector("form")).toBeNull();
+});
+
+it("a partita iniziata la stanza si monta solo dopo il clic su Riprendi", async () => {
+  api.getPlay.mockResolvedValue({
+    status: "playing", candidateName: "G", companyName: "Acme", languages: [], role: { id: "elettricista" },
+    rooms: [{ id: "r2", title: "Quadro", timeLimitSec: 600, puzzleCount: 3, status: "playing", level: 2 }],
+    session: { sessionId: "s", currentRoomId: "r2" },
+  });
+  await act(async () => root.render(<CandidateFlow token="t" />));
+  expect(text()).toContain("Riprendi la prova");
+  expect(text()).not.toContain("STANZA");
+  await act(async () => box.querySelector<HTMLButtonElement>(".gm-actions button")!.click());
+  expect(text()).toContain("STANZA");
+  // schermo intero rifiutato: nessun conto alla rovescia
+  expect(text()).not.toContain("con regola");
 });
