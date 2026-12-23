@@ -2,6 +2,8 @@
 // Uso: cd web && npm run build && node scripts/prova-agentic.mjs
 // Avvia da sé server (3100, database temporaneo, modello finto) e sito di prova (4180, 4181, 4182);
 // scrive le schermate in docs/agentic-web/schermate/ e la tabella in docs/agentic-web/prove.md.
+// Variabili facoltative: PLAYWRIGHT_PATH (cartella di playwright o playwright-core, se non è installato in globale)
+// e WEB_DIST (sito compilato altrove). Su Windows usa Edge, già installato.
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
@@ -10,25 +12,28 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+const WINDOWS = process.platform === "win32";
 const require = createRequire(import.meta.url);
 let chromium;
 try {
-  ({ chromium } = require("playwright"));
-} catch {
+  ({ chromium } = require(process.env.PLAYWRIGHT_PATH ? path.resolve(process.env.PLAYWRIGHT_PATH) : "playwright"));
+} catch (e) {
+  if (process.env.PLAYWRIGHT_PATH) throw e;
   // installato in globale
   ({ chromium } = require(path.join(path.dirname(process.execPath), "../lib/node_modules/playwright")));
 }
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const SERVER = path.join(ROOT, "server");
+const DIST = path.resolve(process.env.WEB_DIST ?? path.join(ROOT, "web/dist"));
 const SHOTS = path.join(ROOT, "docs/agentic-web/schermate");
 const APP = "http://127.0.0.1:3100";
 const PEER = "http://127.0.0.1:4180";
 const DENIED = "http://127.0.0.1:4181";
 const ROUTER = "http://127.0.0.1:4182";
 const KEY = "sk-test-byok-123";
-if (!fs.existsSync(path.join(ROOT, "web/dist/index.html"))) {
-  console.error("Manca web/dist/index.html: prima compila il sito (cd web && npm run build).");
+if (!fs.existsSync(path.join(DIST, "index.html"))) {
+  console.error(`Manca ${path.join(DIST, "index.html")}: prima compila il sito (cd web && npm run build).`);
   process.exit(1);
 }
 for (const url of [APP, PEER, DENIED, ROUTER]) {
@@ -42,19 +47,29 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "prova-agentic-"));
 const children = [];
 const stopAll = () => {
   for (const c of children.splice(0)) {
+    // Con i suoi figli: tsx ne avvia uno. Solo processi avviati qui
     try {
-      process.kill(-c.pid, "SIGTERM"); // tutto il gruppo: npx avvia un figlio
+      if (WINDOWS) execFileSync("taskkill", ["/PID", String(c.pid), "/T", "/F"], { stdio: "ignore" });
+      else process.kill(-c.pid, "SIGTERM");
     } catch {
       // già terminato
     }
   }
-  fs.rmSync(tmp, { recursive: true, force: true });
+  try {
+    fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  } catch (e) {
+    console.error(`Cartella temporanea non cancellata: ${e.message}`);
+  }
 };
 process.on("exit", stopAll);
 for (const s of ["SIGINT", "SIGTERM"]) process.on(s, () => process.exit(1));
 
-function start(cmd, args, cwd, env = process.env) {
-  const child = spawn(cmd, args, { cwd, env, detached: true, stdio: ["ignore", "pipe", "pipe"] });
+const TSX = path.join(SERVER, "node_modules/tsx/dist/cli.mjs");
+const PRISMA = path.join(SERVER, "node_modules/prisma/build/index.js");
+
+function start(args, cwd, env = process.env) {
+  // detached: fuori da Windows crea il gruppo che stopAll ferma; su Windows aprirebbe una finestra
+  const child = spawn(process.execPath, args, { cwd, env, detached: !WINDOWS, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
   child.output = "";
   for (const s of [child.stdout, child.stderr]) s.on("data", (d) => (child.output = (child.output + d).slice(-4000)));
   children.push(child);
@@ -77,7 +92,7 @@ let failed = false;
 let browser;
 
 try {
-  const db = path.join(tmp, "prova.db");
+  const db = path.join(tmp, "prova.db").replaceAll("\\", "/");
   const env = {
     ...process.env,
     DATABASE_URL: `file:${db}`, // sempre nuovo e temporaneo
@@ -85,16 +100,15 @@ try {
     NODE_ENV: "development",
     PORT: "3100",
     WEB_URL: APP,
-    WEB_DIST: "../web/dist",
+    WEB_DIST: DIST,
     AGENTIC_LLM_BASE_URL: "mock",
     AGENTIC_PEER_TRAINING_URL: `${PEER}/training_advisor`,
     AGENTIC_DENY_ORIGINS: DENIED,
     AGENTIC_BYOK_ROUTERS: `${ROUTER}/v1`,
   };
-  execFileSync("npx", ["prisma", "db", "push", "--skip-generate"], { cwd: SERVER, env, stdio: "pipe" });
-  execFileSync("npm", ["run", "db:seed"], { cwd: SERVER, env, stdio: "pipe" });
-  const server = start("npx", ["tsx", "src/index.ts"], SERVER, env);
-  const peer = start("node", ["tools/sito-prova.mjs"], ROOT);
+  for (const args of [[PRISMA, "db", "push", "--skip-generate"], [TSX, "prisma/seed.ts"]]) execFileSync(process.execPath, args, { cwd: SERVER, env, stdio: "pipe" });
+  const server = start([TSX, "src/index.ts"], SERVER, env);
+  const peer = start(["tools/sito-prova.mjs"], ROOT);
   await waitFor(`${APP}/agent-manifest.json`, server);
   await waitFor(`${PEER}/__log`, peer);
   await waitFor(`${DENIED}/__log`, peer);
@@ -103,7 +117,7 @@ try {
   fs.rmSync(SHOTS, { recursive: true, force: true });
   fs.mkdirSync(SHOTS, { recursive: true });
 
-  browser = await chromium.launch();
+  browser = await chromium.launch(WINDOWS ? { channel: "msedge" } : {});
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, locale: "it-IT" });
   const page = await context.newPage();
   page.setDefaultTimeout(20_000);
@@ -114,11 +128,11 @@ try {
     if (r.url().includes("/api/agentic/llm/")) llmTimes.push(Date.now());
   });
 
-  const dialog = page.getByRole("dialog");
+  // [open]: una finestra già chiusa resta un attimo sullo schermo mentre esce
+  const dialog = page.locator("dialog[open]");
   const netPanel = page.getByRole("region", { name: "Rete attiva" });
   const modelPanel = page.getByRole("region", { name: "Modello" });
   const turns = page.locator(".gd-turn");
-  const problemBox = page.locator(".gd-main > .co-alert-err");
 
   const shot = async (name, target) => {
     if (target) await target.evaluate((el) => el.scrollIntoView({ block: "start" }));
@@ -160,7 +174,7 @@ try {
       turn,
       answer: await text(turn.locator(".gd-answer")),
       trace: await trace.innerText(),
-      problem: await text(problemBox),
+      problem: await text(turn.locator(".co-alert-err")),
       errors: await text(turn.locator(".gd-errors")),
     };
   }
@@ -224,13 +238,15 @@ try {
 
   await page.goto(`${APP}/guida`);
   await page.getByLabel("La tua domanda").waitFor();
+  assert.equal(await page.locator(".gd-advanced").evaluate((el) => el.open), false, "impostazioni avanzate aperte all'inizio");
+  await page.getByText("Impostazioni avanzate", { exact: true }).click();
   const trovato = (text, ...parts) => {
     for (const p of parts) assert.ok(text.includes(p), `manca "${p}" in: ${text.slice(0, 500)}`);
   };
 
   await prova("P2", "Esecuzione nel browser col router del sito", "domanda in /guida; stato del modello e traccia", async (shots) => {
     const r = await ask("Quali stanze per un elettricista?");
-    shots.push(await shot("02a-guida-risposta", page.locator(".gd-status")));
+    shots.push(await shot("02a-guida-risposta", r.turn));
     shots.push(await shot("02b-guida-traccia", r.turn.locator(".gd-trace")));
     assert.ok(r.answer.startsWith("[mock]"), `risposta: ${r.answer.slice(0, 200)}`);
     trovato(r.trace, "Modello usato: router del sito", "Lavora l'agente guide della rete skillescape_guide", "room_catalog", "list_rooms");
@@ -239,6 +255,7 @@ try {
   await prova("P3", "Agente interno, MCP e azione del sito confermata", "guide -> room_catalog -> MCP list_rooms; create_game con Conferma e con Annulla (la scelta dello strumento create_game è simulata)", async (shots) => {
     const mcp = await ask("Stanze per elettricista: usa il catalogo");
     trovato(mcp.trace, "Passa la richiesta all'agente room_catalog", "Usa lo strumento MCP list_rooms", "/api/agentic/mcp");
+    assert.equal(await mcp.turn.locator(".gd-line li").count(), 5, "le stanze lette dal catalogo non sono disegnate");
     shots.push(await shot("03a-strumento-mcp", mcp.turn.locator(".gd-trace")));
 
     const rooms = await (
@@ -273,7 +290,7 @@ try {
       const turn = await send(`Crea il gioco ${name} per un elettricista`);
       await dialog.waitFor();
       const text = await dialog.innerText();
-      trovato(text, "create_game", `POST ${APP}/api/company/custom-games`, "Identificativo", name, ...roomIds);
+      trovato(text, "create_game", `POST ${APP}/api/company/custom-games`, "ID richiesta", name, ...roomIds);
       const id = text.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/)?.[0];
       assert.ok(id, "manca l'identificativo della richiesta nella conferma");
       return { turn, id };
@@ -285,7 +302,7 @@ try {
     await dialog.getByRole("button", { name: "Conferma" }).click();
     const done = await finish(yes.turn);
     // la ricevuta porta lo stesso identificativo mostrato nella conferma (spec §5)
-    trovato(await done.turn.locator(".co-alert-ok").innerText(), "Azione eseguita: create_game", `Identificativo: ${yes.id}`, "Prova conferma");
+    trovato(await done.turn.locator(".co-alert-ok").innerText(), "Gioco creato: Prova conferma", "ID gioco", "ID richiesta", yes.id);
     assert.ok((await games()).includes("Prova conferma"), "il gioco non risulta creato");
     shots.push(await shot("03c-ricevuta", done.turn));
 
@@ -380,7 +397,7 @@ try {
       const r = await ask("Start the chain");
       const seen = `${r.problem} ${r.errors}`;
       check(seen.includes(code), `${network}: atteso ${code}, visto "${seen.trim() || r.answer.slice(0, 150)}"`);
-      shots.push(await shot(name, r.problem ? problemBox : r.turn));
+      shots.push(await shot(name, r.turn));
     };
     await viaConnect("07a-rete-non-valida", `${PEER}/broken_network`, "INVALID_NETWORK");
     await viaConnect("07b-origine-negata", `${DENIED}/training_advisor`, "ORIGIN_DENIED");

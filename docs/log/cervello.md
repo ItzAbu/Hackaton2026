@@ -258,3 +258,7 @@ File: web/src/game/engine/cantiere/RoomLights.tsx, web/src/game/engine/Player.ts
 ## 2026-12-23 12:45 - cervello + 2 agenti
 Home nuova con una stanza vera e un enigma giocabile, logo SVG, menu e pagine pubbliche in italiano e inglese; roadmap dal già disponibile, VR in tutti i piani, prezzi dal 30 aprile 2027 come in roadmap
 File: web/src/company, web/index.html, web/public/favicon.svg, docs/design.md, docs/proposte/apertura
+
+## 2026-12-23 12:45 - cervello + 1 agente
+Guida leggibile: risposte formattate senza HTML, stanze sulla linea, passi e ricevuta a parole, impostazioni avanzate chiuse; prova-agentic.mjs funziona anche su Windows
+File: web/src/guide, web/scripts/prova-agentic.mjs, docs/agentic-web/schermate

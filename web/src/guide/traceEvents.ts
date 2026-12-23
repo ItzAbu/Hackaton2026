@@ -22,3 +22,33 @@ export function describeEvent(e: TraceEvent, lang: Lang = "it"): string {
     case "error": return `${t.event.error(e.code)} ${e.message}`;
   }
 }
+
+/**
+ * I passi da mostrare mentre gli agenti lavorano: solo chi fa cosa, il resto sta nella traccia completa.
+ * roles: i ruoli chiesti a list_rooms, in ordine (la traccia non porta gli argomenti).
+ */
+export function liveSteps(events: TraceEvent[], roles: string[], lang: Lang = "it"): string[] {
+  const t = TEXT[lang];
+  const asked = [...roles];
+  const toolStep = (e: Extract<TraceEvent, { type: "tool" }>): string => {
+    if (e.kind === "agent") return e.name === "room_catalog" ? t.step.catalog : t.step.askAgent(e.name);
+    if (e.kind === "network") return t.step.askNetwork(e.name);
+    if (e.kind === "action") return t.step.action;
+    if (e.name === "list_roles") return t.step.roles;
+    if (e.name !== "list_rooms") return t.step.tool(e.name);
+    const role = asked.shift();
+    return t.step.rooms(role && t.rooms.role(role));
+  };
+  const steps: string[] = [];
+  for (const e of events) {
+    let text: string | undefined;
+    if (e.type === "tool") text = toolStep(e);
+    else if (e.type === "consent") text = t.event.consent(e.granted, e.origin);
+    else if (e.type === "receipt") text = t.step.receipt;
+    else if (e.type === "network" && e.depth === 0) text = t.step.network(e.name);
+    // Gli altri agenti li annuncia già lo strumento che li chiama
+    else if (e.type === "agent" && !steps.length) text = t.step.reads;
+    if (text && text !== steps[steps.length - 1]) steps.push(text);
+  }
+  return steps;
+}

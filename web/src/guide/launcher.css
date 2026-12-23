@@ -4,8 +4,17 @@
 .co-app:has(> .gl-open) .lp-footer { padding-bottom: 96px; }
 
 .gl-window { width: min(1100px, 94vw); height: 88vh; max-width: none; max-height: none; box-sizing: border-box; padding: 0; border: 0; background: var(--se-cabinet); color: var(--se-ink); overflow: hidden; }
-.gl-window[open] { display: flex; flex-direction: column; }
+.gl-window[open] { display: flex; }
+/* Entra in 200 ms ed esce in 130; transizioni, così si interrompe a metà (come .gd-dialog in guide.css) */
+.gl-window, .gl-window::backdrop { opacity: 0; transition: opacity 130ms ease-out, transform 130ms ease-out, display 130ms allow-discrete, overlay 130ms allow-discrete; }
+.gl-window { flex-direction: column; transform: translateY(16px); }
+.gl-window:not([open]) { pointer-events: none; }
 .gl-window::backdrop { background: rgba(11, 31, 77, .55); }
+.gl-window[open], .gl-window[open]::backdrop { opacity: 1; transform: none; transition-duration: 200ms; transition-timing-function: cubic-bezier(.23, 1, .32, 1); }
+@starting-style {
+  .gl-window[open], .gl-window[open]::backdrop { opacity: 0; }
+  .gl-window[open] { transform: translateY(16px); }
+}
 .gl-head { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 24px; border-bottom: 1px solid var(--se-seam); }
 .co-app .gl-head h2 { margin: 0; font-size: 1.375rem; }
 .lp.gl-body { flex: 1; min-height: 0; padding: 12px 24px 24px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
@@ -16,4 +25,7 @@
 }
 @media (max-width: 600px) {
   .gl-window { width: 100%; height: 100%; height: 100dvh; margin: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gl-window, .gl-window::backdrop { transition: none; }
 }

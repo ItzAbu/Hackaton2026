@@ -1,9 +1,13 @@
 // Testi della guida in italiano e inglese. La scelta della lingua è in ../lang.ts.
 import { createContext, useContext } from "react";
 import type { ErrorCode } from "../agentic/types";
+import { skillName } from "../company/format";
 import type { Lang } from "../lang";
 
 export { detectLang, useLang as useGuideLang, type Lang } from "../lang";
+
+// Una rete di un altro sito può avere decine di agenti
+const someNames = (names: string[]) => names.slice(0, 4).join(", ") + (names.length > 4 ? "…" : ".");
 
 const it = {
   title: "Chiedi alla guida",
@@ -24,7 +28,7 @@ const it = {
     ORIGIN_DENIED: "Questo sito è nell'elenco di quelli bloccati: non è stato contattato.",
     CONSENT_REFUSED: "Hai rifiutato il contatto con questo sito.",
     CAPABILITY_UNAVAILABLE: "Uno strumento non è disponibile.",
-    LLM_NOT_CONFIGURED: "Il modello non è configurato. Puoi usare la tua chiave, nel riquadro Modello.",
+    LLM_NOT_CONFIGURED: "Il modello non è configurato. Puoi usare la tua chiave: apri Impostazioni avanzate.",
     LLM_ERROR: "Il modello non ha risposto correttamente. Riprova tra poco.",
     ACTION_INVALID_ARGS: "I dati proposti per l'azione non sono validi.",
     ACTION_REJECTED: "L'azione non è stata eseguita.",
@@ -34,23 +38,56 @@ const it = {
 
   ownName: "Guida SkillEscape",
   chat: "Conversazione",
-  talkingTo: "Stai parlando con",
   modelByok: (model: string, router: string) => `La tua chiave: modello ${model} su ${router}.`,
   modelMissing: "Modello non configurato: per avere risposte usa la tua chiave.",
   modelMock: "Modello finto, solo per prova: non risponde un vero modello.",
   modelSite: (model: string | null) => `Router del sito, modello ${model ?? "predefinito"}.`,
+  answering: "Risponde",
+  agents: (names: string[]) => `${names.length === 1 ? "Un agente" : `${names.length} agenti`} nel tuo browser: ${someNames(names)}`,
   moreQuestions: "Altre domande",
-  tryAsking: "Prova a chiedere",
+  tryAsking: "Oppure parti da una di queste",
+  samples: ["Quali stanze uso per un elettricista junior?", "Come funziona una valutazione su SkillEscape?", "Quali stanze uso per uno sviluppatore junior?"],
   yourQuestion: "La tua domanda",
   stop: "Ferma la risposta",
   send: "Invia domanda",
-  notice: "Le domande vanno al fornitore del modello scelto: non scrivere dati personali. Le reti di altri siti si usano solo con il tuo consenso; chiavi e dati privati non vengono mai inviati a loro. Ogni domanda è a sé: la guida non ricorda le precedenti.",
-  settings: "Impostazioni della guida",
+  notice: "Le domande vanno al fornitore del modello: non scrivere dati personali.",
+  data: "I tuoi dati",
+  dataNotice: "Altri siti si contattano solo con il tuo consenso, mai con la tua chiave o i tuoi dati privati. La guida non ricorda le domande precedenti.",
+  about: "Chi risponde",
+  advanced: "Impostazioni avanzate",
   question: "Domanda: ",
-  preparing: "Sto preparando la risposta…",
   stopped: "Risposta fermata.",
   failed: "Risposta non completata.",
-  done: (action: string, id: string) => `Azione eseguita: ${action}. Identificativo: ${id}. Ricevuta:`,
+  ready: "Risposta pronta.",
+  steps: "Passi degli agenti",
+  step: {
+    reads: "La guida legge la domanda",
+    catalog: "La guida chiede al catalogo delle stanze",
+    roles: "Legge i ruoli disponibili",
+    rooms: (role?: string) => (role ? `Legge le stanze da ${role}` : "Legge le stanze"),
+    askAgent: (name: string) => `Chiede all'agente ${name}`,
+    askNetwork: (name: string) => `Chiede alla rete ${name}`,
+    network: (name: string) => `Risponde la rete ${name}`,
+    tool: (name: string) => `Usa lo strumento ${name}`,
+    action: "Prepara l'azione e aspetta la tua conferma",
+    receipt: "Azione eseguita",
+    writes: "Scrive la risposta",
+  },
+  rooms: {
+    title: (role: string) => `Le stanze da ${role} nel catalogo`,
+    total: (n: number, minutes: number) =>
+      `${n === 1 ? "Una stanza" : `${n} stanze`}, ${minutes} minuti al massimo. Ogni tratto è lungo quanto il tempo della stanza.`,
+    facts: (level: number, minutes: number) => `Livello ${level}, ${minutes}\u00a0min`,
+    // Nomi del catalogo, che è in italiano
+    role: (id: string) => id,
+    name: (title: string) => title,
+    skill: skillName as (id: string, role: string) => string,
+  },
+  receiptOf: (action: string) => `Azione eseguita: ${action}`,
+  gameCreated: (name: string) => `Gioco creato: ${name}`,
+  gameId: "ID gioco",
+  gameWhere: "Lo trovi nell'area aziende, alla voce Giochi.",
+  receiptJson: "Ricevuta completa (JSON)",
   errorList: "Errori",
 
   activeNetwork: "Rete attiva",
@@ -97,11 +134,11 @@ const it = {
   confirm: "Conferma",
   action: "Azione",
   destination: "Destinazione",
-  requestId: "Identificativo",
+  requestId: "ID richiesta",
   dataSent: "Dati che verranno inviati:",
 
-  trace: "Traccia",
-  steps: (n: number) => `${n} ${n === 1 ? "passo" : "passi"}`,
+  trace: "Traccia completa",
+  stepCount: (n: number) => `${n} ${n === 1 ? "passo" : "passi"}`,
   // Scopi e nomi scritti dal runtime (web/src/agentic), che parla italiano
   runtime: (text: string) => text,
   event: {
@@ -131,6 +168,31 @@ const EN_RUNTIME: Record<string, string> = {
   "caricare una rete di agenti": "load an agent network",
 };
 
+/** Il catalogo parla italiano: ruoli, stanze e competenze in inglese. Ciò che manca resta com'è */
+const EN_CATALOG: Record<string, string> = {
+  sviluppatore: "developer",
+  elettricista: "electrician",
+  Stagista: "Intern",
+  Apprendista: "Apprentice",
+  "Aiuto elettricista": "Electrician's Mate",
+  "Elettricista qualificato": "Qualified Electrician",
+  "Elettricista specializzato": "Specialist Electrician",
+  "Responsabile tecnico": "Technical Manager",
+  "lettura-codice": "Code reading",
+  logica: "Logic",
+  sicurezza: "Safety",
+  circuiti: "Circuits",
+  normativa: "Regulations",
+  diagnosi: "Diagnosis",
+  calcolo: "Calculation",
+  complessita: "Complexity",
+  asincrono: "Async code",
+  concorrenza: "Concurrency",
+  architettura: "Architecture",
+  incidenti: "Incident handling",
+};
+const inEnglish = (name: string, other = name) => (Object.hasOwn(EN_CATALOG, name) ? EN_CATALOG[name] : other);
+
 const en: Texts = {
   title: "Ask the guide",
   sub: "Ask how assessments work or which rooms to use for a role. Agents running in your browser answer.",
@@ -150,7 +212,7 @@ const en: Texts = {
     ORIGIN_DENIED: "This site is on the blocked list: it was not contacted.",
     CONSENT_REFUSED: "You refused contact with this site.",
     CAPABILITY_UNAVAILABLE: "A tool is not available.",
-    LLM_NOT_CONFIGURED: "The model is not configured. You can use your own key, in the Model box.",
+    LLM_NOT_CONFIGURED: "The model is not configured. You can use your own key: open Advanced settings.",
     LLM_ERROR: "The model did not answer correctly. Try again shortly.",
     ACTION_INVALID_ARGS: "The data proposed for the action is not valid.",
     ACTION_REJECTED: "The action was not carried out.",
@@ -160,23 +222,54 @@ const en: Texts = {
 
   ownName: "SkillEscape Guide",
   chat: "Conversation",
-  talkingTo: "You are talking to",
   modelByok: (model, router) => `Your key: model ${model} on ${router}.`,
   modelMissing: "No model configured: use your own key to get answers.",
   modelMock: "Mock model, for testing only: no real model is answering.",
   modelSite: (model) => `Site router, model ${model ?? "default"}.`,
+  answering: "Answering",
+  agents: (names) => `${names.length === 1 ? "One agent" : `${names.length} agents`} in your browser: ${someNames(names)}`,
   moreQuestions: "More questions",
-  tryAsking: "Try asking",
+  tryAsking: "Or start with one of these",
+  samples: ["Which rooms fit a junior electrician?", "How does a SkillEscape assessment work?", "Which rooms fit a junior developer?"],
   yourQuestion: "Your question",
   stop: "Stop the answer",
   send: "Send question",
-  notice: "Questions go to the provider of the chosen model: do not write personal data. Other sites' networks are used only with your consent; keys and private data are never sent to them. Each question stands alone: the guide does not remember earlier ones.",
-  settings: "Guide settings",
+  notice: "Questions go to the model provider: do not write personal data.",
+  data: "Your data",
+  dataNotice: "Other sites are contacted only with your consent, never with your key or private data. The guide does not remember earlier questions.",
+  about: "Who answers",
+  advanced: "Advanced settings",
   question: "Question: ",
-  preparing: "Preparing the answer…",
   stopped: "Answer stopped.",
   failed: "Answer not completed.",
-  done: (action, id) => `Action carried out: ${action}. Request ID: ${id}. Receipt:`,
+  ready: "Answer ready.",
+  steps: "Agent steps",
+  step: {
+    reads: "The guide reads the question",
+    catalog: "The guide asks the room catalog",
+    roles: "Reads the available roles",
+    rooms: (role) => (role ? `Reads the ${role} rooms` : "Reads the rooms"),
+    askAgent: (name) => `Asks agent ${name}`,
+    askNetwork: (name) => `Asks network ${name}`,
+    network: (name) => `Network ${name} is answering`,
+    tool: (name) => `Uses tool ${name}`,
+    action: "Prepares the action and waits for your confirmation",
+    receipt: "Action carried out",
+    writes: "Writes the answer",
+  },
+  rooms: {
+    title: (role) => `The ${role} rooms in the catalog`,
+    total: (n, minutes) => `${n === 1 ? "One room" : `${n} rooms`}, ${minutes} minutes at most. Each stretch is as long as the room's time.`,
+    facts: (level, minutes) => `Level ${level}, ${minutes}\u00a0min`,
+    role: inEnglish,
+    name: inEnglish,
+    skill: (id, role) => (id === "sicurezza" && role === "sviluppatore" ? "Security" : inEnglish(id, skillName(id))),
+  },
+  receiptOf: (action) => `Action carried out: ${action}`,
+  gameCreated: (name) => `Game created: ${name}`,
+  gameId: "Game ID",
+  gameWhere: "You can find it in the company area, under Giochi (games).",
+  receiptJson: "Full receipt (JSON)",
   errorList: "Errors",
 
   activeNetwork: "Active network",
@@ -226,8 +319,8 @@ const en: Texts = {
   requestId: "Request ID",
   dataSent: "Data that will be sent:",
 
-  trace: "Trace",
-  steps: (n) => `${n} ${n === 1 ? "step" : "steps"}`,
+  trace: "Full trace",
+  stepCount: (n) => `${n} ${n === 1 ? "step" : "steps"}`,
   runtime: (text) => EN_RUNTIME[text] ?? text.replace(/^router del sito/, "site router"),
   event: {
     router: (label) => `Model used: ${label}`,

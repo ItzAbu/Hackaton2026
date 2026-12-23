@@ -18,7 +18,7 @@ export function Trace({ events, label }: { events: TraceEvent[]; label?: string 
   if (!events.length) return null;
   return (
     <details className="gd-trace">
-      <summary>{label ?? t.trace} ({t.steps(events.length)})</summary>
+      <summary>{label ?? t.trace} ({t.stepCount(events.length)})</summary>
       <ol>
         {events.map((e, i) => (
           <li key={i} className={e.type === "error" || (e.type === "consent" && !e.granted) ? "is-err" : undefined}>

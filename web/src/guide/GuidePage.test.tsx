@@ -5,17 +5,21 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { runNetwork } from "../agentic/engine";
 import { AgenticError } from "../agentic/types";
 import { GuideApp } from "./GuidePage";
+import { TEXT } from "./i18n";
 
 vi.mock("../agentic/peers", () => ({
   createPeerLoader: () => ({}),
   loadOwnNetwork: async () => ({
-    manifest: { networks: [{ name: "guida", sample_queries: ["domanda di prova"] }] },
-    network: { name: "guida", url: "/guida", def: {} },
+    manifest: { networks: [{ name: "guida", sample_queries: ["domanda del manifest"] }], llm_router: { available: true } },
+    network: { name: "guida", url: "/guida", def: { tools: [{ name: "guide" }] } },
   }),
 }));
+const callTool = vi.hoisted(() => vi.fn());
+vi.mock("../agentic/mcp", async (actual) => ({ ...(await actual<typeof import("../agentic/mcp")>()), createMcpClient: () => ({ callTool }) }));
 vi.mock("../agentic/engine", () => ({ limitsFromManifest: () => ({}), runNetwork: vi.fn() }));
 
 let root: Root, box: HTMLElement;
+const [sample] = TEXT.it.samples;
 const button = (text: string) => [...box.querySelectorAll("button")].find((b) => b.textContent === text)!;
 
 beforeEach(() => {
@@ -53,9 +57,59 @@ for (const [how, stop] of Object.entries(stops))
     it(`fermare ${how} una scrittura in volo lascia l'avviso di esito sconosciuto${late ? " (traccia in ritardo)" : ""}`, async () => {
       writeInFlight(late);
       await act(async () => root.render(<GuideApp />));
-      await act(async () => button("domanda di prova").click());
+      await act(async () => button(sample).click());
       await stop();
       await act(async () => { await new Promise((r) => setTimeout(r, 5)); });
       expect(box.textContent).toContain("Risposta fermata.");
       expect(box.querySelector('[role="alert"]')!.textContent).toContain("ACTION_UNKNOWN_OUTCOME");
     });
+
+const ROOMS = { role: "elettricista", rooms: [
+  { id: "a", title: "Apprendista", level: 1, minutes: 6, skills: ["sicurezza"] },
+  { id: "b", title: "Aiuto elettricista", level: 2, minutes: 8, skills: ["calcolo"] },
+] };
+
+it("le stanze lette dal nostro catalogo si vedono sotto la risposta, quelle di altri siti no", async () => {
+  callTool.mockImplementation(async (url: string) => JSON.stringify(url.startsWith("http") ? { ...ROOMS, role: "intruso" } : ROOMS));
+  vi.mocked(runNetwork).mockImplementation(async ({ mcp }) => {
+    await mcp.callTool("/api/agentic/mcp", "list_rooms", { role: "elettricista" });
+    await mcp.callTool("https://altro.example/mcp", "list_rooms", { role: "intruso" });
+    return "Ecco le **stanze**";
+  });
+  await act(async () => root.render(<GuideApp />));
+  await act(async () => button(sample).click());
+  expect(box.querySelector(".gd-answer")!.innerHTML).toBe("<p>Ecco le <strong>stanze</strong></p>");
+  expect(box.querySelectorAll(".gd-line")).toHaveLength(1);
+  expect(box.querySelector(".gd-rooms")!.textContent).toContain("2 stanze, 14 minuti al massimo");
+  expect(box.querySelector(".gd-line li")!.textContent).toBe("ApprendistaLivello 1, 6\u00a0minSicurezza");
+});
+
+it("la ricevuta dice nome e identificativo del gioco creato", async () => {
+  vi.mocked(runNetwork).mockImplementation(async ({ onTrace }) => {
+    onTrace({ type: "receipt", action: "create_game", requestId: "req-1", receipt: { status: 201, id: "g-7", name: "Selezione maggio" } });
+    onTrace({ type: "receipt", action: "altro", requestId: "req-2", receipt: null });
+    return "Fatto";
+  });
+  await act(async () => root.render(<GuideApp />));
+  await act(async () => button(sample).click());
+  const [game, other] = [...box.querySelectorAll(".gd-receipt")].map((r) => r.textContent!);
+  for (const part of ["Gioco creato: Selezione maggio", "g-7", "req-1", '"status": 201']) expect(game).toContain(part);
+  expect(other).toContain("Azione eseguita: altro");
+});
+
+it("la domanda preparata resta nel campo e non parte da sola", async () => {
+  vi.mocked(runNetwork).mockClear();
+  await act(async () => root.render(<GuideApp question="Quali stanze?" />));
+  expect(box.querySelector("textarea")!.value).toBe("Quali stanze?");
+  expect(runNetwork).not.toHaveBeenCalled();
+});
+
+it("le impostazioni avanzate si aprono da sole se il modello non è configurato", async () => {
+  vi.mocked(runNetwork).mockRejectedValue(new AgenticError("LLM_NOT_CONFIGURED", "x"));
+  await act(async () => root.render(<GuideApp />));
+  const advanced = box.querySelector<HTMLDetailsElement>(".gd-advanced")!;
+  expect(advanced.open).toBe(false);
+  await act(async () => button(sample).click());
+  expect(box.querySelector('.gd-turn [role="alert"]')!.textContent).toContain("LLM_NOT_CONFIGURED");
+  expect(advanced.open).toBe(true);
+});

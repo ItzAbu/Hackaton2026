@@ -1,8 +1,10 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
+import type { TraceEvent } from "../agentic/types";
 import { AskDialog } from "./Dialogs";
-import { addEvent, describeEvent } from "./traceEvents";
+import { readRooms } from "./Rooms";
+import { addEvent, describeEvent, liveSteps } from "./traceEvents";
 
 test("la traccia dice le chiavi di sly_data passate e il codice degli errori", () => {
   expect(describeEvent({ type: "sly_data", network: "sly_probe", origin: "http://x.test", keys: [] })).toContain("nessuno");
@@ -21,4 +23,31 @@ test("conferma e ricevuta mostrano indirizzo e identificativo", () => {
   expect(html).toContain("POST https://noi.example/api/x");
   expect(html).toContain("req-1");
   expect(describeEvent({ type: "receipt", action: "create_game", requestId: "req-1", receipt: null })).toContain("req-1");
+});
+
+test("i passi dal vivo dicono chi fa cosa, col ruolo chiesto al catalogo", () => {
+  const events: TraceEvent[] = [
+    { type: "router", label: "router del sito" },
+    { type: "agent", name: "guide", network: "skillescape_guide", depth: 0 },
+    { type: "tool", name: "room_catalog", kind: "agent" },
+    { type: "agent", name: "room_catalog", network: "skillescape_guide", depth: 0 },
+    { type: "origin", origin: "https://noi.example", purpose: "usare gli strumenti MCP" },
+    { type: "tool", name: "list_rooms", kind: "mcp", target: "/api/agentic/mcp" },
+    { type: "tool", name: "list_rooms", kind: "mcp", target: "/api/agentic/mcp" },
+  ];
+  expect(liveSteps(events, ["elettricista"])).toEqual([
+    "La guida legge la domanda",
+    "La guida chiede al catalogo delle stanze",
+    "Legge le stanze da elettricista",
+    "Legge le stanze",
+  ]);
+  expect(liveSteps(events, ["elettricista", "constructor"], "en").slice(2)).toEqual(["Reads the electrician rooms", "Reads the constructor rooms"]);
+});
+
+test("le stanze si disegnano solo con tutti i dati", () => {
+  const room = { id: "a", title: "A", level: 1, minutes: 6, skills: ["logica"] };
+  expect(readRooms(JSON.stringify({ role: "x", rooms: [{ ...room, extra: 1 }] }))?.rooms).toHaveLength(1);
+  for (const bad of [{ minutes: undefined }, { minutes: "6" }, { minutes: -1 }, { minutes: 1e9 }, { title: null }, { level: 1.5 }, { skills: [1] }, { skills: "x" }])
+    expect(readRooms(JSON.stringify({ role: "x", rooms: [room, { ...room, ...bad }] })), JSON.stringify(bad)).toBeNull();
+  for (const text of ["", "null", "[]", "Ecco le stanze", '{"role":"x","rooms":[]}', '{"role":"x","rooms":[null]}']) expect(readRooms(text), text).toBeNull();
 });

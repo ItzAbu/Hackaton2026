@@ -152,10 +152,12 @@ export function ModelPanel({ status, saved, useOwn, busy, onSaved, onUseOwn }: {
             <input type="password" value={key} onChange={(e) => setKey(e.target.value)} autoComplete="off" />
           </label>
           <button type="submit" className="co-btn" aria-disabled={busy}>{t.saveHere}</button>
-          <button type="button" className="co-btn co-btn-danger" disabled={!saved || busy} onClick={forget}>{t.forgetKey}</button>
-          <button type="button" className="co-btn" disabled={!saved || busy} onClick={() => onUseOwn(!useOwn)}>
-            {saved && !useOwn ? t.useMyKey : t.useSiteRouter}
-          </button>
+          {saved && (
+            <>
+              <button type="button" className="co-btn co-btn-danger" disabled={busy} onClick={forget}>{t.forgetKey}</button>
+              <button type="button" className="co-btn" disabled={busy} onClick={() => onUseOwn(!useOwn)}>{useOwn ? t.useSiteRouter : t.useMyKey}</button>
+            </>
+          )}
           <p className="co-caption" role="status">{note && t.notes[note]}</p>
         </form>
       </details>

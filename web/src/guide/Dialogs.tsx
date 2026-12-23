@@ -1,27 +1,33 @@
 // Finestre modali: consenso per un altro sito e conferma di una scrittura.
 // <dialog> nativa: focus dentro, Esc e ritorno del focus li fa il browser.
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
 import type { ConfirmRequest, ConsentRequest } from "../agentic/types";
 import { useT } from "./i18n";
 
-export type Ask =
-  | { id: number; kind: "consent"; req: ConsentRequest; answer: (ok: boolean) => void }
-  | { id: number; kind: "confirm"; req: ConfirmRequest; answer: (ok: boolean) => void };
+/** closing: ha già risposto, resta CLOSE_MS per uscire dallo schermo */
+export type Ask = { id: number; closing?: boolean; answer: (ok: boolean) => void } &
+  ({ kind: "consent"; req: ConsentRequest } | { kind: "confirm"; req: ConfirmRequest });
 
-function Modal({ title, no, yes, onAnswer, children }: {
+/** Poco più dell'uscita in guide.css */
+export const CLOSE_MS = 200;
+
+function Modal({ title, no, yes, closing, onAnswer, children }: {
   title: string;
+  closing?: boolean;
   no: string;
   yes: string;
   onAnswer: (ok: boolean) => void;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const heading = useId();
   // Layout effect: alla rimozione close() gira con la finestra ancora nel documento
   useLayoutEffect(() => {
+    if (closing) return;
     const d = ref.current;
     d?.showModal();
     return () => d?.close();
-  }, []);
+  }, [closing]);
   // Chiusa prima di rispondere: così il browser riporta il focus dov'era
   const reply = (ok: boolean) => {
     ref.current?.close();
@@ -31,12 +37,12 @@ function Modal({ title, no, yes, onAnswer, children }: {
     <dialog
       ref={ref}
       className="gd-dialog"
-      aria-labelledby="gd-dialog-title"
+      aria-labelledby={heading}
       onCancel={(e) => { e.preventDefault(); reply(false); }}
       // Chrome chiude comunque al secondo Esc; se è ancora aperta è il doppio montaggio di StrictMode
       onClose={(e) => { if (!e.currentTarget.open) onAnswer(false); }}
     >
-      <h2 id="gd-dialog-title">{title}</h2>
+      <h2 id={heading}>{title}</h2>
       {children}
       {/* Il primo pulsante riceve il focus: è quello che non fa nulla */}
       <div className="gd-actions">
@@ -51,7 +57,7 @@ export function AskDialog({ ask }: { ask: Ask }) {
   const t = useT();
   if (ask.kind === "consent")
     return (
-      <Modal title={t.consentTitle} no={t.refuse} yes={t.allow} onAnswer={ask.answer}>
+      <Modal closing={ask.closing} title={t.consentTitle} no={t.refuse} yes={t.allow} onAnswer={ask.answer}>
         <dl className="gd-facts">
           <dt>{t.site}</dt><dd>{ask.req.origin}</dd>
           {ask.req.network && <><dt>{t.network}</dt><dd>{ask.req.network}</dd></>}
@@ -61,7 +67,7 @@ export function AskDialog({ ask }: { ask: Ask }) {
       </Modal>
     );
   return (
-    <Modal title={t.confirmTitle} no={t.cancel} yes={t.confirm} onAnswer={ask.answer}>
+    <Modal closing={ask.closing} title={t.confirmTitle} no={t.cancel} yes={t.confirm} onAnswer={ask.answer}>
       <dl className="gd-facts">
         <dt>{t.action}</dt><dd>{ask.req.action}</dd>
         <dt>{t.destination}</dt><dd>{ask.req.method} {ask.req.url}</dd>
