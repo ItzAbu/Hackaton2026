@@ -15,17 +15,34 @@ interface NavItem {
   soon?: boolean;
 }
 
-const NAV: NavItem[] = [
-  { to: "/admin", label: "Panoramica" },
-  { to: "/admin/companies", label: "Aziende" },
-  { to: "/admin/candidates", label: "Candidati" },
-  { to: "/admin/requests", label: "Richieste" },
-  { to: "/admin/reviews", label: "Recensioni" },
-  { to: "/admin/revenue", label: "Guadagni", soon: true },
-  { to: "/admin/market", label: "Mercato" },
-  { to: "/admin/business-plan", label: "Business plan" },
-  { to: "/admin/updates", label: "Aggiornamenti" },
-  { to: "/admin/developer", label: "Developer" },
+const GROUPS: { id: string; label: string; items: NavItem[] }[] = [
+  {
+    id: "ad-nav-clients",
+    label: "Clienti",
+    items: [
+      { to: "/admin/companies", label: "Aziende" },
+      { to: "/admin/candidates", label: "Candidati" },
+      { to: "/admin/requests", label: "Richieste" },
+      { to: "/admin/reviews", label: "Recensioni" },
+    ],
+  },
+  {
+    id: "ad-nav-revenue",
+    label: "Ricavi e IA",
+    items: [
+      { to: "/admin/revenue", label: "Guadagni", soon: true },
+      { to: "/admin/market", label: "Mercato" },
+      { to: "/admin/business-plan", label: "Business plan" },
+    ],
+  },
+  {
+    id: "ad-nav-project",
+    label: "Progetto",
+    items: [
+      { to: "/admin/updates", label: "Aggiornamenti" },
+      { to: "/admin/developer", label: "Developer" },
+    ],
+  },
 ];
 
 function isActive(path: string, to: string): boolean {
@@ -77,6 +94,21 @@ export function AdminShell({
 
   const trail = crumbs ?? [{ label: title }];
 
+  const navLink = (n: NavItem) => (
+    <Link
+      key={n.to}
+      to={n.to}
+      className={`co-nav-item${isActive(path, n.to) ? " co-nav-active" : ""}`}
+      aria-current={isActive(path, n.to) ? "page" : undefined}
+    >
+      <span>{n.label}</span>
+      {n.soon && <span className="co-soon-tag">Presto</span>}
+      {n.to === "/admin/requests" && pending > 0 && (
+        <span className="ad-nav-count" aria-label={`${pending} in attesa`}>{pending}</span>
+      )}
+    </Link>
+  );
+
   return (
     <div className="co-shell">
       <a href="#ad-main" className="co-skip">Vai al contenuto</a>
@@ -100,19 +132,12 @@ export function AdminShell({
           </button>
         </div>
         <nav id="ad-nav" className="co-nav" onClick={closeIfNarrow} aria-label="Menu amministrazione">
-          {NAV.map((n) => (
-            <Link
-              key={n.to}
-              to={n.to}
-              className={`co-nav-item${isActive(path, n.to) ? " co-nav-active" : ""}`}
-              aria-current={isActive(path, n.to) ? "page" : undefined}
-            >
-              <span>{n.label}</span>
-              {n.soon && <span className="co-soon-tag">Presto</span>}
-              {n.to === "/admin/requests" && pending > 0 && (
-                <span className="ad-nav-count" aria-label={`${pending} in attesa`}>{pending}</span>
-              )}
-            </Link>
+          {navLink({ to: "/admin", label: "Panoramica" })}
+          {GROUPS.map((g) => (
+            <div key={g.id} role="group" aria-labelledby={g.id}>
+              <p id={g.id} className="co-nav-group">{g.label}</p>
+              {g.items.map(navLink)}
+            </div>
           ))}
           <div className="ad-nav-bottom">
             <Link to="/" className="co-nav-item">

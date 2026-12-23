@@ -41,11 +41,15 @@ export async function authRoutes(app: FastifyInstance) {
       throw new AppError(400, "invalid_password", "La password attuale non è corretta");
     }
     const data = { passwordHash: await hashPassword(body.newPassword) };
+    // Il vecchio hash nel filtro: se l'azienda è stata chiusa in questo momento, il cambio non la riapre.
     // Anche l'account proprietario apre l'area azienda: la vecchia password non deve restare valida lì
     await prisma.$transaction([
-      prisma.company.update({ where: { id: company.id }, data }),
+      prisma.company.update({ where: { id: company.id, passwordHash: company.passwordHash }, data }),
       prisma.candidateAccount.updateMany({ where: { ownedCompany: { id: company.id } }, data }),
-    ]);
+    ]).catch((err) => {
+      if (err?.code === "P2025") throw new AppError(401, "unauthorized", "Token non valido");
+      throw err;
+    });
     // Il cambio chiude tutte le sessioni, anche questa: i token nuovi (come nel login) servono a chi ha appena cambiato la password
     return {
       company: signToken(app, company.id, "company", data.passwordHash),

@@ -69,14 +69,14 @@ Link nell'email: `<WEB_URL>/candidate/verify?code=<codice>`. Senza accesso la pa
   "id": "ck...",
   "companyName": "Demo Srl",
   "roomTitle": "Stanza dello sviluppatore",
-  "status": "invited | consented | in_progress | completed | expired",
+  "status": "invited | consented | in_progress | completed | expired | company_closed",
   "invitedAt": "2026-12-17T10:00:00.000Z",
   "expiresAt": "2026-12-24T10:00:00.000Z",
   "finishedAt": null,
   "playUrl": "/play/<token>"
 }
 ```
-`playUrl` c'è solo se lo stato è `invited`, `consented` o `in_progress`; per `completed`/`expired` è `null`.
+`playUrl` c'è solo se lo stato è `invited`, `consented` o `in_progress`; per `completed`, `expired` e `company_closed` (azienda chiusa, partita mai iniziata) è `null`.
 Il candidato **non** vede punteggio né metriche: le vede solo l'azienda (docs/dati.md).
 
 ### POST /api/candidate/invites/claim (token)
@@ -85,7 +85,7 @@ Body `{ "link": "https://.../play/<token>" }` oppure `{ "link": "<token>" }`.
 409 conflict (già collegato a un altro account).
 
 ### DELETE /api/candidate/me (token)
-Cancella account e recensione; gli inviti restano all'azienda ma vengono scollegati. 204 · 409 `conflict` se l'account gestisce un'azienda.
+Cancella account e recensione; gli inviti restano all'azienda ma vengono scollegati. 204 · 409 `conflict` se l'account gestisce un'azienda ancora aperta.
 
 ### GET /api/candidate/review · PUT /api/candidate/review (token)
 Body PUT `{ "rating": 1-5, "comment": "facoltativo, max 1000" }` → 200 `{ "review": Review }`.
@@ -219,7 +219,8 @@ Un gioco composto è un elenco ordinato di stanze già pronte dello stesso ruolo
 
 ## Stanze scritte dall'azienda (token azienda, sotto `/api/company`, corpo massimo 32 KB)
 Formato di bozza, ambiente e problemi: in fondo a docs/proposte/crea-stanze.md. S = `{ id, rootId, version, title, status: "draft" | "published", publishedAt | null, createdAt }`; D = S più `{ draft, problems }`. Una stanza di un'altra azienda è sempre 404. Le soluzioni le vede solo l'azienda che le ha scritte.
-- `GET /room-environments` → `{ environments }`
+- `GET /room-environments` → `{ environments, network? }`. `network` = `{ parts, materials, cells }`: componenti, materiali e posti della parete per impianti (formato in docs/proposte/impianti.md). C'è solo quando gli impianti sono accesi sul server (`NETWORK_ENABLED` in server/src/rooms/network/enabled.ts, ora spento); con gli impianti spenti nessun arredo offre l'attività `network` e una bozza che la contiene si salva ma non si pubblica.
+- `GET /room-templates` → `{ templates: { id, name, description, trade, draft }[] }`: modelli completi, con le risposte. Sono 6, più 2 con gli impianti quando sono accesi.
 - `GET /custom-rooms` → `{ rooms: (S + { published: { id, title, timeSec, puzzleCount, skills, views, version } | null })[] }`, una voce per stanza.
 - `GET /custom-rooms/:id` → D · `POST /custom-rooms` body `{ draft }` → 201 D (409 oltre 30 stanze attive) · `DELETE /custom-rooms/:id` → 204, archivia tutte le versioni; giochi, inviti e partite continuano.
 - `PUT /custom-rooms/:id` body `{ draft }` → D. Su una versione pubblicata crea la bozza della versione dopo, con id nuovo; 409 se quella bozza c'è già.

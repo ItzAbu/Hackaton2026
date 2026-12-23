@@ -3,7 +3,7 @@ import { z } from "zod";
 import { prisma } from "../db/client.js";
 import { AppError, parse } from "../middleware/errors.js";
 import { singleLoginLimit } from "../middleware/rate-limit.js";
-import { hashPassword, verifyPassword } from "./password.js";
+import { COMPANY_CLOSED_TEXT, hashPassword, isClosed, openHash, verifyPassword } from "./password.js";
 import { signToken } from "./plugin.js";
 
 const loginBody = z.object({
@@ -38,15 +38,18 @@ export async function loginRoutes(app: FastifyInstance) {
     ]);
     // Sempre tre verifiche: il tempo di risposta non rivela quali account esistono
     const [adminOk, candidateOk, companyOk] = await inTurn(() =>
-      Promise.all(rows.map(async (row) => (await verifyPassword(password, row ? row.passwordHash : await dummyHash)) && !!row)),
+      Promise.all(rows.map(async (row) => (await verifyPassword(password, row ? openHash(row.passwordHash) : await dummyHash)) && !!row)),
     );
     const [admin, account, company] = rows;
     if (adminOk) return { admin: signToken(app, admin!.id, "admin", admin!.passwordHash) };
 
     const opened = companyOk ? company : candidateOk ? account!.ownedCompany : null;
     if (!candidateOk && !opened) throw new AppError(401, "unauthorized", "Email o password non corretti");
+    const closed = !!opened && isClosed(opened);
+    // Lo si dice solo a chi conosce la password; chi ha anche l'account utente entra lì
+    if (closed && !candidateOk) throw new AppError(403, "company_closed", COMPANY_CLOSED_TEXT);
     return {
-      ...(opened && { company: signToken(app, opened.id, "company", opened.passwordHash) }),
+      ...(opened && !closed && { company: signToken(app, opened.id, "company", opened.passwordHash) }),
       ...(candidateOk && { candidate: signToken(app, account!.id, "candidate", account!.passwordHash) }),
     };
   });

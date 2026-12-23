@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Loader } from "../ui";
+import { Link } from "../router";
 import { ApiError, candidateApi, type CompanyInfo, type CompanyRequest } from "./api";
 import { OpenCompanyButton } from "./OpenCompanyButton";
 import { usePageTitle } from "./title";
+
+export const COMPANY_CLOSED =
+  "L'area aziende non si apre più e gli inviti non iniziati sono fermi. I dati dei candidati seguono la scadenza normale di 180 giorni. Può riaprirla solo il gestore della piattaforma.";
 
 function fmtDate(iso: string): string {
   return new Date(iso).toLocaleDateString("it-IT", { day: "2-digit", month: "short", year: "numeric" });
@@ -141,10 +145,18 @@ export function CompanyPage() {
     <div className="cp-stack">
       <div>
         <h1 className="cp-h1">La tua azienda</h1>
-        <p className="cp-lead">Usa lo stesso account per invitare candidati e vedere i loro risultati.</p>
+        {!company?.closed && <p className="cp-lead">Usa lo stesso account per invitare candidati e vedere i loro risultati.</p>}
+        <p><Link to="/candidate/account" className="cp-back">Torna all'account</Link></p>
       </div>
 
-      {approved && (
+      {company?.closed && (
+        <section className="cp-card" aria-labelledby="cp-co-h">
+          <h2 id="cp-co-h" className="cp-h2">{company.name} è chiusa</h2>
+          <p className="cp-muted">{COMPANY_CLOSED}</p>
+        </section>
+      )}
+
+      {approved && !company?.closed && (
         <section className="cp-card cp-stack" aria-labelledby="cp-co-h">
           <h2 id="cp-co-h" className="cp-h2">{company ? company.name : request?.companyName}</h2>
           <p className="cp-muted">La tua azienda è attiva: puoi aprire l'area aziende con questo account.</p>

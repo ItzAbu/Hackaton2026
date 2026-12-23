@@ -4,6 +4,7 @@ import jwt from "@fastify/jwt";
 import { config } from "../config.js";
 import { prisma } from "../db/client.js";
 import { AppError } from "../middleware/errors.js";
+import { isClosed } from "./password.js";
 
 // Tre tipi di utente, un solo segreto JWT: il campo role impedisce di usare un token nell'area sbagliata.
 // I token aziendali emessi prima di questa modifica non hanno role: valgono come "company".
@@ -53,7 +54,8 @@ async function verifyRole(request: FastifyRequest, role: Role): Promise<string> 
   if (!sub || tokenRole !== role) throw unauthorized;
   const user = await findUser(role, sub);
   // shortcut: i token senza impronta (emessi prima del 23/12/2026) valgono fino alla scadenza, 12 ore; poi si può renderla obbligatoria
-  if (!user || (pwd !== undefined && pwd !== passwordMark(user.passwordHash))) throw unauthorized;
+  // Per questo le aziende chiuse si controllano a parte
+  if (!user || isClosed(user) || (pwd !== undefined && pwd !== passwordMark(user.passwordHash))) throw unauthorized;
   return sub;
 }
 

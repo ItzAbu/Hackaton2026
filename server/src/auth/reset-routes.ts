@@ -9,7 +9,7 @@ import { prisma } from "../db/client.js";
 import { mailReady, sendMail } from "../mail/mailer.js";
 import { AppError, parse } from "../middleware/errors.js";
 import { forgotLimit, resetLimit } from "../middleware/rate-limit.js";
-import { hashPassword } from "./password.js";
+import { closedCompany, closedHash, hashPassword, isClosed } from "./password.js";
 
 const TTL_MS = 60 * 60 * 1000;
 // Stessa attesa minima con o senza account: il tempo di risposta non dice se l'email è registrata
@@ -36,7 +36,7 @@ async function sendReset(email: string) {
   const account = await prisma.candidateAccount.findUnique({ where: { email }, select });
   // Aziende create prima degli account utente: hanno solo la propria password
   const row = account ?? (await prisma.company.findUnique({ where: { email }, select }));
-  if (!row) return;
+  if (!row || isClosed(row)) return;
   const kind: Kind = account ? "user" : "company";
   const expires = Date.now() + TTL_MS;
   const code = `${kind}.${row.id}.${expires}.${sign(kind, row.id, expires, row.passwordHash)}`;
@@ -79,7 +79,11 @@ export async function resetRoutes(app: FastifyInstance) {
       if (kind === "company") return (await tx.company.updateMany({ where, data })).count;
       const { count } = await tx.candidateAccount.updateMany({ where, data });
       // Come il cambio password: account proprietario e azienda restano allineati
-      if (count) await tx.company.updateMany({ where: { ownerAccountId: id }, data });
+      if (count) {
+        await tx.company.updateMany({ where: { ownerAccountId: id, NOT: closedCompany }, data });
+        // Un'azienda chiusa resta chiusa
+        await tx.company.updateMany({ where: { ownerAccountId: id, ...closedCompany }, data: { passwordHash: closedHash(data.passwordHash) } });
+      }
       return count;
     });
     if (changed !== 1) throw invalid();

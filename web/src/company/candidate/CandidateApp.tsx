@@ -15,11 +15,10 @@ import { AccountPage } from "./AccountPage";
 import { CompanyPage } from "./CompanyPage";
 
 
-const NAV: { to: string; label: string }[] = [
-  { to: "/candidate", label: "Inviti" },
-  { to: "/candidate/company", label: "La tua azienda" },
-  { to: "/candidate/review", label: "Recensione" },
-  { to: "/candidate/account", label: "Account" },
+// Azienda e recensione si aprono da Account: i loro indirizzi restano validi
+const NAV: { to: string; label: string; inside: string[] }[] = [
+  { to: "/candidate", label: "Inviti", inside: [] },
+  { to: "/candidate/account", label: "Account", inside: ["/candidate/company", "/candidate/review"] },
 ];
 
 function TopBar({ path, account }: { path: string; account: Account }) {
@@ -32,11 +31,14 @@ function TopBar({ path, account }: { path: string; account: Account }) {
           <span className="cp-brand-sub">Area utente</span>
         </Link>
         <nav className="cp-nav" aria-label="Area utente">
-          {NAV.map((n) => (
-            <Link key={n.to} to={n.to} className={`cp-nav-item${path === n.to ? " cp-nav-active" : ""}`} aria-current={path === n.to ? "page" : undefined}>
-              {n.label}
-            </Link>
-          ))}
+          {NAV.map((n) => {
+            const active = path === n.to || n.inside.includes(path);
+            return (
+              <Link key={n.to} to={n.to} className={`cp-nav-item${active ? " cp-nav-active" : ""}`} aria-current={path === n.to ? "page" : active || undefined}>
+                {n.label}
+              </Link>
+            );
+          })}
         </nav>
         <div className="cp-user">
           <button

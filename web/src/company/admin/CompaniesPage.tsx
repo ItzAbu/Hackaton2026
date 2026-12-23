@@ -3,6 +3,7 @@ import { Loader, ErrorBox } from "../ui";
 import { Link, navigate } from "../router";
 import { adminApi, type AdminCompany } from "./api";
 import { SeriesChart } from "./AdminCharts";
+import { CompanyStatus } from "./CompanyStatus";
 import { fAgo, fDate, fInt, fRating } from "./fmt";
 import { Kpi, RoomsTable } from "./OverviewPage";
 import { useFetch } from "./useFetch";
@@ -93,7 +94,7 @@ export function CompaniesPage() {
               <tbody>
                 {rows.map((c) => (
                   <tr key={c.id} onClick={() => navigate(`/admin/companies/${c.id}`)}>
-                    <td><Link to={`/admin/companies/${c.id}`}>{c.name}</Link></td>
+                    <td><Link to={`/admin/companies/${c.id}`}>{c.name}</Link>{c.closed && " (chiusa)"}</td>
                     <td>{c.email}</td>
                     <td>{fDate(c.createdAt)}</td>
                     <td>{fInt(c.invites)}</td>
@@ -143,6 +144,7 @@ function CompanyDetail({ id, onTitle }: { id: string; onTitle: (t: string) => vo
           <div><dt>Email</dt><dd>{c.email}</dd></div>
           <div><dt>Registrata il</dt><dd>{fDate(c.createdAt)}</dd></div>
           <div><dt>Ultima attività</dt><dd>{fAgo(c.lastActivityAt)}</dd></div>
+          <div><dt>Stato</dt><dd>{c.closed ? "Chiusa" : "Attiva"}</dd></div>
         </dl>
       </section>
       <div className="co-kpis">
@@ -160,6 +162,7 @@ function CompanyDetail({ id, onTitle }: { id: string; onTitle: (t: string) => vo
         <h2 className="co-h2" id="ad-h-rm">Stanze</h2>
         <RoomsTable rooms={rooms} />
       </section>
+      <CompanyStatus company={c} onChanged={reload} />
       <div>
         <Link to={`/admin/candidates?companyId=${encodeURIComponent(c.id)}`} className="co-btn">Vedi i candidati</Link>{" "}
         <Link to="/admin/companies" className="co-btn co-btn-secondary">Torna alle aziende</Link>

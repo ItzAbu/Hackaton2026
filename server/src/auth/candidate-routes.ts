@@ -11,7 +11,7 @@ import {
   verifyCodeLimit,
   verifyResendLimit,
 } from "../middleware/rate-limit.js";
-import { hashPassword, verifyPassword } from "./password.js";
+import { closedCompany, hashPassword, verifyPassword } from "./password.js";
 import { signToken } from "./plugin.js";
 
 const email = z.string().trim().toLowerCase().email().max(254);
@@ -103,8 +103,8 @@ export async function candidateAuthRoutes(app: FastifyInstance) {
   app.delete("/me", { preHandler: app.authenticateCandidate }, async (request, reply) => {
     const id = request.candidateAccountId;
     // Gli inviti restano all'azienda ma vengono scollegati (onDelete nello schema); la recensione va a cascata.
-    // Il filtro sull'azienda sta nella cancellazione: l'approvazione può arrivare in quel momento
-    const { count } = await prisma.candidateAccount.deleteMany({ where: { id, ownedCompany: { is: null } } });
+    // Il filtro sull'azienda sta nella cancellazione: l'approvazione o la riapertura possono arrivare in quel momento
+    const { count } = await prisma.candidateAccount.deleteMany({ where: { id, OR: [{ ownedCompany: { is: null } }, { ownedCompany: { is: closedCompany } }] } });
     if (count === 0) throw new AppError(409, "conflict", "Il tuo account gestisce un'azienda: prima chiedi la chiusura dell'azienda");
     return reply.status(204).send();
   });

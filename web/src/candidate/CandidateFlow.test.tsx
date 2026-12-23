@@ -45,6 +45,13 @@ it("se il riepilogo non arriva resta il messaggio di prova conclusa", async () =
   expect(text()).toContain("Partita già conclusa");
 });
 
+it("azienda chiusa: lo si dice senza proporre di riprovare", async () => {
+  api.getPlay.mockRejectedValue(new ApiError(403, "company_closed", "L'azienda non è più attiva"));
+  await act(async () => root.render(<CandidateFlow token="t" />));
+  expect(text()).toContain("Prova non più disponibile");
+  expect(box.querySelector("button")).toBeNull();
+});
+
 it("questionario già inviato: dopo la ricarica il server lo rifiuta e il modulo si chiude", async () => {
   api.finish.mockResolvedValue({ roomsSolved: 0, roomsTotal: 5, solvedCount: 0, totalPuzzles: 15, durationSec: 1, message: "" });
   api.feedback.mockRejectedValue(new ApiError(409, "conflict", "Questionario già inviato"));

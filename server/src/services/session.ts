@@ -1,6 +1,7 @@
 // Logica di sessione: stato del candidato, scadenza del tempo (misurato dal server), caricamento invito
 import { createHash } from "node:crypto";
 import type { Candidate, Company, Session } from "@prisma/client";
+import { isClosed } from "../auth/password.js";
 import type { Db } from "../db/client.js";
 import { AppError } from "../middleware/errors.js";
 import { isValidInviteToken } from "../middleware/rate-limit.js";
@@ -91,6 +92,10 @@ export async function loadInvite(db: Db, token: string): Promise<LoadedInvite> {
   }
   if (candidate.inviteExpiresAt.getTime() < Date.now() && !candidate.session?.startedAt) {
     throw new AppError(410, "invite_expired", "L'invito è scaduto");
+  }
+  // 403 e non 410: il gioco mostra questo messaggio, mentre per un 410 ha un testo suo. Una partita già iniziata può finire
+  if (isClosed(candidate.company) && !candidate.session?.startedAt) {
+    throw new AppError(403, "company_closed", "L'azienda che ti ha invitato non è più attiva su SkillEscape: questa prova non si può più iniziare");
   }
   return candidate;
 }

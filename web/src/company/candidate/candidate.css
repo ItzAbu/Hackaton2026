@@ -24,6 +24,7 @@
 .cp-h1 { margin: 0; font-size: clamp(2.2rem, 4.4vw, 3.2rem); line-height: 1.04; }
 .cp-h2 { margin: 0; font-size: 1.75rem; line-height: 1.12; }
 .co-app .cp-lead { margin-top: 12px; color: var(--muted); }
+.cp-back { display: inline-flex; align-items: center; min-height: 44px; }
 .cp-muted { max-width: 80ch; color: var(--muted); }
 .cp-caption { max-width: 80ch; font-size: .9375rem; color: var(--muted); }
 .cp-ok { color: var(--ok); }

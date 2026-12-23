@@ -4,7 +4,7 @@ import { navigate } from "../router";
 
 const TOKEN_KEY = "candidateToken";
 
-export type InviteStatus = "invited" | "consented" | "in_progress" | "completed" | "expired";
+export type InviteStatus = "invited" | "consented" | "in_progress" | "completed" | "expired" | "company_closed";
 
 export interface Account {
   id: string;
@@ -47,7 +47,7 @@ export interface CompanyRequest {
 
 export interface CompanyInfo {
   request: CompanyRequest | null;
-  company: { id: string; name: string } | null;
+  company: { id: string; name: string; closed: boolean } | null;
 }
 
 export interface CompanyRequestInput {

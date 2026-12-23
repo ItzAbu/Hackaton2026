@@ -443,3 +443,7 @@ File: web/src/company, server/src/rooms
 ## 2026-12-23 19:16 - cervello
 Crea stanza: sei modelli pronti, duplica, annulla e ripeti, copia attività, incolla elenco, collaudo e durata stimata.
 File: server/src/rooms/custom/templates.ts, web/src/company/room-editor, web/src/company/RoomsPage.tsx
+
+## 2026-12-23 19:37 - cervello
+L'amministratore può chiudere e riaprire un'azienda; menu admin in tre gruppi; area utente con Inviti e Account.
+File: server/src/admin, server/src/auth, web/src/company/admin, web/src/company/candidate

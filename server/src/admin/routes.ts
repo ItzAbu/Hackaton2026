@@ -2,6 +2,8 @@
 // Il login admin è registrato altrove.
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import { closedHash, isClosed, openHash } from "../auth/password.js";
+import { config } from "../config.js";
 import { AppError, parse } from "../middleware/errors.js";
 import { prisma } from "../db/client.js";
 import { listAdminCandidates } from "./candidates.js";
@@ -24,6 +26,21 @@ const reviewsQuery = z.object({
   rating: z.coerce.number().int().min(1).max(5).optional(),
 });
 
+/** Chiude o riapre un'azienda; ripetere la stessa azione non cambia nulla. */
+async function setCompanyClosed(id: string, closed: boolean) {
+  const company = await prisma.company.findUnique({ where: { id }, select: { email: true, passwordHash: true } });
+  if (!company) throw new AppError(404, "not_found", "Azienda non trovata");
+  if (closed && company.email === config.demoCompanyEmail) {
+    throw new AppError(403, "forbidden", "Questa azienda ospita la demo pubblica: non si può chiudere");
+  }
+  if (isClosed(company) === closed) return;
+  const { count } = await prisma.company.updateMany({
+    where: { id, passwordHash: company.passwordHash },
+    data: { passwordHash: closed ? closedHash(company.passwordHash) : openHash(company.passwordHash) },
+  });
+  if (count !== 1) throw new AppError(409, "conflict", "La password dell'azienda è cambiata in questo momento: riprova");
+}
+
 export async function adminRoutes(app: FastifyInstance) {
   const auth = { preHandler: app.authenticateAdmin };
 
@@ -44,6 +61,13 @@ export async function adminRoutes(app: FastifyInstance) {
     const candidatesCount = await prisma.candidate.count({ where: { companyId: id } });
     return { ...detail, candidatesCount };
   });
+
+  for (const [action, closed] of [["close", true], ["reopen", false]] as const) {
+    app.post(`/companies/:id/${action}`, auth, async (request) => {
+      await setCompanyClosed((request.params as { id: string }).id, closed);
+      return { closed };
+    });
+  }
 
   app.get("/candidates", auth, async (request) => {
     return listAdminCandidates(parse(candidatesQuery, request.query));

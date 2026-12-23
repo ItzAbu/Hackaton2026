@@ -323,6 +323,23 @@ Si gioca dal browser del visore con WebXR. Il joystick su secondo telefono (`/pl
 - Conservazione: 180 giorni dalla fine della sessione, poi cancellazione automatica (docs/dati.md).
 - Rate limit: login 5/minuto per email; endpoint candidato 60/minuto per token.
 
+## Chiusura di un'azienda (23/12/2026)
+La decide solo l'amministratore. Non cancella nulla e si può annullare; i dati dei candidati seguono la scadenza normale di 180 giorni.
+Nel database non c'è un campo nuovo: `Company.passwordHash` prende un `!` davanti (server/src/auth/password.ts). Chi riscrive quell'hash deve conservarlo.
+
+| Metodo e percorso | Chi | Cosa |
+| --- | --- | --- |
+| POST `/admin/companies/:id/close` | admin | chiude l'azienda: `200 { closed: true }`, anche se era già chiusa. `403 forbidden` per l'azienda della demo pubblica, `404`, `409 conflict` se la password cambia in quel momento |
+| POST `/admin/companies/:id/reopen` | admin | la riapre: `200 { closed: false }`, `404`, `409` |
+
+Con l'azienda chiusa:
+- `POST /login`: chi ha anche l'account utente riceve solo il token `candidate`; altrimenti `403 company_closed`, solo con la password giusta. I token azienda già emessi danno `401`.
+- `POST /candidate/company/session`: `403 company_closed`. `GET /candidate/company`: `company` ha anche `closed`.
+- `/play/:token` e le sue rotte: `403 company_closed` se la partita non è iniziata; una partita già iniziata continua fino alla fine.
+- Inviti del portale: stato `company_closed`, `playUrl: null`.
+- `DELETE /candidate/me`: permesso a chi gestiva l'azienda, che resta chiusa con i suoi dati.
+- `GET /admin/companies` e `/admin/companies/:id`: ogni azienda ha `closed` e `demo` (`true` = ospita la demo pubblica, non si può chiudere).
+
 ## Agentic Web (23/12/2026)
 Pubblicazione di SkillEscape come "agent site" per la Open Agentic Web Challenge. Dettagli, formati e limiti in docs/agentic-web.md.
 

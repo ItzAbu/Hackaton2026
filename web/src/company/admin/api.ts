@@ -69,6 +69,9 @@ export interface AdminCompany {
   completed: number;
   lastActivityAt: string | null;
   rating: number | null;
+  closed: boolean;
+  /** Ospita la demo pubblica: non si può chiudere. */
+  demo: boolean;
 }
 export interface AdminCandidate {
   id: string;
@@ -175,6 +178,8 @@ export const adminApi = {
   companies: (q: string, sort: string) =>
     request<{ companies: AdminCompany[] }>("GET", `/companies?q=${encodeURIComponent(q)}&sort=${sort}`),
   company: (id: string) => request<CompanyDetail>("GET", `/companies/${encodeURIComponent(id)}`),
+  setCompanyClosed: (id: string, closed: boolean) =>
+    request<{ closed: boolean }>("POST", `/companies/${encodeURIComponent(id)}/${closed ? "close" : "reopen"}`),
   companyRequests: (status: string) =>
     request<{ requests: AdminCompanyRequest[]; pendingCount: number }>(
       "GET",

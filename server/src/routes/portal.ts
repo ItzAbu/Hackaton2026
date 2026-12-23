@@ -3,6 +3,7 @@ import type { FastifyInstance } from "fastify";
 import { createHash } from "node:crypto";
 import type { Candidate, Company, Session } from "@prisma/client";
 import { z } from "zod";
+import { isClosed } from "../auth/password.js";
 import { prisma } from "../db/client.js";
 import { AppError, parse } from "../middleware/errors.js";
 import { isValidInviteToken, portalLimit } from "../middleware/rate-limit.js";
@@ -13,18 +14,19 @@ import { gameOf } from "./play.js";
 import { reviewBody, reviewView } from "./review-shared.js";
 
 type Row = Candidate & { company: Company; session: Session | null };
-type PortalStatus = "invited" | "consented" | "in_progress" | "completed" | "expired";
+type PortalStatus = "invited" | "consented" | "in_progress" | "completed" | "expired" | "company_closed";
 
 // Mappatura dagli stati interni (candidateStatus) a quelli del portale:
 // invited -> invited, consented -> consented, playing -> in_progress,
 // finished -> completed, expired (tempo scaduto) -> expired.
-// In più: invito mai iniziato con scadenza passata -> expired.
+// In più, per un invito mai iniziato: scadenza passata -> expired, azienda chiusa -> company_closed.
 function portalStatus(c: Row, session: Session | null): PortalStatus {
   const s = candidateStatus(c, session);
   if (s === "playing") return "in_progress";
   if (s === "finished") return "completed";
   if (s === "expired") return "expired";
   if (c.inviteExpiresAt.getTime() < Date.now() && !session?.startedAt) return "expired";
+  if (isClosed(c.company) && !session?.startedAt) return "company_closed";
   return s;
 }
 

@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { Link } from "../router";
 import { Loader } from "../ui";
 import { ApiError, candidateApi, type Review } from "./api";
 import { usePageTitle } from "./title";
@@ -72,6 +73,7 @@ export function ReviewPage() {
       <div>
         <h1 className="cp-h1">La tua recensione</h1>
         <p className="cp-lead">Com'è andata con il servizio?</p>
+        <p><Link to="/candidate/account" className="cp-back">Torna all'account</Link></p>
       </div>
       <p className="cp-note">
         La recensione riguarda il servizio, non l'azienda che ti ha invitato. La vede solo il gestore della

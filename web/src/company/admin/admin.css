@@ -3,8 +3,12 @@
 .ad-brand-text { min-width: 0; line-height: 1.1; }
 /* Etichetta: dice in quale area ci si trova */
 .ad-badge { font-size: .9375rem; font-weight: 600; color: var(--se-ink-2); }
+/* Distacco sul gruppo: dentro, il titolo è sempre il primo figlio e company.css gli toglie il margine */
+.co-nav > [role="group"] { margin-top: 18px; }
 .ad-nav-bottom { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--se-seam); }
 .ad-nav-btn { width: 100%; font-weight: 400; background: none; border-width: 0 4px 0 0; font-size: 1rem; text-align: left; }
+/* Menu stretto: in company.css il tratto della voce attiva passa a sinistra */
+@media (max-width: 900px) { .ad-nav-btn { border-width: 0 0 0 4px; } }
 .ad-nav-count { min-width: 24px; padding: 1px 7px; border-radius: 12px; background: var(--se-lamp); color: var(--se-ink); font-size: .9375rem; font-weight: 600; text-align: center; }
 a.ad-kpi-link { color: inherit; text-decoration: none; }
 .ad-kpi-link .co-kpi-label { color: var(--se-blue-deep); text-decoration: underline; text-underline-offset: 3px; }
@@ -46,6 +50,7 @@ a.ad-kpi-link { color: inherit; text-decoration: none; }
 .ad-request-grid dd { margin: 0; overflow-wrap: anywhere; }
 .ad-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ad-dialog { width: 100%; max-width: min(520px, 92vw); padding: 28px 32px; border: 0; background: var(--se-sheet); color: var(--se-ink); }
+.ad-effects { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
 .ad-dialog::backdrop { background: rgba(11, 31, 77, .55); }
 
 /* Mercato, Business plan, Aggiornamenti */

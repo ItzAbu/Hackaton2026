@@ -1,6 +1,7 @@
 // Richiesta azienda: l'utente (account del portale) chiede di diventare azienda, l'amministratore approva.
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import { COMPANY_CLOSED_TEXT, isClosed } from "../auth/password.js";
 import { signToken } from "../auth/plugin.js";
 import { prisma } from "../db/client.js";
 import { AppError, ONE_LINE, parse } from "../middleware/errors.js";
@@ -51,9 +52,12 @@ export async function companyRequestRoutes(app: FastifyInstance) {
     const id = request.candidateAccountId;
     const [last, company] = await Promise.all([
       prisma.companyRequest.findFirst({ where: { accountId: id }, orderBy: { createdAt: "desc" } }),
-      prisma.company.findUnique({ where: { ownerAccountId: id }, select: { id: true, name: true } }),
+      prisma.company.findUnique({ where: { ownerAccountId: id }, select: { id: true, name: true, passwordHash: true } }),
     ]);
-    return { request: last ? publicCompanyRequest(last) : null, company };
+    return {
+      request: last ? publicCompanyRequest(last) : null,
+      company: company && { id: company.id, name: company.name, closed: isClosed(company) },
+    };
   });
 
   app.post("/company/request", auth, async (request, reply) => {
@@ -94,6 +98,7 @@ export async function companyRequestRoutes(app: FastifyInstance) {
   app.post("/company/session", auth, async (request) => {
     const company = await prisma.company.findUnique({ where: { ownerAccountId: request.candidateAccountId } });
     if (!company) throw new AppError(404, "not_found", "Nessuna azienda collegata a questo account");
+    if (isClosed(company)) throw new AppError(403, "company_closed", COMPANY_CLOSED_TEXT);
     // Stessa scadenza del token utente: altrimenti basterebbe richiederlo per restare dentro altre 12 ore
     return {
       token: signToken(app, company.id, "company", company.passwordHash, request.user.iat),

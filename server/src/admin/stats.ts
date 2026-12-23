@@ -2,6 +2,8 @@
 // Mai nome, email o risultati dei singoli candidati (docs/dati.md, "Dati del sito").
 // Le query sono poche e mirate: nessuna query per singolo candidato.
 import type { Prisma } from "@prisma/client";
+import { isClosed } from "../auth/password.js";
+import { config } from "../config.js";
 import { prisma } from "../db/client.js";
 import { ROLES, getRoom, roleRoomIds } from "../rooms/catalog.js";
 import { isLegacySession } from "../services/game.js";
@@ -232,6 +234,9 @@ export type CompanyRow = {
   completed: number;
   lastActivityAt: string | null;
   rating: number | null;
+  closed: boolean;
+  /** Ospita la demo pubblica: non si può chiudere */
+  demo: boolean;
 };
 
 async function loadCompanies(where: Prisma.CompanyWhereInput): Promise<CompanyRow[]> {
@@ -239,7 +244,7 @@ async function loadCompanies(where: Prisma.CompanyWhereInput): Promise<CompanyRo
     where,
     take: MAX_COMPANIES,
     orderBy: { createdAt: "desc" },
-    select: { id: true, name: true, email: true, createdAt: true, review: { select: { rating: true } } },
+    select: { id: true, name: true, email: true, passwordHash: true, createdAt: true, review: { select: { rating: true } } },
   });
   if (companies.length === 0) return [];
   const ids = companies.map((c) => c.id);
@@ -276,6 +281,8 @@ async function loadCompanies(where: Prisma.CompanyWhereInput): Promise<CompanyRo
       completed: a?.completed ?? 0,
       lastActivityAt: a && a.last > 0 ? new Date(a.last).toISOString() : null,
       rating: c.review?.rating ?? null,
+      closed: isClosed(c),
+      demo: c.email === config.demoCompanyEmail,
     };
   });
 }

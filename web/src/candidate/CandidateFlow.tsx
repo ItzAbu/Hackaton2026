@@ -33,6 +33,7 @@ function errorState(e: unknown): State {
     if (e.status === 410 && e.code === "invite_expired")
       return { name: "error", title: "Invito scaduto", text: "Questo invito non è più valido. Contatta l'azienda per riceverne uno nuovo." };
     if (e.status === 410) return { name: "error", title: "Partita già conclusa", text: "La partita per questo invito è già terminata." };
+    if (e.code === "company_closed") return { name: "error", title: "Prova non più disponibile", text: e.message };
     return { name: "error", title: "Errore", text: e.message, retry: true };
   }
   return { name: "error", title: "Errore", text: "Qualcosa è andato storto. Riprova tra poco.", retry: true };

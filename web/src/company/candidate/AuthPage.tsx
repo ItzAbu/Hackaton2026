@@ -16,6 +16,7 @@ function errorText(err: unknown, mode: "login" | "register", lang: Lang): string
   if (err.status === 409) return t.taken;
   if (lang === "it") return err.message || t.check;
   if (err.status === 0) return t.unreachable;
+  if (err.code === "company_closed") return t.companyClosed;
   return err.status === 400 ? t.check : t.unexpected;
 }
 

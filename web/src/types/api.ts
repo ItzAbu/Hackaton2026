@@ -8,7 +8,7 @@ export type ApiErrorCode =
   | "consent_required"
   | "not_found"
   | "conflict"
-  | "invite_expired"
+  | "invite_expired" | "company_closed"
   | "session_closed"
   | "room_closed"
   | "room_locked"

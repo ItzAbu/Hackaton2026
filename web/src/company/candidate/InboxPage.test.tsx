@@ -24,6 +24,12 @@ describe("InviteRow", () => {
     expect(html).toContain(">Concluso<");
     expect(html).not.toContain("Scaduto");
   });
+  it("azienda chiusa: lo dice, senza scadenza né pulsante", () => {
+    const html = row({ status: "company_closed" });
+    expect(html).toContain(">Non più giocabile<");
+    expect(html).toContain("L&#x27;azienda non è più attiva");
+    expect(html).not.toContain("Scade");
+  });
   it("invito mai giocato: scadenza, poi Scaduto", () => {
     expect(row({})).toContain("Scade tra 6 giorni");
     expect(row({ status: "expired" })).toContain(">Scaduto<");
