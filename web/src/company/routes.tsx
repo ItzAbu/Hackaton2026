@@ -1,75 +1,32 @@
-import { lazy, Suspense, useEffect, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, type ComponentType, type ReactNode } from "react";
 import "./company.css";
-import { ComparePage } from "./ComparePage";
-import { DetailPage } from "./DetailPage";
-import { GameDetailPage } from "./GameDetailPage";
-import { GameEditorPage } from "./GameEditorPage";
-import { GamesPage } from "./GamesPage";
-import { HelpPage } from "./HelpPage";
-import { ListPage } from "./ListPage";
-import { NotFound } from "./NotFound";
-import { Loader } from "./Loader";
-import { OverviewPage } from "./OverviewPage";
-import { PrivacyPage } from "./PrivacyPage";
+// Gli stili del portale servono anche ad accesso e nuova password
+import "./candidate/candidate.css";
 import { LandingPage } from "./landing/LandingPage";
 import { BiPage } from "./BiPage";
-import { Shell } from "./Shell";
-import { PositionsPage, TeamPage } from "./SoonPages";
-import { RoomsPage } from "./RoomsPage";
-import { SettingsPage } from "./SettingsPage";
-import { ReportsPage } from "./reports/ReportsPage";
-import { ReviewPage } from "./ReviewPage";
+import { Loader } from "./Loader";
 import { getToken, setUnauthorizedHandler } from "./api";
-import { navigate, usePathname } from "./router";
+import { PageTop, navigate, usePathname } from "./router";
 import { goLogin } from "./access";
-import { AuthPage } from "./candidate/AuthPage";
-import { ResetPage } from "./candidate/ResetPage";
-import { CandidateApp } from "./candidate/CandidateApp";
-import { AdminApp } from "./admin/AdminApp";
 import { GuideLauncher } from "../guide/GuideLauncher";
 
-// Porta con sé gli strumenti del gioco: si scarica solo quando serve
-const RoomEditorPage = lazy(() =>
-  import("./RoomEditorPage").then(
-    (m) => ({ default: m.RoomEditorPage }),
-    () => ({ default: () => <p className="co-alert co-alert-err" role="alert">Editor non caricato. Controlla la connessione e ricarica la pagina.</p> }),
-  ),
-);
-
-// "Chiedi alla guida": porta con sé il runtime degli agenti
-const GuidePage = lazy(() =>
-  import("../guide/GuidePage").then(
-    (m) => ({ default: m.default }),
-    () => ({ default: () => <p className="co-alert co-alert-err" role="alert">Guida non caricata. Controlla la connessione e ricarica la pagina.</p> }),
-  ),
-);
-
-function pageFor(path: string): ReactNode {
-  let m: RegExpExecArray | null;
-  if (path === "/company") return <OverviewPage />;
-  if (path === "/company/candidates") return <ListPage />;
-  if ((m = /^\/company\/candidates\/([^/]+)$/.exec(path)))
-    return <DetailPage key={m[1]} id={decodeURIComponent(m[1])} />;
-  if (path === "/company/compare") return <ComparePage />;
-  if (path === "/company/games") return <GamesPage />;
-  if (path === "/company/games/new") return <GameEditorPage key="new" />;
-  if ((m = /^\/company\/games\/([^/]+)\/edit$/.exec(path)))
-    return <GameEditorPage key={m[1]} id={decodeURIComponent(m[1])} />;
-  if ((m = /^\/company\/games\/([^/]+)$/.exec(path)))
-    return <GameDetailPage key={m[1]} id={decodeURIComponent(m[1])} />;
-  if (path === "/company/rooms") return <RoomsPage />;
-  // Senza key: dopo il primo salvataggio cambia l'indirizzo ma non la bozza aperta
-  if (path === "/company/rooms/new" || (m = /^\/company\/rooms\/([^/]+)\/edit$/.exec(path)))
-    return <Suspense fallback={<Loader />}><RoomEditorPage id={m ? decodeURIComponent(m[1]) : undefined} /></Suspense>;
-  if (path === "/company/positions") return <PositionsPage />;
-  if (path === "/company/reports") return <ReportsPage />;
-  if (path === "/company/review") return <ReviewPage />;
-  if (path === "/company/team") return <TeamPage />;
-  if (path === "/company/privacy") return <PrivacyPage />;
-  if (path === "/company/settings") return <SettingsPage />;
-  if (path === "/company/help") return <HelpPage />;
-  return <NotFound />;
+/** Parte del sito scaricata solo quando serve. */
+function later<P extends object>(load: () => Promise<ComponentType<P>>, what: string) {
+  return lazy(() =>
+    load().then(
+      (c) => ({ default: c }),
+      () => ({ default: (() => <p className="co-alert co-alert-err" role="alert">{what} Controlla la connessione e ricarica la pagina.</p>) as ComponentType<P> }),
+    ),
+  );
 }
+
+const CompanyPages = later(() => import("./CompanyPages").then((m) => m.CompanyPages), "Pagina non caricata.");
+const CandidateApp = later(() => import("./candidate/CandidateApp").then((m) => m.CandidateApp), "Pagina non caricata.");
+const AdminApp = later(() => import("./admin/AdminApp").then((m) => m.AdminApp), "Pagina non caricata.");
+const AuthPage = later(() => import("./candidate/AuthPage").then((m) => m.AuthPage), "Accesso non caricato.");
+const ResetPage = later(() => import("./candidate/ResetPage").then((m) => m.ResetPage), "Pagina non caricata.");
+// "Chiedi alla guida": porta con sé il runtime degli agenti
+const GuidePage = later(() => import("../guide/GuidePage").then((m) => m.default), "Guida non caricata.");
 
 // Pagine visibili anche senza accesso: sono testi statici.
 function isPublic(path: string): boolean {
@@ -90,11 +47,20 @@ export default function CompanyRoutes() {
   }, [oldLogin, path]);
 
   if (oldLogin) return null;
-  if (path === "/login") return <div className="co-app"><AuthPage mode="login" /></div>;
-  if (path === "/reset") return <div className="co-app"><ResetPage /></div>;
-  if (path === "/candidate" || path.startsWith("/candidate/")) return <div className="co-app"><CandidateApp path={path} /></div>;
-  if (path === "/admin" || path.startsWith("/admin/")) return <div className="co-app"><AdminApp path={path} /></div>;
-  return <CompanyArea path={path} />;
+  let area: ReactNode;
+  if (path === "/login") area = <AuthPage mode="login" />;
+  else if (path === "/reset") area = <ResetPage />;
+  else if (path === "/candidate" || path.startsWith("/candidate/")) area = <CandidateApp path={path} />;
+  else if (path === "/admin" || path.startsWith("/admin/")) area = <AdminApp path={path} />;
+  else area = <CompanyArea path={path} />;
+  return (
+    <div className="co-app">
+      <Suspense fallback={<Loader />}>
+        {area}
+        <PageTop path={path} />
+      </Suspense>
+    </div>
+  );
 }
 
 function CompanyArea({ path }: { path: string }) {
@@ -118,11 +84,10 @@ function CompanyArea({ path }: { path: string }) {
   else if (path === "/help") content = <BiPage page="help" />;
   else if (path === "/roadmap") content = <BiPage page="roadmap" />;
   else if (path === "/demo") content = <BiPage page="demo" />;
-  else if (path === "/guida" || path === "/skillescape_guide") content = <Suspense fallback={<Loader />}><GuidePage /></Suspense>;
-  else if (!token && path === "/company/privacy") content = <BiPage page="privacy" />;
-  else if (!token && path === "/company/help") content = <BiPage page="help" />;
+  else if (path === "/guida" || path === "/skillescape_guide") content = <GuidePage />;
+  else if (!token && (path === "/company/privacy" || path === "/company/help")) content = <CompanyPages path={path} signedIn={false} />;
   else if (!isCompany) content = <BiPage page="notFound" />;
   else if (!token) content = null;
-  else content = <Shell path={path}>{pageFor(path)}</Shell>;
-  return <div className="co-app">{content}{!isCompany && path !== "/guida" && path !== "/skillescape_guide" && <GuideLauncher />}</div>;
+  else content = <CompanyPages path={path} signedIn />;
+  return <>{content}{!isCompany && path !== "/guida" && path !== "/skillescape_guide" && <GuideLauncher />}</>;
 }

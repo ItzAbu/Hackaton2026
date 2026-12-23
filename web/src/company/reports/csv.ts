@@ -82,7 +82,9 @@ export function reportTable(report: Report, candidates: CandidateListItem[] = []
         row.rooms.filter((x) => x.status === "solved").length,
         ...report.byRoom.flatMap((r) => {
           const x = row.rooms.find((y) => y.roomId === r.roomId);
-          return [x?.score, x ? ROOM_STATUS_LABEL[x.status] : undefined];
+          // a partita chiusa una stanza "in corso" è stata lasciata a metà
+          const left = x?.status === "playing" && (row.status === "finished" || row.status === "expired");
+          return [x?.score, x ? (left ? "interrotta" : ROOM_STATUS_LABEL[x.status]) : undefined];
         }),
       ];
     }),

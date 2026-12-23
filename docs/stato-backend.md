@@ -1,5 +1,12 @@
 # Stato team backend
 
+## Punto 1 del piano (23/12): sicurezza, area aziende, percorso candidato
+- Server: limite di 20 registrazioni all'ora per IP; il cambio e il recupero della password chiudono le altre sessioni (impronta della password nel token); niente nomi scelti da estranei nelle email; chi gestisce un'azienda non può eliminare l'account; niente link per gli inviti scaduti.
+- Area aziende: inviti a più candidati insieme (BulkInvite.tsx), filtri nell'indirizzo, avviso prima di perdere modifiche, partite interrotte, schede da telefono, pagine caricate solo quando servono (CompanyPages.tsx).
+- Dietro un proxy o un tunnel serve `TRUST_PROXY=loopback`: senza, tutti i visitatori contano come un solo IP nei limiti.
+- A metà, scritti ma non raggiungibili dagli utenti: impianti (rooms/network/, puzzles/network/), gioco idraulico (role-idraulico/, fuori da registry.ts), annulla, copia, incolla e collaudo in room-editor/.
+- Test: server 888/888, web 493/493, tipi e lint a zero.
+
 ## Agentic Web (22/12): task pronti da delegare, nessun codice ancora scritto
 capo-backend non ha lo strumento Agent. Contratto: docs/agentic-web.md (fonte di verità, ogni operatore lo legge tutto, con CLAUDE.md e "Guida agentica" di docs/dati.md).
 

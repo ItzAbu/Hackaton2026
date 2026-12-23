@@ -1,8 +1,8 @@
-import { useState, type CSSProperties, type FormEvent } from "react";
-import { api } from "./api";
+import { useCallback, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { api, getToken } from "./api";
 import { MAX_ROOMS, OWN_ROLE, activitiesCount, puzzlesCount, roomsCount, viewsText, withLatest, type PlayableRoom } from "./customGames";
 import { minutesLabel, roleName } from "./format";
-import { Link, navigate } from "./router";
+import { Link, navigate, useLeaveGuard } from "./router";
 import type { CustomGame, CustomRoomItem, Game } from "./types";
 import { ErrorBox, Loader } from "./ui";
 import { useCustomRooms } from "./useCustomRooms";
@@ -36,6 +36,13 @@ function Editor({ games, own, game }: { games: Game[]; own: CustomRoomItem[]; ga
   const [said, setSaid] = useState("");
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+
+  const snapshot = JSON.stringify([name, role, roomIds]);
+  const [initial] = useState(snapshot);
+  const stored = useRef(false);
+  // Senza token si sta andando all'accesso: niente domanda
+  const canLeave = useCallback(() => stored.current || !getToken() || window.confirm("Ci sono modifiche non salvate. Vuoi uscire e perderle?"), []);
+  useLeaveGuard(snapshot !== initial, canLeave);
 
   const saved = game?.rooms ?? [];
   const ownRooms = own.flatMap((r) => r.published ?? []);
@@ -89,6 +96,7 @@ function Editor({ games, own, game }: { games: Game[]; own: CustomRoomItem[]; ga
     try {
       const body = { name: name.trim(), role: base?.id ?? OWN_ROLE, roomIds };
       await (game ? api.updateCustomGame(game.id, body) : api.createCustomGame(body));
+      stored.current = true;
       navigate("/company/games");
     } catch (x) {
       setErr(x instanceof Error ? x.message : "Salvataggio non riuscito.");

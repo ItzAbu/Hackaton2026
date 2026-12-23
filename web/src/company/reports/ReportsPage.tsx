@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Loader, OwnRoomsNote } from "../ui";
 import { api } from "../api";
+import { Link } from "../router";
 import { ROLE_LABEL, STATUS_LABEL, pct, skillName } from "../format";
 import type { CandidateListItem, CandidateStatus, Report, RoleId } from "../types";
 import { useGames } from "../useGames";
@@ -13,7 +14,9 @@ const score = (v: number | null): string => (v == null ? "-" : `${v}%`);
 
 export function ReportsPage() {
   const [choice, setChoice] = useState("sviluppatore");
-  const { games, customGames } = useGames();
+  const { games, customGames, error: gamesError, reload: reloadGames } = useGames();
+  const [listError, setListError] = useState<string | null>(null);
+  const [listAttempt, setListAttempt] = useState(0);
   const [candidates, setCandidates] = useState<CandidateListItem[]>([]);
   const [status, setStatus] = useState<StatusFilter>("all");
   const [from, setFrom] = useState("");
@@ -36,11 +39,11 @@ export function ReportsPage() {
   useEffect(() => {
     let alive = true;
     api.listCandidates().then(
-      (r) => { if (alive) setCandidates(r.candidates); },
-      () => { /* serve solo per i giochi archiviati */ },
+      (r) => { if (alive) { setCandidates(r.candidates); setListError(null); } },
+      (e: unknown) => { if (alive) setListError(e instanceof Error ? e.message : "Errore di caricamento."); },
     );
     return () => { alive = false; };
-  }, []);
+  }, [listAttempt]);
 
   const key = `${choice}|${status}|${from}|${to}|${attempt}`;
 
@@ -120,6 +123,14 @@ export function ReportsPage() {
           </button>
           {exportError && <span className="co-alert co-alert-err" role="alert">{exportError}</span>}
         </div>
+        {(gamesError || listError) && (
+          <div className="co-alert co-alert-err co-top" role="alert">
+            {gamesError ? "Elenco dei giochi non caricato." : "Elenco candidati non caricato: i giochi archiviati possono mancare."} {gamesError ?? listError}{" "}
+            <button type="button" className="co-btn co-btn-secondary" onClick={() => { if (gamesError) reloadGames(); setListAttempt((n) => n + 1); }}>
+              Riprova
+            </button>
+          </div>
+        )}
         {!report && !error && <Loader />}
         {error && (
           <div className="co-alert co-alert-err" role="alert">
@@ -131,12 +142,21 @@ export function ReportsPage() {
         )}
       </div>
 
-      {report && (
+      {report && report.candidates === 0 && (
+        <div className="co-card">
+          <p className="co-muted">Nessun candidato per {title} con i filtri scelti: non c'è ancora niente da riassumere.</p>
+          {!!report.otherVersions && <p className="co-muted co-top">{report.otherVersions === 1 ? "C'è un invito fatto" : `Ci sono ${report.otherVersions} inviti fatti`} prima di cambiare le stanze del gioco: i risultati non sono confrontabili.</p>}
+        </div>
+      )}
+
+      {report && report.candidates > 0 && (
         <>
           <div className="co-card">
             <p>
-              {report.candidates} candidati per {title}: {pct(report.completionRate)} hanno concluso la prova.
-              Punteggio medio dei conclusi: {score(report.avgScore)}.
+              {report.candidates === 1 ? "1 candidato" : `${report.candidates} candidati`} per {title}.{" "}
+              {report.avgScore == null
+                ? "Nessuna partita conclusa: non ci sono ancora medie."
+                : `Ha concluso la prova prima della scadenza il ${pct(report.completionRate)}. Punteggio medio di tutte le partite chiuse: ${score(report.avgScore)}.`}
             </p>
             {!!report.otherVersions && (
               <p className="co-top">
@@ -175,7 +195,7 @@ export function ReportsPage() {
                     <tr key={r.roomId}>
                       <td>{r.title}</td>
                       <td>{score(r.avgScore)}</td>
-                      <td>{pct(r.completionRate)}</td>
+                      <td>{report.avgScore == null ? "-" : pct(r.completionRate)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -197,7 +217,7 @@ export function ReportsPage() {
                   <tbody>
                     {ranked.map((row) => (
                       <tr key={row.candidateId}>
-                        <td>{row.name}</td>
+                        <td><Link to={`/company/candidates/${row.candidateId}`}>{row.name}</Link></td>
                         <td>{STATUS_LABEL[row.status]}</td>
                         <td>{score(row.score)}</td>
                         {report.byRoom.map((r) => {
@@ -217,7 +237,7 @@ export function ReportsPage() {
       )}
 
       <div className="co-notice">
-        <p>I file contengono dati personali (nome dei candidati): conservali solo per il tempo necessario alla selezione e non condividerli fuori dall'azienda.</p>
+        <p>I file contengono dati personali (nome ed email dei candidati): conservali solo per il tempo necessario alla selezione e non condividerli fuori dall'azienda.</p>
         <p>Il punteggio è un supporto alla decisione: decide una persona.</p>
       </div>
     </div>

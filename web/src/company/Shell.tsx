@@ -1,8 +1,9 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BrandLogo } from "./brand/Logo";
 import { PRODUCT_NAME } from "./brand";
 import { clearAllTokens } from "./access";
 import { api } from "./api";
+import { listPath, rememberList } from "./listUrl";
 import { Icon } from "./icons";
 import { NAV, describePath } from "./nav";
 import { usePageTitle } from "./pagetitle";
@@ -14,6 +15,7 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
   const [company, setCompany] = useState<Company | null>(null);
   const { navOpen, sideRef, toggleNav, closeIfNarrow } = useSideNav(path);
   const [userOpen, setUserOpen] = useState(false);
+  const userRef = useRef<HTMLDivElement>(null);
   const base = describePath(path);
   const custom = usePageTitle(path);
   const info = { ...base, title: custom ?? base.title };
@@ -32,6 +34,25 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
     setUserOpen(false);
   }, [path]);
 
+  // Il menu utente si chiude con Esc (il fuoco torna al pulsante) e cliccando fuori.
+  useEffect(() => {
+    if (!userOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setUserOpen(false);
+      userRef.current?.querySelector<HTMLElement>(".co-userbtn")?.focus();
+    };
+    const onDown = (e: PointerEvent) => {
+      if (!userRef.current?.contains(e.target as Node)) setUserOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown);
+    };
+  }, [userOpen]);
+
   useEffect(() => {
     document.title = `${info.title} · ${PRODUCT_NAME}`;
   }, [info.title]);
@@ -40,7 +61,9 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
 
   function logout() {
     // prima il cambio di pagina: con modifiche non salvate si può restare, ancora collegati
-    if (navigate("/login")) clearAllTokens();
+    if (!navigate("/login")) return;
+    clearAllTokens();
+    rememberList("", ""); // il testo cercato può essere il nome di un candidato
   }
 
   return (
@@ -88,29 +111,28 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
               <ol>
                 {info.crumbs.map((c, i) => (
                   <li key={i}>
-                    {c.to ? <Link to={c.to}>{c.label}</Link> : <span aria-current="page">{c.label}</span>}
+                    {c.to ? <Link to={c.to === "/company/candidates" ? listPath() : c.to}>{c.label}</Link> : <span aria-current="page">{c.label}</span>}
                   </li>
                 ))}
               </ol>
             </nav>
             <h1 className="co-title">{info.title}</h1>
           </div>
-          <div className="co-user">
+          <div className="co-user" ref={userRef}>
             <button
               type="button"
               className="co-userbtn"
-              aria-haspopup="menu"
               aria-expanded={userOpen}
               onClick={() => setUserOpen((v) => !v)}
             >
               <span className="co-username">{company?.name ?? "Azienda"}</span>
             </button>
             {userOpen && (
-              <div className="co-menu" role="menu">
+              <div className="co-menu">
                 {company && <p className="co-caption">{company.email}</p>}
                 <Link to="/" className="co-btn co-btn-secondary">Vai al sito</Link>
                 {hasUser && <Link to="/candidate" className="co-btn co-btn-secondary">Area utente</Link>}
-                <button type="button" role="menuitem" className="co-btn co-btn-secondary" onClick={logout}>
+                <button type="button" className="co-btn co-btn-secondary" onClick={logout}>
                   Esci
                 </button>
               </div>

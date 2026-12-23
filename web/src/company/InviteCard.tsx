@@ -41,7 +41,11 @@ export function InviteCard({
   const [sending, setSending] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
+  const [openedAt] = useState(() => Date.now());
+  const expired = !!expiresAt && Date.parse(expiresAt) <= openedAt;
+
   useEffect(() => {
+    if (expired) return;
     let live = true;
     let url: string | null = null;
     api.candidateQr(id).then(
@@ -55,7 +59,7 @@ export function InviteCard({
       live = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [id]);
+  }, [id, expired]);
 
   function downloadQr() {
     if (!qrBlob) return;
@@ -79,6 +83,15 @@ export function InviteCard({
     } finally {
       setSending(false);
     }
+  }
+
+  if (expired) {
+    return (
+      <section className="co-card" aria-label="Invito">
+        <h3 className="co-h2">Invito scaduto</h3>
+        <p className="co-top">Il link di {name} è scaduto il {dateTime(expiresAt)} e non funziona più. Per farlo giocare crea un nuovo invito dall'elenco candidati.</p>
+      </section>
+    );
   }
 
   return (

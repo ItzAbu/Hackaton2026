@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { api } from "./api";
-import { funnel, isConcluded, puzzleStats, type PuzzleStat } from "./benchmark";
+import { funnel, isConcluded, puzzleStats } from "./benchmark";
+import { settleInPool } from "./pool";
 import { gameKey, gameOptions } from "./customGames";
 import { ROLE_LABEL, mmss } from "./format";
 import { Link } from "./router";
 import type { CandidateDetail, CandidateListItem, CandidateStatus } from "./types";
 import { Onboarding } from "./Onboarding";
-import { ErrorBox, Loader, StatusBadge, latestDate, relDate } from "./ui";
+import { ErrorBox, Loader, StatusBadge, latestDate, relDate, focusOnMount } from "./ui";
 
 function Funnel({ rows }: { rows: CandidateListItem[] }) {
   const { steps, stops } = funnel(rows);
@@ -37,44 +38,65 @@ function Funnel({ rows }: { rows: CandidateListItem[] }) {
   );
 }
 
+// Ogni candidato è una richiesta di dettaglio: si parte solo se richiesto e pochi alla volta.
 function HardPuzzles({ rows }: { rows: CandidateListItem[] }) {
-  const [stats, setStats] = useState<PuzzleStat[] | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [used, setUsed] = useState(0);
+  const [details, setDetails] = useState<CandidateDetail[]>([]);
+  const [failed, setFailed] = useState<string[]>([]);
+  const [loading, setLoading] = useState(false);
+  const alive = useRef(true);
   const ids = useMemo(
     () => rows.filter(isConcluded).map((c) => c.id).slice(0, 30),
     [rows],
   );
-  useEffect(() => {
-    let live = true;
-    Promise.all(ids.map((id) => api.getCandidate(id))).then(
-      (d: CandidateDetail[]) => { if (live) { setStats(puzzleStats(d).slice(0, 10)); setUsed(d.length); } },
-      () => { if (live) setFailed(true); },
-    );
-    return () => { live = false; };
-  }, [ids]);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+
+  async function load(wanted: string[]) {
+    setLoading(true);
+    const res = await settleInPool(wanted, 3, (id) => (alive.current ? api.getCandidate(id) : Promise.reject(new Error("pagina chiusa"))));
+    if (!alive.current) return;
+    setDetails((d) => [...d, ...res.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []))]);
+    setFailed(wanted.filter((_, i) => res[i]!.status === "rejected"));
+    setLoading(false);
+  }
+
+  const stats = puzzleStats(details).slice(0, 10);
   return (
     <section className="co-card" aria-labelledby="co-h-hard">
       <h2 className="co-h2" id="co-h-hard">Enigmi più difficili</h2>
       {ids.length === 0 ? (
         <p className="co-muted">Compariranno quando ci saranno candidati con la partita conclusa.</p>
-      ) : failed ? (
-        <p className="co-muted">Non è stato possibile caricare i dettagli degli enigmi.</p>
-      ) : !stats ? (
+      ) : loading ? (
         <Loader label="Caricamento enigmi" />
       ) : (
-        <>
-          <ul className="co-list co-hard">
-            {stats.map((s) => (
-              <li key={s.puzzleId}>
-                <span><strong>{s.puzzleId}</strong> {s.title}</span>
-                <span>Risolto dal <strong>{Math.round(s.solvedShare * 100)}%</strong></span>
-                <span>{s.avgAttempts == null ? "-" : `${Number(s.avgAttempts.toFixed(1))} tentativi`}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="co-caption">Ordinati dal più difficile. Calcolati su {used} candidati conclusi{ids.length === 30 ? " (massimo 30)" : ""}.</p>
-        </>
+        details.length === 0 && failed.length === 0 ? (
+            <>
+              <p className="co-muted">Si calcolano dai dettagli dei candidati conclusi{ids.length === 30 ? " (massimo 30)" : ""}.</p>
+              <button type="button" className="co-btn co-btn-secondary co-top" onClick={() => void load(ids)}>Carica gli enigmi</button>
+            </>
+        ) : (
+        <div tabIndex={-1} ref={focusOnMount}>
+          {failed.length > 0 && (
+            <div className="co-alert co-alert-err" role="alert">
+              {failed.length === 1 ? "Un dettaglio non caricato." : `${failed.length} dettagli non caricati.`}{" "}
+              <button type="button" className="co-btn co-btn-secondary" onClick={() => void load(failed)}>Riprova</button>
+            </div>
+          )}
+          {details.length > 0 && (
+            <>
+              <ul className="co-list co-hard">
+                {stats.map((s) => (
+                  <li key={s.puzzleId}>
+                    <span><strong>{s.title}</strong></span>
+                    <span>Risolto dal <strong>{Math.round(s.solvedShare * 100)}%</strong></span>
+                    <span>{s.avgAttempts == null ? "-" : `${Number(s.avgAttempts.toFixed(1))} tentativi`}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="co-caption">Ordinati dal più difficile. Calcolati su {details.length} candidati conclusi{ids.length === 30 ? " (massimo 30)" : ""}.</p>
+            </>
+          )}
+        </div>
+        )
       )}
     </section>
   );

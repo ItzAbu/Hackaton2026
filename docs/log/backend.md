@@ -431,3 +431,11 @@ File: server/src/agentic/llm.ts, server/src/agentic/byok.ts, server/src/agentic/
 ## 2026-12-23 09:34 - cervello
 Istruzioni della guida: regola per create_game (usarla solo se offerta e richiesta, con le stanze di room_catalog; il sito chiede conferma, poi riferire esito o annullamento).
 File: server/src/agentic/public.ts
+
+## 2026-12-23 18:48 - cervello con Ruflo
+Sicurezza del server: 10 correzioni con test (registrazioni per IP, demo, sessioni chiuse al cambio password, email senza nomi, eliminazione account, log senza destinatari).
+File: server/src/auth, server/src/middleware, server/src/routes, docs/dati.md
+
+## 2026-12-23 18:48 - cervello con Ruflo
+Area aziende: 15 punti della revisione, inviti a più candidati, link nascosto per gli inviti scaduti. Pezzi a metà di impianti e Crea stanza portati a zero errori e tenuti fuori dalle partite.
+File: web/src/company, server/src/rooms

@@ -64,3 +64,6 @@ export function relDate(iso: string | null | undefined): string {
 export function latestDate(c: { createdAt: string; startedAt: string | null; finishedAt: string | null }): string {
   return [c.createdAt, c.startedAt, c.finishedAt].filter((x): x is string => !!x).sort().pop() ?? c.createdAt;
 }
+
+/** ref per ciò che prende il posto del pulsante appena premuto: il fuoco non torna in cima alla pagina */
+export const focusOnMount = (el: HTMLElement | null): void => el?.focus({ preventScroll: true });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildFacts, eventText } from "./detail-facts";
+import { buildFacts, earlyExit, eventText, roomStatusText } from "./detail-facts";
 import type { CandidateDetail } from "./types";
 
 const base: CandidateDetail = {
@@ -15,6 +15,19 @@ const anomalies = (focusLostCount: number, focusLostMs: number) =>
   ({ anomalies: { focusLostCount, focusLostMs, pasteCount: 0, pasteChars: 0 } }) as CandidateDetail["metrics"];
 
 describe("fatti sullo svolgimento", () => {
+  it("uscita prima della fine: detto, e la stanza lasciata è interrotta", () => {
+    const d = {
+      ...base,
+      session: { finishedAt: "2026-12-23T10:00:00Z", endReason: "finished" } as CandidateDetail["session"],
+      rooms: [{ status: "solved" }, { status: "playing" }, { status: "locked" }] as CandidateDetail["rooms"],
+    };
+    expect(earlyExit(d)).toBe("Conclusa prima della fine, 1 stanza su 3");
+    expect(earlyExit({ ...d, rooms: [{ status: "solved" }, { status: "timeout" }] as CandidateDetail["rooms"] })).toBeNull();
+    expect(earlyExit({ ...d, session: null })).toBeNull();
+    expect(roomStatusText("playing", true)).toBe("interrotta");
+    expect(roomStatusText("playing", false)).toBe("in corso");
+  });
+
   it("dati assenti: non disponibile, mai zero", () => {
     for (const f of buildFacts(base)) expect(f.value).toBe("non disponibile");
   });

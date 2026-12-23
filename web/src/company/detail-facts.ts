@@ -1,7 +1,7 @@
 // Fatti sullo svolgimento della prova, in parole semplici. Solo descrizioni, nessun giudizio.
 import { describeEvent, mmss, mmssMs } from "./format";
-import { languageName } from "./rooms";
-import type { CandidateDetail, PlayMode, TimelineEntry } from "./types";
+import { ROOM_STATUS_LABEL, languageName } from "./rooms";
+import type { CandidateDetail, PlayMode, RoomStatus, TimelineEntry } from "./types";
 
 const NA = "non disponibile";
 const MODE_LABEL: Record<PlayMode, string> = { desktop: "computer", mobile: "telefono o tablet", vr: "visore VR" };
@@ -12,6 +12,19 @@ export function eventText(e: TimelineEntry): string {
   if (e.type === "focus_lost" && e.durationMs == null) return "Finestra lasciata (durata non disponibile)";
   if (e.type === "paste" && !e.puzzleId) return `Incollati ${e.chars ?? 0} caratteri`;
   return describeEvent(e);
+}
+
+/** Partita chiusa dal candidato con stanze ancora aperte: il server la segna "finished" come le altre. */
+export function earlyExit(d: CandidateDetail): string | null {
+  const rooms = d.rooms ?? [];
+  if (!d.session?.finishedAt || d.session.endReason === "timeout" || rooms.every((r) => r.status === "solved" || r.status === "timeout")) return null;
+  const solved = rooms.filter((r) => r.status === "solved").length;
+  return `Conclusa prima della fine, ${solved} ${solved === 1 ? "stanza" : "stanze"} su ${rooms.length}`;
+}
+
+export function roomStatusText(status: RoomStatus, finished: boolean): string {
+  if (status === "locked") return "non raggiunta";
+  return status === "playing" && finished ? "interrotta" : ROOM_STATUS_LABEL[status];
 }
 
 export interface Fact {

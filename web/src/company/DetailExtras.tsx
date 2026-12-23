@@ -1,10 +1,10 @@
 import { useMemo, useState, type CSSProperties } from "react";
-import { buildFacts } from "./detail-facts";
+import { buildFacts, roomStatusText } from "./detail-facts";
 import { buildInsights } from "./insights";
 import { buildInterviewQuestions } from "./interview";
 import { clearNotes, loadNotes, saveNotes } from "./localstore";
 import { buildLine } from "./line";
-import { ROOM_STATUS_LABEL, detailRoomTitle } from "./rooms";
+import { detailRoomTitle } from "./rooms";
 import { mmss, mmssMs, shortDate } from "./format";
 import type { CandidateDetail } from "./types";
 
@@ -55,7 +55,7 @@ export function RoomsPath({ data }: { data: CandidateDetail }) {
                   <span>{room.durationSec == null ? "durata non disponibile" : mmss(room.durationSec)}</span>
                 </>
               )}
-              <span>{room.status === "locked" ? "non raggiunta" : ROOM_STATUS_LABEL[room.status]}</span>
+              <span>{roomStatusText(room.status, !!session?.finishedAt)}</span>
               {marks.length > 0 && (
                 <span className="co-sr">
                   {marks.map((m) => `${m.title}: ${m.solved ? "risolto" : "aperto e non risolto"} al minuto ${mmssMs(m.t)}`).join("; ")}

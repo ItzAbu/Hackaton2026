@@ -5,7 +5,10 @@ import { STATUS_LABEL, mmss, shortDate } from "./format";
 import { isConcluded, rankMap } from "./benchmark";
 import { InvitePanel } from "./InvitePanel";
 import { copyText } from "./InviteCard";
-import { listTable } from "./listCsv";
+import { listTable, notStarted } from "./listCsv";
+import { BulkInvite, GameSelect } from "./BulkInvite";
+import { LIST_PATH, rememberList, rememberedQuery } from "./listUrl";
+import { loadSeen } from "./localstore";
 import { downloadCsv, toCsv } from "./reports/csv";
 import { levelLabel } from "./rooms";
 import { navigate } from "./router";
@@ -13,7 +16,17 @@ import { useGames } from "./useGames";
 import type { CandidateListItem, CandidateStatus, CreatedCandidate } from "./types";
 import { ErrorBox, Loader, Progress, StatusBadge, latestDate, useToast } from "./ui";
 
-type SortKey = "recent" | "score" | "duration" | "name" | "rank" | "level";
+const SORTS = ["recent", "score", "duration", "name", "rank", "level"] as const;
+type SortKey = (typeof SORTS)[number];
+
+/** Parte dell'indirizzo con i soli filtri diversi da quelli di partenza. */
+function filterSearch(status: string | null, game: string | null, sort: string | null): string {
+  const p = new URLSearchParams();
+  if (status && status !== "all") p.set("stato", status);
+  if (game && game !== "all") p.set("filtro", game);
+  if (sort && sort !== "recent") p.set("ordine", sort);
+  return p.size ? `?${p}` : "";
+}
 
 export function ListPage() {
   const [rows, setRows] = useState<CandidateListItem[] | null>(null);
@@ -30,18 +43,38 @@ export function ListPage() {
   // solo giochi attivi sul server: un ruolo spento o inventato nell'indirizzo non si può scegliere
   const custom = customGames.find((g) => g.id === wantedGame);
   const role = custom?.role ?? (games?.find((g) => g.id === wantedGame) ?? games?.[0])?.id;
-  const [roleFilter, setRoleFilter] = useState("all");
+  const [roleFilter, setRoleFilter] = useState(params.get("filtro") ?? "all");
   const [formError, setFormError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [created, setCreated] = useState<CreatedCandidate | null>(null);
 
-  const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<CandidateStatus | "all">("all");
-  const [sort, setSort] = useState<SortKey>("recent");
+  // Filtri e ordine stanno nell'indirizzo (stato, filtro, ordine): restano con Indietro e ricarica.
+  const [query, setQuery] = useState(() => rememberedQuery(filterSearch(params.get("stato"), params.get("filtro"), params.get("ordine"))));
+  const [statusFilter, setStatusFilter] = useState<CandidateStatus | "all">(() => {
+    const s = params.get("stato") as CandidateStatus;
+    return s in STATUS_LABEL ? s : "all";
+  });
+  const [sort, setSort] = useState<SortKey>(() => SORTS.find((s) => s === params.get("ordine")) ?? "recent");
+  const [seen] = useState(loadSeen);
 
   const [selected, setSelected] = useState<string[]>([]);
   const toast = useToast();
   const ranks = useMemo(() => rankMap(rows ?? []), [rows]);
+
+  useEffect(() => {
+    if (location.pathname !== LIST_PATH) return;
+    const next = new URLSearchParams(location.search);
+    const search = filterSearch(statusFilter, roleFilter, sort);
+    for (const k of ["stato", "filtro", "ordine"]) next.delete(k);
+    new URLSearchParams(search).forEach((v, k) => next.set(k, v));
+    const all = next.toString();
+    history.replaceState(history.state, "", all ? `${LIST_PATH}?${all}` : LIST_PATH);
+    rememberList(search, query);
+  }, [statusFilter, roleFilter, sort, query]);
+
+  // I selezionati restano visibili anche se i filtri nascondono le loro righe
+  const picked = (rows ?? []).filter((c) => selected.includes(c.id));
+  const mixedGames = new Set(picked.map(gameKey)).size > 1;
 
   function toggle(id: string) {
     setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : s.length >= 4 ? s : [...s, id]));
@@ -139,20 +172,7 @@ export function ListPage() {
                 <span>Email</span>
                 <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="off" />
               </label>
-              <label className="co-field">
-                <span>Gioco</span>
-                <select value={custom?.id ?? role ?? ""} onChange={(e) => setGame(e.target.value)} disabled={!games}>
-                  {!games && <option value="">{gamesError ? "Non disponibile" : "Carico i giochi..."}</option>}
-                  {customGames.length > 0 && (
-                    <optgroup label="I tuoi giochi">
-                      {customGames.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-                    </optgroup>
-                  )}
-                  <optgroup label="Giochi pronti">
-                    {games?.map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
-                  </optgroup>
-                </select>
-              </label>
+              <GameSelect value={custom?.id ?? role ?? ""} onChange={setGame} games={games} customGames={customGames} failed={!!gamesError} />
             </div>
             <div>
               <button type="submit" className="co-btn co-btn-primary" disabled={sending || !role}>
@@ -164,6 +184,7 @@ export function ListPage() {
         {formOpen && gamesError && <p className="co-alert co-alert-err co-form-top" role="alert">Elenco dei giochi non caricato: {gamesError} Ricarica la pagina.</p>}
         {formError && <p className="co-alert co-alert-err co-form-top" role="alert">{formError}</p>}
         {created && <InvitePanel created={created} onToast={toast.show} />}
+        <BulkInvite existing={rows ?? []} games={games} customGames={customGames} gamesError={gamesError} initialGame={wantedGame} onDone={() => void load()} onToast={toast.show} />
       </section>
 
       <section className="co-card" aria-labelledby="co-h-list">
@@ -234,6 +255,16 @@ export function ListPage() {
             <p className="co-caption co-count" role="status" aria-live="polite">
               {visible.length} {visible.length === 1 ? "risultato" : "risultati"} su {rows.length}
             </p>
+
+            {picked.length > 0 && (
+              <div className="co-picked">
+                <p><strong>Selezionati:</strong> {picked.map((c) => c.name).join(", ")}</p>
+                <button type="button" className="co-btn co-btn-secondary" onClick={() => setSelected([])}>Deseleziona tutti</button>
+              </div>
+            )}
+            {mixedGames && (
+              <p className="co-notice co-top" role="alert">I selezionati hanno giocato a giochi diversi o con stanze diverse: punteggi e tempi non si possono confrontare.</p>
+            )}
 
             <div className="co-actionbar">
               <button
@@ -320,11 +351,12 @@ export function ListPage() {
                             <span className="co-person">
                               <span>
                                 <strong>{c.name}</strong>
+                                {isConcluded(c) && !seen.has(c.id) && <span className="co-new">nuovo</span>}
                                 <span className="co-caption co-block">{c.email} · {gameName(c)}</span>
                               </span>
                             </span>
                           </td>
-                          <td>
+                          <td data-label="Stato">
                             <StatusBadge status={c.status} />
                             {c.inviteUrl && (
                               <button
@@ -341,15 +373,17 @@ export function ListPage() {
                               </button>
                             )}
                           </td>
-                          <td>
-                            <span className="co-cell-bar">
-                              <Progress value={c.solvedCount ?? 0} max={c.totalPuzzles} label="Enigmi risolti" />
-                              <span>{c.solvedCount ?? 0}/{c.totalPuzzles}</span>
-                            </span>
+                          <td data-label="Enigmi">
+                            {notStarted(c) ? "-" : (
+                              <span className="co-cell-bar">
+                                <Progress value={c.solvedCount ?? 0} max={c.totalPuzzles} label="Enigmi risolti" />
+                                <span>{c.solvedCount ?? 0}/{c.totalPuzzles}</span>
+                              </span>
+                            )}
                           </td>
-                          <td>{c.levelReached == null ? "-" : levelLabel(c.levelReached, c.role, c.customGame)}</td>
-                          <td>{c.durationSec == null ? "-" : mmss(c.durationSec)}</td>
-                          <td>
+                          <td data-label="Livello">{notStarted(c) || c.levelReached == null ? "-" : levelLabel(c.levelReached, c.role, c.customGame)}</td>
+                          <td data-label="Durata">{c.durationSec == null ? "-" : mmss(c.durationSec)}</td>
+                          <td data-label="Punteggio">
                             {c.score ? (
                               <span className="co-cell-bar">
                                 <Progress value={c.score.total} max={c.score.max} label="Punteggio" />
@@ -357,8 +391,8 @@ export function ListPage() {
                               </span>
                             ) : "-"}
                           </td>
-                          <td>{ranks.has(c.id) ? `${ranks.get(c.id)}°` : "-"}</td>
-                          <td>{shortDate(latestDate(c))}</td>
+                          <td data-label="Posizione">{ranks.has(c.id) ? `${ranks.get(c.id)}°` : "-"}</td>
+                          <td data-label="Data">{shortDate(latestDate(c))}</td>
                         </tr>
                       );
                     })}

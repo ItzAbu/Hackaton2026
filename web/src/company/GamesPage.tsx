@@ -7,6 +7,16 @@ import type { CustomGame } from "./types";
 import { ErrorBox, Loader, useToast } from "./ui";
 import { useGames } from "./useGames";
 
+/** La demo pubblica (/demo) esiste solo per questi giochi; si apre a parte per non lasciare l'area. */
+export function DemoLink({ role, title }: { role: string; title: string }) {
+  if (role !== "sviluppatore" && role !== "elettricista") return null;
+  return (
+    <a href="/demo" target="_blank" rel="noopener" className="co-btn co-btn-secondary">
+      Prova la demo<span className="co-sr"> di {title} (nuova scheda)</span>
+    </a>
+  );
+}
+
 export function GamesPage() {
   const { games, customGames, error, reload } = useGames();
   const [busy, setBusy] = useState<string | null>(null);
@@ -106,6 +116,7 @@ export function GamesPage() {
                 <Link to={`/company/games/${g.id}`} className="co-btn co-btn-secondary">
                   Vedi dettagli
                 </Link>
+                <DemoLink role={g.id} title={g.title} />
                 <button
                   type="button"
                   className="co-btn co-btn-primary"

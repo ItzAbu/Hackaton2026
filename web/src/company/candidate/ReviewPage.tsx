@@ -13,6 +13,8 @@ export function ReviewPage() {
   const [comment, setComment] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -29,13 +31,13 @@ export function ReviewPage() {
       })
       .catch((err: unknown) => {
         if (!alive) return;
-        setMsg({ ok: false, text: err instanceof Error ? err.message : "Errore imprevisto." });
-        setLoaded(true);
+        // senza la lettura non si mostra il modulo: salvandolo vuoto si sovrascriverebbe la recensione
+        setLoadError(err instanceof Error ? err.message : "Errore imprevisto.");
       });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [attempt]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -75,7 +77,12 @@ export function ReviewPage() {
         La recensione riguarda il servizio, non l'azienda che ti ha invitato. La vede solo il gestore della
         piattaforma, non l'azienda, e non influisce in alcun modo sulla tua valutazione.
       </p>
-      {!loaded ? (
+      {loadError ? (
+        <div className="cp-card" role="alert">
+          <p className="co-alert co-alert-err">Recensione non caricata. {loadError}</p>
+          <button type="button" className="co-btn co-btn-secondary co-top" onClick={() => { setLoadError(null); setAttempt((n) => n + 1); }}>Riprova</button>
+        </div>
+      ) : !loaded ? (
         <Loader />
       ) : (
         <form onSubmit={submit} className="cp-card cp-form">

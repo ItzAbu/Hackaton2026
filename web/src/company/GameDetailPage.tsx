@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ApiError, api } from "./api";
+import { DemoLink } from "./GamesPage";
 import { minutesLabel, roleName, skillName } from "./format";
 import { Link, navigate } from "./router";
 import { LANGUAGES } from "./rooms";
@@ -88,6 +89,7 @@ export function GameDetailPage({ id }: { id: string }) {
             Invita a questo gioco
           </button>
           <Link to={`/company/games/new?role=${game.id}`} className="co-btn co-btn-secondary">Scegli tu le stanze</Link>
+          <DemoLink role={game.id} title={game.title} />
         </div>
       </section>
 

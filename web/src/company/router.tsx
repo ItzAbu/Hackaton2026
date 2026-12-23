@@ -36,7 +36,9 @@ export function usePathname(): string {
   useEffect(() => {
     const on = (e?: PopStateEvent) => {
       // Indietro e Avanti (eventi del browser) cambiano l'indirizzo prima di avvisare: se si resta lo si rimette
-      if (e?.isTrusted && guard && !guard()) history.pushState(null, "", guardedUrl);
+      // Un link # nella stessa pagina ("Vai al contenuto") non fa perdere nulla: non si chiede
+      const moved = location.pathname + location.search !== guardedUrl;
+      if (e?.isTrusted && guard && moved && !guard()) history.pushState(null, "", guardedUrl);
       else setState({ path: location.pathname });
     };
     window.addEventListener("popstate", on);
@@ -45,6 +47,28 @@ export function usePathname(): string {
     return () => window.removeEventListener("popstate", on);
   }, []);
   return state.path;
+}
+
+let shownPath: string | null = null;
+
+/** Percorso nuovo: si torna in cima (o all'ancora) e il fuoco va sul contenuto. Lo scorrimento è su .co-app, non sul documento.
+ * Va montato dentro il Suspense, dopo la pagina: così il contenuto c'è già. */
+export function PageTop({ path }: { path: string }) {
+  useEffect(() => {
+    const changed = shownPath !== null && shownPath !== path;
+    shownPath = path;
+    if (!changed) return;
+    const app = document.querySelector<HTMLElement>(".co-app");
+    const anchor = location.hash ? document.getElementById(location.hash.slice(1)) : null;
+    if (anchor) anchor.scrollIntoView();
+    else app?.scrollTo?.({ top: 0, behavior: "instant" });
+    const main = app?.querySelector<HTMLElement>("main");
+    // un campo con autofocus nella pagina nuova si tiene il fuoco
+    if (!main || main.contains(document.activeElement)) return;
+    if (!main.hasAttribute("tabindex")) main.tabIndex = -1;
+    main.focus({ preventScroll: true });
+  }, [path]);
+  return null;
 }
 
 export function Link({ to, ...rest }: { to: string } & AnchorHTMLAttributes<HTMLAnchorElement>) {

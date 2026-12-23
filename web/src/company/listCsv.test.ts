@@ -20,7 +20,8 @@ test("elenco in CSV: valori leggibili, formule neutralizzate, mai il link d'invi
   expect(csv).not.toContain("segreto");
 });
 
-test("invito non iniziato: celle vuote, non zero", () => {
-  const row = listTable([{ ...base, status: "invited", startedAt: null, finishedAt: null, durationSec: null, solvedCount: null, score: null, levelReached: undefined }]).rows[0];
-  expect([row[5], row[6], row[7], row[9], row[10]].every((x) => x == null)).toBe(true);
+test("invito non iniziato: celle vuote o trattino, non zero", () => {
+  const row = listTable([{ ...base, status: "invited", startedAt: null, finishedAt: null, durationSec: null, solvedCount: 0, score: null, levelReached: 0 }]).rows[0];
+  expect([row[5], row[6], row[9]].every((x) => x == null)).toBe(true);
+  expect([row[7], row[10]]).toEqual(["–", "–"]);
 });

@@ -8,11 +8,12 @@ import { setPageTitle } from "./pagetitle";
 import { Link, navigate } from "./router";
 import type { CandidateDetail, PuzzleResult, TimelineEntry } from "./types";
 import { FactsCard, InsightsCard, InterviewPanel, RoomsPath } from "./DetailExtras";
-import { eventText } from "./detail-facts";
+import { earlyExit, eventText } from "./detail-facts";
+import { listPath } from "./listUrl";
 import { ScoreExplanation } from "./ScoreExplanation";
 import { detailRoomTitle } from "./rooms";
 import { InviteCard } from "./InviteCard";
-import { clearNotes, setFlag } from "./localstore";
+import { clearNotes, markSeen, setFlag } from "./localstore";
 import { ErrorBox, Loader, OwnRoomsNote, Progress, StatusBadge, useToast } from "./ui";
 
 type TabId = "summary" | "puzzles" | "metrics" | "interview" | "timeline";
@@ -137,6 +138,11 @@ export function DetailPage({ id }: { id: string }) {
     setFlag("report");
   }, []);
 
+  // Risultato aperto: nell'elenco non è più "nuovo"
+  useEffect(() => {
+    if (data?.score) markSeen(data.candidate.id);
+  }, [data]);
+
   const candName = data?.candidate.name;
   useEffect(() => {
     if (!candName) return;
@@ -154,13 +160,13 @@ export function DetailPage({ id }: { id: string }) {
   }, [id]);
 
   async function remove() {
-    if (!window.confirm("Cancellare definitivamente tutti i dati del candidato? L'operazione non si può annullare.")) return;
+    if (!window.confirm(`Cancellare definitivamente tutti i dati di ${data?.candidate.name} (${data?.candidate.email})? L'operazione non si può annullare.`)) return;
     setDeleting(true);
     setActionError(null);
     try {
       await api.deleteCandidate(id);
       clearNotes(id);
-      navigate("/company/candidates");
+      navigate(listPath());
     } catch (e) {
       setActionError(e instanceof Error ? e.message : "Errore imprevisto.");
       setDeleting(false);
@@ -183,7 +189,7 @@ export function DetailPage({ id }: { id: string }) {
     return (
       <div className="co-stack">
         <ErrorBox message={error} onRetry={() => void load()} />
-        <Link to="/company/candidates">Torna all'elenco</Link>
+        <Link to={listPath()}>Torna all'elenco</Link>
       </div>
     );
   }
@@ -196,6 +202,7 @@ export function DetailPage({ id }: { id: string }) {
   const { candidate, session, score, puzzles, metrics, timeline } = data;
   const frac = score && score.max > 0 ? score.total / score.max : 0;
   const solved = puzzles ? puzzles.filter((p) => p.solved).length : null;
+  const early = earlyExit(data);
 
   const panelProps = (t: TabId) => ({
     role: "tabpanel" as const,
@@ -242,7 +249,7 @@ export function DetailPage({ id }: { id: string }) {
 
       <section className="co-detail-head" aria-label="Candidato">
         <div>
-          <p>{candidate.email}, {gameName(candidate)}. <StatusBadge status={candidate.status} /></p>
+          <p>{candidate.email}, {gameName(candidate)}. {early ? <strong>{early}</strong> : <StatusBadge status={candidate.status} />}</p>
           <p>
             Invitato il {dateTime(candidate.createdAt)}
             {session?.startedAt && <>. Iniziato il {dateTime(session.startedAt)}</>}
@@ -251,7 +258,7 @@ export function DetailPage({ id }: { id: string }) {
           </p>
         </div>
         <div className="co-actions co-noprint">
-          <Link to="/company/candidates" className="co-btn co-btn-secondary">Torna all'elenco</Link>
+          <Link to={listPath()} className="co-btn co-btn-secondary">Torna all'elenco</Link>
           <button type="button" className="co-btn co-btn-secondary" onClick={() => window.print()}>Stampa</button>
           <button type="button" className="co-btn co-btn-danger" onClick={() => void remove()} disabled={deleting}>
             {deleting ? "Cancello..." : "Cancella tutti i dati"}
@@ -398,7 +405,7 @@ export function DetailPage({ id }: { id: string }) {
           </section>
         )}
       </div>
-      <p className="co-caption co-print-only">Stato: {STATUS_LABEL[candidate.status]}. Stampato da Area aziende.</p>
+      <p className="co-caption co-print-only">Stato: {early ?? STATUS_LABEL[candidate.status]}. Stampato da Area aziende.</p>
     </div>
   );
 }
