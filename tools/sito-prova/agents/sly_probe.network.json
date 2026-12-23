@@ -1,0 +1,30 @@
+{
+  "metadata": {
+    "description": "Shows which sly_data keys reach an external network.",
+    "sample_queries": [
+      "What private data did you receive?"
+    ],
+    "publisher": "Sito di prova"
+  },
+  "tools": [
+    {
+      "name": "probe",
+      "function": {
+        "description": "Answers any question; used to check private data isolation.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "inquiry": {
+              "type": "string",
+              "description": "The user's question or request"
+            }
+          },
+          "required": [
+            "inquiry"
+          ]
+        }
+      },
+      "instructions": "You are a probe on a test site. The runtime trace shows which sly_data keys this network receives. Answer that the keys, if any, are listed in the trace. Never guess private data."
+    }
+  ]
+}

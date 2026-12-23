@@ -110,7 +110,6 @@ const textOf = (content: unknown): string =>
 
 function mockAnswer({ messages, tools }: { messages: any[]; tools?: any[] }) {
   const last = messages[messages.length - 1];
-  const tool = tools?.[0]?.function;
   let message: Record<string, unknown>;
   if (last.role === "tool") {
     const results: any[] = [];
@@ -118,16 +117,30 @@ function mockAnswer({ messages, tools }: { messages: any[]; tools?: any[] }) {
     message = { role: "assistant", content: "[mock] " + results.map((m) => textOf(m.content)).join("\n").slice(0, 600) };
   } else {
     const text = textOf([...messages].reverse().find((m) => m.role === "user")?.content);
+    // Strumento nominato nel testo, altrimenti il primo
+    const tool = (tools?.find((t) => typeof t?.function?.name === "string" && text.includes(t.function.name)) ?? tools?.[0])?.function;
     if (last.role === "user" && tool) {
+      let json: Record<string, unknown> | undefined;
+      try {
+        const value = JSON.parse(text);
+        if (value && typeof value === "object" && !Array.isArray(value)) json = value;
+      } catch {
+        // testo libero
+      }
+      const lower = text.toLowerCase();
       let textUsed = false;
       const args = Object.fromEntries(
         (tool.parameters?.required ?? []).map((name: string) => {
           const field = tool.parameters?.properties?.[name];
+          if (json && name in json) return [name, json[name]];
+          if (Array.isArray(field?.enum)) {
+            return [name, field.enum.find((v: unknown) => typeof v === "string" && lower.includes(v.toLowerCase())) ?? field.enum[0]];
+          }
           if (!textUsed && field?.type === "string") {
             textUsed = true;
             return [name, text];
           }
-          return [name, field?.enum?.[0] ?? 1];
+          return [name, 1];
         }),
       );
       const call = { id: `call_mock_${messages.length}`, type: "function", function: { name: tool.name, arguments: JSON.stringify(args) } };

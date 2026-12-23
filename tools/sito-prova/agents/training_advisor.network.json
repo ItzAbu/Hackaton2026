@@ -1,0 +1,52 @@
+{
+  "metadata": {
+    "description": "Suggests example training courses for a skill (test data).",
+    "sample_queries": [
+      "Which course helps with electrical safety?"
+    ],
+    "publisher": "Sito di prova"
+  },
+  "tools": [
+    {
+      "name": "advisor",
+      "function": {
+        "description": "Front agent: suggests training courses for a skill gap.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "inquiry": {
+              "type": "string",
+              "description": "The user's question or request"
+            }
+          },
+          "required": [
+            "inquiry"
+          ]
+        }
+      },
+      "instructions": "You are a training advisor on a test site. To suggest courses, call course_catalog with the skill. Never invent courses. Say that every course listed is an example, not a real offer. Answer briefly in the user's language.",
+      "tools": [
+        "course_catalog"
+      ]
+    },
+    {
+      "name": "course_catalog",
+      "function": {
+        "description": "Lists example training courses for a skill.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "skill": {
+              "type": "string",
+              "description": "Skill to improve"
+            }
+          },
+          "required": [
+            "skill"
+          ]
+        }
+      },
+      "instructions": "Return only courses from this list that match the requested skill, each marked Example:\n- Example: Electrical safety basics, 8 hours, beginner\n- Example: Reading wiring diagrams, 6 hours, intermediate\n- Example: JavaScript debugging practice, 10 hours, intermediate\n- Example: Writing automated tests, 12 hours, beginner\nIf none matches, say so."
+    }
+  ]
+}

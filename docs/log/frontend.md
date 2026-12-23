@@ -339,3 +339,7 @@ File: web/src/App.tsx, web/src/candidate, web/src/services, web/vite.config.ts, 
 ## 2026-12-22 12:20 - Claude (R1)
 Nuova direzione visiva 'Il quadro' (docs/design.md) applicata al sito pubblico: home, demo, roadmap, accesso e pagine informative. Il sito sembrava generico; testi della home riportati a ciò che esiste oggi.
 File: docs/design.md, web/src/styles/design-tokens.css, web/src/company/landing/
+
+## 2026-12-23 06:00 - sito-prova
+secondo sito di prova per le prove di conformità
+File: tools/sito-prova, tools/sito-prova.mjs

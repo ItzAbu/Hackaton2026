@@ -1,0 +1,33 @@
+{
+  "metadata": {
+    "description": "Calls loop_b, which calls loop_a back (cycle test).",
+    "sample_queries": [
+      "Start the loop"
+    ],
+    "publisher": "Sito di prova"
+  },
+  "tools": [
+    {
+      "name": "a",
+      "function": {
+        "description": "Forwards the request to loop_b.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "inquiry": {
+              "type": "string",
+              "description": "The user's question or request"
+            }
+          },
+          "required": [
+            "inquiry"
+          ]
+        }
+      },
+      "instructions": "Always call loop_b with the user's request.",
+      "tools": [
+        "/loop_b"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,124 @@
+{
+  "brand": "Sito di prova",
+  "networks": [
+    {
+      "name": "training_advisor",
+      "front_man": "advisor",
+      "hocon": "./agents/training_advisor.network.json",
+      "description": "Suggests example training courses for a skill (test data).",
+      "tags": [
+        "test"
+      ],
+      "sample_queries": [
+        "Which course helps with electrical safety?"
+      ]
+    },
+    {
+      "name": "broken_network",
+      "front_man": "broken",
+      "hocon": "./agents/broken_network.network.json",
+      "description": "Deliberately invalid network (conformance test).",
+      "tags": [
+        "test"
+      ],
+      "sample_queries": [
+        "Hello"
+      ]
+    },
+    {
+      "name": "loop_a",
+      "front_man": "a",
+      "hocon": "./agents/loop_a.network.json",
+      "description": "Calls loop_b, which calls loop_a back (cycle test).",
+      "tags": [
+        "test"
+      ],
+      "sample_queries": [
+        "Start the loop"
+      ]
+    },
+    {
+      "name": "loop_b",
+      "front_man": "b",
+      "hocon": "./agents/loop_b.network.json",
+      "description": "Calls loop_a back (cycle test).",
+      "tags": [
+        "test"
+      ],
+      "sample_queries": [
+        "Start the loop"
+      ]
+    },
+    {
+      "name": "sly_probe",
+      "front_man": "probe",
+      "hocon": "./agents/sly_probe.network.json",
+      "description": "Shows which sly_data keys reach an external network.",
+      "tags": [
+        "test"
+      ],
+      "sample_queries": [
+        "What private data did you receive?"
+      ]
+    },
+    {
+      "name": "chain_1",
+      "front_man": "step_1",
+      "hocon": "./agents/chain_1.network.json",
+      "description": "Step 1 of 4 in a chain of networks (call limit test).",
+      "tags": [
+        "test"
+      ],
+      "sample_queries": [
+        "Run the chain"
+      ]
+    },
+    {
+      "name": "chain_2",
+      "front_man": "step_2",
+      "hocon": "./agents/chain_2.network.json",
+      "description": "Step 2 of 4 in a chain of networks (call limit test).",
+      "tags": [
+        "test"
+      ],
+      "sample_queries": [
+        "Run the chain"
+      ]
+    },
+    {
+      "name": "chain_3",
+      "front_man": "step_3",
+      "hocon": "./agents/chain_3.network.json",
+      "description": "Step 3 of 4 in a chain of networks (call limit test).",
+      "tags": [
+        "test"
+      ],
+      "sample_queries": [
+        "Run the chain"
+      ]
+    },
+    {
+      "name": "chain_4",
+      "front_man": "step_4",
+      "hocon": "./agents/chain_4.network.json",
+      "description": "Step 4 of 4 in a chain of networks (call limit test).",
+      "tags": [
+        "test"
+      ],
+      "sample_queries": [
+        "Run the chain"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://router.invalid/v1",
+    "model": "fake",
+    "available": true
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "open",
+    "deny_origins": [],
+    "note": "Test site: reachable after user consent."
+  }
+}

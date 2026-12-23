@@ -1,0 +1,34 @@
+{
+  "metadata": {
+    "description": "Deliberately invalid network (conformance test).",
+    "sample_queries": [
+      "Hello"
+    ],
+    "publisher": "Sito di prova"
+  },
+  "tools": [
+    {
+      "name": "broken",
+      "function": {
+        "description": "Invalid agent.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "inquiry": {
+              "type": "string",
+              "description": "The user's question or request"
+            }
+          },
+          "required": [
+            "inquiry"
+          ]
+        }
+      },
+      "instructions": "This network must be rejected before any model call.",
+      "tools": [
+        "missing_agent"
+      ],
+      "class": "example.ExecutableTool"
+    }
+  ]
+}

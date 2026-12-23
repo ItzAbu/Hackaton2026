@@ -164,3 +164,14 @@ test("modo finto: chiamata a strumento, risposta finale, stream", async () => {
   expect(stream.body.endsWith("data: [DONE]\n\n")).toBe(true);
   expect(seen).toHaveLength(0);
 });
+
+test("modo finto: strumento nominato, campi da JSON, enum trovato nel testo", async () => {
+  Object.assign(config.agentic, { llmBaseUrl: "mock", llmApiKey: "", llmModel: "" });
+  const tool = (name: string, properties: object) => ({ type: "function", function: { name, parameters: { type: "object", required: Object.keys(properties), properties } } });
+  const tools = [tool("room_catalog", { role: { type: "string", enum: ["sviluppatore", "elettricista"] } }), tool("training_advisor", { inquiry: { type: "string" } })];
+  const first = (content: string) => ask({ tools, messages: [{ role: "user", content }] }).then((r) => r.json().choices[0].message.tool_calls[0].function);
+
+  expect(await first("Stanze per un Elettricista?")).toEqual({ name: "room_catalog", arguments: JSON.stringify({ role: "elettricista" }) });
+  expect(await first("chiedi a training_advisor dei corsi")).toEqual({ name: "training_advisor", arguments: JSON.stringify({ inquiry: "chiedi a training_advisor dei corsi" }) });
+  expect(await first('{"role":"sviluppatore"}')).toEqual({ name: "room_catalog", arguments: JSON.stringify({ role: "sviluppatore" }) });
+});

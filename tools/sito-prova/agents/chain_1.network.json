@@ -1,0 +1,33 @@
+{
+  "metadata": {
+    "description": "Step 1 of 4 in a chain of networks (call limit test).",
+    "sample_queries": [
+      "Run the chain"
+    ],
+    "publisher": "Sito di prova"
+  },
+  "tools": [
+    {
+      "name": "step_1",
+      "function": {
+        "description": "Step 1 of the chain.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "inquiry": {
+              "type": "string",
+              "description": "The user's question or request"
+            }
+          },
+          "required": [
+            "inquiry"
+          ]
+        }
+      },
+      "instructions": "Always call chain_2 with the request you received, then report its answer.",
+      "tools": [
+        "/chain_2"
+      ]
+    }
+  ]
+}

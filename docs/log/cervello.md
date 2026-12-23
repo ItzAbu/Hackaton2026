@@ -218,3 +218,7 @@ File: docs/agentic-web.md, docs/api-contract.md, docs/dati.md, docs/log/decision
 ## 2026-12-22 23:41 - cervello
 Agentic Web: scheletro del server (config.agentic, plugin vuoti registrati, rotte /api/agentic senza stanze aziendali), voce Chiedi alla guida nel menu aziende, CSP connect-src https: in netlify.toml, router Otari nel contratto, bozza Devpost
 File: server/src/config.ts, server/src/app.ts, server/src/agentic, web/src/company/nav.ts, web/src/company/Shell.tsx, netlify.toml, docs/agentic-web.md, docs/agentic-web/devpost.md
+
+## 2026-12-23 06:02 - cervello
+Ripresa dopo il limite d'uso: tipi comuni del runtime (web/src/agentic/types.ts), regole del motore e del sito di prova nel contratto, modello finto che sceglie lo strumento nominato e prende i campi da JSON ed enum, ordine degli strumenti MCP
+File: web/src/agentic/types.ts, docs/agentic-web.md, server/src/agentic/llm.ts, server/src/agentic/public.ts

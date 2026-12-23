@@ -84,7 +84,7 @@ Due agenti con nome unico, descrizione, istruzioni e input in JSON Schema. Istru
         "parameters": { "type": "object", "properties": { "role": { "type": "string", "enum": ["sviluppatore", "elettricista"], "description": "Job role id" }, "max_level": { "type": "integer", "minimum": 1, "maximum": 5 } }, "required": ["role"] }
       },
       "instructions": "<vedi sotto>",
-      "tools": [{ "url": "ORIGIN/api/agentic/mcp", "tools": ["list_roles", "list_rooms"] }]
+      "tools": [{ "url": "ORIGIN/api/agentic/mcp", "tools": ["list_rooms", "list_roles"] }]
     }
   ],
   "link_slots": { "training_advisor": { "callers": ["guide"] } },
@@ -117,7 +117,7 @@ Tutte sotto il limite per IP già esistente; mai nei log il contenuto delle rich
 - Chiave da `AGENTIC_LLM_API_KEY`, inviata solo a `AGENTIC_LLM_BASE_URL`. Timeout 60 s.
 - Limiti: per IP 20 al minuto e 200 al giorno; in tutto `AGENTIC_LLM_DAILY_REQUESTS` (1000) richieste e `AGENTIC_LLM_DAILY_TOKENS` (1.000.000, da `usage.total_tokens`) al giorno, azzerati a mezzanotte UTC. In memoria (su Netlify valgono per istanza: scriverlo come `shortcut:`).
 - Errori nel formato del contratto `{ "error": "codice", "message": "testo" }`: 503 `llm_not_configured`, 429 `rate_limited` / `budget_exhausted` (con `Retry-After`), 400 `validation_error`, 502 `upstream_error` (solo lo stato del fornitore, mai il suo corpo), 504 `upstream_timeout`.
-- Modo finto (`AGENTIC_LLM_BASE_URL=mock`, modello `mock`): se l'ultimo messaggio è dell'utente e ci sono strumenti, chiama il primo strumento con il primo campo stringa obbligatorio = testo dell'utente (gli altri obbligatori: primo valore dell'enum o 1); se l'ultimo messaggio è un risultato di strumento risponde `"[mock] "` + i primi 600 caratteri dei risultati; senza strumenti risponde `"[mock] "` + testo dell'utente. Rispetta `stream`. Serve solo a sviluppo, test e prove senza chiave.
+- Modo finto (`AGENTIC_LLM_BASE_URL=mock`, modello `mock`): se l'ultimo messaggio è dell'utente e ci sono strumenti, chiama lo strumento il cui nome compare nel testo dell'utente, altrimenti il primo; argomenti obbligatori: se il testo è un oggetto JSON con quel campo, quel valore; se il campo ha un `enum`, il valore dell'enum che compare nel testo (senza maiuscole) o il primo; il primo campo stringa senza enum = testo dell'utente; gli altri 1 (aggiornato il 23/12); se l'ultimo messaggio è un risultato di strumento risponde `"[mock] "` + i primi 600 caratteri dei risultati; senza strumenti risponde `"[mock] "` + testo dell'utente. Rispetta `stream`. Serve solo a sviluppo, test e prove senza chiave.
 
 ### `POST /api/agentic/byok/chat/completions` (chiave del visitatore)
 - Obbligatori `Authorization: Bearer <chiave del visitatore>` e `X-Agentic-Router: <base URL>`; il router deve essere nell'elenco `AGENTIC_BYOK_ROUTERS` (predefinito: `https://eu.api.otari.ai/api/v1` e `https://api.otari.ai/api/v1` (Mozilla Otari, sponsor della gara), `https://api.openai.com/v1`, `https://openrouter.ai/api/v1`, `https://api.groq.com/openai/v1`, `https://generativelanguage.googleapis.com/v1beta/openai`, `https://api.mistral.ai/v1`). Altrimenti 400.
@@ -140,6 +140,13 @@ Niente React nei moduli del runtime; niente dipendenze nuove. Test vitest accant
 - **Dati privati (`sly_data`)**: oggetto accanto alla conversazione (per noi: `{ companyLoggedIn, page }`, mai token). Non passa a un'altra rete né torna indietro salvo i campi elencati in `allow.to_downstream.sly_data` / `allow.to_upstream.sly_data` dell'agente che chiama. Per noi gli elenchi sono vuoti.
 - **Azioni del sito**: registro con nome, scopo, JSON Schema, effetto (`read` | `write`), funzione. Solo la nostra rete le vede (mai le reti esterne). Prima di una `write` il runtime (non il modello) mostra destinazione e argomenti e aspetta la conferma; poi mostra la ricevuta. Timeout o rete caduta dopo l'invio = esito sconosciuto, nessun nuovo tentativo automatico. Azione prevista: `create_game` (`write`, solo con accesso azienda) → `POST /api/company/custom-games` `{ name, role, roomIds }`.
 - **Traccia visibile**: router scelto, origini contattate, chiamate di agenti e strumenti, consensi, errori, ricevute. Mai segreti.
+- **Moduli (23/12)**: tipi comuni in `web/src/agentic/types.ts` (li cambia il cervello). `validate.ts` (`validateNetwork(def, frontMan): string[]`, `validateArgs(schema, value): string[]`), `engine.ts` (`runNetwork(opts: RunOptions): Promise<string>`, `limitsFromManifest(manifest)`), `consent.ts` (`createConsent`), `peers.ts` (`parseNetworkUrl`, `createPeerLoader`, `loadOwnNetwork`), `mcp.ts` (`createMcpClient`), `llm.ts` (`createLlmClient(choice: RouterChoice)`), `byok.ts` (impostazioni BYOK in localStorage, `BYOK_ROUTERS`), `actions.ts` (`createGameAction`).
+- **Regole precise del motore (23/12)**:
+  - Un agente chiamato riceve come messaggio utente `JSON.stringify(argomenti)`; il front man al primo livello riceve il testo del visitatore. Argomenti validati con `validateArgs` sullo schema del destinatario; non validi: errore `ACTION_INVALID_ARGS` restituito a chi chiama.
+  - Strumenti offerti al modello, nell'ordine di `tools`: agenti interni (schema del loro `function.parameters`, altrimenti `{ inquiry: string }`); link slot con URL in `links` (schema `{ inquiry: string }`, descrizione da `link_labels`; slot senza URL: non offerto); URL di rete esterna (nome = ultimo segmento; "/nome" si risolve rispetto alla base del sito della rete); server MCP (strumenti da `tools/list`, filtrati e ordinati come `tools` del riferimento; server irraggiungibile: strumenti non offerti ed errore nella traccia). Solo il front man della nostra rete riceve anche le azioni del sito disponibili e le reti collegate dal visitatore.
+  - Ogni esecuzione di una rete di un'altra origine (anche quella scelta come "Rete attiva") conta una chiamata remota per quell'origine. Una rete esterna si esegue sempre col nostro router: il `llm_router` del suo manifest si ignora.
+  - Errori che fermano tutta la risposta: `BUDGET_EXCEEDED` (chiamate di agenti, remote, per sito, turni, tempo), `LLM_NOT_CONFIGURED`, `LLM_ERROR`. Tutti gli altri tornano all'agente che chiama come risultato `{"error":{"code","message"}}` e compaiono nella traccia.
+  - Nessun redirect automatico verso altri siti (`redirect: "error"`): un redirect è un errore, l'utente inserisce l'indirizzo finale. Risposte oltre 512 KB: `INVALID_NETWORK`.
 - **Codici di errore**: `INVALID_NETWORK`, `NETWORK_NOT_FOUND`, `COMPOSITION_CYCLE`, `COMPOSITION_DEPTH`, `BUDGET_EXCEEDED`, `ORIGIN_DENIED`, `CONSENT_REFUSED`, `CAPABILITY_UNAVAILABLE`, `LLM_NOT_CONFIGURED`, `LLM_ERROR`, `ACTION_INVALID_ARGS`, `ACTION_REJECTED`, `ACTION_UNKNOWN_OUTCOME`.
 
 ## Interfaccia (team frontend)
@@ -149,10 +156,11 @@ Niente React nei moduli del runtime; niente dipendenze nuove. Test vitest accant
 - Finestra di conferma per le scritture: destinazione (metodo e indirizzo), argomenti, "Conferma" / "Annulla", poi ricevuta.
 - Impostazioni BYOK: router (elenco), modello, chiave (salvata solo in questo browser), "Cancella chiave". La guida funziona anche senza.
 - Campo "Collega un'altra rete" (URL): carica una rete esterna con consenso e la rende chiamabile dalla guida.
+- Scelta "Rete attiva": la guida SkillEscape oppure una rete collegata, a cui si parla direttamente (serve anche alle prove di conformità).
 
 ## Secondo sito di prova (team frontend)
 `tools/sito-prova/`: file statici di un sito diverso (origine diversa) e `tools/sito-prova.mjs`, server senza dipendenze con CORS aperto (porta 4180; la 4181 serve da origine negata).
-Reti: `training_advisor` (due agenti; catalogo di corsi d'esempio scritto nelle istruzioni e segnato "Esempio"), `broken_network` (non valida), `loop_a` e `loop_b` (si chiamano a vicenda: ciclo), `sly_probe` (riferisce quali chiavi di `sly_data` ha ricevuto). Istruzioni per pubblicarlo su GitHub Pages o Netlify (CORS aperto) in `tools/sito-prova/README.md`.
+Reti: `training_advisor` (due agenti; catalogo di corsi d'esempio scritto nelle istruzioni e segnato "Esempio"), `broken_network` (non valida), `loop_a` e `loop_b` (si chiamano a vicenda: ciclo), `sly_probe` (la traccia mostra quali chiavi di `sly_data` riceve), `chain_1`…`chain_4` (ognuna chiama la successiva: supera le 3 chiamate per sito, `BUDGET_EXCEEDED`). Il suo manifest dichiara un `llm_router` finto (`https://router.invalid/v1`) per provare che si usa il nostro. Porte: 4180 sito di prova, 4181 stessa cosa ma origine negata, 4182 router finto compatibile OpenAI per provare il BYOK; registro delle richieste in `GET /__log` per le prove. Istruzioni per pubblicarlo su GitHub Pages o Netlify (CORS aperto) in `tools/sito-prova/README.md`.
 
 ## Prove di conformità (spec §6)
 | Prova | Come si mostra |

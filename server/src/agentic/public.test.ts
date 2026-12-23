@@ -74,7 +74,7 @@ describe("file pubblici", () => {
     expect(guide.instructions).toContain("a person always makes the decision");
     expect(rooms.instructions).toContain("list_rooms");
     expect(rooms.function.parameters.properties.role.enum).toEqual(["sviluppatore", "elettricista"]);
-    expect(rooms.tools).toEqual([{ url: `${origin}/api/agentic/mcp`, tools: ["list_roles", "list_rooms"] }]);
+    expect(rooms.tools).toEqual([{ url: `${origin}/api/agentic/mcp`, tools: ["list_rooms", "list_roles"] }]);
     expect(net.link_slots).toEqual({ training_advisor: { callers: ["guide"] } });
   });
 

@@ -110,7 +110,7 @@ function network() {
           },
         },
         instructions: ROOM_CATALOG,
-        tools: [{ url: `${origin()}/api/agentic/mcp`, tools: ["list_roles", "list_rooms"] }],
+        tools: [{ url: `${origin()}/api/agentic/mcp`, tools: ["list_rooms", "list_roles"] }],
       },
     ],
     link_slots: { training_advisor: { callers: ["guide"] } },
