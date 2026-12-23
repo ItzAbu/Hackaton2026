@@ -1,0 +1,99 @@
+// Client OpenAI chat completions verso il nostro router o il proxy BYOK. La chiave non va in label, errori o traccia.
+import { readText, sseData } from "./mcp";
+import { AgenticError, type ChatMessage, type LlmClient, type RouterChoice, type ToolCall } from "./types";
+
+const MAX_BYTES = 2 * 1024 * 1024;
+
+interface CallPart {
+  index?: number;
+  id?: string;
+  function?: { name?: string; arguments?: string };
+}
+
+export function createLlmClient(choice: RouterChoice, opts: { fetch?: typeof fetch; model?: string | null } = {}): LlmClient {
+  const doFetch = opts.fetch ?? ((input, init) => fetch(input, init));
+  const byok = choice.kind === "byok" ? choice : null;
+  const url = `/api/agentic/${byok ? "byok" : "llm"}/chat/completions`;
+  const label = byok ? `BYOK ${byok.router}` : `router del sito${opts.model ? ` (${opts.model})` : ""}`;
+  const clean = (text: string) => (byok?.key ? text.split(byok.key).join("***") : text);
+  const failed = (message: string) => new AgenticError("LLM_ERROR", clean(message));
+
+  return {
+    label,
+    async complete({ messages, tools, signal, onDelta }) {
+      let content = "";
+      const calls: ToolCall[] = [];
+      const addText = (text: unknown) => {
+        if (typeof text !== "string" || !text) return;
+        content += text;
+        onDelta?.(text);
+      };
+      const addCall = (part: CallPart) => {
+        // Alcuni fornitori non mandano index: un id apre una chiamata, senza id continua l'ultima
+        const i: number = part.index ?? (part.id ? calls.length : Math.max(calls.length - 1, 0));
+        const call = (calls[i] ??= { id: "", type: "function", function: { name: "", arguments: "" } });
+        if (part.id) call.id = part.id;
+        if (part.function?.name && part.function.name !== call.function.name) call.function.name += part.function.name;
+        call.function.arguments += part.function?.arguments ?? "";
+      };
+
+      try {
+        const res = await doFetch(url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(byok && { Authorization: `Bearer ${byok.key}`, "X-Agentic-Router": byok.router }),
+          },
+          body: JSON.stringify({
+            ...(byok && { model: byok.model }),
+            messages,
+            ...(tools?.length && { tools, tool_choice: "auto" }),
+            stream: true,
+          }),
+          credentials: "omit",
+          redirect: "error",
+          signal,
+        });
+        if (!res.ok) {
+          const body = await readText(res)
+            .then(JSON.parse)
+            .catch(() => null);
+          const message = typeof body?.message === "string" ? body.message : `Il modello ha risposto ${res.status}`;
+          if (res.status === 503 && body?.error === "llm_not_configured") throw new AgenticError("LLM_NOT_CONFIGURED", clean(message));
+          throw failed(message);
+        }
+        if (res.headers.get("Content-Type")?.includes("text/event-stream")) {
+          let finished = false;
+          for await (const data of sseData(res, MAX_BYTES)) {
+            if (data === "[DONE]") {
+              finished = true;
+              break;
+            }
+            const event = JSON.parse(data);
+            if (event.error) throw failed("Il fornitore del modello ha interrotto la risposta");
+            const first = event.choices?.[0];
+            addText(first?.delta?.content);
+            first?.delta?.tool_calls?.forEach(addCall);
+            if (first?.finish_reason) finished = true;
+          }
+          if (!finished) throw failed("Risposta del modello interrotta");
+        } else {
+          const message = JSON.parse(await readText(res, MAX_BYTES)).choices?.[0]?.message;
+          if (!message) throw failed("Risposta del modello non valida");
+          addText(message.content);
+          message.tool_calls?.forEach((part: CallPart, index: number) => addCall({ ...part, index }));
+        }
+      } catch (e) {
+        if (signal?.aborted) throw signal.reason;
+        if (e instanceof AgenticError && (e.code === "LLM_ERROR" || e.code === "LLM_NOT_CONFIGURED")) throw e;
+        // Il messaggio originale può contenere gli header (quindi la chiave): non si riporta
+        throw failed("Modello non raggiungibile o risposta non valida");
+      }
+
+      const toolCalls = calls.filter(Boolean).map((call, i) => ({ ...call, id: call.id || `call_${messages.length}_${i}` }));
+      const message: ChatMessage = { role: "assistant", content: content || (toolCalls.length ? null : "") };
+      if (toolCalls.length) message.tool_calls = toolCalls;
+      return message;
+    },
+  };
+}

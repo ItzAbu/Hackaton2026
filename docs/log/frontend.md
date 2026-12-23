@@ -343,3 +343,11 @@ File: docs/design.md, web/src/styles/design-tokens.css, web/src/company/landing/
 ## 2026-12-23 06:00 - sito-prova
 secondo sito di prova per le prove di conformità
 File: tools/sito-prova, tools/sito-prova.mjs
+
+## 2026-12-23 06:02 - motore-agenti
+validazione e motore del runtime agentico
+File: web/src/agentic/validate.ts, web/src/agentic/engine.ts
+
+## 2026-12-23 06:04 - fe-api
+moduli di rete del runtime agentico
+File: web/src/agentic/consent.ts, web/src/agentic/consent.test.ts, web/src/agentic/peers.ts, web/src/agentic/peers.test.ts, web/src/agentic/mcp.ts, web/src/agentic/mcp.test.ts, web/src/agentic/llm.ts, web/src/agentic/llm.test.ts, web/src/agentic/byok.ts, web/src/agentic/byok.test.ts, web/src/agentic/actions.ts, web/src/agentic/actions.test.ts
