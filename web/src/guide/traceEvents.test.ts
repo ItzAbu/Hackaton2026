@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import { AskDialog } from "./Dialogs";
-import { addEvent, describeEvent } from "./trace";
+import { addEvent, describeEvent } from "./traceEvents";
 
 test("la traccia dice le chiavi di sly_data passate e il codice degli errori", () => {
   expect(describeEvent({ type: "sly_data", network: "sly_probe", origin: "http://x.test", keys: [] })).toContain("nessuno");

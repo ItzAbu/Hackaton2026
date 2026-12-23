@@ -16,7 +16,7 @@ import { AskDialog, type Ask } from "./Dialogs";
 import { LangContext, TEXT, useGuideLang, useT, type Lang } from "./i18n";
 import { ModelPanel, NetworkPanel, ProblemBox, type Problem } from "./Panels";
 import { Trace } from "./Trace";
-import { addEvent } from "./trace";
+import { addEvent } from "./traceEvents";
 import "./guide.css";
 
 type Turn = {

@@ -242,3 +242,7 @@ File: docs/agentic-web/controllo-ufficiale.txt, docs/agentic-web/prove.md, docs/
 ## 2026-12-23 10:37 - cervello
 docs/agentic-web/cosa-resta.md: tutto quello che resta per la consegna (messa online con WEB_URL e modello, sito di prova, controllo ufficiale, schermate, video, Devpost), decisioni vostre, limiti noti, migliorie facoltative.
 File: docs/agentic-web/cosa-resta.md
+
+## 2026-12-23 11:46 - cervello
+Branch Agentic Web unito a main. Trace.tsx e trace.ts erano lo stesso file su Windows (build ferma, 4 test rossi): trace.ts ora è traceEvents.ts. Server 857/857, web 463/463, build e lint ok, guida provata in Edge col modello finto (pagina e pulsante della home).
+File: web/src/guide/traceEvents.ts, web/src/guide/traceEvents.test.ts, web/src/guide/Trace.tsx, web/src/guide/GuidePage.tsx, docs/agentic-web/cosa-resta.md, CLAUDE.md

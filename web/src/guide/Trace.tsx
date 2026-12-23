@@ -1,7 +1,7 @@
 import type { TraceEvent } from "../agentic/types";
 import { useContext } from "react";
 import { LangContext, TEXT } from "./i18n";
-import { describeEvent } from "./trace";
+import { describeEvent } from "./traceEvents";
 
 // Frasi italiane del runtime (web/src/agentic); il resto è inglese
 const ITALIAN = /^(Il |La |Esito |Accedi |Errore |Origine |Consenso |Indirizzo |Non |Nessun|Risposta |Voce |Definizione )|ha risposto|JSON non valido/;

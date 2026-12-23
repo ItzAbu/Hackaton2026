@@ -2,12 +2,12 @@
 
 Consegna su Devpost entro l'**11 gennaio 2027 alle 17:00** (ora italiana); meglio entro il 9. La giuria lavora fino al 18 gennaio: il sito deve restare online almeno fino ad allora. Testi in inglese e copione del video: [devpost.md](devpost.md).
 
-## Già fatto (branch `claude/zealous-goldberg-hkkkcb`)
+## Già fatto (su `main` dal 23/12)
 - La rete pubblica `skillescape_guide` (agenti `guide` e `room_catalog`), MCP in sola lettura, router del modello con limiti di spesa, BYOK, runtime nel browser, pagina `/guida` e pulsante "Chat con la guida" su ogni pagina pubblica, guida in inglese e italiano.
 - Controllo ufficiale della giuria: PASS con la home, con l'URL della rete e con `/guida` ([controllo-ufficiale.txt](controllo-ufficiale.txt)). Prova nel browser 7 su 7 ([prove.md](prove.md)). Test: web 463/463, server 857/857.
 
 ## Da fare per la consegna, in ordine
-1. **Rivedere e unire la PR** del branch su `main`: è una vostra decisione, il branch resta separato finché non lo unite.
+1. ~~Unire il branch a `main`~~: fatto il 23/12, su richiesta dell'utente.
 2. **Mettere online il sito su HTTPS** (server Node con il sito compilato, per esempio col Dockerfile). Variabili d'ambiente del server (in `server/.env` o nelle impostazioni dell'hosting):
    - `WEB_URL=https://<sito>`: obbligatoria. Il manifest la usa per l'indirizzo dell'MCP: se resta `localhost` la rete punta al posto sbagliato.
    - `JWT_SECRET` lunga e casuale, come per il resto dell'app.

@@ -25,7 +25,7 @@ Stack: web = Vite, React, TypeScript, three.js con @react-three/fiber; server = 
 - Le grafiche raster si generano sul Mac con tools/genera_asset.mjs e docs/assets.json, mai con segnaposto o immagini prese dal web. Icone e loghi restano SVG.
 - Ogni modifica va registrata passo per passo: una voce nello storico con tools/log.mjs e un commit piccolo su `main`, poi push su GitHub (`origin`). Le decisioni comuni vanno in docs/log/decisioni.md.
 
-## Open Agentic Web Challenge (dal 23/12, branch `claude/zealous-goldberg-hkkkcb`)
+## Open Agentic Web Challenge (dal 23/12, unito a `main` il 23/12)
 - Obiettivo: consegna su Devpost entro l'11/01/2027 alle 17:00 (ora italiana). Contratto in docs/agentic-web.md (lo cambia solo il cervello); bozza di consegna e copione del video in docs/agentic-web/devpost.md.
 - SkillEscape pubblica la rete `skillescape_guide` (agenti `guide` e `room_catalog`): /agent-manifest.json, /links.json, /agents/skillescape_guide.network.json; MCP in sola lettura POST /api/agentic/mcp; router del modello /api/agentic/llm e BYOK /api/agentic/byok (codice in server/src/agentic/). La pagina /guida esegue la rete nel browser (web/src/agentic/).
 - Variabili `AGENTIC_*` in server/.env.example, tutte facoltative; `AGENTIC_LLM_BASE_URL=mock` per sviluppo e test.
