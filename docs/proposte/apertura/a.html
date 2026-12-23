@@ -1,0 +1,15 @@
+<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bozza A: la stanza chiusa</title><link rel="stylesheet" href="base.css">
+<style>
+/* A: il titolo parla della stanza che si vede. Logo: la linea delle cinque stanze (6, 8, 10, 12, 14) piegata in una S, che è anche un 5. */
+.hero { grid-template-rows: auto 1fr; }
+nav { background: rgb(5 8 15 / .82); }
+.room { top: auto; bottom: 0; height: 114%; object-position: 30% 100%; }
+.txt { display: grid; grid-template-columns: 1fr 20rem; align-content: end; align-items: end; gap: 24px 48px; padding: 24px 40px 92px; }
+h1 { font-size: clamp(2.6rem, 5.6vw, 4.8rem); }
+.low { display: grid; justify-items: start; gap: 20px; font-size: 1.125rem; }
+@media (max-width: 720px) { .room { height: 104%; } .txt { grid-template-columns: 1fr; align-content: space-between; padding: 28px 18px; } }
+</style>
+<div class="hero"><img class="room" src="../../../web/src/company/landing/rooms/hero-sviluppatore.webp" alt="">
+<nav><a class="logo" href="#"><svg viewBox="0 -2 16 24" fill="none" stroke="currentColor" stroke-width="4"><path d="M10 0H4V8H14V20H0"/></svg>SkillEscape</a><a href="#">Come funziona</a><a href="#">Prezzi</a><a href="#">Prova un gioco</a><a href="#">Guida</a><span class="end"><a href="#">Accedi</a><a href="#">English</a></span></nav>
+<div class="txt"><h1>Il tuo prossimo sviluppatore è chiuso in questa stanza</h1>
+<div class="low"><p>Per uscire deve risolvere problemi del suo mestiere. Tu leggi com'è andata prima del colloquio.</p><a class="btn" href="#">Prova un gioco</a></div></div></div>

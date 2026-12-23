@@ -12,18 +12,15 @@ import { Loader } from "./Loader";
 import { OverviewPage } from "./OverviewPage";
 import { PrivacyPage } from "./PrivacyPage";
 import { LandingPage } from "./landing/LandingPage";
-import { PublicPage } from "./landing/PublicPage";
-import { RoadmapPage } from "./landing/RoadmapPage";
-import { DemoPage } from "./landing/DemoPage";
+import { BiPage } from "./BiPage";
 import { Shell } from "./Shell";
 import { PositionsPage, TeamPage } from "./SoonPages";
 import { RoomsPage } from "./RoomsPage";
 import { SettingsPage } from "./SettingsPage";
 import { ReportsPage } from "./reports/ReportsPage";
 import { ReviewPage } from "./ReviewPage";
-import markUrl from "./brand/skillescape-mark.png";
 import { getToken, setUnauthorizedHandler } from "./api";
-import { Link, navigate, usePathname } from "./router";
+import { navigate, usePathname } from "./router";
 import { goLogin } from "./access";
 import { AuthPage } from "./candidate/AuthPage";
 import { ResetPage } from "./candidate/ResetPage";
@@ -104,18 +101,6 @@ function CompanyArea({ path }: { path: string }) {
   const token = getToken();
 
   useEffect(() => {
-    // Favicon del servizio: crea il link se manca.
-    let link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-    if (!link) {
-      link = document.createElement("link");
-      link.rel = "icon";
-      document.head.appendChild(link);
-    }
-    link.type = "image/png";
-    link.href = markUrl;
-  }, []);
-
-  useEffect(() => {
     setUnauthorizedHandler(goLogin);
   }, []);
 
@@ -129,14 +114,14 @@ function CompanyArea({ path }: { path: string }) {
 
   let content: ReactNode;
   if (path === "/") content = <LandingPage />;
-  else if (path === "/privacy") content = <PublicPage title="Privacy e dati"><PrivacyPage /></PublicPage>;
-  else if (path === "/help") content = <PublicPage title="Aiuto"><HelpPage /></PublicPage>;
-  else if (path === "/roadmap") content = <PublicPage title="Roadmap"><RoadmapPage /></PublicPage>;
-  else if (path === "/demo") content = <PublicPage title="Prova un gioco"><DemoPage /></PublicPage>;
+  else if (path === "/privacy") content = <BiPage page="privacy" />;
+  else if (path === "/help") content = <BiPage page="help" />;
+  else if (path === "/roadmap") content = <BiPage page="roadmap" />;
+  else if (path === "/demo") content = <BiPage page="demo" />;
   else if (path === "/guida" || path === "/skillescape_guide") content = <Suspense fallback={<Loader />}><GuidePage /></Suspense>;
-  else if (!token && path === "/company/privacy") content = <PublicPage title="Privacy e dati"><PrivacyPage /></PublicPage>;
-  else if (!token && path === "/company/help") content = <PublicPage title="Aiuto"><HelpPage /></PublicPage>;
-  else if (!isCompany) content = <PublicPage title="Pagina non trovata"><p><Link to="/">Torna alla home</Link></p></PublicPage>;
+  else if (!token && path === "/company/privacy") content = <BiPage page="privacy" />;
+  else if (!token && path === "/company/help") content = <BiPage page="help" />;
+  else if (!isCompany) content = <BiPage page="notFound" />;
   else if (!token) content = null;
   else content = <Shell path={path}>{pageFor(path)}</Shell>;
   return <div className="co-app">{content}{!isCompany && path !== "/guida" && path !== "/skillescape_guide" && <GuideLauncher />}</div>;

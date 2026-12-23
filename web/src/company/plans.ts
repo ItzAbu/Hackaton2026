@@ -7,14 +7,13 @@ export type Plan = {
   candidatesPerMonth: number | null;
   /** Giochi inclusi; null = illimitati. */
   games: number | null;
-  vr: boolean;
   recommended: boolean;
 };
 
 export const PLANS: Plan[] = [
-  { id: "starter", name: "Starter", yearlyPriceEur: 490, candidatesPerMonth: 50, games: 3, vr: false, recommended: false },
-  { id: "pro", name: "Pro", yearlyPriceEur: 1490, candidatesPerMonth: 250, games: 8, vr: true, recommended: true },
-  { id: "enterprise", name: "Enterprise", yearlyPriceEur: 3990, candidatesPerMonth: null, games: null, vr: true, recommended: false },
+  { id: "starter", name: "Starter", yearlyPriceEur: 490, candidatesPerMonth: 50, games: 3, recommended: false },
+  { id: "pro", name: "Pro", yearlyPriceEur: 1490, candidatesPerMonth: 250, games: 8, recommended: true },
+  { id: "enterprise", name: "Enterprise", yearlyPriceEur: 3990, candidatesPerMonth: null, games: null, recommended: false },
 ];
 
 /** Prezzo in italiano, es. "€ 1.490 / anno". */

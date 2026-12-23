@@ -188,3 +188,8 @@ Piano dell'utente (SkillEscape_piano_completo.md), via libera a fare tutto duran
 - Pagine pubbliche in italiano e inglese con una scelta sola (web/src/lang.ts); gioco e aree con accesso restano in italiano.
 - Per adesso partecipa solo l'utente: la home non elenca più il team.
 - Il sito resta in rete privata: nessun tunnel e nessun hosting. La voce del 17/12 sulla pubblicazione automatica con Railway non vale: nessun hosting risulta collegato al repository.
+
+## 2026-12-23 - VR in tutti i piani, roadmap aggiornata (ok dell'utente)
+- La VR non è più una differenza tra i piani: il gioco la offre già a chiunque abbia un visore. Tolta da listino, pagina Guadagni e domande frequenti; sul sito si dice "in prova", perché finora è stata provata solo con un visore simulato.
+- La roadmap pubblica parte da "Già disponibile" (due giochi, computer e telefono, VR in prova). Le date delle altre tappe non cambiano.
+- La pagina Privacy pubblica elenca tutti i dati di docs/dati.md, versioni 2 e 3 comprese, come l'informativa del gioco.

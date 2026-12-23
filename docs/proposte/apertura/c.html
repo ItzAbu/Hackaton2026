@@ -1,0 +1,19 @@
+<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bozza C: la linea</title><link rel="stylesheet" href="base.css">
+<style>
+/* C: la linea in scala con i minuti attraversa lo schermo. Logo: le cinque tacche della linea, sempre più distanti. */
+.hero { grid-template-rows: auto 1fr auto; }
+.room { filter: brightness(.55); object-position: 50% 40%; }
+.txt { display: grid; align-content: end; justify-items: start; gap: 24px; padding: 20px 40px 34px; }
+h1 { max-width: 12em; font-size: clamp(2.7rem, 6vw, 5.4rem); }
+p { max-width: 34rem; font-size: 1.1875rem; }
+ol { display: flex; list-style: none; padding: 0 0 0 40px; margin-bottom: 26px; }
+li { position: relative; flex: var(--m) 1 0; min-width: 0; padding-top: 22px; white-space: nowrap; }
+li::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: #6fb1ff; }
+li::after { content: ""; position: absolute; left: 0; top: -8px; width: 4px; height: 20px; background: #fff; }
+@media (max-width: 720px) { .txt { padding-inline: 18px; } ol { padding-left: 18px; } li b { display: none; } }
+li b { font-weight: 400; }
+</style>
+<div class="hero"><img class="room" src="../../../web/src/company/landing/rooms/elettricista-1.webp" alt="">
+<nav><a class="logo" href="#"><svg viewBox="0 0 53 24" fill="currentColor"><path d="M0 0h3v10h6V0h3v10h8V0h3v10h10V0h3v10h12V0h3v14H0z"/></svg>SkillEscape</a><a href="#">Come funziona</a><a href="#">Prezzi</a><a href="#">Prova un gioco</a><a href="#">Guida</a><span class="end"><a href="#">Accedi</a><a href="#">English</a></span></nav>
+<div class="txt"><h1>Cinquanta minuti per vedere come lavora un elettricista</h1><p>Cinque stanze, enigmi presi dal mestiere, un report per chi assume.</p><a class="btn" href="#">Prova un gioco</a></div>
+<ol><li style="--m:6">6 min</li><li style="--m:8">8 min</li><li style="--m:10">10 min</li><li style="--m:12">12 min</li><li style="--m:14">14 min</li></ol></div>

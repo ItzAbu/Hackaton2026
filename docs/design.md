@@ -6,11 +6,20 @@ componenti in `web/src/company/company.css` (`co-*`), pagine pubbliche in `web/s
 ## L'idea
 Una partita è tempo che passa stanza dopo stanza. La si disegna com'è: **una linea blu in scala con i minuti**, in cui ogni
 stanza è lunga quanto il suo tempo massimo (6, 8, 10, 12 e 14 minuti). Tutto il resto è fondo chiaro, titoli leggeri e respiro.
+L'unica parte scura del sito è l'inizio della home: lì si vede il gioco, e il gioco è una stanza chiusa.
 
 L'elemento da ricordare è uno solo e torna dove il tempo o l'ordine contano:
-- **Home**: sotto l'immagine grande. Scegliere una stanza accende la linea fin lì e mostra la schermata vera.
+- **Home**: la partita di esempio. Ogni schermata è larga quanto i minuti della stanza (alta, sul telefono) e la linea sotto è
+  blu per il tempo usato. Più in basso la stessa linea dura 180 giorni: è la vita dei dati.
 - **Dettaglio candidato**: quando ogni enigma è stato risolto e dove la partita si è fermata (`RoomsPath`, calcolo in `line.ts`).
 - **Passi, roadmap, timeline, caricamento**: la stessa linea, in forma più semplice.
+
+## Logo
+La linea delle cinque stanze piegata su sé stessa: cinque tratti lunghi 6, 8, 10, 12 e 14, da cui si leggono una S e un 5.
+- Un tracciato solo, un colore solo (`currentColor`): navy sul chiaro, bianco sullo scuro. Mai blu, giallo, ombre o contorni.
+- `BrandLogo` (segno e nome in Barlow 600) e `BrandMark` (solo segno) in `web/src/company/brand/Logo.tsx`; icona della scheda in
+  `web/public/favicon.svg`. Regge a 16 px.
+- Le proposte scartate sono in `docs/proposte/apertura/`.
 
 ## Colore
 | Token | Valore | Uso |
@@ -26,7 +35,8 @@ L'elemento da ricordare è uno solo e torna dove il tempo o l'ordine contano:
 | `--se-lamp` | #f5c400 | solo "adesso" e "selezionato", sempre con bordo o testo navy |
 | `--se-ok` / `--se-err` | #1c6841 / #a3261b | messaggi di esito, sempre con una parola |
 
-Il giallo non decora mai. Niente fasce di colore pieno: il blu è della linea e del pulsante principale.
+Il giallo non decora mai. Niente fasce di colore pieno: il blu è della linea e del pulsante principale. Il fondo scuro della home
+(#05080f e #0b0f16) è quello delle stanze a luci spente e non si usa altrove.
 
 ## Caratteri
 Un carattere solo, **Barlow** (licenza OFL, in locale). Titoli h1 e h2 a 400, grandi e stretti di spaziatura; h3, pulsanti ed
@@ -34,17 +44,19 @@ etichette a 600; testo a 400, 16 px nelle aree con accesso e 17 px sul sito, rig
 
 ## Griglia
 - Sito largo 1240 px, area con menu 1120 px, margini 32-40 px (18 su telefono). Tutto a sinistra.
-- Tra due sezioni c'è solo spazio: 104 px sul sito (72 su telefono), 24-32 nelle aree.
-- Titolo a sinistra (4 parti) e contenuto a destra (8), oppure titolo sopra e contenuto a tutta larghezza.
+- Tra due sezioni c'è solo spazio: circa 104-120 px sul sito (80 su telefono), 24-32 nelle aree.
+- Nella home ogni sezione ha la composizione che serve al suo contenuto e nessuna si ripete. Vietato lo schema "titolo a sinistra,
+  testo a destra" applicato a tutto, come i gruppi "titolo in grassetto più una frase" e i passi numerati nei cerchi.
 - Su telefono i fogli bianchi arrivano ai bordi dello schermo e la linea diventa verticale.
 
 ## Forme
 - **Foglio**: bianco, angoli vivi, senza bordo né ombra. Una sezione che si legge e basta sta sul fondo, senza foglio.
 - **Tacca** navy: inizio di una stanza, valore su una barra. **Segno** tondo: pieno se risolto, vuoto se no. Se due segni
   cadono vicini si impilano, non si spostano nel tempo.
-- **Pulsante**: bordo sottile, angoli da 4 px; uno solo pieno e blu per schermata, dove possibile.
+- **Pulsante**: bordo sottile, angoli da 4 px; uno solo pieno e blu per schermata. Il pulsante "Chat con la guida" è sempre
+  chiaro, così non fa concorrenza a quello della pagina.
 - **Voce attiva** (menu, schede): un tratto blu di 4 px.
-- **Etichetta** (`.lp-tag`): solo "Esempio" e "Consigliato".
+- **Etichetta** (`.lp-tag`): solo "Esempio".
 - **Stato**: un tondo e sempre una parola.
 
 ## Dati
@@ -55,15 +67,23 @@ etichette a 600; testo a 400, 16 px nelle aree con accesso e 17 px sul sito, rig
 - In stampa restano la linea, le barre e tutte le schede del dettaglio.
 
 ## Movimento
-Si muove solo ciò che una persona ha azionato: la linea che si accende (160 ms), l'immagine della stanza (300 ms).
+Si muove solo ciò che una persona ha azionato: il pulsante premuto (scala .97, 160 ms ease-out), l'interruttore, la luce che
+torna nella stanza. L'hover esiste solo con un puntatore fine.
 Fa eccezione il caricamento. Niente comparse allo scorrimento. Con `prefers-reduced-motion` non si muove nulla.
 
 ## Testi
 - Frasi brevi, "tu", verbi concreti. Si dice cosa succede: "Scegli Pro", "Gioca la demo", non "Scopri di più".
 - Si scrive ciò che c'è: due ruoli pronti, cinque stanze, 50 minuti al massimo. I limiti si dicono in pagina.
-- Un pulsante e il risultato usano la stessa parola.
+- Un pulsante dice cosa succede dopo: "Crea l'account azienda", non "Richiedi una demo".
+- Prova a logo coperto: se un titolo va bene anche sul sito di un altro, si riscrive.
+- Italiano e inglese dicono le stesse cose (testi della home in `landing/texts.ts`). Gioco e aree con accesso sono solo in
+  italiano, e la versione inglese lo scrive.
 
 ## Per area
+- **Home**: apertura con una stanza vera a tutto schermo, titolo sul pavimento (sopra la porta, sui telefoni) e un solo pulsante;
+  un enigma giocabile scritto per la pagina, mai preso dalle stanze vere; la partita in scala; il report con i componenti veri
+  dell'area aziende e dati segnati "Esempio"; la domanda alla guida; prezzi in tabella; dati; invito finale.
+- **Menu pubblico**: quattro voci, accesso e lingua. Sulla foto è scuro e pieno, poi chiaro. Tutto il resto sta nel piè di pagina.
 - **Aziende e admin**: menu di solo testo a sinistra, titolo grande, tabelle su fogli.
 - **Area utente**: menu in alto, un foglio alla volta.
 - **Gioco**: barra chiara in alto con la linea e il tempo; l'enigma è agganciato a destra, al centro sui telefoni in
@@ -71,6 +91,8 @@ Fa eccezione il caricamento. Niente comparse allo scorrimento. Con `prefers-redu
 
 ## Da non fare
 - Etichette maiuscole sopra i titoli, sfumature, bagliori, vetro sfocato, ombre, viola.
+- Velature sopra le foto: si sceglie una stanza buia o si sposta il testo dove l'immagine è scura. Sola eccezione il telefono in
+  orizzontale, dove la foto dell'apertura si scurisce tutta.
 - File di schede uguali con icona; iniziali in un cerchio al posto delle foto; frecce dopo i pulsanti.
 - La linea usata come decorazione, dove non c'è un tempo o una sequenza.
 - Promesse non dimostrate: "oggettiva", "senza bias", "per qualsiasi settore". Clienti, numeri o recensioni inventati.

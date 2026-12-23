@@ -25,7 +25,6 @@ export function RevenuePage() {
             <ul className="co-list">
               <li>{formatCandidates(p)}</li>
               <li>{formatGames(p)}</li>
-              <li>{p.vr ? "Realtà virtuale inclusa" : "Senza realtà virtuale"}</li>
             </ul>
           </section>
         ))}

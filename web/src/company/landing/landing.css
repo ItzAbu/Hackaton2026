@@ -1,169 +1,173 @@
 /* Pagine pubbliche (home, demo, roadmap, privacy, aiuto, accesso). Direzione visiva: docs/design.md, "La linea".
    Colori, pulsanti, campi e schede sono quelli di company.css (co-*). */
-.lp { min-height: 100%; font-size: 1.0625rem; line-height: 1.55; overflow-x: clip; }
+.lp { --nav: 72px; min-height: 100%; font-size: 1.0625rem; line-height: 1.55; overflow-x: clip; }
 .co-app:has(> .lp) { scroll-padding-top: 84px; }
 :where(.lp) :where(h1, h2, h3, p, ul, ol, dl, dd) { margin: 0; }
 :where(.lp) :where(ul, ol) { padding: 0; list-style: none; }
-.lp h1 { font-size: clamp(2.5rem, 5.6vw, 4.6rem); letter-spacing: -.022em; line-height: 1; }
 :where(.lp) h2:not(.co-h2) { font-size: clamp(1.9rem, 3.2vw, 2.75rem); line-height: 1.08; }
 .lp h3 { font-size: 1.25rem; line-height: 1.25; text-wrap: balance; }
 .lp a { color: inherit; text-decoration: none; }
-.lp :is(p, li, dd, small) a:not(.co-btn) { color: var(--se-blue-deep); text-decoration: underline; text-underline-offset: 4px; }
+.lp main :is(p, li, dd, small) a:not(.co-btn) { color: var(--se-blue-deep); text-decoration: underline; text-underline-offset: 4px; }
 .lp .lp-skip { position: fixed; top: 12px; left: 12px; z-index: 70; padding: 12px 18px; background: var(--se-blue); color: #fff; }
 .lp .lp-skip:not(:focus) { transform: translateY(-80px); }
 .lp .lp-btn-lg { min-height: 48px; padding: 10px 22px; font-size: 1.0625rem; }
 .lp-actions { display: flex; flex-wrap: wrap; gap: 12px; }
-/* Etichetta: solo "Esempio" e "Consigliato" */
-.lp-tag { display: inline-block; padding: 1px 9px 2px; background: var(--se-blue); color: #fff; font-size: .9375rem; font-weight: 600; white-space: nowrap; }
+/* Etichetta: solo "Esempio" */
+.lp-tag { display: inline-block; padding: 1px 9px 2px; background: var(--se-blue); color: #fff; font-size: .9375rem; font-weight: 600; letter-spacing: 0; line-height: 1.5; vertical-align: middle; white-space: nowrap; }
+.lp-small { font-size: .9375rem; line-height: 1.45; }
 
-/* Barra superiore */
+/* ===== Barra superiore ===== */
 .lp-navwrap { position: sticky; top: 0; z-index: 60; background: var(--se-cabinet); border-bottom: 1px solid transparent; }
 .lp-navwrap.is-scrolled { border-color: var(--se-seam); }
-.lp-nav { max-width: var(--se-page); margin: 0 auto; padding: 0 32px; min-height: 76px; display: flex; align-items: center; gap: 30px; }
-.lp-nav-brand img { height: 44px; width: auto; }
-.lp-nav-links { display: none; gap: 26px; }
-.lp-nav :is(.lp-nav-links a, .lp-nav-login) { padding: 10px 0; border-bottom: 2px solid transparent; white-space: nowrap; }
-.lp-nav :is(.lp-nav-links a, .lp-nav-login):hover { border-color: var(--se-blue); }
-.lp-nav-cta { margin-left: auto; display: flex; align-items: center; gap: 18px; }
-.lp-nav-login { display: none; }
-.lp-nav .co-btn { white-space: nowrap; }
-.lp-burger { width: 44px; height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 0; border: 1.5px solid var(--se-edge); border-radius: var(--se-radius); background: none; color: var(--se-ink); }
-.lp-burger span { width: 20px; height: 2px; background: currentColor; transition: transform var(--se-snap); }
+/* Home, in cima: barra scura sulla foto, che si intravede */
+.lp-navwrap.is-over { background: rgb(5 8 15 / .82); color: #fff; }
+.lp-home .lp-navwrap { margin-bottom: calc(-1px - var(--nav)); }
+.lp-nav { max-width: calc(var(--se-page) + 80px); min-height: var(--nav); margin: 0 auto; padding: 0 40px; display: flex; align-items: center; gap: 40px; }
+.lp-nav-brand { display: flex; align-items: center; min-height: 44px; }
+.lp-nav-links, .lp-nav-cta { display: none; gap: 30px; }
+.lp-nav-cta { margin-left: auto; }
+.lp :is(.lp-nav-links a, .lp-nav-cta a, .lp-nav-cta button) { display: flex; align-items: center; min-height: 44px; white-space: nowrap; font-weight: 500; }
+.lp-langbtn { padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; }
+.lp-burger { width: 44px; height: 44px; margin-left: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 0; border: 0; background: none; color: inherit; }
+.lp-burger span { width: 24px; height: 2px; background: currentColor; transition: transform var(--se-snap); }
 .lp-burger.is-open span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
 .lp-burger.is-open span:nth-child(2) { visibility: hidden; }
 .lp-burger.is-open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
-@media (min-width: 1040px) {
-  .lp-nav-links { display: flex; }
-  .lp-nav-login { display: block; }
+.co-app .lp-navwrap.is-over :focus-visible { outline-color: #fff; }
+@media (hover: hover) and (pointer: fine) {
+  .lp :is(.lp-nav a:not(.lp-nav-brand), .lp-langbtn, .lp-footer nav a):hover { text-decoration: underline; text-underline-offset: 6px; }
+}
+@media (min-width: 900px) {
+  .lp-nav-links, .lp-nav-cta { display: flex; }
   /* Menu aperto e poi schermo allargato: il pulsante resta, serve a chiuderlo */
   .lp-burger:not(.is-open) { display: none; }
 }
 
 /* Menu a tutto schermo: da chiuso è inert e nascosto, quindi fuori dal Tab */
-.lp-menu { position: fixed; inset: 0; z-index: 55; padding: 100px 32px 40px; overflow-y: auto; background: var(--se-cabinet); visibility: hidden; }
+.lp-menu { position: fixed; inset: 0; z-index: 55; padding: 96px 40px 96px; overflow-y: auto; background: var(--se-cabinet); visibility: hidden; }
 .lp-menu.is-open { visibility: visible; }
-.lp-menu-nav { max-width: var(--se-page); margin: 0 auto; }
-.lp .lp-menu li a { display: block; padding: 10px 0; color: var(--se-ink); text-decoration: none; }
-.lp .lp-menu li a:hover { color: var(--se-blue-deep); }
-.lp-menu-main li { border-bottom: 1px solid var(--se-seam); }
-.lp-menu-main a { font-size: 1.9rem; line-height: 1.25; }
-.lp-menu-sub { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; margin-top: 20px; }
+.lp-menu ul + ul { margin-top: 28px; }
+.lp-menu :is(a, button) { display: flex; align-items: center; width: 100%; min-height: 56px; font-size: 1.75rem; line-height: 1.2; }
+.lp-menu ul + ul :is(a, button) { min-height: 48px; font-size: 1.1875rem; }
 
-/* Testata della home: titolo e testo affiancati, poi l'immagine e la sua linea */
-.lp-hero, .lp-section, .lp-pagemain { max-width: var(--se-page); margin: 0 auto; padding: 0 32px; }
-.lp-hero { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 40px 72px; align-items: end; padding-top: 44px; }
+/* ===== Home: ogni sezione ha la sua composizione. --side = margine laterale, uguale al filo della barra ===== */
+.lp-home { --side: max(40px, calc((100% - var(--se-page)) / 2)); }
+.lp-home h2:not(.co-h2) { font-size: clamp(2.1rem, 4.4vw, 3.75rem); letter-spacing: -.02em; line-height: 1.02; }
+
+/* Apertura: la stanza a tutto schermo, il testo sul pavimento e la porta sopra. In verticale (sotto) il testo si divide: titolo in alto, porta, pulsante.
+   A destra in basso resta il posto per il pulsante della guida (guide/launcher.css). */
+.lp-hero { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) 20rem; align-content: end; align-items: end; gap: 24px 48px; min-height: max(560px, 100svh); padding: 116px var(--side) 92px; overflow: hidden; background: #05080f; color: #fff; }
+.lp-hero-room { position: absolute; left: 0; bottom: 0; z-index: -1; width: 100%; height: 114%; object-fit: cover; object-position: 30% 100%; }
+.lp-hero h1 { max-width: 11.5em; font-size: clamp(2.6rem, min(5.6vw, 11svh), 4.8rem); letter-spacing: -.025em; line-height: .98; }
+.lp-hero-low { display: grid; justify-items: start; gap: 20px; max-width: 31rem; font-size: 1.125rem; line-height: 1.45; }
+
+/* Enigma: la stanza al buio accanto al quadro dei fili; la luce torna quando è risolto */
+.lp-puzzle { display: grid; grid-template-columns: minmax(0, 1fr) minmax(420px, 540px); background: #0b0f16; color: #fff; }
+.lp-puzzle-room { position: relative; overflow: hidden; min-height: 100%; }
+.lp-puzzle-room img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.22); }
+.is-lit .lp-puzzle-room img { filter: none; animation: lp-lit .45s linear; }
+@keyframes lp-lit { 0% { filter: brightness(.22); } 35% { filter: brightness(.9); } 50% { filter: brightness(.35); } 100% { filter: none; } }
+.lp-puzzle-panel { display: grid; align-content: center; gap: 16px; padding: 64px 48px; }
+.lp-puzzle-panel .lp-small { color: #b9c2d0; }
+.lp-wires { margin: 14px 0 6px; }
+.lp-wires svg { display: block; width: 100%; height: auto; }
+.lp-wires g path:first-child { stroke: #0b0f16; stroke-width: 15; }
+.lp-wires g path:last-child { stroke: #8d98a8; stroke-width: 5; }
+.lp-wires g.is-on path:last-child { stroke: var(--se-lamp); }
+.lp-devices, .lp-switches { display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; }
+.lp-devices li { display: grid; justify-items: center; gap: 6px; line-height: 1.2; }
+.lp-devices i { order: 1; width: 18px; height: 18px; border: 3px solid #8d98a8; border-radius: 50%; }
+.lp-devices .is-on i { border-color: var(--se-lamp); background: var(--se-lamp); }
+.lp-devices .is-on { font-weight: 600; }
+/* Interruttore: la levetta sta in basso, su quando è acceso */
+.lp-switches button { position: relative; justify-self: center; width: 52px; height: 76px; padding: 0 0 30px; border: 2px solid #8d98a8; border-radius: var(--se-radius); background: none; color: #fff; font: 600 1.0625rem/1 var(--se-font-sign); }
+.lp-switches button::before { content: ""; position: absolute; left: 6px; right: 6px; bottom: 6px; height: 30px; border-radius: 2px; background: #8d98a8; transition: transform var(--se-snap); }
+.lp-switches button[aria-pressed="true"] { padding: 30px 0 0; border-color: var(--se-lamp); }
+.lp-switches button[aria-pressed="true"]::before { transform: translateY(-30px); background: var(--se-lamp); }
+.co-app .lp-puzzle :focus-visible { outline-color: #fff; }
+.lp-wire-say { min-height: 3.1em; margin-top: 20px; font-weight: 600; }
+
+/* Partita: cinque schermate larghe quanto i minuti, con la linea sotto */
+.lp-story { padding: 120px 0 0; }
+.lp-story > :is(h2, .lp-story-sub) { padding-inline: var(--side); }
+.lp-story-sub { margin-top: 18px; color: var(--se-ink-2); }
+.lp-tall { display: none; }
+.lp-match { display: flex; margin-top: 44px; }
+.lp-match li { flex: var(--min) 1 0; min-width: 0; }
+.lp-match-pic { height: clamp(280px, 31vw, 560px); background: var(--se-metal); }
+.lp-match-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.lp-match-text { position: relative; padding: 30px 16px 0; }
+/* La linea: grigia per tutto il tempo massimo, blu fino a dove si è giocato */
+.lp-match-text::before, .lp-match-text i { position: absolute; left: 0; top: 0; height: 6px; }
+.lp-match-text::before { content: ""; width: 100%; background: var(--se-track); }
+.lp-match-text i { width: var(--run); background: var(--se-blue); }
+.lp-match-text::after { content: ""; position: absolute; left: 0; top: -7px; width: 4px; height: 20px; background: var(--se-ink); }
+.lp-match h3 { font-size: 1.125rem; }
+.lp-match p { line-height: 1.42; }
+.lp-match-time { margin-bottom: 10px; color: var(--se-ink-2); font-variant-numeric: tabular-nums; }
+
+/* Report: il foglio bianco dell'area aziende, da bordo a bordo */
+.lp-report { margin-top: 120px; padding: 88px var(--side) 96px; background: var(--se-sheet); }
+.lp-report-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 14px 40px; }
+.lp-report-head p { color: var(--se-ink-2); }
+.lp-report-page { margin-top: 48px; padding-top: 28px; border-top: 1px solid var(--se-ink); font-size: 1rem; line-height: 1.5; }
+.lp-report-name { font-size: 2rem; line-height: 1.2; }
+.lp-report-page .co-card { padding: 28px 0 56px; margin-inline: 0; }
+.lp-report-page h3.co-h2 { font-size: 1.75rem; }
+.lp .co-questions { list-style: decimal; padding-left: 1.5em; }
+.lp-report-page .co-questions { margin: 0; }
+
+/* Guida: una riga sola, larga quanto la pagina */
+.lp-ask { padding: 120px var(--side) 0; }
+.lp-ask form { display: flex; align-items: stretch; margin: 36px 0 18px; border-bottom: 2px solid var(--se-ink); }
+.lp-ask input { flex: 1; min-width: 0; min-height: 76px; padding: 8px 16px 8px 0; border: 0; border-radius: 0; background: none; color: var(--se-ink); font-size: clamp(1.25rem, 2.6vw, 2.125rem); }
+.lp-ask input::placeholder { color: #5d6675; opacity: 1; }
+.lp-ask form .co-btn { align-self: center; }
+.lp-ask ul { display: flex; flex-wrap: wrap; gap: 0 32px; }
+.lp-ask li a { display: inline-flex; align-items: center; min-height: 44px; }
+.lp-ask .lp-small { margin-top: 10px; color: var(--se-ink-2); }
+
+/* Prezzi: una tabella */
+.lp-prices { padding: 128px var(--side) 0; }
+.lp-prices > div:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 32px; }
+.lp-prices table { width: 100%; margin-top: 36px; border-collapse: collapse; font-size: 1.1875rem; font-variant-numeric: tabular-nums; }
+.lp-prices :is(th, td) { width: 22%; padding: 16px 12px 16px 0; border-bottom: 1px solid var(--se-seam); font-weight: 400; line-height: 1.3; text-align: left; vertical-align: baseline; }
+.lp-prices :is(th, td):first-child { width: 34%; }
+.lp-prices tbody th { color: var(--se-ink-2); }
+.lp-prices thead :is(th, td) { border-color: var(--se-ink); font-weight: 600; }
+.lp-prices tbody tr:first-child td { font-size: clamp(1.25rem, 3vw, 2.25rem); letter-spacing: -.015em; }
+.lp-prices-foot { display: grid; grid-template-columns: minmax(0, 34fr) minmax(0, 66fr); gap: 28px 12px; margin-top: 32px; }
+.lp-prices-foot > p { max-width: 24rem; color: var(--se-ink-2); }
+.lp-prices-foot > div { display: grid; justify-items: start; gap: 20px; max-width: 38rem; }
+
+/* Dati: la stessa linea, lunga 180 giorni. La partita sta tutta nella prima tacca */
+.lp-data { padding: 128px var(--side) 128px; }
+.lp-keep { position: relative; display: flex; justify-content: space-between; margin-top: 52px; padding-top: 22px; border-top: 6px solid var(--se-track); font-weight: 600; }
+.lp-keep :is(span)::before { content: ""; position: absolute; top: -13px; width: 4px; height: 20px; background: var(--se-ink); }
+.lp-keep span:first-child::before { left: 0; }
+.lp-keep span:last-child::before { right: 0; }
+.lp-data-text ~ p, .lp-data .lp-data-text { max-width: 48rem; }
+.lp-data .lp-data-text { margin-block: 40px 18px; font-size: 1.375rem; line-height: 1.45; }
+
+/* Invito finale: la stanza accesa, con il testo in un angolo tagliato via */
+.lp-end { position: relative; }
+.lp-end img { display: block; width: 100%; height: clamp(420px, 56vw, 86svh); object-fit: cover; }
+.lp-end > div { position: absolute; left: 0; bottom: 0; display: grid; justify-items: start; gap: 18px; padding: 44px 56px 12px var(--side); background: var(--se-cabinet); }
+
+/* Il pulsante della guida (guide/launcher.css) resta su ogni pagina, ma il blu pieno è solo dell'azione principale */
+.co-app > .co-btn.gl-open:not(:disabled) { border-color: var(--se-edge); background: var(--se-sheet); color: var(--se-ink) !important; }
+
+/* ===== Piè di pagina ===== */
+.lp-footer { max-width: calc(var(--se-page) + 80px); margin: 0 auto; padding: 48px 40px 40px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 40px; }
+.lp-footer nav { display: flex; flex-wrap: wrap; gap: 0 28px; }
+.lp-footer a { display: inline-flex; align-items: center; min-height: 44px; }
+.lp-footer p { flex-basis: 100%; font-size: .9375rem; color: var(--se-ink-2); }
+
+/* ===== Pagine senza accesso (PublicLayout) ===== */
 .lp-sub { max-width: 48ch; }
-.lp-hero .lp-actions { margin-top: 22px; }
-.lp-hero-note { margin-top: 16px; color: var(--se-ink-2); }
-.lp-stage { grid-column: 1 / -1; min-width: 0; }
-.lp-pic { overflow: hidden; background: var(--se-metal); aspect-ratio: 21 / 9.2; }
-.lp-pic img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 46%; animation: lp-lit .3s linear; }
-@keyframes lp-lit { 0% { filter: brightness(.15); } 45% { filter: brightness(.8); } 60% { filter: brightness(.4); } 100% { filter: none; } }
-.lp-run { display: grid; grid-template-columns: 172px minmax(0, 1fr); gap: 28px; padding-top: 20px; }
-.lp-stage fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
-.lp-games { display: grid; gap: 2px; align-content: start; }
-.lp-games label { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
-.lp-stage input { appearance: none; flex: none; box-sizing: border-box; min-width: 0; min-height: 0; padding: 0; width: 18px; height: 18px; margin: 0; border: 3px solid var(--se-edge); border-radius: 50%; background: var(--se-cabinet); cursor: pointer; }
-.lp-stage input:checked { border-color: var(--se-ink); background: var(--se-lamp); }
-.lp-stage input:checked ~ b, .lp-games input:checked ~ span { font-weight: 600; }
-.lp-stage .lp-line { display: flex; }
-.lp-stop { position: relative; flex: var(--min) 1 0; min-width: 0; padding: 34px 10px 6px 0; line-height: 1.3; cursor: pointer; }
-.lp-stop::before, .lp-stop::after { content: ""; position: absolute; left: 0; right: 0; top: 15px; height: 4px; background: var(--se-track); }
-.lp-stop::after { background: var(--se-blue); transform: scaleX(0); transform-origin: left; transition: transform .16s linear; }
-.lp-stop.is-on::after { transform: none; }
-.lp-stop input { position: absolute; z-index: 1; left: 0; top: 8px; }
-.lp-stop.is-on input:not(:checked) { border-color: var(--se-blue); }
-.lp-stop b { display: block; font-weight: 400; }
-.lp-stop:hover b { text-decoration: underline; text-underline-offset: 4px; }
-.lp-stage .lp-stop > span { color: var(--se-ink-2); font-size: .9375rem; font-weight: 400; }
-.lp-cap { display: none; }
-
-/* Sezioni: separate solo dallo spazio */
-.lp-section { padding-top: 104px; }
-.lp-section:last-child { padding-bottom: 104px; }
-.lp-head { max-width: 640px; }
-.lp-head > p { margin-top: 16px; color: var(--se-ink-2); }
-.lp-split { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 40px 72px; align-items: start; }
-.lp-prose { display: grid; gap: 20px; max-width: 64ch; font-size: 1.1875rem; }
-.lp-defs { display: grid; gap: 20px; }
-.lp-head .lp-defs { margin-top: 30px; }
-.lp-defs-2 { grid-template-columns: 1fr 1fr; gap: 32px 40px; }
-.lp-defs dt { font-weight: 600; }
-.lp-defs dd { color: var(--se-ink-2); }
-
-/* Scheda di esempio */
-.lp-sheet { padding: 34px 38px 30px; background: var(--se-sheet); }
-.lp-sheet-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.lp-sheet h3 { font-size: 1.5rem; font-weight: 400; }
-.lp-scores { width: 100%; border-collapse: collapse; margin-top: 10px; }
-.lp-scores caption { padding-bottom: 18px; text-align: left; color: var(--se-ink-2); }
-.lp-scores :is(th, td) { padding: 11px 0; font-weight: 400; text-align: left; }
-.lp-scores tbody th { width: 132px; }
-.lp-score { display: flex; align-items: center; gap: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.lp-gauge { flex: 1; height: 4px; background: var(--se-metal); }
-.lp-gauge i { position: relative; display: block; height: 100%; background: var(--se-blue); }
-.lp-gauge i::after { content: ""; position: absolute; right: 0; top: -6px; width: 4px; height: 16px; background: var(--se-ink); }
-.lp-sheet-foot { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--se-seam); color: var(--se-ink-2); }
-
-/* Come funziona: la stessa linea, con i passi numerati */
-.lp-proc { margin-top: 48px; }
-.lp-steps { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 20px; counter-reset: s; }
-.lp-steps li { position: relative; padding: 56px 28px 0 0; color: var(--se-ink-2); counter-increment: s; }
-.lp-steps li:not(:last-child)::after { content: ""; position: absolute; left: 38px; right: 0; top: 17px; height: 4px; background: var(--se-blue); }
-.lp-steps li::before { content: counter(s); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 38px; height: 38px; border: 3px solid var(--se-blue); border-radius: 50%; color: var(--se-ink); font-weight: 600; line-height: 1; }
-.lp-steps strong { display: block; margin-bottom: 6px; color: var(--se-ink); font-size: 1.125rem; font-weight: 600; line-height: 1.3; }
-
-/* Prezzi: un listino, una riga per piano */
-.lp-plans { margin-top: 40px; border-top: 1px solid var(--se-seam); }
-.lp-plan { display: grid; grid-template-columns: 4fr 4fr 3fr auto; gap: 16px 28px; align-items: center; padding: 28px 0; border-bottom: 1px solid var(--se-seam); }
-.lp-plan h3 { display: inline-block; margin-right: 12px; font-size: 1.6rem; font-weight: 400; }
-.lp-plan-name p { margin-top: 4px; color: var(--se-ink-2); }
-.lp-plan-price { font-size: 1.6rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.lp-plan .co-btn { min-width: 168px; }
-
-/* Roadmap: linea verticale, blu fino a dove si è arrivati, giallo sulla prossima tappa */
-.lp-road-intro { max-width: 66ch; margin-bottom: 40px; color: var(--se-ink-2); }
-.lp-road-step { position: relative; display: grid; grid-template-columns: 210px 1fr; grid-template-rows: auto 1fr; gap: 2px 24px; padding: 0 0 40px 44px; }
-.lp-road-step:last-child { padding-bottom: 0; }
-.lp-road-step:not(:last-child)::after { content: ""; position: absolute; left: 7px; top: 14px; bottom: -4px; width: 4px; background: var(--se-track); }
-.lp-road-step.is-done::after { background: var(--se-blue); }
-.lp-road-step::before { content: ""; position: absolute; z-index: 1; left: 0; top: 4px; width: 18px; height: 18px; border: 3px solid var(--se-edge); border-radius: 50%; background: var(--se-cabinet); }
-.lp-road-step.is-done::before { background: var(--se-blue); border-color: var(--se-blue); }
-.lp-road-step.is-current::before { background: var(--se-lamp); border-color: var(--se-ink); }
-.lp .lp-road-h { font-size: 1.1875rem; font-weight: 600; letter-spacing: 0; line-height: 1.35; }
-.lp-road-now { grid-column: 1; color: var(--se-ink-2); }
-.lp-road-list { grid-column: 2; grid-row: 1 / span 2; display: grid; gap: 6px; }
-
-/* Team */
-.lp-team { display: grid; grid-template-columns: 1fr 1fr; gap: 28px 40px; }
-.lp-team p { margin-top: 2px; color: var(--se-ink-2); }
-
-/* Domande frequenti */
-.lp-faq details { border-bottom: 1px solid var(--se-seam); }
-.lp-faq details:first-child { border-top: 1px solid var(--se-seam); }
-.lp-faq summary { display: flex; justify-content: space-between; gap: 16px; padding: 16px 0; font-size: 1.1875rem; font-weight: 500; line-height: 1.35; list-style: none; }
-.lp-faq summary::-webkit-details-marker { display: none; }
-.lp-faq summary::after { content: "+"; content: "+" / ""; font-size: 1.5rem; line-height: 1; }
-.lp-faq details[open] summary::after { content: "\2212"; content: "\2212" / ""; }
-.lp-faq details p { max-width: 66ch; padding-bottom: 22px; color: var(--se-ink-2); }
-
-/* Piè di pagina */
-.lp-footer { max-width: calc(var(--se-page) - 64px); margin: 0 auto; padding: 56px 0 40px; border-top: 1px solid var(--se-seam); display: grid; grid-template-columns: 4fr 8fr; gap: 40px 72px; }
-.lp-footer-about p { margin-top: 14px; max-width: 34ch; color: var(--se-ink-2); }
-.lp-footer-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-.lp .lp-footer h2 { margin-bottom: 8px; font-size: 1.0625rem; font-weight: 600; letter-spacing: 0; line-height: 1.3; }
-.lp .lp-footer li a { display: inline-block; padding: 5px 0; color: var(--se-ink); text-decoration: none; }
-.lp .lp-footer li a:hover { text-decoration: underline; }
-.lp-soon { display: inline-block; padding: 5px 0; color: var(--se-ink-2); }
-.lp-soon i { font-style: normal; }
-.lp-soon i::before { content: "("; }
-.lp-soon i::after { content: ")"; }
-.lp-footer-copy { grid-column: 1 / -1; font-size: .9375rem; color: var(--se-ink-2); }
-
-/* Pagine senza accesso (PublicLayout) */
-.lp-pagemain { padding-top: 44px; padding-bottom: 104px; }
+.lp-pagemain { max-width: calc(var(--se-page) + 80px); margin: 0 auto; padding: 44px 40px 104px; }
 .lp-pagehead { max-width: 860px; }
-.lp-pagehead h1 { font-size: clamp(2.4rem, 5vw, 3.8rem); }
+.lp-pagehead h1 { font-size: clamp(2.4rem, 5vw, 3.8rem); letter-spacing: -.022em; line-height: 1; }
 .lp-pagehead .lp-sub { margin-top: 20px; }
 .lp-public { margin-top: 36px; }
 .lp-pagemain-auth { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 40px 72px; align-items: start; padding-top: 64px; }
@@ -178,53 +182,83 @@
 .lp-door-place { margin-top: -8px; color: var(--se-ink-2); }
 .lp-door .co-btn { margin-top: auto; }
 
-@media (max-width: 1240px) { .lp-footer { margin-inline: 32px; } }
-@media (max-width: 1100px) {
-  .lp-run { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-  .lp-games { grid-template-columns: auto auto; justify-content: start; gap: 24px; }
-}
-/* I nomi delle stanze non ci stanno più sotto i tratti: resta quello scelto */
-@media (max-width: 960px) {
-  .lp-stop { min-height: 58px; padding: 32px 0 6px; }
-  .lp-stop b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .lp-cap { display: block; margin-top: 2px; font-weight: 600; }
-}
+/* Roadmap: linea verticale, blu fino a dove si è arrivati, giallo sulla prossima tappa */
+.lp-road-intro { max-width: 66ch; margin-bottom: 40px; color: var(--se-ink-2); }
+.lp-road-step { position: relative; display: grid; grid-template-columns: 210px 1fr; grid-template-rows: auto 1fr; gap: 2px 24px; padding: 0 0 40px 44px; }
+.lp-road-step:last-child { padding-bottom: 0; }
+.lp-road-step:not(:last-child)::after { content: ""; position: absolute; left: 7px; top: 14px; bottom: -4px; width: 4px; background: var(--se-track); }
+.lp-road-step.is-done::after { background: var(--se-blue); }
+.lp-road-step::before { content: ""; position: absolute; z-index: 1; left: 0; top: 4px; width: 18px; height: 18px; border: 3px solid var(--se-edge); border-radius: 50%; background: var(--se-cabinet); }
+.lp-road-step.is-done::before { background: var(--se-blue); border-color: var(--se-blue); }
+.lp-road-step.is-current::before { background: var(--se-lamp); border-color: var(--se-ink); }
+.lp .lp-road-h { font-size: 1.1875rem; font-weight: 600; letter-spacing: 0; line-height: 1.35; }
+.lp-road-now { grid-column: 1; color: var(--se-ink-2); }
+.lp-road-list { grid-column: 2; grid-row: 1 / span 2; display: grid; gap: 6px; }
+
 @media (max-width: 1000px) {
-  .lp-hero, .lp-split, .lp-pagemain-auth { grid-template-columns: minmax(0, 1fr); }
-  .lp-hero { gap: 26px; }
-  .lp-plan { grid-template-columns: 1fr 1fr; }
-  .lp-steps { grid-template-columns: 1fr 1fr; gap: 28px 0; }
+  .lp-hero { grid-template-columns: minmax(0, 1fr) 17rem; gap: 24px 32px; min-height: 100svh; }
+  .lp-hero h1 { font-size: clamp(2.2rem, min(5.1vw, 11svh), 4.8rem); }
+  .lp-pagemain-auth { grid-template-columns: minmax(0, 1fr); }
   .lp-public-auth { width: 100%; max-width: 560px; }
+  .lp-puzzle { grid-template-columns: minmax(0, 1fr); }
+  /* Resta in vista sopra i fili: si vede la luce che torna */
+  .lp-puzzle-room { position: sticky; top: var(--nav); z-index: 1; min-height: 0; height: 30svh; }
+  .lp-puzzle-panel { justify-self: center; width: 100%; max-width: 620px; }
+}
+/* La partita in verticale: le schermate sono alte quanto i minuti */
+@media (max-width: 900px) {
+  .lp-wide { display: none; }
+  .lp-tall { display: block; }
+  .lp-match { flex-direction: column; }
+  .lp-match li { display: grid; grid-template-columns: 40% minmax(0, 1fr); flex: none; min-height: calc(var(--min) * 21px); }
+  .lp-match-pic { position: relative; height: auto; }
+  .lp-match-pic img { position: absolute; inset: 0; }
+  .lp-match-text { padding: 12px 18px 20px 24px; }
+  .lp-match-text::before { width: 6px; height: 100%; }
+  .lp-match-text i { width: 6px; height: var(--run); }
+  .lp-match-text::after { left: -7px; top: 0; width: 20px; height: 4px; }
 }
 @media (max-width: 720px) {
-  .lp-hero, .lp-section, .lp-pagemain, .lp-nav, .lp-menu { padding-inline: 18px; }
-  .lp-footer { margin-inline: 18px; }
-  .lp .lp-footer li a, .lp-soon { padding: 10px 0; }
-  .lp-nav { min-height: 64px; gap: 12px; }
-  .lp-nav-brand img { height: 36px; }
-  .lp-nav-brand { display: flex; align-items: center; min-height: 44px; }
-  .lp-nav-cta { gap: 10px; }
-  .lp-nav .co-btn { padding: 8px 14px; }
-  .lp-hero { padding-top: 26px; }
-  .lp-hero .lp-actions .co-btn { flex: 1 1 100%; }
-  .lp-stage, .lp-sheet { margin-inline: -18px; }
-  .lp-pic { aspect-ratio: 4 / 3; }
-  .lp-run { padding: 14px 18px 0; }
-  .lp-section { padding-top: 72px; }
-  .lp-section:last-child, .lp-pagemain { padding-bottom: 72px; }
-  .lp-sheet { padding: 26px 18px; }
-  .lp-scores tbody th { width: 92px; }
-  .lp-steps { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .lp-steps li { padding: 6px 0 28px 58px; }
-  .lp-steps li:last-child { padding-bottom: 0; }
-  .lp-steps li:not(:last-child)::after { left: 17px; right: auto; top: 38px; bottom: 0; width: 4px; height: auto; }
-  .lp-plan, .lp-defs-2, .lp-team, .lp-demo, .lp-footer { grid-template-columns: minmax(0, 1fr); }
+  .lp-home { --side: 18px; }
+  .lp-nav, .lp-menu, .lp-pagemain, .lp-footer { padding-inline: 18px; }
+  .lp { --nav: 60px; }
+  .lp-puzzle-panel { padding: 40px 18px 56px; }
+  .lp-story, .lp-ask, .lp-prices, .lp-data { padding-top: 80px; }
+  .lp-report { margin-top: 80px; padding-block: 56px; }
+  .lp-report-page .co-card { padding-bottom: 40px; }
+  .lp-ask form { flex-direction: column; gap: 14px; border: 0; }
+  .lp-ask input { min-height: 60px; border-bottom: 2px solid var(--se-ink); }
+  .lp-ask form .co-btn { width: 100%; }
+  .lp-prices table { font-size: 1rem; }
+  .lp-prices :is(th, td) { padding: 13px 6px 13px 0; }
+  .lp-prices :is(th, td):first-child { width: 28%; }
+  .lp-prices-foot { grid-template-columns: minmax(0, 1fr); }
+  .lp-data { padding-bottom: 80px; }
+  .lp-data .lp-data-text { font-size: 1.25rem; }
+  .lp-end img { height: 300px; }
+  .lp-end > div { position: static; padding: 32px 18px 8px; }
+  .lp-pagemain { padding-bottom: 72px; }
+  .lp-pagemain-auth { padding-top: 30px; }
+  .lp-demo { grid-template-columns: minmax(0, 1fr); }
+  .co-auth-box { width: auto; margin-inline: -18px; padding: 20px 18px 30px; }
   .lp-road-step { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   .lp-road-list { grid-column: 1; grid-row: auto; margin-top: 6px; }
-  .lp-pagemain-auth { padding-top: 30px; }
-  .co-auth-box { width: auto; margin-inline: -18px; padding: 20px 18px 30px; }
+}
+/* Schermo in verticale: il titolo sta sopra la porta, non sul pavimento */
+@media (max-aspect-ratio: 1/1) {
+  .lp-hero { grid-template-columns: minmax(0, 1fr); align-content: space-between; min-height: max(560px, 100svh); padding-block: 116px 92px; }
+  .lp-hero-room { height: 104%; }
+  .lp-hero h1 { font-size: clamp(2.2rem, max(5.6vw, min(6svh, 2.6rem)), 4.8rem); }
+}
+@media (max-aspect-ratio: 1/1) and (max-width: 720px) {
+  .lp-hero { padding-block: 88px 28px; }
+}
+/* Telefono in orizzontale: il testo copre il monitor acceso, quindi la foto si scurisce */
+@media (min-aspect-ratio: 1/1) and (max-height: 500px) {
+  .lp-hero { padding-top: 84px; }
+  .lp-hero-room { filter: brightness(.45); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .lp-pic img { animation: none; }
-  .lp-burger span, .lp-stop::after { transition: none; }
+  .is-lit .lp-puzzle-room img { animation: none; }
+  .lp-burger span, .lp-switches button::before { transition: none; }
 }

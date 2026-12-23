@@ -1,0 +1,13 @@
+<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bozza B: la porta</title><link rel="stylesheet" href="base.css">
+<style>
+/* B: si guarda solo la porta, da vicino. Logo: la porta socchiusa, un'anta piena dentro il suo vano. */
+.hero { grid-template-rows: auto 1fr; }
+.room { filter: brightness(.62); transform: scale(1.9); transform-origin: 96% 55%; }
+.txt { display: grid; align-content: center; justify-items: start; gap: 28px; padding: 20px 40px 80px; max-width: 760px; }
+h1 { font-size: clamp(3.2rem, 9vw, 8.4rem); }
+p { max-width: 30rem; font-size: 1.1875rem; }
+@media (max-width: 720px) { .room { transform: none; object-position: 86% 50%; } .txt { align-content: end; padding-inline: 18px; } }
+</style>
+<div class="hero"><img class="room" src="../../../web/src/company/landing/rooms/hero-elettricista.webp" alt="">
+<nav><a class="logo" href="#"><svg viewBox="0 0 18 24" fill="currentColor"><path fill-rule="evenodd" d="M0 0H18V24H15V3H3V24H0Z"/><path d="M5 5L12 8V24H5Z"/></svg>SkillEscape</a><a href="#">Come funziona</a><a href="#">Prezzi</a><a href="#">Prova un gioco</a><a href="#">Guida</a><span class="end"><a href="#">Accedi</a><a href="#">English</a></span></nav>
+<div class="txt"><h1>Dietro c'è la prossima stanza</h1><p>SkillEscape chiude i candidati in un'escape room 3D costruita sul loro mestiere. La porta si apre quando gli enigmi sono risolti.</p><a class="btn" href="#">Prova un gioco</a></div></div>

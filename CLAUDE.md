@@ -79,7 +79,7 @@ Fase C, tutto all'azienda:
 Fase D, parti "Presto" fuori dal gioco (Crea gioco e Modifica gioco restano escluse):
 - Posizioni: modello Position (titolo, gioco/ruolo, scadenza inviti, stato aperta o chiusa). CRUD /api/company/positions, invito collegato a una posizione, filtro e colonna nell'elenco e nel CSV. Cambia lo schema: Prisma db push.
 - Team: più utenti per azienda (CompanyMember: account del portale, ruolo owner | recruiter | viewer). Invito via email con link firmato, accettazione dal portale, permessi sul server (viewer solo lettura). Dopo /login l'azienda si apre per tutti i membri. Il registro degli accessi (Fase C) registra chi ha visto cosa.
-- Piani e limiti: piano dell'azienda salvato sul server (Starter, Pro, Enterprise, da web/src/company/plans.ts). Il server applica candidati al mese, giochi e VR (solo Pro e Enterprise: il codice joystick risponde 403 con Starter). L'admin assegna il piano; in Impostazioni l'azienda vede piano e consumo.
+- Piani e limiti: piano dell'azienda salvato sul server (Starter, Pro, Enterprise, da web/src/company/plans.ts). Il server applica candidati al mese e giochi; la VR è in tutti i piani (utente, 23/12). L'admin assegna il piano; in Impostazioni l'azienda vede piano e consumo.
 - Guadagni (admin): abbonamenti per piano, entrate annue ricorrenti calcolate dai piani assegnati, rinnovi in scadenza. Fatture e pagamenti online NO: servono un fornitore (es. Stripe), le sue chiavi e la decisione dell'utente; fino ad allora solo "pagamento registrato a mano" dall'admin.
 - Cookie Policy e Termini: pagine con struttura e dati veri (titolare SkillEscape S.r.l., cookie tecnici in localStorage, nessun tracciamento) segnate come bozza da far rivedere a un legale o a Iubenda. Niente testi legali spacciati per definitivi.
 - Non si inventano contatti e social: restano fuori finché l'azienda non li fornisce.
@@ -107,7 +107,7 @@ Priorità e modelli (18/12). P0 = base o sicurezza, P1 = valore per l'azienda, P
 | 15 | P2 | Posizioni: modello, CRUD, invito collegato, filtro, CSV | M | Sonnet | be-db + be-core | 1 |
 | 16 | P2 | Team: CompanyMember, invito firmato, permessi viewer | A | Opus | esperto | 12; dati email colleghi |
 | 17 | P2 | Pulizia: ReportsPage segnaposto, tag "Presto" | B | Haiku | be-dashboard | dopo 15-16 |
-| 18 | P3 | Piani e limiti sul server, VR solo Pro/Enterprise | M | Sonnet | be-auth | decisione commerciale |
+| 18 | P3 | Piani e limiti sul server (la VR è in tutti i piani) | M | Sonnet | be-auth | decisione commerciale |
 | 19 | P3 | Guadagni admin dai piani, pagamento a mano | M | Sonnet | be-dashboard | 18 |
 | 20 | P3 | Cookie Policy e Termini in bozza | B | Haiku | be-dashboard | revisione legale |
 | 21 | — | docs/dati.md, informativa + CONSENT_VERSION, home/aiuto/privacy VR, log | B | Haiku | be-dati | dopo 5, 9, 11, 12, 16 |

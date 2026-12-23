@@ -154,25 +154,23 @@ h3.co-caption, h4.co-caption { margin: 0 0 6px; font-size: 1.125rem; line-height
 .co-faq p { padding-bottom: 16px; max-width: 72ch; color: var(--muted); }
 .co-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .co-steps li { display: flex; align-items: center; gap: 12px; }
-.co-steps-col li { align-items: flex-start; }
-.co-step-current { font-weight: 600; }
-.co-step-n, .co-step-mark { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--se-edge); border-radius: 50%; font-size: .9375rem; font-weight: 600; line-height: 1; }
-.co-step-n { border-color: var(--se-blue); }
-.co-step-current .co-step-n { background: var(--se-lamp); border-color: var(--se-ink); }
+.co-step-mark { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--se-edge); border-radius: 50%; font-size: .9375rem; font-weight: 600; line-height: 1; }
 .co-step-done .co-step-mark { background: var(--se-blue); border-color: var(--se-blue); color: #fff; }
 .co-step-done .co-step-text { color: var(--muted); }
 
 /* ===== Pulsanti ===== */
-.co-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 8px 18px; border: 1.5px solid var(--se-edge); border-radius: var(--se-radius); background: transparent; color: var(--se-ink) !important; font-size: 1rem; font-weight: 600; line-height: 1.25; text-decoration: none; transition: background var(--se-snap); }
-.co-btn:hover:not(:disabled) { background: var(--se-sheet); }
-.co-btn:active:not(:disabled) { transform: translateY(1px); }
+.co-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 8px 18px; border: 1.5px solid var(--se-edge); border-radius: var(--se-radius); background: transparent; color: var(--se-ink) !important; font-size: 1rem; font-weight: 600; line-height: 1.25; text-decoration: none; transition: background var(--se-snap), transform 160ms cubic-bezier(.23, 1, .32, 1); }
+.co-btn:active:not(:disabled, [aria-disabled="true"]) { transform: scale(.97); }
 .co-btn:disabled { opacity: 1; background: var(--se-plate); border-color: var(--se-plate); color: #59625d !important; }
 .co-btn[aria-disabled="true"] { background: var(--se-plate) !important; border-color: var(--se-plate); color: #59625d !important; cursor: default; }
 .co-btn-primary:not(:disabled) { background: var(--se-blue); border-color: var(--se-blue); color: #fff !important; }
-.co-btn-primary:hover:not(:disabled) { background: var(--se-blue-deep); }
 .co-btn-danger:not(:disabled) { border-color: var(--se-err); color: var(--se-err) !important; }
-/* Sul foglio bianco il pulsante vuoto si accende di grigio */
-:is(.co-card, .cp-card, .cp-inbox, .co-menu, .cp-menu) .co-btn:not(.co-btn-primary):hover:not(:disabled) { background: var(--se-plate); }
+/* Passaggio del mouse: solo dove c'è un puntatore vero, sul tocco resterebbe acceso. Sul foglio bianco il pulsante vuoto diventa grigio */
+@media (hover: hover) and (pointer: fine) {
+  .co-btn:hover:not(:disabled) { background: var(--se-sheet); }
+  .co-btn-primary:hover:not(:disabled) { background: var(--se-blue-deep); }
+  :is(.co-card, .cp-card, .cp-inbox, .co-menu, .cp-menu) .co-btn:not(.co-btn-primary):hover:not(:disabled) { background: var(--se-plate); }
+}
 .co-btn-block { width: 100%; }
 /* Copia link nella riga dell'elenco candidati */
 .co-btn.co-btn-link { display: flex; min-height: 0; margin-top: 6px; padding: 3px 12px; font-size: .9375rem; }

@@ -26,3 +26,7 @@ export const GAMES: SiteGame[] = [
     rooms: rooms("elettricista", ["Apprendista", "Aiuto elettricista", "Elettricista qualificato", "Elettricista specializzato", "Responsabile tecnico"]),
   },
 ];
+
+/** Apertura della home e stanza dell'enigma. */
+export const HERO_IMAGE = shots["./rooms/hero-sviluppatore.webp"];
+export const SITE_IMAGE = shots["./rooms/hero-elettricista.webp"];

@@ -4,6 +4,7 @@ import { Loader } from "../ui";
 import { useEffect, useState, type ReactNode } from "react";
 import "./candidate.css";
 import { goLogin } from "../access";
+import { BiPage } from "../BiPage";
 import { Link } from "../router";
 import { candidateApi, getToken, logout, type Account } from "./api";
 import { AuthPage } from "./AuthPage";
@@ -12,8 +13,6 @@ import { VerifyPage } from "./VerifyPage";
 import { ReviewPage } from "./ReviewPage";
 import { AccountPage } from "./AccountPage";
 import { CompanyPage } from "./CompanyPage";
-import { usePageTitle } from "./title";
-import { PublicLayout } from "../landing/PublicPage";
 
 
 const NAV: { to: string; label: string }[] = [
@@ -111,16 +110,5 @@ export function CandidateApp({ path }: { path: string }) {
   if (path === "/candidate/company") return <Protected path={path}>{() => <CompanyPage />}</Protected>;
   if (path === "/candidate/review") return <Protected path={path}>{() => <ReviewPage />}</Protected>;
   if (path === "/candidate/account") return <Protected path={path}>{(a) => <AccountPage account={a} />}</Protected>;
-  return <NotFoundPage />;
-}
-
-function NotFoundPage() {
-  usePageTitle("Pagina non trovata");
-  return (
-    <PublicLayout title="Pagina non trovata" sub="Questa pagina del portale non esiste.">
-      <div className="lp-actions">
-        <Link to="/candidate" className="co-btn co-btn-primary lp-btn-lg">Vai ai tuoi inviti</Link>
-      </div>
-    </PublicLayout>
-  );
+  return <BiPage page="notFound" />;
 }

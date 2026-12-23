@@ -254,3 +254,7 @@ File: web/src/company/company.css, web/index.html, web/src/candidate/GameScreen.
 ## 2026-12-23 12:22 - cervello
 Faro d'emergenza del cantiere appeso a un cavo e spento quando torna la luce (prima era un cubo sospeso sempre acceso); foto delle stanze rifatte dal gioco vero con web/scripts/foto-stanze.mjs
 File: web/src/game/engine/cantiere/RoomLights.tsx, web/src/game/engine/Player.tsx, web/scripts/foto-stanze.mjs, web/src/company/landing/rooms
+
+## 2026-12-23 12:45 - cervello + 2 agenti
+Home nuova con una stanza vera e un enigma giocabile, logo SVG, menu e pagine pubbliche in italiano e inglese; roadmap dal già disponibile, VR in tutti i piani, prezzi dal 30 aprile 2027 come in roadmap
+File: web/src/company, web/index.html, web/public/favicon.svg, docs/design.md, docs/proposte/apertura

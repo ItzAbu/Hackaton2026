@@ -1,11 +1,18 @@
 import { useEffect, useState } from "react";
+import { usePageLang } from "../../lang";
 import { PublicLayout } from "../landing/PublicPage";
+import { TEXTS } from "../publicTexts";
 import { Link } from "../router";
 import { goLogin } from "../access";
 import { clearToken, getToken } from "./api";
 import { usePageTitle } from "./title";
 
-type State = { kind: "loading" } | { kind: "ok"; message: string } | { kind: "error"; message: string };
+// Chiavi dei testi, non frasi: cambiando lingua il messaggio si traduce
+type State =
+  | { kind: "loading" }
+  | { kind: "ok"; message: "ok" | "already" }
+  | { kind: "error"; message: "noCode" | "badCode" | "unreachable" }
+  | { kind: "failed"; status: number; detail?: string };
 
 const PENDING_CODE = "verifyCode";
 
@@ -27,41 +34,27 @@ async function verify(code: string): Promise<State | "login"> {
       body: JSON.stringify({ code }),
     });
   } catch {
-    return { kind: "error", message: "Server non raggiungibile. Riprova tra poco." };
+    return { kind: "error", message: "unreachable" };
   }
-  if (res.ok) {
-    return { kind: "ok", message: "Email verificata. Da ora vedi nel portale anche gli inviti mandati a questo indirizzo." };
-  }
+  if (res.ok) return { kind: "ok", message: "ok" };
   // Link aperto due volte, oppure link di un altro account
-  if (res.status === 409) {
-    return {
-      kind: "ok",
-      message:
-        "L'email dell'account con cui sei collegato è già verificata. " +
-        "Se il link è arrivato a un altro indirizzo, esci e accedi con quell'account.",
-    };
-  }
+  if (res.status === 409) return { kind: "ok", message: "already" };
   if (res.status === 401) {
     clearToken();
     return "login";
   }
-  if (res.status === 400) {
-    return {
-      kind: "error",
-      message:
-        "Il codice non è corretto, è scaduto (vale 48 ore) o è di un altro account. " +
-        "Accedi con l'account che ha ricevuto l'email, oppure chiedi una nuova email dal portale.",
-    };
-  }
+  if (res.status === 400) return { kind: "error", message: "badCode" };
   const data = (await res.json().catch(() => null)) as { message?: string } | null;
-  return { kind: "error", message: data?.message ?? `Errore ${res.status}` };
+  return { kind: "failed", status: res.status, detail: data?.message };
 }
 
 export function VerifyPage() {
-  usePageTitle("Verifica email · Area utente");
+  const [lang] = usePageLang();
+  const t = TEXTS[lang].verify;
+  usePageTitle(t.doc);
   const [code] = useState(() => new URLSearchParams(location.search).get("code") ?? sessionStorage.getItem(PENDING_CODE));
   const [state, setState] = useState<State>(
-    code ? { kind: "loading" } : { kind: "error", message: "Nel link manca il codice di verifica." },
+    code ? { kind: "loading" } : { kind: "error", message: "noCode" },
   );
 
   useEffect(() => {
@@ -78,17 +71,21 @@ export function VerifyPage() {
   }, [code]);
 
   return (
-    <PublicLayout title="Verifica email" auth>
+    <PublicLayout title={t.title} auth>
         <div className="co-auth-box cp-stack" aria-live="polite">
-          {state.kind === "loading" && <p role="status">Verifica in corso...</p>}
+          {state.kind === "loading" && <p role="status">{t.loading}</p>}
           {state.kind === "ok" && (
             <p className="co-alert co-alert-ok" role="status">
-              {state.message}
+              {t[state.message]}
             </p>
           )}
-          {state.kind === "error" && <p className="co-alert co-alert-err" role="alert">{state.message}</p>}
+          {state.kind === "error" && <p className="co-alert co-alert-err" role="alert">{t[state.message]}</p>}
+          {state.kind === "failed" && (
+            // Il messaggio del server è in italiano: in inglese resta quello generico
+            <p className="co-alert co-alert-err" role="alert">{(lang === "it" && state.detail) || t.failed(state.status)}</p>
+          )}
           {state.kind !== "loading" && (
-            <Link to="/candidate" className="co-btn co-btn-primary co-btn-block">Vai ai tuoi inviti</Link>
+            <Link to="/candidate" className="co-btn co-btn-primary co-btn-block">{t.invites}</Link>
           )}
         </div>
     </PublicLayout>
