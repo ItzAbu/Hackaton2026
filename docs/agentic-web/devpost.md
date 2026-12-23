@@ -35,6 +35,10 @@ SkillEscape lets companies assess candidates with 3D escape rooms built around r
 - Server: public MCP endpoint (`list_roles`, `list_rooms`), default router with spending limits and a deterministic mock for tests, BYOK forwarding proxy limited to allowed routers.
 - A second test site on another origin with valid, invalid, cyclic and private-context probe networks, plus an end-to-end browser test that checks every MVP interoperability item.
 
+### Shared with the community
+**Agentic web test peer**: a static second agent site with probe networks for runtime authors: a valid peer loaded by exact name after consent, an invalid network, a composition cycle, a private-context probe that reports which keys it received, and a chain that exceeds a per-origin call limit. Locally it also runs a fake OpenAI-compatible router and a request log, to check that keys and private context never reach the peer. Published at `<URL del secondo sito>`.
+[Nota per te: per condividerlo davvero, pubblica il sito di prova e, se volete, la cartella tools/sito-prova come piccolo repository pubblico con licenza MIT: decisione vostra.]
+
 ### What's new since the challenge opened
 SkillEscape was started on 17 December 2026, after the challenge opened (decision log in the repository). The game and the company area came first; everything agentic was added for this challenge: the published network and manifest, the public MCP catalog, the in-browser runtime and the "Ask the guide" page, the default router and BYOK, consent-based peer loading, the confirmed write action and the conformance tests.
 

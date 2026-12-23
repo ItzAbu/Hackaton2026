@@ -230,3 +230,7 @@ File: web/src/agentic/types.ts, server/src/agentic/upstream.ts, docs/agentic-web
 ## 2026-12-23 07:55 - cervello
 Letto il regolamento ufficiale (ambiente Hackaton2026 con l'host di Devpost) e trovato lo script di conformità della giuria (conformance/check_site.mjs): PASS su /guida in locale, anche con router a pagamento; FAIL con la home o l'URL della rete, quindi Site URL = /guida. Aggiunti publisher_funded nel manifest e i segni data-agent-check su casella e pulsante della chat; bozza Devpost riscritta con le regole confermate (codice aperto non richiesto, progetto nuovo, video senza marchi di altri).
 File: server/src/agentic/public.ts, server/src/agentic/public.test.ts, web/src/guide/GuidePage.tsx, docs/agentic-web.md, docs/agentic-web/devpost.md, docs/agentic-web/prove.md, docs/agentic-web/controllo-ufficiale.txt, CLAUDE.md
+
+## 2026-12-23 09:32 - cervello
+README in inglese del sito di prova, presentato come strumento per la comunità (criterio Potential Impact); sezione Shared with the community nella bozza Devpost; ruflo: swarm del frontend e decisioni del 23/12 in memoria.
+File: tools/sito-prova/README.md, docs/agentic-web/devpost.md

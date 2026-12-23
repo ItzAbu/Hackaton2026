@@ -1,3 +1,25 @@
+# Agentic web test peer (English)
+
+A second agent site, on another origin, that publishes probe networks as plain files. We built it to test SkillEscape's browser runtime against the MVP profile of the open agentic web specification, and we share it so other runtime authors can test theirs. The courses in `training_advisor` are made up, examples only.
+
+| Network | What it probes | What a conforming runtime does |
+| --- | --- | --- |
+| `training_advisor` | Loading a peer network by exact name, after consent | Asks the visitor before the first contact with this origin, loads only the network with exactly this name, runs it with the caller's own router (the manifest declares a fake router, `https://router.invalid/v1`, that must never be called) |
+| `broken_network` | Validation before any model call | Rejects it as invalid (SkillEscape: `INVALID_NETWORK`) and makes no model request |
+| `loop_a`, `loop_b` | Composition cycles | Stops the cycle (SkillEscape: `COMPOSITION_CYCLE`) |
+| `sly_probe` | Private context across origins | Passes no `sly_data` field unless the caller's network allows it explicitly; the probe reports which keys it received |
+| `chain_1` ... `chain_4` | Per-peer call limits | Each calls the next; a runtime with a limit of 3 calls per origin stops at the fourth (SkillEscape: `BUDGET_EXCEEDED`) |
+
+Run it locally (Node 22, no dependencies): `node tools/sito-prova.mjs`
+- `http://localhost:4180`: the test peer.
+- `http://localhost:4181`: the same files on another origin, to test deny lists (`ORIGIN_DENIED`).
+- `http://localhost:4182/v1`: a fake OpenAI-compatible router, to test bring-your-own-key flows without real keys.
+- `GET /__log` on any port lists the requests received, headers included, so you can check that keys and private context never reach the peer; `DELETE /__log` clears it. Use fake keys only. The server listens on 127.0.0.1 only; ports change with `PEER_PORT`, `DENIED_PORT`, `ROUTER_PORT`.
+
+To publish it, upload this folder (without the local server) to any static host with open CORS: GitHub Pages (add an empty `.nojekyll`) or Netlify (the `_headers` file opens CORS). The network URL is then `<base>/training_advisor`, where `<base>` holds `agent-manifest.json`.
+
+---
+
 # Sito di prova
 
 Un secondo sito, su un'altra origine, che pubblica reti di agenti come semplici file. Serve a provare le regole di conformità di `docs/agentic-web.md`. I corsi elencati sono inventati, solo esempi.
