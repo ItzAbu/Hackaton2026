@@ -3,11 +3,73 @@ import { api } from "./api";
 import { funnel, isConcluded, puzzleStats } from "./benchmark";
 import { settleInPool } from "./pool";
 import { gameKey, gameOptions } from "./customGames";
-import { ROLE_LABEL, mmss } from "./format";
+import { ROLE_LABEL, mmss, shortDate } from "./format";
+import { loadSeen } from "./localstore";
 import { Link } from "./router";
 import type { CandidateDetail, CandidateListItem, CandidateStatus } from "./types";
 import { Onboarding } from "./Onboarding";
 import { ErrorBox, Loader, StatusBadge, latestDate, relDate, focusOnMount } from "./ui";
+
+const STALE_MS = 3 * 24 * 60 * 60 * 1000;
+const MAX_TODOS = 5;
+
+export interface Todo { id: string; name: string; what: string; action: string }
+
+/** Che cosa aspetta una persona dell'azienda, dal più utile: report non aperti, inviti fermi da tre giorni, inviti scaduti. */
+export function todosOf(rows: CandidateListItem[], seen: Set<string>, now: number): Todo[] {
+  const waiting = rows
+    .filter((c) => c.status === "invited" || c.status === "consented")
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  // chi ha già un altro invito più recente non va richiamato per quello scaduto
+  const invitedAgain = (c: CandidateListItem) => rows.some((o) => o.email === c.email && o.createdAt > c.createdAt);
+  const todo = (list: CandidateListItem[], action: string, what: (c: CandidateListItem) => string) =>
+    list.map((c) => ({ id: c.id, name: c.name, what: what(c), action }));
+  return [
+    ...todo(rows.filter((c) => isConcluded(c) && !seen.has(c.id)).sort((a, b) => latestDate(b).localeCompare(latestDate(a))),
+      "Leggi il report", (c) => `Report nuovo del ${shortDate(latestDate(c))}`),
+    ...todo(waiting.filter((c) => c.inviteUrl && now - Date.parse(c.createdAt) > STALE_MS),
+      "Rimanda l'invito", (c) => `Invitato il ${shortDate(c.createdAt)}, ${c.status === "invited" ? "non ha ancora dato il consenso" : "ha dato il consenso ma non ha iniziato"}`),
+    ...todo(waiting.filter((c) => !c.inviteUrl && !invitedAgain(c)),
+      "Apri l'invito", (c) => `Invito del ${shortDate(c.createdAt)} scaduto senza giocare`),
+  ];
+}
+
+function Todos({ rows }: { rows: CandidateListItem[] }) {
+  const [all] = useState(() => todosOf(rows, loadSeen(), Date.now()));
+  const more = all.length - MAX_TODOS;
+  return (
+    <section className="co-card" aria-labelledby="co-h-todo">
+      <h2 className="co-h2" id="co-h-todo">Da fare adesso</h2>
+      {rows.length === 0 ? (
+        <div className="co-empty">
+          <p className="co-lead">Invita il primo candidato: riceverà un link per giocare e qui vedrai i risultati.</p>
+          <Link to="/company/candidates?new=1" className="co-btn co-btn-primary">Invita il primo candidato</Link>
+        </div>
+      ) : all.length === 0 ? (
+        <p className="co-muted">Niente in sospeso: hai letto tutti i report e nessun invito è fermo.</p>
+      ) : (
+        <ul className="co-list">
+          {all.slice(0, MAX_TODOS).map((t) => (
+            <li key={t.id} className="co-list-row">
+              <span>
+                <strong>{t.name}</strong>
+                <span className="co-caption co-block">{t.what}</span>
+              </span>
+              <Link to={`/company/candidates/${t.id}`} className="co-btn co-btn-secondary">
+                {t.action}<span className="co-sr"> di {t.name}</span>
+              </Link>
+            </li>
+          ))}
+          {more > 0 && (
+            <li className="co-list-row">
+              <Link to="/company/candidates">{more === 1 ? "Un'altra cosa da fare" : `Altre ${more} cose da fare`} nell'elenco dei candidati</Link>
+            </li>
+          )}
+        </ul>
+      )}
+    </section>
+  );
+}
 
 function Funnel({ rows }: { rows: CandidateListItem[] }) {
   const { steps, stops } = funnel(rows);
@@ -103,11 +165,11 @@ function HardPuzzles({ rows }: { rows: CandidateListItem[] }) {
 }
 
 const STATUS_COLOR: Record<CandidateStatus, string> = {
-  invited: "#a7b0aa",
+  invited: "var(--se-track)",
   consented: "#7b98c4",
-  playing: "#f5c400",
-  finished: "#1565c0",
-  expired: "#0b1f4d",
+  playing: "var(--se-lamp)",
+  finished: "var(--se-blue)",
+  expired: "var(--se-ink)",
 };
 const STATUS_NAME: Record<CandidateStatus, string> = {
   invited: "Invitati",
@@ -259,12 +321,8 @@ export function OverviewPage() {
   if (rows.length === 0) {
     return (
       <div className="co-stack">
-      <Onboarding rows={rows} />
-      <div className="co-card co-empty">
-        <h2 className="co-h2">Nessun candidato per ora</h2>
-        <p className="co-lead">Invita il primo candidato: riceverà un link per giocare la stanza e qui vedrai i risultati.</p>
-        <Link to="/company/candidates" className="co-btn co-btn-primary">Invita il primo candidato</Link>
-      </div>
+        <Todos rows={rows} />
+        <Onboarding rows={rows} />
       </div>
     );
   }
@@ -285,6 +343,7 @@ export function OverviewPage() {
 
   return (
     <div className="co-stack">
+      <Todos rows={rows} />
       <Onboarding rows={rows} />
       {options.length > 1 && (
         <div className="co-toolbar">

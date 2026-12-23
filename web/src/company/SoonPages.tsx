@@ -18,27 +18,6 @@ export function PositionsPage() {
   );
 }
 
-export function ReportsPage() {
-  return (
-    <ComingSoon title="Report" intro="Qui potrai esportare i risultati e confrontare i candidati.">
-      <section className="co-card">
-        <div className="co-row-between">
-          <h2 className="co-h2">Esporta e confronta</h2>
-          <span className="co-actions">
-            <SoonButton>Esporta PDF</SoonButton>
-            <SoonButton>Esporta CSV</SoonButton>
-          </span>
-        </div>
-        <div className="co-form-grid">
-          <SoonField label="Candidato A" type="select" value="Seleziona un candidato" />
-          <SoonField label="Candidato B" type="select" value="Seleziona un candidato" />
-        </div>
-        <p className="co-muted">Il confronto è un supporto alla decisione: decide una persona.</p>
-      </section>
-    </ComingSoon>
-  );
-}
-
 export function TeamPage() {
   return (
     <ComingSoon title="Team" intro="Qui potrai invitare i colleghi e assegnare i ruoli.">
@@ -55,4 +34,3 @@ export function TeamPage() {
     </ComingSoon>
   );
 }
-

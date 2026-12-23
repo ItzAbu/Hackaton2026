@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { api } from "./api";
 import { gameKey, gameName, gameOptions } from "./customGames";
 import { STATUS_LABEL, mmss, shortDate } from "./format";
@@ -36,6 +36,9 @@ export function ListPage() {
   // Dalla pagina Giochi: /company/candidates?role=<ruolo>&new=1 (o ?game=<gioco composto>) apre l'invito con il ruolo scelto.
   const params = new URLSearchParams(location.search);
   const [formOpen, setFormOpen] = useState(params.has("new"));
+  // Quante volte si è arrivati con ?new: ogni volta il modulo è aperto e il fuoco va sul nome
+  const [asked, setAsked] = useState(params.has("new") ? 1 : 0);
+  const nameRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const { games, customGames, error: gamesError } = useGames();
@@ -71,6 +74,20 @@ export function ListPage() {
     history.replaceState(history.state, "", all ? `${LIST_PATH}?${all}` : LIST_PATH);
     rememberList(search, query);
   }, [statusFilter, roleFilter, sort, query]);
+
+  // "Invita candidato" del menu, premuto quando si è già in questa pagina
+  useEffect(() => {
+    const onNavigate = () => {
+      if (location.pathname !== LIST_PATH || !new URLSearchParams(location.search).has("new")) return;
+      setFormOpen(true);
+      setAsked((n) => n + 1);
+    };
+    window.addEventListener("popstate", onNavigate);
+    return () => window.removeEventListener("popstate", onNavigate);
+  }, []);
+  useEffect(() => {
+    if (asked) nameRef.current?.focus();
+  }, [asked]);
 
   // I selezionati restano visibili anche se i filtri nascondono le loro righe
   const picked = (rows ?? []).filter((c) => selected.includes(c.id));
@@ -166,7 +183,7 @@ export function ListPage() {
             <div className="co-form-grid">
               <label className="co-field">
                 <span>Nome</span>
-                <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} autoComplete="off" />
+                <input ref={nameRef} value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} autoComplete="off" />
               </label>
               <label className="co-field">
                 <span>Email</span>

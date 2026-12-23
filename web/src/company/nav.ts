@@ -1,64 +1,88 @@
 import { roleName } from "./format";
+
 export interface NavItem {
   to: string;
   label: string;
-  soon?: boolean;
+  /** Titolo della pagina, se diverso dall'etichetta */
+  title?: string;
   /** Pagina fuori dall'area aziende: link normale a pagina intera */
   external?: boolean;
+  /** Funzione che non c'è ancora: l'indirizzo si apre, ma menu e schede non la mostrano */
+  soon?: boolean;
 }
 
-export const NAV: NavItem[] = [
-  { to: "/company", label: "Panoramica" },
-  { to: "/company/candidates", label: "Candidati" },
-  { to: "/company/compare", label: "Confronta" },
-  { to: "/company/games", label: "Giochi" },
-  { to: "/company/games/new", label: "Crea gioco" },
-  { to: "/company/rooms", label: "Le mie stanze" },
-  { to: "/company/positions", label: "Posizioni", soon: true },
-  { to: "/company/reports", label: "Report" },
-  { to: "/company/team", label: "Team", soon: true },
-  { to: "/company/privacy", label: "Privacy e dati" },
-  { to: "/company/settings", label: "Impostazioni" },
-  { to: "/company/review", label: "Lascia una recensione" },
-  { to: "/guida", label: "Chiedi alla guida", external: true },
-  { to: "/company/help", label: "Aiuto" },
+/** Voce di menu. Le schede sono le pagine della sezione; la prima è quella che apre il menu. */
+export interface NavSection extends NavItem {
+  tabs: NavItem[];
+}
+
+export const NAV: NavSection[] = [
+  { to: "/company", label: "Inizio", tabs: [] },
+  {
+    to: "/company/candidates", label: "Candidati", tabs: [
+      { to: "/company/candidates", label: "Elenco" },
+      { to: "/company/compare", label: "Confronto", title: "Confronta candidati" },
+      { to: "/company/reports", label: "Report" },
+      { to: "/company/positions", label: "Posizioni", soon: true },
+    ],
+  },
+  {
+    to: "/company/games", label: "Giochi", tabs: [
+      { to: "/company/games", label: "Tutti i giochi" },
+      { to: "/company/games/new", label: "Crea gioco" },
+      { to: "/company/rooms", label: "Le mie stanze" },
+    ],
+  },
+  {
+    to: "/company/settings", label: "Impostazioni", tabs: [
+      { to: "/company/settings", label: "Dati e piano" },
+      { to: "/company/privacy", label: "Privacy e dati" },
+      { to: "/company/team", label: "Team", soon: true },
+    ],
+  },
+  {
+    to: "/company/help", label: "Aiuto", tabs: [
+      { to: "/company/help", label: "Domande frequenti" },
+      { to: "/guida", label: "Guida", external: true },
+      { to: "/company/review", label: "Lascia una recensione" },
+    ],
+  },
 ];
 
-// Titolo e briciole di pane per un percorso (anche per le pagine non nel menu).
-export function describePath(path: string): { title: string; crumbs: { label: string; to?: string }[]; active: string } {
-  const home = { label: "Panoramica", to: "/company" };
-  let m: RegExpExecArray | null;
-  if (path === "/company") return { title: "Panoramica", crumbs: [{ label: "Panoramica" }], active: "/company" };
-  if (path === "/company/candidates")
-    return { title: "Candidati", crumbs: [home, { label: "Candidati" }], active: path };
-  if (/^\/company\/candidates\/[^/]+$/.test(path))
-    return {
-      title: "Dettaglio candidato",
-      crumbs: [home, { label: "Candidati", to: "/company/candidates" }, { label: "Dettaglio" }],
-      active: "/company/candidates",
-    };
-  if (path === "/company/compare")
-    return { title: "Confronta candidati", crumbs: [home, { label: "Candidati", to: "/company/candidates" }, { label: "Confronta" }], active: path };
-  if (path === "/company/games") return { title: "Giochi", crumbs: [home, { label: "Giochi" }], active: path };
-  if (path === "/company/games/new")
-    return { title: "Crea gioco", crumbs: [home, { label: "Giochi", to: "/company/games" }, { label: "Crea gioco" }], active: path };
-  if (/^\/company\/games\/[^/]+\/edit$/.test(path))
-    return {
-      title: "Modifica gioco",
-      crumbs: [home, { label: "Giochi", to: "/company/games" }, { label: "Modifica" }],
-      active: "/company/games",
-    };
-  if ((m = /^\/company\/games\/([^/]+)$/.exec(path)))
-    return { title: "Dettaglio gioco", crumbs: [home, { label: "Giochi", to: "/company/games" }, { label: roleName(m[1]) }], active: "/company/games" };
-  if (path === "/company/rooms/new" || /^\/company\/rooms\/[^/]+\/edit$/.test(path)) {
-    const isNew = path === "/company/rooms/new";
-    return {
-      title: isNew ? "Crea stanza" : "Modifica stanza",
-      crumbs: [home, { label: "Le mie stanze", to: "/company/rooms" }, { label: isNew ? "Crea stanza" : "Modifica" }],
-      active: "/company/rooms",
-    };
-  }
-  const item = NAV.find((n) => n.to === path);
-  if (item) return { title: item.label, crumbs: [home, { label: item.label }], active: path };
-  return { title: "Pagina non trovata", crumbs: [home, { label: "Non trovata" }], active: "" };
+/** Pagine dentro una scheda, senza una scheda propria. */
+const INNER: { path: RegExp; tab: string; title: string; crumb?: string }[] = [
+  { path: /^\/company\/candidates\/[^/]+$/, tab: "/company/candidates", title: "Dettaglio candidato", crumb: "Dettaglio" },
+  { path: /^\/company\/games\/[^/]+\/edit$/, tab: "/company/games", title: "Modifica gioco", crumb: "Modifica" },
+  { path: /^\/company\/games\/[^/]+$/, tab: "/company/games", title: "Dettaglio gioco" },
+  { path: /^\/company\/rooms\/new$/, tab: "/company/rooms", title: "Crea stanza", crumb: "Crea stanza" },
+  { path: /^\/company\/rooms\/[^/]+\/edit$/, tab: "/company/rooms", title: "Modifica stanza", crumb: "Modifica" },
+];
+
+interface PathInfo {
+  title: string;
+  crumbs: { label: string; to?: string }[];
+  /** Indirizzo della voce di menu attiva, vuoto se nessuna */
+  active: string;
+  /** Schede da mostrare in alto; nelle pagine interne nessuna: ci sono le briciole */
+  tabs: NavItem[];
+}
+
+export function describePath(path: string): PathInfo {
+  const inner = NAV.some((s) => s.tabs.some((t) => t.to === path)) ? undefined : INNER.find((p) => p.path.test(path));
+  const page = inner?.tab ?? path;
+  const section = NAV.find((s) => s.to === page || s.tabs.some((t) => t.to === page));
+  if (!section) return { title: "Pagina non trovata", crumbs: [NAV[0], { label: "Non trovata" }], active: "", tabs: [] };
+  const trail: NavItem[] = section === NAV[0] ? [section] : [NAV[0], section];
+  const tab = section.tabs.find((t) => t.to === page);
+  if (tab && tab.to !== section.to) trail.push(tab);
+  const crumbs: PathInfo["crumbs"] = trail.map(({ label, to }) => ({ label, to }));
+  if (inner) crumbs.push({ label: inner.crumb ?? roleName(path.split("/")[3]) });
+  else delete crumbs[crumbs.length - 1].to;
+  const last = trail[trail.length - 1];
+  return {
+    title: inner?.title ?? tab?.title ?? last.label,
+    crumbs,
+    active: section.to,
+    tabs: inner ? [] : section.tabs.filter((t) => !t.soon),
+  };
 }

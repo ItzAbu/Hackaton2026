@@ -12,7 +12,7 @@ export function NotFound() {
       </svg>
       <h2 className="co-h2">Pagina non trovata</h2>
       <p className="co-muted">L'indirizzo non esiste o la pagina è stata spostata.</p>
-      <Link to="/company" className="co-btn co-btn-primary">Vai alla panoramica</Link>
+      <Link to="/company" className="co-btn co-btn-primary">Vai a Inizio</Link>
     </div>
   );
 }

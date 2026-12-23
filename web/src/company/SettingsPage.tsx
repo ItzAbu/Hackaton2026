@@ -168,7 +168,7 @@ export function SettingsPage() {
       <section className="co-card" aria-labelledby="set-plan-h">
         <h2 id="set-plan-h" className="co-h2">Piano</h2>
         <p><strong>Periodo di prova: nessun piano attivo</strong></p>
-        <p className="co-muted">L'attivazione dei piani arriverà presto. I candidati usano il servizio gratis.</p>
+        <p className="co-muted">Oggi non si paga. I piani partono il 30 aprile 2027: da quel giorno serve un abbonamento annuale. Chi gioca non paga mai.</p>
       </section>
       {toast.node}
     </div>

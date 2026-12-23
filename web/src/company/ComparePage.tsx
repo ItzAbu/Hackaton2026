@@ -9,7 +9,7 @@ import type { CandidateDetail } from "./types";
 import { ErrorBox, Loader, OwnRoomsNote, StatusBadge } from "./ui";
 
 // Quattro tonalità leggibili sul foglio bianco e con la lettera A-D in bianco sopra.
-const COLORS = ["#1565c0", "#9a5b00", "#0b1f4d", "#1c7a5c"];
+const COLORS = ["var(--se-blue)", "#9a5b00", "var(--se-ink)", "var(--se-ok)"];
 const MARKS = ["A", "B", "C", "D"];
 
 function readIds(): string[] {

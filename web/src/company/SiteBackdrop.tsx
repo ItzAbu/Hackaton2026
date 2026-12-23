@@ -1,4 +1,4 @@
-// Fondo di tutte le pagine pubbliche: il corridoio del gioco a luci spente, dietro al contenuto (docs/design.md).
+// Fondo di tutto il sito e delle aree con accesso: il corridoio del gioco a luci spente, dietro al contenuto (docs/design.md).
 // Finché il 3D non è pronto, o se non può funzionare, al suo posto c'è una foto scurita.
 import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { hasWebGL } from "../candidate/webgl";
@@ -23,6 +23,9 @@ export function doorAt(tops: number[], y: number, view: number, max: number): nu
   const prev = stops[next - 1];
   return next - 1 + (y - prev) / (stops[next] - prev);
 }
+
+/** Nell'editor delle stanze c'è un'anteprima 3D: una scena alla volta, qui resta la foto. */
+const PHOTO_ONLY = /^\/company\/rooms\/(new|[^/]+\/edit)$/;
 
 /** Si cammina solo nella home; nelle altre pagine si sta davanti alla prima porta. Chi scorre è .co-app, non la finestra. */
 function siteWalk(path: string): CorridorWalk {
@@ -79,7 +82,7 @@ export function SiteBackdrop({ path }: { path: string }) {
   return (
     <div className="sb" aria-hidden="true">
       <img src={HERO_IMAGE} alt="" />
-      {stage !== "photo" && (
+      {stage !== "photo" && !PHOTO_ONLY.test(path) && (
         <Fallback>
           <Suspense fallback={null}>
             <div className={`sb-3d${stage === "ready" ? " is-ready" : ""}`}>

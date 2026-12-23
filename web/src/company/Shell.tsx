@@ -57,6 +57,13 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
     document.title = `${info.title} · ${PRODUCT_NAME}`;
   }, [info.title]);
 
+  /** Al modulo d'invito, tenendo i filtri dell'elenco. Se l'elenco è già aperto ci pensa lui (ListPage). */
+  function invite() {
+    closeIfNarrow();
+    const list = listPath();
+    navigate(`${list}${list.includes("?") ? "&" : "?"}new=1`);
+  }
+
   const hasUser = !!localStorage.getItem("candidateToken");
 
   function logout() {
@@ -74,6 +81,9 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
           <Link to="/company" className="co-brand">
             <BrandLogo height={34} />
           </Link>
+          <button type="button" className="co-btn co-btn-secondary co-side-invite" onClick={invite}>
+            Invita<span> candidato</span>
+          </button>
           <button
             type="button"
             className="co-iconbtn co-menu-toggle"
@@ -86,19 +96,14 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
           </button>
         </div>
         <nav id="co-nav" className="co-nav" onClick={closeIfNarrow} aria-label="Menu principale">
-          {NAV.map((n) => n.external ? (
-            <a key={n.to} href={n.to} className="co-nav-item">
-              <span>{n.label}</span>
-            </a>
-          ) : (
+          {NAV.map((n) => (
             <Link
               key={n.to}
               to={n.to}
               className={`co-nav-item${info.active === n.to ? " co-nav-active" : ""}`}
-              aria-current={info.active === n.to ? "page" : undefined}
+              aria-current={info.active !== n.to ? undefined : path === n.to ? "page" : "true"}
             >
-              <span>{n.label}</span>
-              {n.soon && <span className="co-soon-tag">Presto</span>}
+              {n.label}
             </Link>
           ))}
         </nav>
@@ -139,6 +144,15 @@ export function Shell({ path, children }: { path: string; children: ReactNode })
             )}
           </div>
         </header>
+        {info.tabs.length > 0 && (
+          <nav className="co-tabs co-sections" aria-label="Pagine della sezione">
+            {info.tabs.map((t) => t.external ? (
+              <a key={t.to} href={t.to} className="co-tab">{t.label}</a>
+            ) : (
+              <Link key={t.to} to={t.to} className="co-tab" aria-current={path === t.to ? "page" : undefined}>{t.label}</Link>
+            ))}
+          </nav>
+        )}
         <main id="co-main" className="co-main" tabIndex={-1}>
           {children}
         </main>

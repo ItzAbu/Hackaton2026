@@ -391,3 +391,7 @@ File: docs/design.md, web/src/company/landing/landing.css, web/src/company/route
 ## 2026-12-23 19:27 - cervello
 Home nuova: sette sezioni lungo il corridoio, due strade chiare all'inizio, menu con Inizia e Ho un invito.
 File: web/src/company/landing, web/src/company/brand/logo.css
+
+## 2026-12-23 19:41 - cervello
+Area aziende: menu da 5 voci con schede, Inizio con le cose da fare, corridoio fermo ai bordi di tutte le aree.
+File: web/src/company/nav.ts, web/src/company/Shell.tsx, web/src/company/OverviewPage.tsx

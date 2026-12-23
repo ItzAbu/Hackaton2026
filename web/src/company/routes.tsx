@@ -34,12 +34,6 @@ function isPublic(path: string): boolean {
   return path === "/" || path === "/privacy" || path === "/help" || path === "/roadmap" || path === "/demo" || path === "/company/privacy" || path === "/company/help";
 }
 
-/** Pagine con la veste del sito e il corridoio dietro: tutte tranne le aree con accesso. */
-export function isSite(path: string, companyToken: boolean): boolean {
-  if (path === "/company/privacy" || path === "/company/help") return !companyToken;
-  return !/^\/(company|admin)(\/|$)|^\/candidate(\/(company|review|account))?$/.test(path);
-}
-
 // Il sito ha quattro parti: pubblica ("/", "/privacy", "/help"), aziende ("/company"),
 // portale candidato ("/candidate") e amministrazione del servizio ("/admin"). Il gioco è "/play" (frontend).
 export default function CompanyRoutes() {
@@ -63,7 +57,7 @@ export default function CompanyRoutes() {
   return (
     <>
       {/* Fuori da Suspense: passando da una pagina all'altra il corridoio non si ricrea. Fuori da .co-app: non ne copre la barra di scorrimento */}
-      {isSite(path, !!getToken()) && <SiteBackdrop path={path} />}
+      <SiteBackdrop path={path} />
       <div className="co-app">
         <Suspense fallback={<Loader />}>
           {area}

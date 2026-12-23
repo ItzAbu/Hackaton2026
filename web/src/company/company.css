@@ -68,12 +68,21 @@ h3.co-caption, h4.co-caption { margin: 0 0 6px; font-size: 1.125rem; line-height
 .co-row-between:last-child { margin-bottom: 0; }
 .co-row-between .co-h2 { margin-bottom: 0; }
 
-/* ===== Struttura: menu a sinistra, contenuto sul fondo chiaro ===== */
+/* ===== Struttura: menu scuro a sinistra, titolo bianco sul corridoio (SiteBackdrop.tsx), contenuto su un foglio pieno ===== */
+/* Le parti scure cambiano i token: voci, pulsanti e menu a comparsa che ci stanno dentro si adattano da soli */
+.co-app :is(.co-side, .co-topbar, .cp-top) { --se-ink: #fff; --se-ink-2: #fff; --muted: #fff; --accent: #fff; --se-edge: #fff; --se-seam: #2a3547; --se-track: #8d98a8; --se-sheet: #1b2533; --se-plate: #2a3547; color: #fff; }
+.co-app :is(.co-side, .cp-top) { --se-ink-2: #c5cede; --muted: #c5cede; background: #05080f; }
+.co-app :is(.co-side, .co-topbar, .cp-top) :focus-visible { outline-color: #fff; }
+.co-side .ad-nav-count { color: #05080f; }
 .co-shell { display: grid; grid-template-columns: 224px minmax(0, 1fr); min-height: 100%; }
-.co-side { position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; gap: 22px; padding: 20px 0; border-right: 1px solid var(--se-seam); }
-.co-side-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px 0 24px; }
+.co-side { position: sticky; top: 0; height: 100vh; overflow-y: auto; display: flex; flex-direction: column; gap: 22px; padding: 20px 0; }
+.co-side-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 8px; padding: 0 12px 0 24px; }
 .co-brand { display: flex; align-items: center; min-height: 44px; text-decoration: none; }
+/* Sempre in vista: sotto il marchio, accanto al menu sui telefoni */
+.co-side-invite { order: 1; flex: 1 0 100%; }
 .co-nav { display: flex; flex-direction: column; }
+.co-nav-group { margin: 18px 0 2px; padding: 0 12px 0 24px; font-size: .9375rem; line-height: 1.25; color: #9fabbf; }
+.co-nav-group:first-child { margin-top: 0; }
 /* Voce attiva: il tratto blu della linea sul bordo della colonna */
 .co-nav-item { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 12px 6px 24px; border-right: 4px solid transparent; line-height: 1.25; color: var(--se-ink-2) !important; text-decoration: none; }
 .co-nav-item:hover { color: var(--se-ink) !important; text-decoration: underline; }
@@ -83,11 +92,15 @@ h3.co-caption, h4.co-caption { margin: 0 0 6px; font-size: 1.125rem; line-height
 .co-iconbtn { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1.5px solid var(--se-edge); border-radius: var(--se-radius); background: none; color: var(--se-ink); }
 .co-iconbtn:hover { background: var(--se-sheet); }
 .co-content { min-width: 0; display: flex; flex-direction: column; }
-.co-topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space); width: 100%; max-width: 1120px; padding: 24px 40px 0; }
+/* Titolo, schede e foglio stanno sulla stessa colonna; attorno si vede il corridoio */
+.co-content > * { width: calc(100% - 32px); max-width: 1088px; margin-inline: 16px; }
+.co-topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space); padding: 24px 0 28px; }
 .co-topbar > :first-child { min-width: 0; }
 .co-crumbs ol { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; color: var(--muted); }
 .co-crumbs li + li::before { content: "/"; margin-right: 6px; }
-.co-main { width: 100%; max-width: 1120px; padding: 28px 40px 72px; outline: none; }
+.co-main { margin-bottom: 40px; padding: 28px 24px 40px; background: var(--se-cabinet); outline: none; }
+/* Schede della sezione: la prima riga del foglio */
+.co-sections { flex: none; padding: 8px 24px 0; background: var(--se-cabinet); }
 .co-user { position: relative; flex: none; }
 .co-userbtn { display: flex; align-items: center; min-height: 44px; padding: 4px 16px; border: 1.5px solid var(--se-edge); border-radius: var(--se-radius); background: none; color: var(--se-ink); font-weight: 500; }
 .co-userbtn:hover { background: var(--se-sheet); }
@@ -98,8 +111,11 @@ h3.co-caption, h4.co-caption { margin: 0 0 6px; font-size: 1.125rem; line-height
 @media screen and (min-width: 901px) {
   .co-shell:has(> .co-side:not(.co-side-open)) { grid-template-columns: max-content minmax(0, 1fr); }
   .co-side:not(.co-side-open) :is(.co-nav, .co-brand) { display: none; }
-  .co-side:not(.co-side-open) .co-side-top { padding: 0 12px; }
+  .co-side:not(.co-side-open) .co-side-top { flex-direction: column; padding: 0 12px; }
+  .co-side:not(.co-side-open) .co-side-invite { flex: none; }
+  .co-side:not(.co-side-open) .co-side-invite span { position: absolute; clip-path: inset(50%); }
 }
+@media screen and (min-width: 1440px) { .co-content > * { max-width: 1160px; margin-inline: 40px; } }
 
 /* ===== Fogli: bianchi, senza bordo. Le sezioni del dettaglio stanno invece direttamente sul fondo. ===== */
 .co-card { padding: 28px 32px 30px; background: var(--se-sheet); }
@@ -227,6 +243,8 @@ h3.co-caption, h4.co-caption { margin: 0 0 6px; font-size: 1.125rem; line-height
 .co-list-table .co-cell-bar { flex-direction: column-reverse; align-items: flex-start; gap: 8px; }
 .co-list-table td:nth-child(2) .co-caption { white-space: normal; overflow-wrap: anywhere; }
 .co-list-table strong { font-size: 1rem; font-weight: 600; }
+/* Celle di testo: vanno a capo */
+.co-table-text :is(th, td) { white-space: normal; vertical-align: top; overflow-wrap: break-word; hyphens: auto; }
 .co-cmp th, .co-cmp td { min-width: 140px; white-space: normal; vertical-align: top; }
 .co-cmp tbody th { min-width: 180px; color: var(--muted); }
 .co-cmp-mark { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 4px; border-radius: 50%; color: #fff; font-weight: 600; }
@@ -287,7 +305,7 @@ p.co-banner { display: block; }
 .co-hard li { display: grid; grid-template-columns: minmax(0, 1fr) 160px 120px; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--se-seam); }
 
 /* ===== Dettaglio candidato ===== */
-.co-detail-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px 32px; margin-top: -18px; }
+.co-detail-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px 32px; }
 .co-detail-head > div:first-child { flex: 1 1 380px; min-width: 0; overflow-wrap: anywhere; color: var(--muted); }
 .co-detail-head .co-badge { margin-left: 6px; vertical-align: top; color: var(--se-ink); }
 .co-detail-head .co-actions { margin-top: 0; }
@@ -372,25 +390,33 @@ p.co-banner { display: block; }
 
 /* ===== Schermi piccoli (solo schermo: un foglio A4 è largo circa 700 px e userebbe queste regole) ===== */
 @media screen and (max-width: 1080px) {
-  .co-topbar { padding: 24px 28px 0; }
-  .co-main { padding: 28px 28px 64px; }
+  .co-content > * { width: calc(100% - 16px); margin-inline: 8px; }
+  .co-main { padding: 28px 20px 40px; }
+  .co-sections { padding-inline: 20px; }
   .co-cols { grid-template-columns: minmax(0, 1fr); }
 }
 @media screen and (max-width: 900px) {
   .co-shell { grid-template-columns: minmax(0, 1fr); align-content: start; }
-  .co-side { position: static; height: auto; gap: 0; padding: 10px 0; border-right: 0; }
-  .co-side-top { padding: 0 28px; }
-  .co-nav { display: none; margin-top: 10px; border-block: 1px solid var(--se-seam); padding: 8px 0; }
+  /* Resta in alto mentre si scorre: il fuoco non deve finirci sotto */
+  .co-app:has(> .co-shell) { scroll-padding-top: 80px; }
+  .co-side { z-index: 30; height: auto; max-height: 100vh; gap: 0; padding: 10px 0; }
+  .co-side-top { flex-wrap: nowrap; padding: 0 28px; }
+  .co-side-invite { order: 0; flex: none; margin-left: auto; }
+  .co-nav { display: none; margin-top: 10px; border-top: 1px solid var(--se-seam); padding: 8px 0; }
   .co-side-open .co-nav { display: flex; }
   .co-nav-item { padding-left: 24px; border-right: 0; border-left: 4px solid transparent; }
   .co-nav-active { border-left-color: var(--se-blue); }
-  .co-topbar { padding-top: 12px; }
+  .co-nav-group { padding-left: 28px; }
+  .co-topbar { padding-block: 16px 24px; }
 }
 @media screen and (max-width: 720px) {
   .co-side-top { padding: 0 18px; }
   .co-nav-item { padding-left: 14px; }
-  .co-topbar { padding: 12px 18px 0; }
-  .co-main { padding: 24px 18px 56px; }
+  .co-nav-group { padding-left: 18px; }
+  .co-content > * { width: 100%; margin-inline: 0; }
+  .co-topbar { padding-inline: 18px; }
+  .co-main { padding: 24px 18px 40px; }
+  .co-sections { padding-inline: 18px; }
   .co-main, .co-topbar { overflow-wrap: anywhere; }
   .co-topbar .co-title { overflow-wrap: normal; }
   /* Il foglio arriva ai bordi dello schermo */
@@ -398,7 +424,6 @@ p.co-banner { display: block; }
   .co-card .co-card { margin-inline: 0; }
   .co-tabs { gap: 22px; }
   .co-detail > .co-tabs { margin-right: -18px; }
-  .co-detail-head { margin-top: -14px; }
   .co-detail-head .co-actions { width: 100%; }
   .co-detail-head .co-actions .co-btn { flex: 1 1 auto; }
   .co-dl, .co-funnel li, .co-hard li, .co-why, .co-metric { grid-template-columns: minmax(0, 1fr); }
@@ -414,7 +439,8 @@ p.co-banner { display: block; }
 }
 @media screen and (max-width: 560px) {
   .co-invite-card { flex-direction: column; }
-  .co-username { max-width: 110px; }
+  .co-username { max-width: 80px; }
+  .co-side-invite span { position: absolute; clip-path: inset(50%); }
 }
 @media (prefers-reduced-motion: reduce) {
   .co-app { scroll-behavior: auto; }
@@ -426,11 +452,11 @@ p.co-banner { display: block; }
 .co-print-title, .co-print-only { display: none; }
 @media print {
   html, body { background: #fff !important; }
-  .co-side, .co-topbar .co-user, .co-skip, .co-toast, .co-noprint, .co-app button { display: none !important; }
+  .co-side, .co-sections, .co-topbar .co-user, .co-skip, .co-toast, .co-noprint, .co-app button { display: none !important; }
   .co-shell, .co-content { display: block; }
   .co-app, .co-app *:not(i, .co-progress, .co-progress-fill) { background: #fff !important; color: #000 !important; }
   .co-app { overflow: visible; height: auto; font-size: .875rem; }
-  .co-topbar, .co-main { max-width: none; padding: 0; }
+  .co-content > * { width: auto; max-width: none; margin: 0; padding: 0; }
   .co-topbar { margin-bottom: 24px; }
   .co-title { font-size: 2rem; }
   .co-h2 { font-size: 1.35rem; }
