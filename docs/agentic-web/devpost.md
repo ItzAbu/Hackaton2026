@@ -4,7 +4,7 @@ Bozza preparata dal cervello il 23/12/2026. Da rileggere prima dell'invio: le pa
 
 ## Cosa chiede la gara (regolamento ufficiale letto il 23/12, cognizant-agenticweb.devpost.com/rules)
 - Consegna entro **11 gennaio 2027, 8:00 PST** (17:00 in Italia). Giuria fino al 18 gennaio, vincitori verso il 19.
-- **Site URL: metti `https://<sito>/guida`.** La giuria lancia il controllo ufficiale (`conformance/check_site.mjs` del repository cognizant-ai-labs/agentic-web) sulla colonna "Site URL" (riserva: "Try it out links"). Con la home o con l'URL della rete il controllo apre la home, non trova la chat e il primo passaggio fallisce; con `/guida` passa (prova del 23/12 in `controllo-ufficiale.txt`).
+- **Site URL: metti `https://<sito>/guida`.** La giuria lancia il controllo ufficiale (`conformance/check_site.mjs` del repository cognizant-ai-labs/agentic-web) sulla colonna "Site URL" (riserva: "Try it out links"). Dal 23/12 il controllo passa con tutti e tre gli indirizzi (la home, l'URL della rete, `/guida`), perché su ogni pagina pubblica c'è il pulsante "Chat with the guide" (prove in `controllo-ufficiale.txt`). `/guida` resta il migliore: porta la giuria direttamente nella chat, in inglese se il browser è in inglese.
 - Il sito deve avere: il file `.json` della rete, pubblico e conforme; un runtime che la esegue nel browser; un'interfaccia per usarla; facoltativa, un'interfaccia per modello e chiavi; la rete deve agire sul sito (noi: MCP e create_game), facoltativo con altri siti. Pubblico, gratuito e funzionante fino alla fine della giuria.
 - Testo di presentazione, almeno una schermata, video **sotto i 2 minuti** su YouTube pubblico: il progetto che gira nel browser e tu che lo spieghi; niente marchi di altri né musica protetta senza permesso. Tutto in inglese (o tradotto).
 - Progetto nuovo o aggiornato in modo significativo dopo l'11/11/2026: SkillEscape è nato il 17/12/2026, quindi è nuovo.
@@ -23,6 +23,7 @@ SkillEscape lets companies assess candidates with 3D escape rooms built around r
 ### What it does
 - **SkillEscape is an agent site.** It publishes a public, data-only agent network (`skillescape_guide`) with two agents: `guide`, the front agent, and `room_catalog`, grounded in the live room catalog through a public read-only MCP server.
 - **"Ask the guide" runs in the browser.** The page `/guida` runs the network in JavaScript: it validates the network before any model call, delegates between agents, calls MCP tools and streams the answer, with a visible trace of every step.
+- **One click from any page.** A "Chat with the guide" button on every public page opens the same chat in place, so a visitor (or the organizers' check) can start from the home page. The guide speaks English and Italian.
 - **Pluggable inference.** By default the site's own router answers (key kept on the server, with per-IP and daily spending limits). Visitors can bring their own key (BYOK) for an allowed OpenAI-compatible router, including Mozilla Otari. The key is stored only in their browser (one click deletes it); SkillEscape's server relays it to the chosen router without storing or logging it, and it never goes to partner networks or any other site.
 - **Composable with other sites.** With the visitor's consent the guide loads an exact named network from another origin (our demo partner `training_advisor`) and runs it locally with SkillEscape's router. Private context does not cross the boundary unless a field is explicitly allowed.
 - **User-owned writes.** A logged-in company can ask the guide to create a game from the suggested rooms. The runtime, not the model, shows the destination and the arguments and waits for confirmation; then it shows the receipt.
@@ -48,9 +49,9 @@ SkillEscape was started on 17 December 2026, after the challenge opened (decisio
 Keeping one strict rule from the original product, room solutions exist only on the server, while publishing instructions that are public by design. The agents only see public catalog data; scoring stays on the server.
 
 ### Accomplishments
-- The organizers' own Stage 1 conformance check (`conformance/check_site.mjs`) passes on the guide page with result PASS: no file or page check fails (the page runs the network, a real model request, a grounded capability, partner consent, key handling).
+- The organizers' own Stage 1 conformance check (`conformance/check_site.mjs`) passes with result PASS from the home page, the network URL and the guide page: no file or page check fails (the page runs the network, a real model request, a grounded capability, partner consent, key handling).
 - All seven interoperability checks of the MVP profile pass in an automated end-to-end browser test against a second site on other origins: published network, in-browser execution with the site router, internal agent + MCP + confirmed site action, a cross-origin network after consent, BYOK isolation, private-context isolation, and visible errors (invalid network, cycle, limit, denied origin, missing network, refused consent). Every step has a screenshot.
-- 857 server tests and 456 web tests pass; 132 of them cover the agentic part (100 for the browser runtime and the guide page, 32 for the server endpoints).
+- 857 server tests and 463 web tests pass; 139 of them cover the agentic part (107 for the browser runtime and the guide, 32 for the server endpoints).
 - A security review of our own runtime found eight issues, for example an external network could point an "MCP" tool at another route of our site; all were fixed with tests before submission.
 - No new dependencies: the runtime is about 1,400 lines of plain TypeScript on top of the existing stack.
 
@@ -71,7 +72,7 @@ react, typescript, three.js, vite, node.js, fastify, prisma, sqlite, mcp, json-s
 | --- | --- | --- |
 | 0:00-0:12 | Home di SkillEscape | "SkillEscape lets companies assess candidates with 3D escape rooms built on real job tasks. Today it is also an open agent site." |
 | 0:12-0:25 | `agent-manifest.json` e la rete nel browser | "We publish a data-only agent network: a front agent, the guide, and a room catalog agent grounded through a public MCP server." |
-| 0:25-0:50 | /guida: domanda sull'elettricista, traccia aperta | "The network runs right here in the browser. It validates the network, the guide delegates to the catalog, the catalog calls MCP, and every step is in the trace." |
+| 0:25-0:50 | Clic su "Chat with the guide" nella home (o /guida?lang=en): domanda sull'elettricista, traccia aperta | "The network runs right here in the browser. It validates the network, the guide delegates to the catalog, the catalog calls MCP, and every step is in the trace." |
 | 0:50-1:10 | Consenso e `training_advisor` | "With my consent, the guide loads an exact named network from another site and runs it locally, with our router. No keys and no private context go to that site." |
 | 1:10-1:30 | Conferma di `create_game` e ricevuta | "Writes are owned by the user: the runtime shows the destination and arguments, I confirm, and I get a receipt." |
 | 1:30-1:45 | Errori: ciclo, rete non valida, origine negata | "Invalid networks, cycles, budgets and denied origins fail closed, with visible errors." |
@@ -83,4 +84,5 @@ react, typescript, three.js, vite, node.js, fastify, prisma, sqlite, mcp, json-s
 3. Pubblicare il secondo sito (`tools/sito-prova/README.md`).
 4. Lanciare il controllo ufficiale sul sito pubblico e controllare che dica `Result: PASS`: `node conformance/check_site.mjs https://<sito>/guida` dalla cartella del repository cognizant-ai-labs/agentic-web (Node 22 e Chrome; su Linux non da root, perché Chrome deve tenere la sandbox).
 5. Registrare il video (sotto i 2 minuti, la tua voce, in inglese), caricarlo su YouTube come pubblico.
+   Schermate per la galleria (in inglese, dal sito pubblicato con il modello vero, `?lang=en`, finestra 1280×800): 1) la home con il pulsante "Chat with the guide"; 2) la risposta sull'elettricista con la traccia aperta; 3) la conferma di create_game con destinazione e identificativo; 4) la ricevuta; 5) la finestra di consenso per `training_advisor`; 6) un errore visibile (per esempio il ciclo, dal sito di prova). Quelle in `schermate/` vengono dalla prova automatica in italiano col modello finto: tienile come prova, non per la galleria.
 6. Su Devpost: **Site URL `https://<sito>/guida`**, anche tra i "Try it out links"; testo e schermate da questo file; se siete in due, entrambi nel team. Inviare entro il 9 gennaio e tenere il sito online almeno fino al 18 gennaio.

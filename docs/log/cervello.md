@@ -234,3 +234,7 @@ File: server/src/agentic/public.ts, server/src/agentic/public.test.ts, web/src/g
 ## 2026-12-23 09:32 - cervello
 README in inglese del sito di prova, presentato come strumento per la comunità (criterio Potential Impact); sezione Shared with the community nella bozza Devpost; ruflo: swarm del frontend e decisioni del 23/12 in memoria.
 File: tools/sito-prova/README.md, docs/agentic-web/devpost.md
+
+## 2026-12-23 09:51 - cervello
+Controllo ufficiale della giuria PASS con home, URL della rete e /guida (rapporti in controllo-ufficiale.txt); prova nel browser 7/7; web 463/463, server 857/857; bozza Devpost, README in inglese sulla parte agentica, decisioni e CLAUDE.md aggiornati.
+File: docs/agentic-web/controllo-ufficiale.txt, docs/agentic-web/prove.md, docs/agentic-web/devpost.md, README.md, CLAUDE.md, docs/log/decisioni.md

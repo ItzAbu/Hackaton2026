@@ -30,7 +30,7 @@ Stack: web = Vite, React, TypeScript, three.js con @react-three/fiber; server = 
 - SkillEscape pubblica la rete `skillescape_guide` (agenti `guide` e `room_catalog`): /agent-manifest.json, /links.json, /agents/skillescape_guide.network.json; MCP in sola lettura POST /api/agentic/mcp; router del modello /api/agentic/llm e BYOK /api/agentic/byok (codice in server/src/agentic/). La pagina /guida esegue la rete nel browser (web/src/agentic/).
 - Variabili `AGENTIC_*` in server/.env.example, tutte facoltative; `AGENTIC_LLM_BASE_URL=mock` per sviluppo e test.
 - Regole: nelle istruzioni degli agenti mai soluzioni, mai dati dei candidati; le scritture (crea gioco) solo dopo conferma dell'utente; reti di altri siti solo con il consenso; chiavi e dati privati mai verso altri siti.
-- Controllo ufficiale del primo passaggio: `conformance/check_site.mjs` del repository cognizant-ai-labs/agentic-web; PASS su /guida (23/12, docs/agentic-web/prove.md). Su Devpost il Site URL è `https://<sito>/guida`: con la home o con l'URL della rete fallisce. La chat ha i segni `data-agent-check` (input, send): non toglierli.
+- Controllo ufficiale del primo passaggio: `conformance/check_site.mjs` del repository cognizant-ai-labs/agentic-web; PASS con la home, con l'URL della rete e con /guida (23/12, docs/agentic-web/prove.md), grazie al pulsante "Chat con la guida" delle pagine pubbliche (web/src/guide/GuideLauncher.tsx): non toglierlo. Su Devpost il Site URL è `https://<sito>/guida`. La chat ha i segni `data-agent-check` (input, send): non toglierli. Guida in italiano e inglese (web/src/guide/i18n.ts).
 - Plugin ponytail (minimalismo) attivo per il progetto in .claude/settings.json.
 
 ## Piano backend in corso (18/12, notte)
@@ -48,7 +48,6 @@ Stack: web = Vite, React, TypeScript, three.js con @react-three/fiber; server = 
 ### Aperto
 - Branch frontend e backend uniti: Fase 0 e Fase A del Piano 2 fatte (task 1-3, vedi docs/stato-backend.md); resta il link in web/src/pages/HomePage.tsx:24 da portare su /login. La VR usa il Meta Quest 3: il relay per il telefono non serve più.
 - Eventi di uscita dallo schermo intero: dato nuovo, serve l'accordo di entrambi.
-- Favicon mancante in web/index.html (frontend): richiesta in docs/stato-backend.md.
 - Prova online spenta il 18/12 su richiesta: nessun tunnel Cloudflare. Server locale sulla 3100 (server/prisma/public.db, web/dist) riavviato con il login unico.
 
 ### Piano 2 (18/12): login, VR in ogni parte, tutto all'azienda, parti "Presto". IN ATTESA DEL VIA

@@ -175,3 +175,9 @@ Piano dell'utente (SkillEscape_piano_completo.md), via libera a fare tutto duran
 - Router predefinito neutrale (formato OpenAI chat completions, quello della specifica): fornitore, modello e chiave li sceglie l'utente con le variabili d'ambiente. Senza chiave il sito lo dice; il modello finto serve solo ai test.
 - Dati nuovi in docs/dati.md ("Guida agentica"): domande non salvate, chiave BYOK solo nel browser, nessun dato dei candidati agli agenti.
 - Plugin ponytail (minimalismo) per tutti gli agenti.
+
+## 23/12/2026 (mattina): guida per la giuria in inglese, chat da ogni pagina
+- Site URL su Devpost: `https://<sito>/guida`. Il controllo ufficiale della giuria passa anche con la home e con l'URL della rete, grazie al pulsante "Chat con la guida" delle pagine pubbliche. Il pulsante apre la guida nella stessa pagina e il runtime si scarica solo al clic.
+- Guida in italiano e inglese: vince `?lang`, poi la scelta salvata, poi la lingua del browser. La preferenza resta solo nel browser (riga in docs/dati.md); il resto del sito resta in italiano.
+- Avviso P4 del controllo accettato: il controllo conta ogni chiamata MCP come scrittura, anche le letture.
+- Sito di prova documentato in inglese come strumento per chi scrive altri runtime; Otari con il modello `alibaba/qwen3.8-flash`, come consiglia la documentazione della gara.

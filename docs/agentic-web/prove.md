@@ -14,13 +14,16 @@ Generato da `web/scripts/prova-agentic.mjs` il 2026-12-23, con il modello finto 
 
 ## Controllo ufficiale del primo passaggio (23/12)
 
-Lo script della giuria, `conformance/check_site.mjs` del repository cognizant-ai-labs/agentic-web, lanciato sul nostro sito in locale (`--local-site`, server configurato come in produzione con un router a pagamento finto): **Result: PASS** su `/guida`. Avvisi: l'URL è una pagina e non l'URL della rete, http in locale, una chiamata MCP di sola lettura partita senza domanda (il nostro MCP è sulla stessa origine: la specifica chiede il consenso solo per quelli di terzi). Rapporto completo in [controllo-ufficiale.txt](controllo-ufficiale.txt).
+Lo script della giuria, `conformance/check_site.mjs` del repository cognizant-ai-labs/agentic-web, lanciato sul nostro sito in locale (`--local-site`, server configurato come in produzione con un router a pagamento finto): **Result: PASS** con tutti e tre gli indirizzi, la home `/`, l'URL della rete `/skillescape_guide` e la pagina `/guida`. Sulla home e con l'URL della rete il controllo trova il pulsante "Chat with the guide", lo preme e usa la chat nella stessa pagina. Rapporti completi in [controllo-ufficiale.txt](controllo-ufficiale.txt).
 
-Con l'URL della rete (`/skillescape_guide`) o con la home il controllo apre la home, dove non c'è la chat: FAIL. Su Devpost il "Site URL" va quindi su `/guida`.
+Avvisi, nessuno bloccante:
+- S2: in locale si usa http; il sito pubblicato userà https.
+- P4: il controllo ferma ogni chiamata MCP e la conta come scrittura, anche la lettura `list_roles`; nessuna nostra azione è irreversibile. Il nostro MCP è sulla stessa origine: la specifica chiede il consenso solo per quelli di terzi.
+- S1, solo con `/guida`: l'indirizzo è una pagina e non l'URL di una rete, quindi il controllo verifica tutte le reti del manifest.
 
 Comando (Node 22 e Chrome; su Linux non da root):
 
 ```shell
 node conformance/check_site.mjs https://<sito>/guida
-node conformance/check_site.mjs http://127.0.0.1:3100/guida --local-site --chrome <chrome>
+node conformance/check_site.mjs http://127.0.0.1:3100/ --local-site --chrome <chrome>
 ```

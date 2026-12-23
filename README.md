@@ -4,6 +4,23 @@ Piattaforma web con cui le aziende valutano i candidati tramite giochi: per ogni
 
 Dettagli del prodotto in `docs/prodotto.md`, piano in `docs/roadmap.md`.
 
+## Open agentic web (English)
+
+SkillEscape is also an agent site for the Open Agentic Web Challenge: it publishes a data-only agent network and runs it in the visitor's browser.
+
+| What | Where |
+| --- | --- |
+| Public files: manifest, links, network (CORS open) | `/agent-manifest.json`, `/links.json`, `/agents/skillescape_guide.network.json`; network URL `/skillescape_guide` |
+| Agents | `guide` (front agent) and `room_catalog`, grounded in the live room catalog through a read-only MCP server at `POST /api/agentic/mcp` |
+| Browser runtime (validation, delegation, consent, limits, confirmed writes, visible errors) | `web/src/agentic/` |
+| Chat UI in English and Italian: page `/guida` and a "Chat with the guide" button on every public page | `web/src/guide/` |
+| Server: public files, MCP, default model router with spending limits, BYOK relay | `server/src/agentic/` |
+| Second site for interoperability tests (consent, cycles, limits, private context) | `tools/sito-prova/` (README in English) |
+
+Run it locally with the development setup below and `AGENTIC_LLM_BASE_URL=mock` in `server/.env` (a fake model for tests), then open http://localhost:5173/guida. For a real model set `AGENTIC_LLM_BASE_URL`, `AGENTIC_LLM_API_KEY` and `AGENTIC_LLM_MODEL` (any OpenAI-compatible router, for example Mozilla Otari; see `server/.env.example`).
+
+Checks: `cd web && npm run build && node scripts/prova-agentic.mjs` runs the seven interoperability checks in a browser against the second site (results in `docs/agentic-web/prove.md`); the organizers' Stage 1 check is `node conformance/check_site.mjs <site>/guida` from the cognizant-ai-labs/agentic-web repository. Contract and rules (in Italian): `docs/agentic-web.md`.
+
 ## Avvio rapido (sviluppo)
 
 Serve **Node 24** (o almeno 22) con npm.
