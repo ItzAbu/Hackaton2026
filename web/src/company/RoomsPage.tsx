@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api } from "./api";
 import { relDate, ErrorBox, Loader, useToast } from "./ui";
 import { activitiesCount } from "./customGames";
+import { duplicate } from "./room-editor/draft";
 import { minutesLabel } from "./format";
 import { Link } from "./router";
 import type { CustomRoomItem } from "./types";
@@ -14,7 +15,7 @@ const statusText = (r: CustomRoomItem): string =>
 export function RoomsPage() {
   const { rooms, error, reload } = useCustomRooms();
   const [busy, setBusy] = useState<string | null>(null);
-  const [archiveError, setArchiveError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const toast = useToast();
 
   async function archive(r: CustomRoomItem) {
@@ -23,14 +24,26 @@ export function RoomsPage() {
       ? "Non si potrà più scegliere per altri giochi. I giochi che la usano già, gli inviti e i risultati restano."
       : "La bozza non si potrà più riaprire.";
     if (!window.confirm(`Archiviare "${name}"? ${after}`)) return;
-    setBusy(r.id);
-    setArchiveError(null);
-    try {
+    await act(r, async () => {
       await api.archiveCustomRoom(r.id);
-      toast.show(`"${name}" archiviata.`);
+      return `"${name}" archiviata.`;
+    });
+  }
+
+  const copy = (r: CustomRoomItem) => act(r, async () => {
+    const made = await api.createCustomRoom(duplicate((await api.customRoom(r.id)).draft));
+    return `Creata "${made.title}".`;
+  });
+
+  /** Un'azione su una stanza: poi l'elenco si ricarica e si dice com'è andata. */
+  async function act(r: CustomRoomItem, action: () => Promise<string>) {
+    setBusy(r.id);
+    setActionError(null);
+    try {
+      toast.show(await action());
       reload();
     } catch (e) {
-      setArchiveError(e instanceof Error ? e.message : "Archiviazione non riuscita.");
+      setActionError(e instanceof Error ? e.message : "Operazione non riuscita.");
     } finally {
       setBusy(null);
     }
@@ -47,7 +60,7 @@ export function RoomsPage() {
         <Link to="/company/rooms/new" className="co-btn co-btn-primary">Crea stanza</Link>
         {rooms.some((r) => r.published) && <Link to="/company/games/new" className="co-btn co-btn-secondary">Crea gioco</Link>}
       </div>
-      {archiveError && <p className="co-alert co-alert-err" role="alert">{archiveError}</p>}
+      {actionError && <p className="co-alert co-alert-err" role="alert">{actionError}</p>}
       <section className="co-card" aria-label="Le mie stanze">
         {rooms.length === 0 ? (
           <p className="co-muted">Non hai ancora creato stanze.</p>
@@ -67,7 +80,10 @@ export function RoomsPage() {
                   </span>
                   <span className="co-actions">
                     <Link to={`/company/rooms/${r.id}/edit`} className="co-btn co-btn-secondary">Modifica<span className="co-sr"> {title}</span></Link>
-                    <button type="button" className="co-btn co-btn-secondary" disabled={busy === r.id} onClick={() => void archive(r)}>
+                    <button type="button" className="co-btn co-btn-secondary" disabled={busy !== null} onClick={() => void copy(r)}>
+                      Duplica<span className="co-sr"> {title}</span>
+                    </button>
+                    <button type="button" className="co-btn co-btn-secondary" disabled={busy !== null} onClick={() => void archive(r)}>
                       Archivia<span className="co-sr"> {title}</span>
                     </button>
                   </span>

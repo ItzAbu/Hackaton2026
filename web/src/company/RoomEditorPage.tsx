@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Answer, Room } from "../types/api";
 import { ApiError, api, getToken } from "./api";
+import { useHistory } from "./room-editor/history";
+import type { Trial } from "./room-editor/LastStep";
 import { RoomEditor } from "./room-editor/RoomEditor";
+import { StartChoice } from "./room-editor/StartChoice";
 import type { RoomDraft, RoomEnvironment } from "./room-editor/types";
 import { useDraftCheck } from "./room-editor/useDraftCheck";
 import { RoomPreview } from "./room-preview/RoomPreview";
@@ -83,7 +86,12 @@ type Outcome = { kind: "saved" | "published" } | { kind: "error"; text: string; 
 
 function Editor({ data, onNewId }: { data: Loaded; onNewId: (id: string) => void }) {
   const [room, setRoom] = useState(data.room);
-  const [draft, setDraft] = useState(data.recovered ?? data.draft);
+  const history = useHistory(data.recovered ?? data.draft);
+  const { draft } = history;
+  // stanza nuova: prima si sceglie se partire da vuota o da un modello
+  const [choosing, setChoosing] = useState(!data.room && !data.recovered);
+  const [trial, setTrial] = useState<Trial | null>(null);
+  const tried = useRef({ start: 0, solved: new Set<string>() });
   const [savedDraft, setSavedDraft] = useState(data.draft);
   const [saving, setSaving] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
@@ -158,13 +166,33 @@ function Editor({ data, onNewId }: { data: Loaded; onNewId: (id: string) => void
     setOutcome(null);
     try {
       const r = await api.previewCustomRoom(draft);
-      if (alive.current) setPreview({ room: r, draft });
+      if (!alive.current) return;
+      tried.current = { start: Date.now(), solved: new Set() };
+      setTrial((t) => (t?.draft === draft ? t : { draft, solved: 0, total: r.puzzles.length, sec: 0 }));
+      setPreview({ room: r, draft });
     } catch (e) {
       if (!alive.current) return;
       if (e instanceof ApiError && e.problems) check.setProblems(draft, e.problems);
       setOutcome({ kind: "error", text: message(e) });
     }
   }
+
+  /** La risposta la giudica il server; intanto si segna il collaudo, solo in pagina. */
+  async function tryAnswer(tested: RoomDraft, puzzleId: string, answer: Answer) {
+    const result = await api.previewAnswer(tested, puzzleId, answer);
+    if (result.correct) {
+      const { solved, start } = tried.current;
+      solved.add(puzzleId);
+      const sec = Math.round((Date.now() - start) / 1000);
+      setTrial((t) => (t?.draft === tested && solved.size > t.solved ? { ...t, solved: solved.size, sec } : t));
+    }
+    return result;
+  }
+
+  const others = {
+    list: async () => (await api.customRooms()).rooms.filter((r) => r.rootId !== room?.rootId),
+    draft: async (other: string) => (await api.customRoom(other)).draft,
+  };
 
   async function openLatest() {
     try {
@@ -204,6 +232,10 @@ function Editor({ data, onNewId }: { data: Loaded; onNewId: (id: string) => void
     </>
   );
 
+  if (choosing) {
+    return <StartChoice onPick={(template) => { if (template) history.reset(structuredClone(template)); setChoosing(false); }} />;
+  }
+
   return (
     <>
       <div className="co-stack">
@@ -214,11 +246,11 @@ function Editor({ data, onNewId }: { data: Loaded; onNewId: (id: string) => void
           </p>
         )}
         <RoomEditor environments={data.environments} draft={draft} problems={check.problems} notice={notice} saving={saving}
-          published={isPublished && !dirty} onChange={setDraft} onSave={() => void save()} onPublish={() => void publish()} onPreview={() => void openPreview()} />
+          published={isPublished && !dirty} history={history} others={others} trial={trial} onChange={history.change} onSave={() => void save()} onPublish={() => void publish()} onPreview={() => void openPreview()} />
       </div>
       {preview && (
         <RoomPreview room={preview.room} onClose={() => setPreview(null)}
-          checkAnswer={(puzzleId: string, answer: Answer) => api.previewAnswer(preview.draft, puzzleId, answer)}
+          checkAnswer={(puzzleId: string, answer: Answer) => tryAnswer(preview.draft, puzzleId, answer)}
           hintsOf={(puzzleId) => hintsOf(preview.draft, puzzleId)} />
       )}
     </>

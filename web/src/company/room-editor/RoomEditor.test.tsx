@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { act, useState } from "react";
+import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { DRAFT, ENVIRONMENTS } from "./example";
+import { useHistory } from "./history";
 import { RoomEditor } from "./RoomEditor";
 import type { DraftProblem, RoomDraft } from "./types";
 
@@ -10,9 +11,9 @@ let root: Root, box: HTMLElement, last: RoomDraft;
 const publish = vi.fn();
 
 function Harness({ problems }: { problems: DraftProblem[] }) {
-  const [draft, setDraft] = useState(DRAFT);
-  return <RoomEditor environments={ENVIRONMENTS} draft={draft} problems={problems} saving={false} onSave={() => {}} onPreview={() => {}} onPublish={publish}
-    onChange={(d) => { last = d; setDraft(d); }} />;
+  const history = useHistory(DRAFT);
+  return <RoomEditor environments={ENVIRONMENTS} draft={history.draft} history={history} problems={problems} saving={false} onSave={() => {}} onPreview={() => {}} onPublish={publish}
+    onChange={(d) => { last = d; history.change(d); }} />;
 }
 const button = (text: string) => [...box.querySelectorAll("button")].find((b) => (b.getAttribute("aria-label") ?? b.textContent)!.includes(text))!;
 const click = (el: Element) => act(async () => (el as HTMLElement).click());

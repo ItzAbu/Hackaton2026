@@ -1,6 +1,6 @@
 import type { Answer, Room } from "../types/api";
 import type { Tokens } from "./access";
-import type { DraftProblem, RoomDraft, RoomEnvironment } from "./room-editor/types";
+import type { DraftProblem, RoomDraft, RoomEnvironment, RoomTemplate } from "./room-editor/types";
 import type {
   AuthResponse,
   CandidateDetail,
@@ -129,6 +129,7 @@ export const api = {
     request<CustomGame>("PUT", `/company/custom-games/${encodeURIComponent(id)}`, g),
   archiveCustomGame: (id: string) => request<void>("DELETE", `/company/custom-games/${encodeURIComponent(id)}`),
   roomEnvironments: () => request<{ environments: RoomEnvironment[] }>("GET", "/company/room-environments"),
+  roomTemplates: () => request<{ templates: RoomTemplate[] }>("GET", "/company/room-templates"),
   customRooms: () => request<{ rooms: CustomRoomItem[] }>("GET", "/company/custom-rooms"),
   customRoom: (id: string) => request<CustomRoomDetail>("GET", `/company/custom-rooms/${encodeURIComponent(id)}`),
   createCustomRoom: (draft: RoomDraft) => request<CustomRoomDetail>("POST", "/company/custom-rooms", { draft }),

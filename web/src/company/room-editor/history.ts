@@ -54,6 +54,8 @@ export function useHistory(initial: RoomDraft) {
     previous: h.past.at(-1),
     next: h.future[0] as RoomDraft | undefined,
     change: (d: RoomDraft) => setH((old) => record(old, d)),
+    /** si riparte da questa bozza, senza passi da annullare */
+    reset: (d: RoomDraft) => setH(startHistory(d)),
     undo: () => setH(undo),
     redo: () => setH(redo),
   };

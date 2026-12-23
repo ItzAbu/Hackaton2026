@@ -77,9 +77,15 @@ afterAll(async () => {
 describe("bozze e permessi", () => {
   it("401 senza token su ogni rotta", async () => {
     for (const [method, url] of [
-      ["GET", `${API}/room-environments`], ["GET", ROOMS], ["POST", ROOMS], ["GET", `${ROOMS}/x`], ["PUT", `${ROOMS}/x`], ["DELETE", `${ROOMS}/x`],
+      ["GET", `${API}/room-environments`], ["GET", `${API}/room-templates`], ["GET", ROOMS], ["POST", ROOMS], ["GET", `${ROOMS}/x`], ["PUT", `${ROOMS}/x`], ["DELETE", `${ROOMS}/x`],
       ["POST", `${ROOMS}/x/publish`], ["POST", `${ROOMS}/check`], ["POST", `${ROOMS}/preview`], ["POST", `${ROOMS}/preview/answer`],
     ] as const) expect((await app.inject({ method, url })).statusCode, `${method} ${url}`).toBe(401);
+  });
+
+  it("modelli pronti: con l'accesso azienda, e si salvano senza problemi", async () => {
+    const { templates } = (await get(app, `${API}/room-templates`, auth)).json();
+    expect(templates).toHaveLength(6);
+    expect((await newDraft(templates[0].draft)).problems).toEqual([]);
   });
 
   it("crea, elenca, modifica, pubblica", async () => {

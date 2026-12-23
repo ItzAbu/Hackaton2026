@@ -5,7 +5,15 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { DRAFT, ENVIRONMENTS } from "./room-editor/example";
 import type { RoomDraft } from "./room-editor/types";
 import { RoomEditorPage } from "./RoomEditorPage";
+import { RoomsPage } from "./RoomsPage";
 import { navigate, usePathname } from "./router";
+
+// l'anteprima vera carica il 3D: qui basta un pulsante che risponde alla prima attività
+vi.mock("./room-preview/RoomPreview", () => ({
+  RoomPreview: ({ checkAnswer, onClose }: { checkAnswer: (id: string, a: object) => Promise<unknown>; onClose: () => void }) => (
+    <button type="button" onClick={() => void checkAnswer("p1", {}).then(onClose)}>Rispondi ed esci</button>
+  ),
+}));
 
 let root: Root, box: HTMLElement;
 let calls: { method: string; path: string; body?: { draft?: RoomDraft } }[];
@@ -61,6 +69,7 @@ it("nuova stanza: un errore di rete non perde la bozza, poi il primo salvataggio
   let online = false;
   reply = (method, path, body) => (path === "custom-rooms/check" ? [200, { problems: [] }] : online && method === "POST" ? [201, detail("az-1", body!.draft!)] : [0, null]);
   await open("/company/rooms/new");
+  await click(button("Stanza vuota"));
   await type("re-title", "Prova");
   await click(button("2 Arredi"));
   await click(button("Salva bozza"));
@@ -149,6 +158,7 @@ it("accesso scaduto: la bozza torna dopo il nuovo accesso", async () => {
 it("accesso scaduto: un'altra azienda nella stessa scheda non vede la bozza", async () => {
   reply = () => [200, detail("az-1", DRAFT)];
   await open("/company/rooms/new");
+  await click(button("Stanza vuota"));
   await type("re-title", "Stanza riservata");
   localStorage.removeItem("companyToken");
   await act(async () => { navigate("/login"); });
@@ -157,9 +167,90 @@ it("accesso scaduto: un'altra azienda nella stessa scheda non vede la bozza", as
     localStorage.setItem("companyToken", tokenOf(company));
     root = createRoot(box);
     await open("/company/rooms/new");
+    // con una bozza recuperata non si sceglie più da dove partire
+    if (button("Stanza vuota")) await click(button("Stanza vuota"));
     return (document.getElementById("re-title") as HTMLTextAreaElement).value;
   };
   expect(await reopen("az-due")).toBe("");
   await act(async () => root.unmount());
   expect(await reopen("az-uno")).toBe("Stanza riservata");
+});
+
+it("da un modello: la bozza è copiata, si annulla con Ctrl+Z e il collaudo conta le attività risolte", async () => {
+  reply = (_m, path) =>
+    path === "room-templates" ? [200, { templates: [{ id: "m", name: "Modello di prova", description: "d", trade: "t", draft: DRAFT }] }]
+    : path === "custom-rooms/check" ? [200, { problems: [] }]
+    : [404, { message: "no" }];
+  await open("/company/rooms/new");
+  await click(button("Usa questo modello"));
+  const title = () => (document.getElementById("re-title") as HTMLTextAreaElement).value;
+  expect(title()).toBe(DRAFT.title);
+  expect(button("Annulla").getAttribute("aria-disabled")).toBe("true");
+  await type("re-title", "Nome");
+  await type("re-title", "Nome nuovo");
+  const key = (k: string, el: EventTarget) => act(async () => { el.dispatchEvent(new KeyboardEvent("keydown", { key: k, ctrlKey: true, bubbles: true })); });
+  await key("z", document.getElementById("re-title")!); // nel campo ci pensa il browser
+  expect(title()).toBe("Nome nuovo");
+  await key("z", document.body);
+  expect(title()).toBe(DRAFT.title); // le battute erano un passo solo
+  await key("y", document.body);
+  expect(title()).toBe("Nome nuovo");
+  await click(button("4 Controlli"));
+  expect(text()).toContain("Questa versione non risulta provata.");
+});
+
+it("elenco: Duplica crea una stanza con la stessa bozza", async () => {
+  reply = (method, path, body) =>
+    path === "custom-rooms" && method === "GET" ? [200, { rooms: [{ ...detail("az-1", DRAFT), published: null }] }]
+    : method === "POST" ? [201, detail("az-9", body!.draft!)]
+    : [200, detail("az-1", DRAFT)];
+  await act(async () => root.render(<RoomsPage />));
+  await wait(0);
+  await click(button("Duplica"));
+  await wait(0);
+  expect(sent("POST", "custom-rooms")[0]!.body!.draft).toEqual({ ...DRAFT, title: `Copia di ${DRAFT.title}` });
+});
+
+it("un'attività si copia da un'altra stanza e le righe si incollano", async () => {
+  reply = (_m, path) =>
+    path === "custom-rooms/check" ? [200, { problems: [] }]
+    : path === "custom-rooms" ? [200, { rooms: [{ ...detail("az-7", DRAFT), rootId: "az-7", title: "Altra stanza", published: null }] }]
+    : path === "custom-rooms/az-7" ? [200, detail("az-7", DRAFT)]
+    : [200, detail("az-1", { ...DRAFT, items: [{ point: "sinistra-fondo", prop: "electrical-panel" }] })];
+  await open("/company/rooms/az-1/edit");
+  await click(button("3 Attività"));
+  await click(box.querySelector(".re-more summary")!);
+  await act(async () => { const d = box.querySelector<HTMLDetailsElement>(".re-more")!; d.open = true; d.dispatchEvent(new Event("toggle")); });
+  await wait(0);
+  const select = [...box.querySelectorAll("select")].find((s) => s.textContent!.includes("Altra stanza"))!;
+  await act(async () => { select.value = "az-7"; select.dispatchEvent(new Event("change", { bubbles: true })); });
+  await wait(0);
+  await click(button("Copia qui"));
+  expect((document.getElementById("re-items.0.activity.title") as HTMLTextAreaElement).value).toBe("Linea delle prese");
+  const area = [...box.querySelectorAll("textarea")].find((t) => !t.id)!;
+  area.id = "paste";
+  await type("paste", "Q5 Box auto\nQ1 Luci");
+  await click(button("Aggiungi 1 riga"));
+  expect((document.getElementById("re-items.0.activity.options.4") as HTMLTextAreaElement).value).toBe("Q5 Box auto");
+});
+
+it("collaudo: conta le attività risolte nell'anteprima e non vale più se la bozza cambia", async () => {
+  reply = (_m, path) =>
+    path === "custom-rooms/check" ? [200, { problems: [] }]
+    : path === "custom-rooms/preview" ? [200, { puzzles: [{ id: "p1" }, { id: "p2" }] }]
+    : path === "custom-rooms/preview/answer" ? [200, { correct: true }]
+    : [200, detail("az-1", DRAFT)];
+  await open("/company/rooms/az-1/edit");
+  await click(button("4 Controlli"));
+  await wait(800);
+  await click(button("Prova la stanza"));
+  await wait(0);
+  await click(button("Rispondi ed esci"));
+  await wait(0);
+  expect(text()).toContain("Attività risolte: 1 di 2");
+  expect(text()).not.toContain("non risulta provata");
+  await click(button("1 Ambiente"));
+  await type("re-title", "Nome nuovo");
+  await click(button("4 Controlli"));
+  expect(text()).toContain("La stanza è cambiata dopo l'ultima prova.");
 });

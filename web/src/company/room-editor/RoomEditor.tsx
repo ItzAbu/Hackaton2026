@@ -2,13 +2,16 @@ import { useEffect, useState, type ReactNode } from "react";
 import { skillName } from "../format";
 import { ActivityForm } from "./ActivityForm";
 import { ActivityPreview } from "./ActivityPreview";
+import { CopyActivity, type OtherRooms } from "./CopyActivity";
 import {
-  KINDS, TEXT, activityProblems, countActivities, draftProblems, fieldLabel, kindsOf, losesAnswer, mergeProblems, placeOf, propName,
-  setActivity, setEnvironment, setProp, toKind,
+  KINDS, TEXT, activityProblems, countActivities, draftProblems, estimatedMin, fieldLabel, isBlank, kindsOf, losesAnswer, mergeProblems,
+  placeOf, propName, setActivity, setEnvironment, setProp, toKind,
 } from "./draft";
 import { TextBox, fieldId } from "./fields";
 import { FloorPlan } from "./FloorPlan";
-import type { ActivityKind, DraftProblem, RoomDraft, RoomEnvironment } from "./types";
+import { placeOfChange } from "./history";
+import { SkillSpread, TrialCard, type Trial } from "./LastStep";
+import type { Activity, ActivityKind, DraftProblem, RoomDraft, RoomEnvironment } from "./types";
 import "./room-editor.css";
 
 export interface RoomEditorProps {
@@ -25,6 +28,12 @@ export interface RoomEditorProps {
   saving: boolean;
   /** La versione in pagina è già pubblicata e senza modifiche: non c'è niente da salvare o pubblicare. */
   published?: boolean;
+  /** bozze a cui portano Annulla e Ripeti, tenute da chi usa l'editor */
+  history: { previous?: RoomDraft; next?: RoomDraft; undo: () => void; redo: () => void };
+  /** altre stanze dell'azienda da cui copiare un'attività */
+  others?: OtherRooms;
+  /** ultima prova fatta nell'anteprima */
+  trial?: Trial | null;
 }
 
 const STEPS = ["Ambiente", "Arredi", "Attività", "Controlli"];
@@ -37,7 +46,7 @@ const INTRO = [
 const TITLE = "heading";
 
 /** Editor di una stanza dell'azienda. Non chiama il server: riceve la bozza e avvisa chi lo usa. */
-export function RoomEditor({ environments, draft, problems, notice, onChange, onSave, onPublish, onPreview, saving, published = false }: RoomEditorProps) {
+export function RoomEditor({ environments, draft, problems, notice, onChange, onSave, onPublish, onPreview, saving, published = false, history, others, trial = null }: RoomEditorProps) {
   const [step, setStep] = useState(0);
   const [picked, setPicked] = useState("");
   const [confirmed, setConfirmed] = useState(false);
@@ -52,6 +61,32 @@ export function RoomEditor({ environments, draft, problems, notice, onChange, on
     for (let p = focus.path; p && !el; p = p.slice(0, Math.max(0, p.lastIndexOf(".")))) el = document.getElementById(fieldId(p));
     (el ?? document.getElementById(fieldId(TITLE)))?.focus();
   }, [focus]);
+
+  // Dentro un campo di testo vale l'annulla del browser; nell'anteprima (un dialog) la bozza non si tocca
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const key = e.key.toLowerCase();
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || (key !== "z" && key !== "y")) return;
+      if (e.target instanceof Element && e.target.closest('textarea, input:not([type="checkbox"], [type="radio"]), dialog')) return;
+      e.preventDefault();
+      travel(key === "y" || e.shiftKey ? "redo" : "undo");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  /** Annulla o ripete un passo e mostra il punto della bozza che è cambiato. */
+  function travel(way: "undo" | "redo") {
+    const target = way === "undo" ? history.previous : history.next;
+    if (!target) return;
+    const place = placeOfChange(draft, target);
+    history[way]();
+    setStep(place.step);
+    if (place.point) setPicked(place.point);
+    setConfirmed(false);
+    setFixing(null);
+    setSaid(`${way === "undo" ? "Modifica annullata" : "Modifica ripetuta"}. Passo ${place.step + 1}: ${STEPS[place.step]}.`);
+  }
 
   const env = environments.find((e) => e.id === draft.environment);
   const point = env?.points.find((p) => p.id === picked) ?? env?.points[0];
@@ -106,6 +141,16 @@ export function RoomEditor({ environments, draft, problems, notice, onChange, on
     setPicked(current.point);
   }
 
+  function copy(activity: Activity): boolean {
+    if (!current) return false;
+    if (current.activity && !isBlank(current.activity) && !window.confirm("L'attività di questo arredo viene sostituita dalla copia. Vuoi continuare?")) return false;
+    change(setActivity(draft, current.point, structuredClone(activity)));
+    setPicked(current.point);
+    setSaid(`Attività copiata: ${activity.title || KINDS[activity.kind].name}.`);
+    return true;
+  }
+
+  const estimate = estimatedMin(draft);
   const all = mergeProblems(problems ?? [], draftProblems(draft));
   const errors = all.filter((p) => p.level === "error").length;
   /** Messaggio con il nome del campo davanti. */
@@ -131,6 +176,15 @@ export function RoomEditor({ environments, draft, problems, notice, onChange, on
           ))}
         </ol>
       </nav>
+
+      <div className="re-history" role="group" aria-label="Modifiche">
+        {(["undo", "redo"] as const).map((way) => (
+          <button key={way} type="button" className="co-btn co-btn-secondary" aria-disabled={!(way === "undo" ? history.previous : history.next)}
+            aria-keyshortcuts={way === "undo" ? "Control+Z" : "Control+Y"} title={way === "undo" ? "Ctrl+Z" : "Ctrl+Y"} onClick={() => travel(way)}>
+            {way === "undo" ? "Annulla" : "Ripeti"}
+          </button>
+        ))}
+      </div>
 
       <header>
         <h2 className="co-h2" id={fieldId(TITLE)} tabIndex={-1}>{INTRO[step][0]}</h2>
@@ -165,9 +219,14 @@ export function RoomEditor({ environments, draft, problems, notice, onChange, on
               </label>
               <label className="co-field">
                 <span>Tempo massimo</span>
-                <select id={fieldId("timeLimitMin")} value={draft.timeLimitMin} onChange={(e) => change({ ...draft, timeLimitMin: Number(e.target.value) })}>
+                <select id={fieldId("timeLimitMin")} aria-describedby="re-estimate" value={draft.timeLimitMin} onChange={(e) => change({ ...draft, timeLimitMin: Number(e.target.value) })}>
                   {Array.from({ length: 18 }, (_, i) => i + 3).map((m) => <option key={m} value={m}>{m} minuti</option>)}
                 </select>
+                <span className="co-caption" id="re-estimate">
+                  {estimate
+                    ? `Durata stimata delle attività: circa ${estimate} minuti.${estimate > draft.timeLimitMin ? " È più del tempo massimo." : ""}`
+                    : "La durata stimata compare quando aggiungi le attività."}
+                </span>
               </label>
             </div>
             <p className="co-caption co-top">Il candidato vede il nome e il tempo quando entra nella stanza.</p>
@@ -236,6 +295,7 @@ export function RoomEditor({ environments, draft, problems, notice, onChange, on
                   {[...new Set([...kindsOf(env, current), ...(kind ? [kind] : [])])].map((k) => <option key={k} value={k}>{KINDS[k].name}</option>)}
                 </select>
               </label>
+              <CopyActivity key={current.point} env={env} draft={draft} target={current} others={others} onPick={copy} />
               {current.activity ? (
                 <>
                   <ActivityForm key={current.point} activity={current.activity} path={path} onSay={setSaid} onFocus={(p) => setFocus({ path: p })}
@@ -253,6 +313,8 @@ export function RoomEditor({ environments, draft, problems, notice, onChange, on
 
       {step === 3 && (
         <div className="re-two">
+          <div className="co-stack">
+          <TrialCard draft={draft} trial={trial} published={published} />
           <section className="co-card" aria-labelledby="re-h-problems">
             <h3 id="re-h-problems">Controlli</h3>
             {all.length ? <ProblemList named={named} problems={all} onFix={fix} where={where} /> : <p className="co-top">{problems ? "Non risultano problemi." : "I campi sono compilati."}</p>}
@@ -262,9 +324,10 @@ export function RoomEditor({ environments, draft, problems, notice, onChange, on
               <span>Confermo che le attività riguardano la mansione e non chiedono dati personali, salute, famiglia, età, origine, religione, opinioni politiche o sindacato.</span>
             </label>
           </section>
+          </div>
           <section className="co-card" aria-labelledby="re-h-summary">
             <h3 id="re-h-summary">{draft.title.trim() || "Stanza senza nome"}</h3>
-            <p className="co-muted">{env?.name ?? "Ambiente da scegliere"}, {draft.timeLimitMin} minuti al massimo</p>
+            <p className="co-muted">{env?.name ?? "Ambiente da scegliere"}, {draft.timeLimitMin} minuti al massimo{estimate > 0 && `, durata stimata circa ${estimate}`}</p>
             <ul className="co-list co-top">
               {draft.items.map((i) => i.activity && (
                 <li key={i.point} className="co-list-row">
@@ -275,6 +338,7 @@ export function RoomEditor({ environments, draft, problems, notice, onChange, on
                 </li>
               ))}
             </ul>
+            <SkillSpread draft={draft} />
             <p className="co-notice co-top">Il punteggio della stanza è un supporto alla decisione: decide sempre una persona.</p>
           </section>
         </div>

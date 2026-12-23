@@ -1,6 +1,7 @@
 import { SKILL_LABEL } from "../format";
 import { KINDS, MAX_HINTS, METER_UNITS, NO_TOLERANCE, TEXT, addRow, removeRow, swapRows } from "./draft";
 import { NumberBox, Rows, TextBox, fieldId } from "./fields";
+import { PasteList } from "./PasteList";
 import type { Activity, Pair } from "./types";
 
 /** Modulo di un'attività. path: posizione nella bozza, es. "items.2.activity". */
@@ -85,6 +86,13 @@ export function ActivityForm({ activity: a, path, onChange, onFocus, onSay }: {
           {k.max >= 4 && " Con 4 righe o più è più difficile arrivarci per tentativi."}
         </p>
         {answer}
+        {k.max > 0 && (
+          <PasteList activity={a} onAdd={(next, first, count) => {
+            onChange(next);
+            onFocus("pairs" in a ? `${path}.pairs.${first}.left` : `${path}.${"options" in a ? "options" : "steps"}.${first}`);
+            onSay(count === 1 ? "Aggiunta 1 riga." : `Aggiunte ${count} righe.`);
+          }} />
+        )}
       </fieldset>
 
       <div className="co-form-grid">

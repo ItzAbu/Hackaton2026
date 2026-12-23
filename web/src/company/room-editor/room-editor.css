@@ -76,6 +76,19 @@
 .re-sheet h4 { margin: 0; font-size: 1.5rem; font-weight: 400; line-height: 1.15; }
 .re-try { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding-top: 14px; border-top: 1px solid var(--se-seam); font-weight: 600; }
 
+/* Annulla e Ripeti */
+.re-history { display: flex; justify-content: flex-end; gap: 10px; }
+
+/* Copia un'attività e Incolla un elenco: chiusi finché non servono */
+.re-more summary { min-height: 44px; padding: 10px 0; font-weight: 600; }
+.re-more h4 { margin: 12px 0 4px; font-size: 1rem; }
+.re-more .co-btn { flex: none; }
+.re-rows + .co-btn + .re-more { margin-top: 12px; }
+.re-paste { width: 100%; margin-bottom: 12px; border-collapse: collapse; overflow-wrap: anywhere; }
+.re-paste caption { padding: 6px 0; font-weight: 600; text-align: left; }
+.re-paste :is(th, td) { padding: 6px 8px 6px 0; border-top: 1px solid var(--se-seam); text-align: left; vertical-align: top; }
+.re-paste-count:empty { margin: 0; }
+
 .re-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding-top: 20px; border-top: 1px solid var(--se-seam); }
 .re-foot > :first-child:not(:only-child) { margin-right: auto; }
 

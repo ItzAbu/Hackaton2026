@@ -12,6 +12,7 @@ import { getRoom, toPublicRoom } from "../rooms/catalog.js";
 import { DraftError, compileRoom } from "../rooms/custom/compile.js";
 import { checkDraft, roomDraftSchema, tidy, type RoomDraft } from "../rooms/custom/draft.js";
 import { ENVIRONMENTS } from "../rooms/custom/environments.js";
+import { ROOM_TEMPLATES } from "../rooms/custom/templates.js";
 import type { Room } from "../rooms/types.js";
 import { PAUSE_BUDGET_SEC } from "../services/game.js";
 import { roomView } from "./company-games.js";
@@ -66,6 +67,8 @@ export async function customRoomRoutes(app: FastifyInstance) {
   }
 
   app.get("/room-environments", auth, async () => ({ environments: ENVIRONMENTS }));
+  // I modelli contengono le risposte: solo con l'accesso azienda
+  app.get("/room-templates", auth, async () => ({ templates: ROOM_TEMPLATES }));
 
   // Una voce per stanza: la versione più recente (anche bozza) e, in `published`, quella da usare nei giochi
   app.get("/custom-rooms", auth, async (request) => {

@@ -439,3 +439,7 @@ File: server/src/auth, server/src/middleware, server/src/routes, docs/dati.md
 ## 2026-12-23 18:48 - cervello con Ruflo
 Area aziende: 15 punti della revisione, inviti a più candidati, link nascosto per gli inviti scaduti. Pezzi a metà di impianti e Crea stanza portati a zero errori e tenuti fuori dalle partite.
 File: web/src/company, server/src/rooms
+
+## 2026-12-23 19:16 - cervello
+Crea stanza: sei modelli pronti, duplica, annulla e ripeti, copia attività, incolla elenco, collaudo e durata stimata.
+File: server/src/rooms/custom/templates.ts, web/src/company/room-editor, web/src/company/RoomsPage.tsx
