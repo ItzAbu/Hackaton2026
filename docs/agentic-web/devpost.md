@@ -79,7 +79,7 @@ react, typescript, three.js, vite, node.js, fastify, prisma, sqlite, mcp, json-s
 
 ## Cosa devi fare tu (in ordine)
 1. Collegare GitHub alla sessione per il push (https://claude.ai/connect-github, con l'app Claude installata sul repository) e unire il branch.
-2. Mettere online il sito in **https** (Netlify o Railway, docs/deploy*.md) e impostare `AGENTIC_LLM_BASE_URL`, `AGENTIC_LLM_API_KEY`, `AGENTIC_LLM_MODEL` (per esempio la tua chiave Otari: `https://eu.api.otari.ai/api/v1`), poi `AGENTIC_PEER_TRAINING_URL`.
+2. Mettere online il sito in **https** (Netlify o Railway, docs/deploy*.md) e impostare `AGENTIC_LLM_BASE_URL`, `AGENTIC_LLM_API_KEY`, `AGENTIC_LLM_MODEL` (per esempio Otari: `https://eu.api.otari.ai/api/v1` se la chiave inizia con `otk_v1_eu_`, altrimenti `https://api.otari.ai/api/v1`; modello `alibaba/qwen3.8-flash`, che fa chiamate a strumenti), poi `AGENTIC_PEER_TRAINING_URL`.
 3. Pubblicare il secondo sito (`tools/sito-prova/README.md`).
 4. Lanciare il controllo ufficiale sul sito pubblico e controllare che dica `Result: PASS`: `node conformance/check_site.mjs https://<sito>/guida` dalla cartella del repository cognizant-ai-labs/agentic-web (Node 22 e Chrome; su Linux non da root, perché Chrome deve tenere la sandbox).
 5. Registrare il video (sotto i 2 minuti, la tua voce, in inglese), caricarlo su YouTube come pubblico.
