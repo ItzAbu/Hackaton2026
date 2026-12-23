@@ -10,6 +10,7 @@ Bozza preparata dal cervello il 23/12/2026. Da rileggere prima dell'invio: le pa
 - Maggiorenni, anche da soli. Testi in inglese.
 - Una fonte dice che sul sito va indicata l'email dell'account Otari (Mozilla) per abbinare l'uso. [verifica sul regolamento prima di pubblicare un'email]
 - Se il progetto esisteva prima dell'apertura della gara va aggiornato in modo significativo e l'aggiornamento va spiegato. [verifica data e regola]
+- Ricerca del 23/12 (estratti del regolamento, testo completo non leggibile): la conformità si misura sulla specifica pubblicata su GitHub all'inizio del periodo di consegna; si può usare software open source rispettandone le licenze e costruendoci sopra; gli strumenti dei partner (Otari compreso) sono facoltativi; nel video niente marchi di altri né musica protetta senza permesso; materiali in inglese o tradotti. Codice aperto o repository pubblico: non confermato, decidetelo voi due dopo aver letto il regolamento.
 
 ## Testo in inglese (da incollare su Devpost)
 
