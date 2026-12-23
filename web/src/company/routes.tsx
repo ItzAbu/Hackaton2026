@@ -38,6 +38,14 @@ const RoomEditorPage = lazy(() =>
   ),
 );
 
+// "Chiedi alla guida": porta con sé il runtime degli agenti
+const GuidePage = lazy(() =>
+  import("../guide/GuidePage").then(
+    (m) => ({ default: m.default }),
+    () => ({ default: () => <p className="co-alert co-alert-err" role="alert">Guida non caricata. Controlla la connessione e ricarica la pagina.</p> }),
+  ),
+);
+
 function pageFor(path: string): ReactNode {
   let m: RegExpExecArray | null;
   if (path === "/company") return <OverviewPage />;
@@ -124,6 +132,7 @@ function CompanyArea({ path }: { path: string }) {
   else if (path === "/help") content = <PublicPage title="Aiuto"><HelpPage /></PublicPage>;
   else if (path === "/roadmap") content = <PublicPage title="Roadmap"><RoadmapPage /></PublicPage>;
   else if (path === "/demo") content = <PublicPage title="Prova un gioco"><DemoPage /></PublicPage>;
+  else if (path === "/guida" || path === "/skillescape_guide") content = <Suspense fallback={<Loader />}><GuidePage /></Suspense>;
   else if (!token && path === "/company/privacy") content = <PublicPage title="Privacy e dati"><PrivacyPage /></PublicPage>;
   else if (!token && path === "/company/help") content = <PublicPage title="Aiuto"><HelpPage /></PublicPage>;
   else if (!isCompany) content = <PublicPage title="Pagina non trovata"><p><Link to="/">Torna alla home</Link></p></PublicPage>;

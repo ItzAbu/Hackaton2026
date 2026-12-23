@@ -94,6 +94,7 @@ export function LandingNav({ home = "" }: { home?: string }) {
               <a key={label} href={`${home}${href}`}>{label}</a>
             ))}
             <Link to="/demo">Prova un gioco</Link>
+            <Link to="/guida">Chiedi alla guida</Link>
           </nav>
           <div className="lp-nav-cta">
             {(user || !company) && <Link to={user ? "/candidate" : "/login"} className="lp-nav-login">{user ? "Area utente" : "Accedi"}</Link>}
@@ -128,6 +129,7 @@ export function LandingNav({ home = "" }: { home?: string }) {
           </ul>
           <ul className="lp-menu-sub">
             <li><Link to="/demo">Prova un gioco</Link></li>
+            <li><Link to="/guida">Chiedi alla guida</Link></li>
             <li><Link to="/help">Aiuto</Link></li>
             <li><Link to="/privacy">Privacy</Link></li>
             {user && <li><Link to="/candidate">Area utente</Link></li>}

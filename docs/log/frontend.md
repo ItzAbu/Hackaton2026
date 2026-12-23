@@ -351,3 +351,7 @@ File: web/src/agentic/validate.ts, web/src/agentic/engine.ts
 ## 2026-12-23 06:04 - fe-api
 moduli di rete del runtime agentico
 File: web/src/agentic/consent.ts, web/src/agentic/consent.test.ts, web/src/agentic/peers.ts, web/src/agentic/peers.test.ts, web/src/agentic/mcp.ts, web/src/agentic/mcp.test.ts, web/src/agentic/llm.ts, web/src/agentic/llm.test.ts, web/src/agentic/byok.ts, web/src/agentic/byok.test.ts, web/src/agentic/actions.ts, web/src/agentic/actions.test.ts
+
+## 2026-12-23 06:06 - fe-ui
+pagina Chiedi alla guida
+File: web/src/guide, web/src/company/routes.tsx, web/src/company/landing/parts.tsx, web/vite.config.ts
