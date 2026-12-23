@@ -226,3 +226,7 @@ File: web/src/agentic/types.ts, docs/agentic-web.md, server/src/agentic/llm.ts, 
 ## 2026-12-23 06:16 - cervello
 Revisione di sicurezza (revisore) sul lavoro agentico: 8 punti, tutti corretti con un operatore (MCP della nostra origine solo su /api/agentic/mcp, limiti remoti anche per MCP esterni, scadenza ferma durante consenso e conferma, fail closed per chiamata, nomi delle funzioni validi, parallelismo unico, requestId tra conferma e ricevuta, testi in italiano) più 3 dalla prova nel browser; router del sito solo con strumenti function; contratto aggiornato; testo Devpost corretto sulla chiave BYOK (passa dal nostro server verso il router scelto, non resta solo nel browser).
 File: web/src/agentic/types.ts, server/src/agentic/upstream.ts, docs/agentic-web.md, docs/agentic-web/devpost.md
+
+## 2026-12-23 07:55 - cervello
+Letto il regolamento ufficiale (ambiente Hackaton2026 con l'host di Devpost) e trovato lo script di conformità della giuria (conformance/check_site.mjs): PASS su /guida in locale, anche con router a pagamento; FAIL con la home o l'URL della rete, quindi Site URL = /guida. Aggiunti publisher_funded nel manifest e i segni data-agent-check su casella e pulsante della chat; bozza Devpost riscritta con le regole confermate (codice aperto non richiesto, progetto nuovo, video senza marchi di altri).
+File: server/src/agentic/public.ts, server/src/agentic/public.test.ts, web/src/guide/GuidePage.tsx, docs/agentic-web.md, docs/agentic-web/devpost.md, docs/agentic-web/prove.md, docs/agentic-web/controllo-ufficiale.txt, CLAUDE.md

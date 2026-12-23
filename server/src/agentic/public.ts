@@ -54,6 +54,8 @@ function manifest() {
       model: mock ? "mock" : llmModel || null,
       available: mock || !!(llmBaseUrl && llmApiKey && llmModel),
       mock,
+      // il sito paga il modello quando ha una chiave: il visitatore non deve darne una (spec §3.3, §4)
+      publisher_funded: !mock && !!(llmBaseUrl && llmApiKey && llmModel),
       byok_router: `${origin()}/api/agentic/byok`,
     },
     allowed_peers: [],

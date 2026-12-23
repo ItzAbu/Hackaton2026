@@ -250,14 +250,14 @@ function Guide({ manifest, own }: { manifest: Manifest; own: LoadedNetwork }) {
           <form className="gd-composer" onSubmit={submit}>
             <label className="co-field">
               <span>La tua domanda</span>
-              <textarea ref={inputRef} rows={3} maxLength={2000} value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={onKey} />
+              <textarea data-agent-check="input" ref={inputRef} rows={3} maxLength={2000} value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={onKey} />
             </label>
             {running ? (
               <button key="stop" type="button" className="co-btn co-btn-danger" onClick={() => { abort.current?.abort(); inputRef.current?.focus(); }}>
                 Ferma la risposta
               </button>
             ) : (
-              <button key="send" type="submit" className="co-btn co-btn-primary" aria-disabled={connecting}>Invia domanda</button>
+              <button key="send" type="submit" data-agent-check="send" className="co-btn co-btn-primary" aria-disabled={connecting}>Invia domanda</button>
             )}
           </form>
           <p className="gd-notice">

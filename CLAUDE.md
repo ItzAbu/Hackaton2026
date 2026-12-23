@@ -30,6 +30,7 @@ Stack: web = Vite, React, TypeScript, three.js con @react-three/fiber; server = 
 - SkillEscape pubblica la rete `skillescape_guide` (agenti `guide` e `room_catalog`): /agent-manifest.json, /links.json, /agents/skillescape_guide.network.json; MCP in sola lettura POST /api/agentic/mcp; router del modello /api/agentic/llm e BYOK /api/agentic/byok (codice in server/src/agentic/). La pagina /guida esegue la rete nel browser (web/src/agentic/).
 - Variabili `AGENTIC_*` in server/.env.example, tutte facoltative; `AGENTIC_LLM_BASE_URL=mock` per sviluppo e test.
 - Regole: nelle istruzioni degli agenti mai soluzioni, mai dati dei candidati; le scritture (crea gioco) solo dopo conferma dell'utente; reti di altri siti solo con il consenso; chiavi e dati privati mai verso altri siti.
+- Controllo ufficiale del primo passaggio: `conformance/check_site.mjs` del repository cognizant-ai-labs/agentic-web; PASS su /guida (23/12, docs/agentic-web/prove.md). Su Devpost il Site URL è `https://<sito>/guida`: con la home o con l'URL della rete fallisce. La chat ha i segni `data-agent-check` (input, send): non toglierli.
 - Plugin ponytail (minimalismo) attivo per il progetto in .claude/settings.json.
 
 ## Piano backend in corso (18/12, notte)

@@ -47,6 +47,7 @@ describe("file pubblici", () => {
       model: null,
       available: false,
       mock: false,
+      publisher_funded: false,
       byok_router: `${origin}/api/agentic/byok`,
     });
     expect(empty.peer_policy.deny_origins).toEqual([]);
@@ -54,16 +55,16 @@ describe("file pubblici", () => {
 
     Object.assign(config.agentic, { llmBaseUrl: "https://llm.example/v1", llmModel: "m1", denyOrigins: ["https://no.example"] });
     const noKey = await get("/agent-manifest.json");
-    expect(noKey.llm_router).toMatchObject({ model: "m1", available: false });
+    expect(noKey.llm_router).toMatchObject({ model: "m1", available: false, publisher_funded: false });
     expect(noKey.peer_policy.deny_origins).toEqual(["https://no.example"]);
     config.agentic.llmApiKey = "segreta";
     const ready = await app.inject("/agent-manifest.json");
-    expect(ready.json().llm_router).toMatchObject({ model: "m1", available: true, mock: false });
+    expect(ready.json().llm_router).toMatchObject({ model: "m1", available: true, mock: false, publisher_funded: true });
     expect(ready.body).not.toContain("segreta");
     expect(ready.body).not.toContain("llm.example");
 
     Object.assign(config.agentic, { llmBaseUrl: "mock", llmApiKey: "", llmModel: "" });
-    expect((await get("/agent-manifest.json")).llm_router).toMatchObject({ model: "mock", available: true, mock: true });
+    expect((await get("/agent-manifest.json")).llm_router).toMatchObject({ model: "mock", available: true, mock: true, publisher_funded: false });
   });
 
   it("rete: due agenti, ruoli dal catalogo, MCP del sito", async () => {

@@ -2,15 +2,15 @@
 
 Bozza preparata dal cervello il 23/12/2026. Da rileggere prima dell'invio: le parti tra `<...>` le completi tu, le righe con [verifica] vanno controllate sul regolamento.
 
-## Cosa chiede la gara (da fonti pubbliche, regolamento non leggibile da questa sessione)
-- Consegna entro **11 gennaio 2027, 16:00 UTC** (17:00 in Italia).
-- URL pubblico del sito agentico, testo di presentazione, schermate.
-- Video **sotto i 2 minuti**, pubblico su YouTube, con il progetto che gira nel browser; meglio con la tua voce. [verifica]
-- Primo passaggio: controllo di conformità alla specifica (passa o non passa). Secondo: quattro criteri con lo stesso peso: realizzazione tecnica, design, impatto potenziale, qualità dell'idea.
-- Maggiorenni, anche da soli. Testi in inglese.
-- Una fonte dice che sul sito va indicata l'email dell'account Otari (Mozilla) per abbinare l'uso. [verifica sul regolamento prima di pubblicare un'email]
-- Se il progetto esisteva prima dell'apertura della gara va aggiornato in modo significativo e l'aggiornamento va spiegato. [verifica data e regola]
-- Ricerca del 23/12 (estratti del regolamento, testo completo non leggibile): la conformità si misura sulla specifica pubblicata su GitHub all'inizio del periodo di consegna; si può usare software open source rispettandone le licenze e costruendoci sopra; gli strumenti dei partner (Otari compreso) sono facoltativi; nel video niente marchi di altri né musica protetta senza permesso; materiali in inglese o tradotti. Codice aperto o repository pubblico: non confermato, decidetelo voi due dopo aver letto il regolamento.
+## Cosa chiede la gara (regolamento ufficiale letto il 23/12, cognizant-agenticweb.devpost.com/rules)
+- Consegna entro **11 gennaio 2027, 8:00 PST** (17:00 in Italia). Giuria fino al 18 gennaio, vincitori verso il 19.
+- **Site URL: metti `https://<sito>/guida`.** La giuria lancia il controllo ufficiale (`conformance/check_site.mjs` del repository cognizant-ai-labs/agentic-web) sulla colonna "Site URL" (riserva: "Try it out links"). Con la home o con l'URL della rete il controllo apre la home, non trova la chat e il primo passaggio fallisce; con `/guida` passa (prova del 23/12 in `controllo-ufficiale.txt`).
+- Il sito deve avere: il file `.json` della rete, pubblico e conforme; un runtime che la esegue nel browser; un'interfaccia per usarla; facoltativa, un'interfaccia per modello e chiavi; la rete deve agire sul sito (noi: MCP e create_game), facoltativo con altri siti. Pubblico, gratuito e funzionante fino alla fine della giuria.
+- Testo di presentazione, almeno una schermata, video **sotto i 2 minuti** su YouTube pubblico: il progetto che gira nel browser e tu che lo spieghi; niente marchi di altri né musica protetta senza permesso. Tutto in inglese (o tradotto).
+- Progetto nuovo o aggiornato in modo significativo dopo l'11/11/2026: SkillEscape è nato il 17/12/2026, quindi è nuovo.
+- Codice aperto o repository pubblico: **non richiesti**. Se usate software open source vanno rispettate le licenze. Otari è facoltativo.
+- Lavoro originale e solo vostro. In una squadra si nomina un Rappresentante che consegna; nel log si parla di due persone e due PC: se il progetto è di due persone, mettetevi entrambi nel team. Italia ammessa (esclusi Brasile, Québec, Russia, Crimea, Cuba, Iran, Corea del Nord e paesi sotto sanzioni USA).
+- Primo passaggio: conformità (passa o non passa). Secondo: quattro criteri con lo stesso peso: realizzazione tecnica, design ("un prodotto completo, non solo una prova tecnica"), impatto potenziale (anche strumenti condivisi con la comunità), qualità dell'idea.
 
 ## Testo in inglese (da incollare su Devpost)
 
@@ -44,6 +44,7 @@ SkillEscape was started on 17 December 2026, after the challenge opened (decisio
 Keeping one strict rule from the original product, room solutions exist only on the server, while publishing instructions that are public by design. The agents only see public catalog data; scoring stays on the server.
 
 ### Accomplishments
+- The organizers' own Stage 1 conformance check (`conformance/check_site.mjs`) passes on the guide page with result PASS: no file or page check fails (the page runs the network, a real model request, a grounded capability, partner consent, key handling).
 - All seven interoperability checks of the MVP profile pass in an automated end-to-end browser test against a second site on other origins: published network, in-browser execution with the site router, internal agent + MCP + confirmed site action, a cross-origin network after consent, BYOK isolation, private-context isolation, and visible errors (invalid network, cycle, limit, denied origin, missing network, refused consent). Every step has a screenshot.
 - 857 server tests and 456 web tests pass; 132 of them cover the agentic part (100 for the browser runtime and the guide page, 32 for the server endpoints).
 - A security review of our own runtime found eight issues, for example an external network could point an "MCP" tool at another route of our site; all were fixed with tests before submission.
@@ -56,7 +57,7 @@ More roles (accountant, customer support), more partner networks (training provi
 react, typescript, three.js, vite, node.js, fastify, prisma, sqlite, mcp, json-schema
 
 ### Try it
-- Site: `<URL del sito>`
+- Site (Stage 1 URL): `<URL del sito>/guida`
 - Network URL: `<URL del sito>/skillescape_guide` (manifest at `<URL del sito>/agent-manifest.json`)
 - Partner test site: `<URL del secondo sito>/training_advisor`
 - Sample questions: "Which rooms fit a junior electrician?", "How does a SkillEscape assessment work?", "Quali stanze uso per uno sviluppatore junior?"
@@ -70,11 +71,12 @@ react, typescript, three.js, vite, node.js, fastify, prisma, sqlite, mcp, json-s
 | 0:50-1:10 | Consenso e `training_advisor` | "With my consent, the guide loads an exact named network from another site and runs it locally, with our router. No keys and no private context go to that site." |
 | 1:10-1:30 | Conferma di `create_game` e ricevuta | "Writes are owned by the user: the runtime shows the destination and arguments, I confirm, and I get a receipt." |
 | 1:30-1:45 | Errori: ciclo, rete non valida, origine negata | "Invalid networks, cycles, budgets and denied origins fail closed, with visible errors." |
-| 1:45-1:58 | Impostazioni BYOK, poi home | "Inference is pluggable: our default router, or your own key, kept in your browser and relayed only to the router you pick. SkillEscape: hiring through play, on the open agentic web." |
+| 1:45-1:58 | Impostazioni BYOK (senza aprire l'elenco dei router: ha nomi di altre aziende), poi home | "Inference is pluggable: our default router, or your own key, kept in your browser and relayed only to the router you pick. SkillEscape: hiring through play, on the open agentic web." |
 
 ## Cosa devi fare tu (in ordine)
-1. Collegare GitHub alla sessione per il push (vedi il resoconto della notte) e unire il branch.
-2. Mettere online il sito (Netlify o Railway, docs/deploy*.md) e impostare `AGENTIC_LLM_BASE_URL`, `AGENTIC_LLM_API_KEY`, `AGENTIC_LLM_MODEL` (per esempio la tua chiave Otari: `https://eu.api.otari.ai/api/v1`), poi `AGENTIC_PEER_TRAINING_URL`.
+1. Collegare GitHub alla sessione per il push (https://claude.ai/connect-github, con l'app Claude installata sul repository) e unire il branch.
+2. Mettere online il sito in **https** (Netlify o Railway, docs/deploy*.md) e impostare `AGENTIC_LLM_BASE_URL`, `AGENTIC_LLM_API_KEY`, `AGENTIC_LLM_MODEL` (per esempio la tua chiave Otari: `https://eu.api.otari.ai/api/v1`), poi `AGENTIC_PEER_TRAINING_URL`.
 3. Pubblicare il secondo sito (`tools/sito-prova/README.md`).
-4. Leggere il regolamento (open source? email Otari? data del progetto?) e decidere sul codice pubblico.
-5. Registrare il video, caricarlo su YouTube come pubblico, inviare su Devpost entro il 9 gennaio, tenere il sito online almeno fino al 18 gennaio.
+4. Lanciare il controllo ufficiale sul sito pubblico e controllare che dica `Result: PASS`: `node conformance/check_site.mjs https://<sito>/guida` dalla cartella del repository cognizant-ai-labs/agentic-web (Node 22 e Chrome; su Linux non da root, perché Chrome deve tenere la sandbox).
+5. Registrare il video (sotto i 2 minuti, la tua voce, in inglese), caricarlo su YouTube come pubblico.
+6. Su Devpost: **Site URL `https://<sito>/guida`**, anche tra i "Try it out links"; testo e schermate da questo file; se siete in due, entrambi nel team. Inviare entro il 9 gennaio e tenere il sito online almeno fino al 18 gennaio.

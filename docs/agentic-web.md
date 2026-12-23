@@ -43,7 +43,7 @@ Su Netlify gli stessi percorsi vanno alla funzione (`server/functions/api.mts`, 
     "tags": ["skillescape", "hiring", "skills-assessment", "escape-room"],
     "sample_queries": ["Which rooms fit a junior electrician?", "How does a SkillEscape assessment work?", "Quali stanze uso per uno sviluppatore junior?"]
   }],
-  "llm_router": { "base_url": "ORIGIN/api/agentic/llm", "model": "<AGENTIC_LLM_MODEL o null>", "available": true, "mock": false, "byok_router": "ORIGIN/api/agentic/byok" },
+  "llm_router": { "base_url": "ORIGIN/api/agentic/llm", "model": "<AGENTIC_LLM_MODEL o null>", "available": true, "mock": false, "publisher_funded": true, "byok_router": "ORIGIN/api/agentic/byok" },
   "allowed_peers": [],
   "peer_policy": { "mode": "open", "deny_origins": ["<AGENTIC_DENY_ORIGINS, separati da virgola>"], "note": "Public agent sites are reachable like web pages after user consent; credentials and private context never transfer." },
   "linking": {
@@ -56,7 +56,7 @@ Su Netlify gli stessi percorsi vanno alla funzione (`server/functions/api.mts`, 
   "limits": { "max_depth": 4, "max_agent_calls": 24, "max_remote_calls": 6, "max_calls_per_peer": 3, "max_concurrency": 2, "deadline_seconds": 90 }
 }
 ```
-`available` è false quando manca la chiave (o vale `mock` se il modello è finto). `deny_origins` vuoto se la variabile manca.
+`available` è false quando manca la chiave (o vale `mock` se il modello è finto). `publisher_funded` è true quando il sito paga il modello (router configurato, non finto): il controllo di conformità e il runtime di riferimento allora non chiedono una chiave al visitatore. `deny_origins` vuoto se la variabile manca.
 
 ### `agents/skillescape_guide.network.json` (JSON, quindi anche HOCON valido)
 Due agenti con nome unico, descrizione, istruzioni e input in JSON Schema. Istruzioni in inglese, risposta nella lingua dell'utente.

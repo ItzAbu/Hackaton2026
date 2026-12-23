@@ -11,3 +11,16 @@ Generato da `web/scripts/prova-agentic.mjs` il 2026-12-23, con il modello finto 
 | P5 BYOK: la chiave del visitatore non va al secondo sito | router "Altro" con chiave finta; registro delle richieste del secondo sito | PASS | [05a-byok-impostazioni](schermate/05a-byok-impostazioni.png), [05b-byok-risposta](schermate/05b-byok-risposta.png) |
 | P6 sly_data non passa alle reti esterne | sly_probe chiamata dalla guida (con dati di contesto presenti) e interrogata direttamente | PASS | [06a-sly-data-dalla-guida](schermate/06a-sly-data-dalla-guida.png), [06b-sly-data-diretta](schermate/06b-sly-data-diretta.png) |
 | P7 Errori visibili con il codice | rete non valida, ciclo, limite, origine negata, rete inesistente, consenso rifiutato | PASS | [07a-rete-non-valida](schermate/07a-rete-non-valida.png), [07b-origine-negata](schermate/07b-origine-negata.png), [07c-rete-inesistente](schermate/07c-rete-inesistente.png), [07d-consenso-rifiutato](schermate/07d-consenso-rifiutato.png), [07e-ciclo](schermate/07e-ciclo.png), [07f-limite](schermate/07f-limite.png) |
+
+## Controllo ufficiale del primo passaggio (23/12)
+
+Lo script della giuria, `conformance/check_site.mjs` del repository cognizant-ai-labs/agentic-web, lanciato sul nostro sito in locale (`--local-site`, server configurato come in produzione con un router a pagamento finto): **Result: PASS** su `/guida`. Avvisi: l'URL è una pagina e non l'URL della rete, http in locale, una chiamata MCP di sola lettura partita senza domanda (il nostro MCP è sulla stessa origine: la specifica chiede il consenso solo per quelli di terzi). Rapporto completo in [controllo-ufficiale.txt](controllo-ufficiale.txt).
+
+Con l'URL della rete (`/skillescape_guide`) o con la home il controllo apre la home, dove non c'è la chat: FAIL. Su Devpost il "Site URL" va quindi su `/guida`.
+
+Comando (Node 22 e Chrome; su Linux non da root):
+
+```shell
+node conformance/check_site.mjs https://<sito>/guida
+node conformance/check_site.mjs http://127.0.0.1:3100/guida --local-site --chrome <chrome>
+```
