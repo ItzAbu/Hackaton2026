@@ -3,18 +3,21 @@
 // Le soluzioni e gli aiuti stanno SOLO qui: toPublicRoom (catalog.ts) non li copia mai nella vista del candidato.
 import type { Puzzle, Room, SceneProp } from "../types.js";
 import { E, H, W, choice, door, match, network, numeric, sequence, slot } from "../build.js";
+import { NETWORK_ENABLED } from "../network/enabled.js";
 
 const PIPES = ["fredda", "calda", "scarico-40", "scarico-110"];
+// istantaneo: un accumulo chiederebbe anche il gruppo di sicurezza sull'ingresso, che tra i componenti non c'è
+const HEATER = "Scaldabagno istantaneo";
 
 // ---------------------------------------------------------------- Livello 1: Apprendista
 const apprendista: Puzzle[] = [
   // PRATICHE
-  network(H("id-1-01", 1, "impianti", "Acqua fredda al lavabo", "Porta l'acqua fredda dall'arrivo al lavabo. La valvola di arresto sta in mezzo: quando è chiusa, al lavabo non arriva più acqua. L'acqua calda e lo scarico oggi non si collegano.", "Segui la strada dell'acqua: da dove parte e che cosa incontra prima del lavabo?", "Servono due tubi dello stesso tipo, uno prima e uno dopo la valvola."), "water",
+  network(H("id-1-01", 1, "impianti", "Acqua fredda al lavabo", "Porta l'acqua fredda dall'arrivo al lavabo. La valvola di arresto sta in mezzo: quando è chiusa, al lavabo non arriva più acqua. Usa il tubo blu. L'acqua calda e lo scarico oggi non si collegano.", "Segui la strada dell'acqua: da dove parte e che cosa incontra prima del lavabo?", "Servono due tubi dello stesso tipo, uno prima e uno dopo la valvola."), "water",
     { a: ["arrivo", 4], v: ["valvola", 5, "Valvola di arresto"], l: ["lavabo", 2] },
     [["a.out", "v.1", "fredda"], ["v.2", "l.fredda", "fredda"]],
     ["fredda", "calda", "scarico-40"]),
-  network(H("id-1-02", 1, "impianti", "Fredda e calda", "Il lavabo ha bisogno di acqua fredda e di acqua calda. Lo scaldabagno riceve acqua fredda, la scalda e la manda al lavabo. Lo scarico oggi non si collega.", "Dall'arrivo l'acqua fredda va in due posti.", "Dallo scaldabagno esce un solo tubo, e non è dello stesso tipo di quello che entra."), "water",
-    { a: ["arrivo", 4], s: ["scaldabagno", 1], l: ["lavabo", 3] },
+  network(H("id-1-02", 1, "impianti", "Fredda e calda", "Il lavabo ha bisogno di acqua fredda e di acqua calda. Lo scaldabagno riceve acqua fredda, la scalda e la manda al lavabo. Tubo blu per la fredda, tubo rosso per la calda. Lo scarico oggi non si collega.", "Dall'arrivo l'acqua fredda va in due posti.", "Dallo scaldabagno esce un solo tubo, e non è dello stesso tipo di quello che entra."), "water",
+    { a: ["arrivo", 4], s: ["scaldabagno", 1, HEATER], l: ["lavabo", 3] },
     [["a.out", "l.fredda", "fredda"], ["a.out", "s.fredda", "fredda"], ["s.calda", "l.calda", "calda"]],
     ["fredda", "calda", "scarico-40"]),
   sequence(H("id-1-03", 1, "impianti", "Una giunzione che non perde", "Devi unire due raccordi filettati usando il nastro di teflon. Metti in ordine i passi.", "Il nastro non aderisce bene su un filetto sporco.", "La chiave si usa dopo le mani; la prova con l'acqua chiude il lavoro."),
@@ -22,10 +25,10 @@ const apprendista: Puzzle[] = [
   choice(H("id-1-04", 1, "impianti", "L'etichetta del tubo", "Devi portare acqua da bere, fredda e calda, a un rubinetto. In magazzino leggi le etichette dei tubi. Quale prendi?", "Cerca un tubo adatto all'acqua che si beve.", "Scarta i tubi per scarichi, gas e cavi elettrici."),
     ["Multistrato 20 mm - acqua potabile fredda e calda", "PVC 40 mm - scarichi a gravità", "Corrugato 25 mm - protezione di cavi elettrici", "Polietilene 32 mm - gas interrato, con banda gialla"], 0, "documents"),
   // id-1-05: 400 - 3 × 120 = 40 cm.
-  numeric(H("id-1-05", 1, "calcolo", "Il pezzo che avanza", "Da una barra di tubo lunga 400 cm tagli 3 pezzi da 120 cm. Quanti centimetri di tubo avanzano?", "Prima calcola quanto tubo usi in tutto.", "Togli dalla barra la lunghezza dei tre pezzi."),
+  numeric(H("id-1-05", 1, "calcolo", "Il pezzo che avanza", "Da una barra di tubo lunga 400 cm tagli 3 pezzi da 120 cm. Il tagliatubi non consuma materiale. Quanti centimetri di tubo avanzano?", "Prima calcola quanto tubo usi in tutto.", "Togli dalla barra la lunghezza dei tre pezzi."),
     40, "cm", "calculator"),
   // TEORICHE
-  match(H("id-1-06", 1, "impianti", "La borsa dell'idraulico", "Collega ogni attrezzo al suo uso.", "La pinza a pappagallo ha la bocca regolabile.", "La ventosa lavora con l'acqua, spingendo e tirando."),
+  match(H("id-1-06", 1, "impianti", "La borsa dell'idraulico", "Collega ogni attrezzo dell'idraulico al suo uso.", "La pinza a pappagallo ha la bocca regolabile.", "La ventosa lavora con l'acqua, spingendo e tirando."),
     [["Pinza a pappagallo", "Stringe dadi e raccordi di misure diverse"], ["Tagliatubi", "Taglia il tubo diritto e pulito"], ["Ventosa", "Libera uno scarico intasato"], ["Livella", "Controlla se un tubo è in piano o in pendenza"]]),
   match(H("id-1-07", 1, "impianti", "Il materiale giusto", "Collega ogni materiale al suo uso.", "Il teflon e la guarnizione fanno tenuta in due modi diversi.", "Sul filetto si avvolge, tra due facce piane si appoggia."),
     [["Nastro di teflon", "Fa tenuta sulla filettatura"], ["Guarnizione piatta di gomma", "Fa tenuta tra due facce piane"], ["Collare con tassello", "Tiene fermo il tubo alla parete"], ["Tubo in PVC da 110 mm", "Porta via lo scarico del WC"]]),
@@ -42,7 +45,7 @@ const apprendista: Puzzle[] = [
 const aiuto: Puzzle[] = [
   // PRATICHE
   network(H("id-2-01", 2, "impianti", "Il lavabo con lo scarico", "Completa il lavabo: acqua fredda, acqua calda dallo scaldabagno e scarico. L'acqua usata passa dal sifone e poi entra nell'attacco a parete.", "Lavora su tre strade separate: fredda, calda e scarico.", "Lo scaldabagno prende l'acqua dallo stesso arrivo del lavabo."), "water",
-    { a: ["arrivo", 4], s: ["scaldabagno", 1], l: ["lavabo", 2], f: ["sifone", 6], p: ["colonna", 7, "Attacco a parete"] },
+    { a: ["arrivo", 4], s: ["scaldabagno", 1, HEATER], l: ["lavabo", 2], f: ["sifone", 6], p: ["colonna", 7, "Attacco a parete"] },
     [["a.out", "l.fredda", "fredda"], ["a.out", "s.fredda", "fredda"], ["s.calda", "l.calda", "calda"], ["l.scarico", "f.in", "scarico-40"], ["f.out", "p.in", "scarico-40"]],
     PIPES),
   network(H("id-2-02", 2, "impianti", "La lavatrice", "Collega la lavatrice. Il suo rubinetto deve poter chiudere l'acqua. Lo scarico arriva all'attacco a parete passando dal sifone, che ferma gli odori.", "La lavatrice prende solo acqua fredda.", "Lo scarico di una lavatrice non ha bisogno del tubo grande usato per il WC."), "water",
@@ -50,11 +53,11 @@ const aiuto: Puzzle[] = [
     [["a.out", "v.1", "fredda"], ["v.2", "w.fredda", "fredda"], ["w.scarico", "f.in", "scarico-40"], ["f.out", "p.in", "scarico-40"]],
     PIPES),
   network(H("id-2-03", 2, "impianti", "Il bagno con il collettore", "Tutta l'acqua fredda passa dal collettore: lavabo, WC e scaldabagno hanno ognuno la propria uscita. L'acqua calda del lavabo arriva dallo scaldabagno. Gli scarichi oggi non si collegano.", "Il collettore ha un ingresso e tre uscite: usale tutte.", "Il WC non usa acqua calda."), "water",
-    { a: ["arrivo", 4], c: ["collettore", 5], s: ["scaldabagno", 1], l: ["lavabo", 2], w: ["wc", 7] },
+    { a: ["arrivo", 4], c: ["collettore", 5], s: ["scaldabagno", 1, HEATER], l: ["lavabo", 2], w: ["wc", 7] },
     [["a.out", "c.in", "fredda"], ["c.1", "s.fredda", "fredda"], ["c.2", "l.fredda", "fredda"], ["c.3", "w.fredda", "fredda"], ["s.calda", "l.calda", "calda"]],
     ["fredda", "calda", "scarico-40"]),
   sequence(H("id-2-04", 2, "impianti", "Cambiare un rubinetto", "Il rubinetto di un lavabo va sostituito. Metti in ordine i passi.", "Non si svita nulla finché nei flessibili c'è pressione.", "L'acqua si riapre solo con tutti i collegamenti fatti."),
-    ["Chiudi le valvole di arresto sotto il lavabo", "Apri il rubinetto vecchio per togliere la pressione", "Svita i flessibili e togli il rubinetto vecchio", "Fissa il rubinetto nuovo e collega i flessibili", "Riapri le valvole e controlla che non ci siano perdite"], "procedure"),
+    ["Chiudi le valvole di arresto sotto il lavabo", "Apri il rubinetto vecchio per togliere la pressione", "Svita i flessibili e togli il rubinetto vecchio", "Monta il rubinetto nuovo e collega i suoi flessibili", "Riapri le valvole e controlla che non ci siano perdite"], "procedure"),
   // id-2-05: 1,5 cm/m × 4 m = 6 cm.
   numeric(H("id-2-05", 2, "calcolo", "La pendenza dello scarico", "Uno scarico orizzontale è lungo 4 metri. Deve scendere di 1,5 cm per ogni metro. Di quanti centimetri è più bassa la fine rispetto all'inizio?", "La discesa si ripete uguale a ogni metro.", "Moltiplica la discesa di un metro per la lunghezza."),
     6, "cm", "calculator"),
@@ -69,15 +72,15 @@ const aiuto: Puzzle[] = [
   numeric(H("id-2-09", 2, "calcolo", "Il rubinetto che gocciola", "Un rubinetto che gocciola perde 2 litri ogni ora, sempre allo stesso ritmo. Quanti litri si sprecano in un giorno intero?", "Quante ore ci sono in un giorno?", "Moltiplica i litri di un'ora per le ore del giorno."),
     48, "litri"),
   // id-2-10: B = bagno; A non è la cucina, quindi A = lavanderia; resta C = cucina.
-  choice(H("id-2-10", 2, "logica", "Tre valvole senza etichetta", "Tre valvole, A, B e C, chiudono una stanza ciascuna: cucina, bagno e lavanderia. La valvola B chiude il bagno. La valvola A non chiude la cucina. Quale valvola chiude la cucina?", "Parti dalla valvola di cui sai già la stanza.", "Tolto il bagno, alla valvola A resta una sola stanza possibile."),
+  choice(H("id-2-10", 2, "logica", "Tre valvole senza etichetta", "Tre valvole, A, B e C, chiudono ognuna una stanza diversa: cucina, bagno e lavanderia. La valvola B chiude il bagno. La valvola A non chiude la cucina. Quale valvola chiude la cucina?", "Parti dalla valvola di cui sai già la stanza.", "Tolto il bagno, alla valvola A resta una sola stanza possibile."),
     ["La valvola A", "La valvola B", "La valvola C"], 2),
 ];
 
 // ---------------------------------------------------------------- Livello 3: Idraulico qualificato
 const qualificato: Puzzle[] = [
   // PRATICHE
-  network(H("id-3-01", 3, "impianti", "Filtro e riduttore", "L'acqua passa dal contatore e poi dalla valvola generale. Il filtro ferma lo sporco prima che arrivi al riduttore di pressione. Scaldabagno e rubinetto della cucina ricevono solo acqua a pressione ridotta. In cucina serve anche l'acqua calda.", "Metti in fila i quattro pezzi, uno dopo l'altro, prima di dividere l'acqua.", "Dopo il riduttore l'acqua fredda va in due posti."), "water",
-    { a: ["arrivo", 4], m: ["contatore", 5], v: ["valvola", 6, "Valvola generale"], f: ["filtro", 7], r: ["riduttore", 3], s: ["scaldabagno", 2], k: ["miscelatore", 0, "Rubinetto cucina"] },
+  network(H("id-3-01", 3, "impianti", "Filtro e riduttore", "L'acqua passa dal contatore e poi dalla valvola generale. Subito dopo la valvola, il filtro ferma lo sporco prima che arrivi al riduttore di pressione. Scaldabagno e rubinetto della cucina ricevono solo acqua a pressione ridotta. In cucina serve anche l'acqua calda.", "Metti in fila i quattro pezzi, uno dopo l'altro, prima di dividere l'acqua.", "Dopo il riduttore l'acqua fredda va in due posti."), "water",
+    { a: ["arrivo", 4], m: ["contatore", 5], v: ["valvola", 6, "Valvola generale"], f: ["filtro", 7], r: ["riduttore", 3], s: ["scaldabagno", 2, HEATER], k: ["miscelatore", 0, "Rubinetto cucina"] },
     [["a.out", "m.in", "fredda"], ["m.out", "v.1", "fredda"], ["v.2", "f.in", "fredda"], ["f.out", "r.in", "fredda"], ["r.out", "s.fredda", "fredda"], ["r.out", "k.fredda", "fredda"], ["s.calda", "k.calda", "calda"]],
     PIPES),
   network(H("id-3-02", 3, "impianti", "Lavabo e WC", "Una sola valvola chiude l'acqua a tutto il bagno. Il lavabo, che per ora ha solo la fredda, scarica nell'attacco a parete passando dal sifone. Il WC scarica nella colonna. Scegli il diametro giusto per ogni scarico.", "La valvola viene prima del punto in cui l'acqua si divide.", "Il WC ha già il sifone al suo interno e ha bisogno dello scarico più largo."), "water",
@@ -85,13 +88,13 @@ const qualificato: Puzzle[] = [
     [["a.out", "v.1", "fredda"], ["v.2", "l.fredda", "fredda"], ["v.2", "w.fredda", "fredda"], ["l.scarico", "f.in", "scarico-40"], ["f.out", "p.in", "scarico-40"], ["w.scarico", "c.in", "scarico-110"]],
     PIPES),
   network(H("id-3-03", 3, "impianti", "Due collettori", "L'acqua fredda si divide nel suo collettore: un'uscita per lo scaldabagno, una per il lavabo, una per la doccia. L'acqua calda si divide nell'altro collettore, con un'uscita per ogni apparecchio. Gli scarichi non si collegano.", "Lo scaldabagno sta tra i due collettori.", "Nel collettore della calda una uscita resta chiusa."), "water",
-    { a: ["arrivo", 4], cf: ["collettore", 5, "Collettore fredda"], s: ["scaldabagno", 1], cc: ["collettore", 2, "Collettore calda"], l: ["lavabo", 3], d: ["doccia", 7] },
+    { a: ["arrivo", 4], cf: ["collettore", 5, "Collettore fredda"], s: ["scaldabagno", 1, HEATER], cc: ["collettore", 2, "Collettore calda"], l: ["lavabo", 3], d: ["doccia", 7] },
     [["a.out", "cf.in", "fredda"], ["cf.1", "s.fredda", "fredda"], ["cf.2", "l.fredda", "fredda"], ["cf.3", "d.fredda", "fredda"], ["s.calda", "cc.in", "calda"], ["cc.1", "l.calda", "calda"], ["cc.2", "d.calda", "calda"]],
     PIPES),
-  sequence(H("id-3-04", 3, "impianti", "La prova di tenuta", "I tubi dell'acqua sono posati ma ancora a vista. Metti in ordine i passi della prova di tenuta con acqua.", "Con le uscite aperte la pressione non può salire.", "L'aria rimasta nei tubi falsa la lettura: va tolta prima di pompare."),
-    ["Chiudi con i tappi tutte le uscite", "Riempi i tubi d'acqua e fai uscire l'aria", "Porta i tubi alla pressione di prova con la pompa", "Aspetta il tempo previsto e rileggi il manometro", "Scarica la pressione e annota il risultato"], "procedure"),
+  sequence(H("id-3-04", 3, "impianti", "La prova di tenuta", "I tubi dell'acqua sono posati ma ancora a vista. Metti in ordine i passi della prova di tenuta con acqua.", "Con le uscite aperte l'acqua scappa e i tubi non si riempiono.", "L'aria rimasta nei tubi falsa la lettura: va tolta prima di pompare."),
+    ["Chiudi con i tappi tutte le uscite", "Riempi i tubi d'acqua e sfiata l'aria dal punto più alto", "Porta i tubi alla pressione di prova con la pompa", "Aspetta il tempo previsto e rileggi il manometro", "Scarica la pressione e annota il risultato"], "procedure"),
   // id-3-05: cali 0,1 - 0,1 - 0,4 - 0,1 bar; solo il tratto C supera 0,2.
-  choice(H("id-3-05", 3, "diagnosi", "I verbali di prova", "Quattro tratti sono stati provati con acqua per lo stesso tempo e alla stessa temperatura. In questo cantiere si accetta un calo fino a 0,2 bar. Quale tratto perde?", "Per ogni tratto fai inizio meno fine.", "Conta il calo, non la pressione di partenza."),
+  choice(H("id-3-05", 3, "diagnosi", "I verbali di prova", "Quattro tratti sono stati provati con acqua per lo stesso tempo e alla stessa temperatura. In questo cantiere si accetta un calo fino a 0,2 bar. Quale tratto non supera la prova?", "Per ogni tratto fai inizio meno fine.", "Conta il calo, non la pressione di partenza."),
     ["Tratto A - inizio 10,0 bar, fine 9,9 bar", "Tratto B - inizio 10,1 bar, fine 10,0 bar", "Tratto C - inizio 10,2 bar, fine 9,8 bar", "Tratto D - inizio 9,8 bar, fine 9,7 bar"], 2, "documents"),
   // TEORICHE
   // id-3-06: 4,5 - 15 × 0,1 = 3 bar.
@@ -112,7 +115,7 @@ const qualificato: Puzzle[] = [
 const specializzato: Puzzle[] = [
   // PRATICHE
   network(H("id-4-01", 4, "impianti", "Fermare solo lo scaldabagno", "Lo scaldabagno dà acqua calda a lavabo e doccia. Quando si rompe, chiudi la valvola e a lui non arriva più acqua, mentre lavabo e doccia tengono la fredda. Gli scarichi non si collegano.", "Chiediti chi deve restare senz'acqua quando la valvola è chiusa.", "Lavabo e doccia prendono la fredda prima della valvola."), "water",
-    { a: ["arrivo", 4], v: ["valvola", 5, "Valvola di arresto"], s: ["scaldabagno", 1], l: ["lavabo", 2], d: ["doccia", 7] },
+    { a: ["arrivo", 4], v: ["valvola", 5, "Valvola di arresto"], s: ["scaldabagno", 1, HEATER], l: ["lavabo", 2], d: ["doccia", 7] },
     [["a.out", "v.1", "fredda"], ["a.out", "l.fredda", "fredda"], ["a.out", "d.fredda", "fredda"], ["v.2", "s.fredda", "fredda"], ["s.calda", "l.calda", "calda"], ["s.calda", "d.calda", "calda"]],
     PIPES),
   network(H("id-4-02", 4, "impianti", "Due bagni, due valvole", "Ogni bagno ha la sua uscita del collettore e la sua valvola, che chiude insieme WC e lavabo di quel bagno e lascia l'acqua all'altro. Si collega solo l'acqua fredda. La terza uscita del collettore resta chiusa.", "Disegna un bagno per volta: il secondo è uguale al primo.", "Dopo ogni valvola l'acqua va in due apparecchi."), "water",
@@ -145,12 +148,12 @@ const specializzato: Puzzle[] = [
 // ---------------------------------------------------------------- Livello 5: Responsabile tecnico
 const responsabile: Puzzle[] = [
   // PRATICHE
-  network(H("id-5-01", 5, "impianti", "Acqua piovana per il WC", "Il WC usa acqua piovana, non potabile, che passa prima dal filtro. Lavabo e lavatrice usano l'acqua dell'acquedotto, dopo il contatore. Le due reti non si devono unire in nessun punto. Acqua calda e scarichi non si collegano.", "Sono due impianti separati: finisci il primo, poi fai il secondo.", "Solo il WC può ricevere acqua che non si beve."), "water",
+  network(H("id-5-01", 5, "impianti", "Acqua piovana per il WC", "Il WC usa acqua piovana, non potabile, che passa prima dal filtro. Lavabo e lavatrice usano l'acqua dell'acquedotto, dopo il contatore. Le due reti non si devono unire in nessun punto; in cantiere quella non potabile va anche segnalata. Acqua calda e scarichi non si collegano.", "Sono due impianti separati: finisci il primo, poi fai il secondo.", "Qui solo il WC riceve acqua che non si beve."), "water",
     { p: ["arrivo", 0, "Acquedotto"], m: ["contatore", 1], l: ["lavabo", 2], w: ["lavatrice", 3], r: ["arrivo", 4, "Acqua piovana"], f: ["filtro", 5], c: ["wc", 7] },
     [["p.out", "m.in", "fredda"], ["m.out", "l.fredda", "fredda"], ["m.out", "w.fredda", "fredda"], ["r.out", "f.in", "fredda"], ["f.out", "c.fredda", "fredda"]],
     PIPES),
   network(H("id-5-02", 5, "impianti", "Il bagno finito", "Completa tutto il bagno. Lavabo, WC e scaldabagno hanno ognuno la propria uscita del collettore. Il lavabo ha fredda e calda e scarica nell'attacco a parete. Il WC scarica nella colonna. Dagli scarichi non devono salire odori.", "Fai prima la fredda, poi la calda, poi i due scarichi.", "Il WC ha già il sifone al suo interno: a chi serve quello che vedi?"), "water",
-    { a: ["arrivo", 4], c: ["collettore", 5], s: ["scaldabagno", 0], l: ["lavabo", 1], w: ["wc", 2], f: ["sifone", 6], p: ["colonna", 7, "Attacco a parete"], k: ["colonna", 3, "Colonna"] },
+    { a: ["arrivo", 4], c: ["collettore", 5], s: ["scaldabagno", 0, HEATER], l: ["lavabo", 1], w: ["wc", 2], f: ["sifone", 6], p: ["colonna", 7, "Attacco a parete"], k: ["colonna", 3, "Colonna"] },
     [["a.out", "c.in", "fredda"], ["c.1", "s.fredda", "fredda"], ["c.2", "l.fredda", "fredda"], ["c.3", "w.fredda", "fredda"], ["s.calda", "l.calda", "calda"], ["l.scarico", "f.in", "scarico-40"], ["f.out", "p.in", "scarico-40"], ["w.scarico", "k.in", "scarico-110"]],
     PIPES),
   sequence(H("id-5-03", 5, "logica", "Il programma dei lavori", "Rifai l'impianto di un bagno, con i tubi dentro i muri. Metti in ordine le fasi.", "Dopo le piastrelle i tubi non si vedono più: che cosa va controllato prima?", "Sanitari e rubinetti si montano sulle pareti finite."),
@@ -164,7 +167,7 @@ const responsabile: Puzzle[] = [
   // TEORICHE
   match(H("id-5-06", 5, "normativa", "Norme e carte", "Collega ogni riferimento a ciò di cui parla.", "Una norma riguarda l'acqua che arriva, un'altra quella che se ne va.", "Il POS riguarda la sicurezza di chi lavora."),
     [["DM 37/08", "Imprese abilitate e dichiarazione di conformità"], ["UNI 9182", "Impianti di acqua fredda e calda sanitaria"], ["UNI EN 12056", "Scarichi a gravità dentro gli edifici"], ["POS", "Rischi e misure di sicurezza dell'impresa in cantiere"]]),
-  choice(H("id-5-07", 5, "sicurezza", "L'ala chiusa dell'albergo", "In un albergo un'ala è rimasta chiusa per due mesi. Nei tubi l'acqua è ferma e tiepida, intorno ai 35 °C. Perché è un rischio per le persone?", "Pensa a che cosa si respira quando si riapre una doccia.", "Il rischio è un batterio che ama l'acqua tiepida."),
+  choice(H("id-5-07", 5, "sicurezza", "L'ala chiusa dell'albergo", "In un albergo un'ala è rimasta chiusa per due mesi. Nei tubi l'acqua è ferma e tiepida, intorno ai 35 °C. Perché è un rischio per le persone?", "Pensa a che cosa si respira quando si riapre una doccia.", "Il problema non riguarda i tubi, ma la salute di chi fa la doccia."),
     ["Nell'acqua ferma e tiepida può crescere la legionella", "L'acqua ferma e tiepida consuma i tubi e li buca in poche settimane", "L'acqua tiepida fa intasare gli scarichi"], 0),
   choice(H("id-5-08", 5, "sicurezza", "Lo scavo per il tubo", "Per riparare un tubo interrato è stato fatto uno scavo profondo 2 metri, con le pareti diritte e senza sostegni. Il cliente ha fretta. Che cosa decidi?", "La terra può cadere senza dare segnali.", "Il casco non protegge chi resta sepolto."),
     ["Nessuno scende finché le pareti non sono messe in sicurezza", "Scende solo la persona più esperta, con il casco e per pochi minuti", "Scendiamo in due, così uno aiuta l'altro"], 0),
@@ -179,12 +182,12 @@ const responsabile: Puzzle[] = [
 // Rotazione: 0 guarda verso +z (parete nord), PI/2 verso +x (parete ovest), -PI/2 verso -x (parete est).
 // Zona di partenza (centro, z = +depth/2 - 1.2) e corridoio centrale x in [-0.9, 0.9] sempre liberi.
 // La posizione è il centro dell'ingombro: retro contro il muro = metà profondità di distanza dalla parete.
-type RoomDef = { id: string; level: number; title: string; layout: string; timeLimitSec: number; pick: number; skills: string[]; pool: Puzzle[]; props: SceneProp[] };
+type RoomDef = { id: string; level: number; title: string; layout: string; timeLimitSec: number; pick: number; pool: Puzzle[]; props: SceneProp[] };
 
 const DEFS: RoomDef[] = [
   {
     id: "id-apprendista", level: 1, title: "Apprendista", layout: "idraulica-bagno", timeLimitSec: 360, pick: 3,
-    skills: ["impianti", "sicurezza", "calcolo", "logica"], pool: apprendista,
+    pool: apprendista,
     props: [
       slot({ id: "parete-montaggio", type: "install-wall", position: [-3.2, 0, -3.85], label: "Parete di montaggio" }),
       slot({ id: "rastrelliera", type: "pipe-rack", position: [-4.65, 0, 0.8], rotationY: W, label: "Rastrelliera dei tubi" }),
@@ -196,7 +199,7 @@ const DEFS: RoomDef[] = [
   },
   {
     id: "id-aiuto", level: 2, title: "Aiuto idraulico", layout: "idraulica-cucina", timeLimitSec: 480, pick: 3,
-    skills: ["impianti", "calcolo", "diagnosi", "logica"], pool: aiuto,
+    pool: aiuto,
     props: [
       slot({ id: "parete-montaggio", type: "install-wall", position: [-3.7, 0, -4.85], label: "Parete di montaggio" }),
       slot({ id: "collettore", type: "manifold", position: [-5.85, 0, 0.6], rotationY: W, label: "Collettore della cucina" }),
@@ -209,7 +212,7 @@ const DEFS: RoomDef[] = [
   },
   {
     id: "id-qualificato", level: 3, title: "Idraulico qualificato", layout: "idraulica-lavanderia", timeLimitSec: 600, pick: 4,
-    skills: ["impianti", "diagnosi", "calcolo", "sicurezza", "logica"], pool: qualificato,
+    pool: qualificato,
     props: [
       slot({ id: "parete-montaggio", type: "install-wall", position: [-4.85, 0, -0.8], rotationY: W, label: "Parete di montaggio" }),
       slot({ id: "collettore", type: "manifold", position: [-2.6, 0, -3.85], label: "Collettore della lavanderia" }),
@@ -222,7 +225,7 @@ const DEFS: RoomDef[] = [
   },
   {
     id: "id-specializzato", level: 4, title: "Idraulico specializzato", layout: "idraulica-centrale", timeLimitSec: 720, pick: 4,
-    skills: ["impianti", "diagnosi", "calcolo", "sicurezza", "logica"], pool: specializzato,
+    pool: specializzato,
     props: [
       slot({ id: "parete-montaggio", type: "install-wall", position: [3.7, 0, -4.85], label: "Parete di montaggio" }),
       slot({ id: "caldaia", type: "boiler", position: [-5.7, 0, -2.4], rotationY: W, label: "Caldaia" }),
@@ -236,7 +239,7 @@ const DEFS: RoomDef[] = [
   },
   {
     id: "id-responsabile", level: 5, title: "Responsabile tecnico", layout: "idraulica-direzione", timeLimitSec: 840, pick: 4,
-    skills: ["impianti", "normativa", "sicurezza", "calcolo", "logica"], pool: responsabile,
+    pool: responsabile,
     props: [
       slot({ id: "parete-montaggio", type: "install-wall", position: [-3.7, 0, -4.85], label: "Parete di montaggio" }),
       slot({ id: "lavagna-lavori", type: "whiteboard", position: [3.2, 0, -4.75], label: "Lavagna dei lavori" }),
@@ -249,4 +252,11 @@ const DEFS: RoomDef[] = [
   },
 ];
 
-export const ROLE_IDRAULICO_ROOMS: Room[] = DEFS.map(({ layout, props, pool, ...d }) => ({ ...d, role: "idraulico", scene: { layout, props }, puzzles: pool }));
+// Con gli impianti spenti restano fuori sia gli enigmi `network` sia la loro parete.
+export const ROLE_IDRAULICO_ROOMS: Room[] = DEFS.map(({ layout, props, pool, ...d }) => {
+  const puzzles = NETWORK_ENABLED ? pool : pool.filter((p) => p.type !== "network");
+  return {
+    ...d, role: "idraulico", skills: [...new Set(puzzles.map((p) => p.skill))], puzzles,
+    scene: { layout, props: NETWORK_ENABLED ? props : props.filter((p) => p.type !== "install-wall") },
+  };
+});

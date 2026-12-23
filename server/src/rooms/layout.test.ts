@@ -9,14 +9,15 @@ import { decorBoxes, placementProblems, unreachable, type Box } from "./custom/l
 const url = new URL("../../../web/src/game/engine/layouts.ts", import.meta.url);
 const L_ENGINE: any = existsSync(url) ? await import(/* @vite-ignore */ url.href) : null;
 
-// Misure di docs/room-schema.md per ciò che il motore non ha ancora: appena arriva nel web vale il motore.
+// Misure di docs/room-schema.md e docs/proposte/impianti.md per ciò che il motore non ha ancora: appena arriva nel web vale il motore.
 const PLANNED_LAYOUTS = Object.fromEntries(
   Object.entries({
     "contabile-ingresso": [10, 8], "contabile-archivio": [12, 10], "contabile-ufficio": [12, 10], "contabile-riunioni": [10, 8], "contabile-direzione": [12, 10],
     "assistenza-accoglienza": [10, 8], "assistenza-resi": [12, 10], "assistenza-centralino": [12, 10], "assistenza-turni": [10, 8], "assistenza-direzione": [12, 10],
+    "idraulica-bagno": [10, 8], "idraulica-cucina": [12, 10], "idraulica-lavanderia": [10, 8], "idraulica-centrale": [12, 10], "idraulica-direzione": [12, 10],
   }).map(([k, [width, depth]]) => [k, { width, depth, items: [] }]),
 );
-const PLANNED_PROPS = { "filing-cabinet": [1.0, 0.6], "ledger-shelf": [1.6, 0.4], "calculator-desk": [1.8, 0.8], safe: [0.8, 0.7] };
+const PLANNED_PROPS = { "filing-cabinet": [1.0, 0.6], "ledger-shelf": [1.6, 0.4], "calculator-desk": [1.8, 0.8], safe: [0.8, 0.7], boiler: [0.8, 0.5], sink: [0.9, 0.6], manifold: [0.9, 0.3], "pipe-rack": [1.6, 0.6] };
 
 describe.skipIf(!L_ENGINE)("prop nei layout", () => {
   for (const roomId of Object.keys(ROLES).flatMap(roleRoomIds)) {

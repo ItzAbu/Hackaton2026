@@ -46,7 +46,7 @@ export interface DraftProblem { path: string; message: string; level: "error" | 
 export const SKILLS = [
   "lettura-codice", "debug", "logica", "sicurezza", "circuiti", "normativa", "diagnosi", "calcolo", "complessita",
   "strutture-dati", "algoritmi", "ricorsione", "git", "asincrono", "sql", "http", "concorrenza", "architettura",
-  "incidenti", "precisione", "controllo", "priorita", "comprensione",
+  "incidenti", "precisione", "controllo", "priorita", "comprensione", "impianti",
 ];
 
 export const MAX_ACTIVITIES = 6;

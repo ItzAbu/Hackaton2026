@@ -1,10 +1,11 @@
 // Indice interno di stanze ed enigmi (nessuna logica di gioco: la usano catalog.ts e answer.ts).
-import { DEMO_DEV_ROOMS, DEMO_ELETTRICISTA_ROOMS } from "./demo/rooms.js";
+import { DEMO_DEV_ROOMS, DEMO_ELETTRICISTA_ROOMS, DEMO_IDRAULICO_ROOMS } from "./demo/rooms.js";
 import { dev1 } from "./dev-1.js";
 import { ROLE_DEV_ROOMS } from "./role-dev/rooms.js";
 import { ROLE_ASSISTENZA_ROOMS } from "./role-assistenza/rooms.js";
 import { ROLE_CONTABILE_ROOMS } from "./role-contabile/rooms.js";
 import { ROLE_ELETTRICISTA_ROOMS } from "./role-elettricista/rooms.js";
+import { ROLE_IDRAULICO_ROOMS } from "./role-idraulico/rooms.js";
 import type { Puzzle, Room } from "./types.js";
 
 /**
@@ -19,11 +20,14 @@ export const ROLE_DEFS = {
   contabile: { title: "Contabile", usesLanguages: false, available: false, rooms: ROLE_CONTABILE_ROOMS },
   // available: true solo quando il frontend ha le scene assistenza-* e una persona del mestiere ha controllato i contenuti
   assistenza: { title: "Assistenza clienti", usesLanguages: false, available: false, rooms: ROLE_ASSISTENZA_ROOMS },
+  // available: true solo quando il frontend ha le scene idraulica-* e un idraulico ha controllato i contenuti
+  idraulico: { title: "Idraulico", usesLanguages: false, available: false, rooms: ROLE_IDRAULICO_ROOMS },
   // giochi di sole stanze scritte dall'azienda (company-rooms.ts): nessuna stanza nostra, mai un gioco standard
   personalizzato: { title: "Personalizzato", usesLanguages: false, available: false, rooms: [] },
   // demo pubblica: stesso gioco per il candidato, stanze ed enigmi a parte; mai sceglibile (available: false)
   "demo-sviluppatore": { title: "Sviluppatore", usesLanguages: true, available: false, rooms: DEMO_DEV_ROOMS },
   "demo-elettricista": { title: "Elettricista", usesLanguages: false, available: false, rooms: DEMO_ELETTRICISTA_ROOMS },
+  "demo-idraulico": { title: "Idraulico", usesLanguages: false, available: false, rooms: DEMO_IDRAULICO_ROOMS },
 } satisfies Record<string, { title: string; usesLanguages: boolean; available: boolean; rooms: Room[] }>;
 
 /** dev-1 resta nel catalogo solo per mostrare le sessioni vecchie */

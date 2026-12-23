@@ -82,6 +82,7 @@ export const SKILL_LABEL: Record<string, string> = {
   controllo: "Controllo",
   priorita: "Priorità",
   comprensione: "Comprensione della richiesta",
+  impianti: "Impianti idraulici",
 };
 /** Solo nomi: quali giochi si possono proporre lo dice il server (useGames). */
 export const ROLE_LABEL: Record<RoleId, string> = { sviluppatore: "Sviluppatore", elettricista: "Elettricista", contabile: "Contabile", assistenza: "Assistenza clienti", personalizzato: "Un altro mestiere" };

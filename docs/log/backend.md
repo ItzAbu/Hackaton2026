@@ -451,3 +451,7 @@ File: server/src/admin, server/src/auth, web/src/company/admin, web/src/company/
 ## 2026-12-23 19:40 - cervello
 Impianti: enigmi, pareti e attività per le aziende pronti sul server, spenti con NETWORK_ENABLED.
 File: server/src/rooms/network, server/src/rooms/custom
+
+## 2026-12-23 23:59 - cervello
+Gioco per idraulici sul server, non disponibile finché un idraulico non lo rilegge.
+File: server/src/rooms/role-idraulico, server/src/rooms/registry.ts

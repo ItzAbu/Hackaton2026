@@ -5,6 +5,7 @@ import { NETWORK_ENABLED } from "../network/enabled.js";
 import { LANGUAGES, build, type Snippets } from "../role-dev/code.js";
 import { ROLE_DEV_ROOMS } from "../role-dev/rooms.js";
 import { ROLE_ELETTRICISTA_ROOMS } from "../role-elettricista/rooms.js";
+import { ROLE_IDRAULICO_ROOMS } from "../role-idraulico/rooms.js";
 import type { LanguageId, Puzzle, Room, Variant } from "../types.js";
 
 // Programma minimo nei 15 linguaggi: cassa = 40, meno 15, per 2 -> 50
@@ -74,6 +75,29 @@ const aiuto: Puzzle[] = [
   numeric(H("demo-el-6", 2, "calcolo", "Le luci del deposito", "Tre lampade LED da 10 W restano accese 5 ore. Quanti wattora consumano in tutto?", "Prima somma le potenze.", "30 W per 5 ore."), 150, "Wh"),
 ];
 
+const idraulicoApprendista: Puzzle[] = [
+  // demo-id-1: 130 + 90 = 220 cm.
+  numeric(H("demo-id-1", 1, "calcolo", "Due pezzi di tubo", "Per un lavoro servono un pezzo di tubo da 130 cm e uno da 90 cm. Quanti centimetri di tubo usi in tutto?", "I due pezzi si mettono uno dopo l'altro.", "Somma le due lunghezze."), 220, "cm", "calculator"),
+  choice(H("demo-id-2", 1, "sicurezza", "Acqua sul pavimento", "Il flessibile sotto il lavello si è rotto e l'acqua continua a uscire. Che cosa fai per prima cosa?", "Finché l'acqua esce, il resto è inutile.", "Da dove si ferma l'acqua di quel tratto?"),
+    ["Chiudo la valvola dell'acqua", "Asciugo bene il pavimento con gli stracci", "Vado a comprare un flessibile"], 0),
+  choice(H("demo-id-3", 1, "logica", "Il rubinetto consegnato", "Regola della ditta: ogni rubinetto nuovo si prova prima della consegna. Oggi è stato consegnato un rubinetto nuovo, rispettando la regola. Che cosa è certo?", "La regola vale per tutti i rubinetti nuovi.", "La regola parla di ciò che si fa prima, non di ciò che succederà dopo."),
+    ["È stato provato prima della consegna", "Non avrà mai bisogno di riparazioni", "Verrà provato domani"], 0),
+  // demo-id-7: arrivo → valvola → WC.
+  ...(NETWORK_ENABLED ? [network(H("demo-id-7", 1, "impianti", "L'acqua al WC", "Porta l'acqua fredda dall'arrivo al WC con il tubo blu. In mezzo c'è il suo rubinetto, che serve a chiudere l'acqua. Lo scarico oggi non si collega.", "L'acqua incontra prima il rubinetto, poi il WC.", "Servono due tubi blu."), "water",
+    { a: ["arrivo", 4], v: ["valvola", 5, "Rubinetto del WC"], w: ["wc", 2] },
+    [["a.out", "v.1", "fredda"], ["v.2", "w.fredda", "fredda"]],
+    ["fredda", "calda", "scarico-40"])] : []),
+];
+
+const idraulicoAiuto: Puzzle[] = [
+  match(H("demo-id-4", 2, "impianti", "Sotto il lavabo", "Collega ogni pezzo a ciò che fa.", "La piletta sta proprio nel buco del lavabo.", "Nel sifone resta sempre un po' d'acqua."),
+    [["Piletta", "Raccoglie l'acqua dal fondo del lavabo"], ["Sifone", "Ferma gli odori della fogna"], ["Valvola di arresto", "Chiude l'acqua solo a quel lavabo"]]),
+  // demo-id-5: 135 / 9 = 15 minuti.
+  numeric(H("demo-id-5", 2, "calcolo", "Riempire la vasca", "Un rubinetto dà 9 litri al minuto, sempre allo stesso ritmo. Quanti minuti servono per mettere 135 litri in una vasca vuota?", "Quante volte ci stanno 9 litri nel totale?", "Dividi i litri della vasca per quelli di un minuto."), 15, "minuti", "calculator"),
+  sequence(H("demo-id-6", 2, "impianti", "Pulire il sifone", "Il lavabo si svuota piano perché il sifone è sporco. Metti in ordine i passi.", "Nel sifone c'è acqua: appena lo apri, esce.", "La prova con l'acqua si fa alla fine."),
+    ["Metti un secchio sotto il sifone", "Svita i dadi e togli il sifone", "Lava i pezzi e controlla le guarnizioni", "Rimonta il sifone", "Fai scorrere l'acqua e guarda se perde"], "procedure"),
+];
+
 /** Stanze demo: stessa scena e stesso tempo delle stanze vere di livello 1 e 2; `role` resta quello vero. */
 const rooms = (game: string, real: Room[], pools: Puzzle[][]): Room[] =>
   pools.map((puzzles, i) => {
@@ -85,3 +109,4 @@ const rooms = (game: string, real: Room[], pools: Puzzle[][]): Room[] =>
 
 export const DEMO_DEV_ROOMS = rooms("demo-sviluppatore", ROLE_DEV_ROOMS, [stagista, junior]);
 export const DEMO_ELETTRICISTA_ROOMS = rooms("demo-elettricista", ROLE_ELETTRICISTA_ROOMS, [apprendista, aiuto]);
+export const DEMO_IDRAULICO_ROOMS = rooms("demo-idraulico", ROLE_IDRAULICO_ROOMS, [idraulicoApprendista, idraulicoAiuto]);
