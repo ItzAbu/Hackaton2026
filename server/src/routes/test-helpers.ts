@@ -1,7 +1,7 @@
 // Aiuti per i test delle rotte (solo test): risposte giuste e sbagliate prese dal catalogo del server.
 import { prisma } from "../db/client.js";
 import { hashPassword } from "../auth/password.js";
-import { solvedLinks } from "../rooms/network/check.js";
+import { solvedAnswer } from "../rooms/network/check.js";
 import { findPuzzle } from "../rooms/registry.js";
 import type { LanguageId, NetworkSolution } from "../rooms/types.js";
 
@@ -15,7 +15,7 @@ export function correctAnswer(puzzleId: string, language: LanguageId = "python")
   if (v?.accepted) return { code: v.accepted[0] };
   const sol = (v?.solution ?? p.solution) as Record<string, unknown>;
   if ("tolerance" in sol) return { value: sol.value };
-  if ("nets" in sol) return { links: solvedLinks(sol as unknown as NetworkSolution) };
+  if ("nets" in sol) return solvedAnswer(sol as unknown as NetworkSolution);
   if ("example" in sol) return sol.example;
   return sol;
 }

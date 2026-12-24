@@ -1,5 +1,5 @@
 // Confronto tra i collegamenti posati e la soluzione: contano i gruppi di morsetti uniti, non i singoli cavi.
-import type { NetworkLink, NetworkNode, NetworkSolution } from "../types.js";
+import type { NetworkData, NetworkLink, NetworkMounted, NetworkNode, NetworkSolution } from "../types.js";
 import { PARTS } from "./parts.js";
 
 export const MAX_LINKS = 24;
@@ -63,6 +63,29 @@ export function checkNetwork(nodes: NetworkNode[], solution: NetworkSolution, li
   return tryFrom(0);
 }
 
+/** Nodi già montati più i pezzi del candidato, che prendono l'id del loro punto. null se il formato è sbagliato o un punto o un pezzo non esiste. */
+export function withMounted({ nodes, mounts = [], stock = [] }: NetworkData, mounted: unknown): NetworkNode[] | null {
+  if (typeof mounted !== "object" || mounted === null || Array.isArray(mounted)) return null;
+  const added: NetworkNode[] = [];
+  for (const [id, type] of Object.entries(mounted)) { // chiavi proprie: "__proto__" è un punto sconosciuto come gli altri
+    const point = mounts.find((m) => m.id === id);
+    const piece = stock.find((s) => s.type === type);
+    if (!point || !piece) return null;
+    added.push({ ...piece, id, x: point.x, y: point.y });
+  }
+  return [...nodes, ...added];
+}
+
+/** true se ogni punto ha un pezzo ammesso e quelli da lasciare liberi sono vuoti (formato già controllato). */
+export const piecesFit = ({ mounted: allowed = {} }: NetworkSolution, mounted: NetworkMounted): boolean =>
+  Object.entries(allowed).every(([id, types]) => (types.length ? types.includes(mounted[id]) : !Object.hasOwn(mounted, id)));
+
 /** Una risposta giusta, in cascata: per i test e per le prove automatiche. */
 export const solvedLinks = ({ nets }: NetworkSolution): NetworkLink[] =>
   nets.flatMap(({ terminals, materials }) => terminals.slice(1).map((to, i) => ({ from: terminals[i], to, material: materials[0] })));
+
+/** Come solvedLinks, con i pezzi da montare se ce ne sono: la risposta intera. */
+export const solvedAnswer = (solution: NetworkSolution): { links: NetworkLink[]; mounted?: NetworkMounted } => ({
+  links: solvedLinks(solution),
+  ...(solution.mounted && { mounted: Object.fromEntries(Object.entries(solution.mounted).flatMap(([id, [type]]) => (type ? [[id, type]] : []))) }),
+});

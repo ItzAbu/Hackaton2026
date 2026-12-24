@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { evaluatePuzzle } from "../answer.js";
 import { getRoom, toPublicRoom } from "../catalog.js";
-import type { NetworkNode, NetworkPlace, Room } from "../types.js";
+import type { NetworkMount, NetworkNode, NetworkPiece, NetworkPlace, Room } from "../types.js";
 import { PARTS } from "./parts.js";
 
 vi.mock("./enabled.js", () => ({ NETWORK_ENABLED: true }));
@@ -12,9 +12,13 @@ const url = new URL("../../../../web/src/game/engine/layouts.ts", import.meta.ur
 const L_ENGINE: any = existsSync(url) ? await import(/* @vite-ignore */ url.href) : null;
 
 const room = getRoom("el-apprendista")!;
-const places = Object.entries(room.places!).flatMap(([type, list]) => list.map((place) => ({ type, place })));
+// a un punto di fissaggio si può mettere qualsiasi pezzo offerto: conta l'ingombro del più grande
+const stock = room.puzzles.flatMap((p) => (p.data.stock ?? []) as NetworkPiece[]);
+const largest = { w: Math.max(...stock.map((s) => s.w)), h: Math.max(...stock.map((s) => s.h)) };
+const places = Object.entries(room.places!).flatMap(([key, list]) => list.map((place) => ({ key, place, size: PARTS[key] ?? largest })));
 const view = (r: Room, ids: string[]) =>
   toPublicRoom(r, { puzzleIds: ids, states: [], remainingSec: 1, paused: false, pauseLeftSec: 0 });
+const mounts = (ids: string[]) => view(room, ids).puzzles[0].data.mounts as NetworkMount[];
 const nodes = (ids: string[]) => view(room, ids).puzzles[0].data.nodes as NetworkNode[];
 
 describe.skipIf(!L_ENGINE)("posti liberi e raggiungibili", () => {
@@ -39,8 +43,7 @@ describe.skipIf(!L_ENGINE)("posti liberi e raggiungibili", () => {
     }),
   ];
 
-  it.each(places)("$type", ({ type, place }) => {
-    const { w, h } = PARTS[type];
+  it.each(places)("$key", ({ place, size: { w, h } }) => {
     const [x, z] = at(place);
     const ceiling = place.surface === "ceiling";
     const side = place.surface === "east" || place.surface === "west";
@@ -64,42 +67,46 @@ describe.skipIf(!L_ENGINE)("posti liberi e raggiungibili", () => {
   it("posti distanti tra loro almeno quanto i componenti", () => {
     for (const [i, a] of places.entries())
       for (const b of places.slice(i + 1).filter((o) => o.place.surface === a.place.surface)) {
+        if (JSON.stringify(a.place) === JSON.stringify(b.place)) continue; // lo stesso posto in due impianti diversi: se ne estrae uno solo
         const gap = Math.hypot(a.place.x - b.place.x, a.place.y - b.place.y);
-        expect(gap).toBeGreaterThanOrEqual(Math.max(PARTS[a.type].w, PARTS[b.type].w));
+        expect(gap).toBeGreaterThanOrEqual(Math.max(a.size.w, b.size.w));
       }
   });
 });
 
 it("solo i nodi dei tipi con un posto hanno place, e il catalogo non cambia", () => {
-  for (const id of ["el-1-20", "el-1-21"]) {
+  for (const id of ["el-1-20", "el-1-21", "el-1-22"]) {
     for (const n of nodes([id])) expect(n.place).toEqual(room.places![n.type]?.[0]);
     const puzzle = room.puzzles.find((p) => p.id === id)!;
     expect(JSON.stringify(puzzle.data)).not.toContain("place");
+    expect(JSON.stringify(view(room, [id]))).not.toContain("places");
   }
-  expect(nodes(["el-1-20"]).filter((n) => n.place).map((n) => n.type)).toEqual(["interruttore", "lampada"]);
-  expect(JSON.stringify(view(room, ["el-1-20"]))).not.toContain("places");
+  expect(nodes(["el-1-21"]).filter((n) => n.place).map((n) => n.type)).toEqual(["presa"]);
+});
+
+it("i punti di fissaggio prendono il posto per id, anche quelli da lasciare liberi; gli altri restano sulla parete", () => {
+  expect(mounts(["el-1-20"]).map((m) => [m.id, m.place?.surface])).toEqual([["parete", undefined], ["soffitto", "ceiling"], ["banco", "east"], ["basso", "south"]]);
+  expect(mounts(["el-1-22"]).map((m) => [m.id, m.place?.surface])).toEqual([["parete", undefined], ["basso", "south"], ["banco", "east"]]);
 });
 
 it("i nodi in più restano sulla parete di montaggio", () => {
-  const puzzle = room.puzzles.find((p) => p.id === "el-1-20")!;
+  const puzzle = room.puzzles.find((p) => p.id === "el-1-21")!;
   const list = puzzle.data.nodes as NetworkNode[];
-  const lamp = list.find((n) => n.type === "lampada")!;
-  const twice = { ...room, puzzles: [{ ...puzzle, data: { ...puzzle.data, nodes: [...list, { ...lamp, id: "l2" }] } }] };
-  const out = view(twice, ["el-1-20"]).puzzles[0].data.nodes as NetworkNode[];
-  expect(out.find((n) => n.id === "l2")!.place).toBeUndefined();
+  const socket = list.find((n) => n.type === "presa")!;
+  const twice = { ...room, puzzles: [{ ...puzzle, data: { ...puzzle.data, nodes: [...list, { ...socket, id: "p2" }] } }] };
+  const out = view(twice, ["el-1-21"]).puzzles[0].data.nodes as NetworkNode[];
+  expect(out.find((n) => n.id === "p2")!.place).toBeUndefined();
 });
 
 it("la risposta giusta resta giusta", () => {
-  const F = "marrone";
-  const links = [["q.L", "i.1", F], ["i.2", "l.L", F], ["q.N", "l.N", "blu"], ["q.PE", "l.PE", "giallo-verde"]]
-    .map(([from, to, material]) => ({ from, to, material }));
-  expect(evaluatePuzzle(room.puzzles.find((p) => p.id === "el-1-20")!, { links })).toEqual({ valid: true, correct: true });
+  const links = ["L", "N", "PE"].map((x, i) => ({ from: `q.${x}`, to: `p.${x}`, material: ["marrone-2.5", "blu-2.5", "giallo-verde-2.5"][i] }));
+  expect(evaluatePuzzle(room.puzzles.find((p) => p.id === "el-1-21")!, { links })).toEqual({ valid: true, correct: true });
 });
 
-it("tempi: 20 s a componente, sulla stanza quelli dell'impianto più lungo", () => {
+it("tempi: 20 s a componente da raggiungere e 20 a pezzo da montare, sulla stanza quelli dell'impianto più lungo", () => {
   const sec = (id: string) => room.puzzles.find((p) => p.id === id)!.expectedSec;
-  expect(room.timeLimitSec).toBe(400);
-  expect(sec("el-1-20") - sec("el-1-21")).toBe(20);
+  expect(room.timeLimitSec).toBe(460);
+  expect(["el-1-20", "el-1-21", "el-1-22"].map(sec)).toEqual([160, 80, 120]);
 });
 
 it("spenti: stanza pubblica senza place e con il tempo di prima", async () => {

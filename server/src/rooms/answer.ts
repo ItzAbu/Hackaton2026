@@ -3,9 +3,9 @@ import { z } from "zod";
 import { codeMatches, MAX_CODE_BYTES, MAX_CODE_LINES } from "./code-check.js";
 import { findPuzzle } from "./registry.js";
 import { isLanguage } from "./languages.js";
-import { MAX_LINKS, checkNetwork, terminalsOf } from "./network/check.js";
+import { MAX_LINKS, checkNetwork, piecesFit, terminalsOf, withMounted } from "./network/check.js";
 import { checkLan, isLanConfig, onePlugEach } from "./network/lan-check.js";
-import type { LanguageId, NetworkData, Puzzle } from "./types.js";
+import type { LanguageId, NetworkData, NetworkMounted, Puzzle } from "./types.js";
 
 const choiceAnswer = z.object({ optionId: z.string().min(1).max(50) }).strict();
 const codeAnswer = z
@@ -28,6 +28,8 @@ const networkAnswer = z
   .strict();
 // config la controlla isLanConfig sulle chiavi così come arrivano (z.record salterebbe "__proto__")
 const lanAnswer = networkAnswer.extend({ config: z.unknown().optional() });
+// per lo stesso motivo mounted la controlla withMounted; se manca non è valida
+const mountAnswer = networkAnswer.extend({ mounted: z.unknown() });
 
 const normalizeText = (s: string) => s.replace(/\s+/g, "").replace(/;$/, "").replace(/"/g, "'");
 
@@ -114,14 +116,18 @@ export function evaluatePuzzle(puzzle: Puzzle, answer: unknown, language?: strin
     }
     case "network": {
       const data = puzzle.data as unknown as NetworkData;
-      const { nodes, materials } = data;
+      const { materials } = data;
       const isLan = data.system === "lan";
-      const r = (isLan ? lanAnswer : networkAnswer).safeParse(answer);
+      const r = (isLan ? lanAnswer : data.mounts ? mountAnswer : networkAnswer).safeParse(answer);
       if (!r.success) return invalid;
+      const { mounted } = r.data as { mounted?: unknown };
+      const nodes = data.mounts ? withMounted(data, mounted) : data.nodes;
+      if (!nodes) return invalid;
       const known = terminalsOf(nodes);
       const real = r.data.links.every((l) => l.from !== l.to && known.has(l.from) && known.has(l.to) && materials.some((m) => m.id === l.material));
       if (!real) return invalid;
-      if (!isLan) return { valid: true, correct: checkNetwork(nodes, sol, r.data.links) };
+      // prima i pezzi, poi i collegamenti; al candidato non si dice quale dei due è sbagliato
+      if (!isLan) return { valid: true, correct: piecesFit(sol, (mounted ?? {}) as NetworkMounted) && checkNetwork(nodes, sol, r.data.links) };
       const { config = {} } = r.data as { config?: unknown };
       return onePlugEach(r.data.links) && isLanConfig(nodes, config) ? { valid: true, correct: checkLan(data, sol, r.data.links, config) } : invalid;
     }

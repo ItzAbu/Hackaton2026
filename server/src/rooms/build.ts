@@ -1,8 +1,8 @@
 // Mattoni comuni ai cataloghi dei ruoli senza codice (elettricista, contabile): enigmi mescolati e prop.
 import { MAX_LINKS, MAX_SWAPS, groupsOf, netsOf, swapCount, terminalsOf } from "./network/check.js";
 import { checkLan, isLanConfig, onePlugEach } from "./network/lan-check.js";
-import { findMaterial, networkNode } from "./network/parts.js";
-import { shuffledChoice, shuffledMatch, shuffledSequence } from "./shuffle.js";
+import { CELLS, PARTS, findMaterial, networkNode } from "./network/parts.js";
+import { shuffled, shuffledChoice, shuffledMatch, shuffledSequence } from "./shuffle.js";
 import type { NetworkConfig, NetworkData, NetworkRule, NetworkSystem, Puzzle, PuzzleView, SceneProp } from "./types.js";
 
 type Head = { id: string; level: number; skill: string; title: string; prompt: string; hints: string[] };
@@ -46,16 +46,51 @@ function wallNodes(fail: Fail, system: NetworkSystem, parts: Record<string, read
   return nodes;
 }
 
+type WallParts = Record<string, [type: string, cell: number, label?: string]>;
+/**
+ * Pezzi che monta il candidato. points: id del punto -> [tipi ammessi ("a|b", "" = resta libero), posto 0-7, dove si trova];
+ * extra: pezzi offerti che non servono, anche di un altro mestiere. Il posto nella stanza è `places[<id del punto>]`.
+ */
+export interface MountPlan { points: Record<string, [types: string, cell: number, label: string]>; extra: string[] }
+
+/** Dati pubblici e soluzione dei punti di fissaggio, e i pezzi giusti come componenti della parete. */
+function mountPoints(fail: Fail, puzzleId: string, parts: WallParts, { points, extra }: MountPlan) {
+  const list = Object.entries(points).map(([id, [types, cell, label]]) => ({ id, types: types ? types.split("|") : [], cell, label }));
+  const piece = (type: string) => {
+    if (!Object.hasOwn(PARTS, type)) return fail(`pezzo sconosciuto ${type}`);
+    const { label, w, h, terminals } = PARTS[type];
+    return { type, label, w, h, terminals };
+  };
+  // ordine mescolato: non si vede quali pezzi sono in più
+  const stock = shuffled(`${puzzleId}|stock`, [...new Set([...list.flatMap((p) => p.types), ...extra])]).map(piece);
+  const shape = (type: string) => JSON.stringify([PARTS[type].terminals.map((t) => t.id), PARTS[type].swap, PARTS[type].junction]);
+  const cells = [...Object.values(parts), ...Object.values(points)].map(([, cell]) => cell);
+  if (new Set(cells).size !== cells.length) fail("due componenti nello stesso posto");
+  for (const { id, types, cell, label } of list) {
+    if (!/^[a-z0-9-]+$/i.test(id) || Object.hasOwn(parts, id) || Object.hasOwn(PARTS, id)) fail(`id non valido per un punto: ${id}`);
+    if (!CELLS[cell]) fail(`posto inesistente sulla parete: ${id}`);
+    if (types.some((type) => shape(type) !== shape(types[0]))) fail(`pezzi ammessi con morsetti diversi in ${id}`);
+    if (stock.some((s) => label.toLowerCase().includes(s.label.toLowerCase()))) fail(`il nome del punto ${id} dice un pezzo`);
+  }
+  return {
+    right: Object.fromEntries(list.filter((p) => p.types.length).map((p) => [p.id, [p.types[0], p.cell]])) as WallParts,
+    data: { mounts: list.map(({ id, label, cell }) => ({ id, label, ...CELLS[cell] })), stock },
+    mounted: Object.fromEntries(list.map((p) => [p.id, p.types])),
+  };
+}
+
 /**
  * Impianto da costruire: si danno i componenti (id: [tipo, posto 0-7, etichetta]) e i collegamenti giusti, la soluzione si calcola qui.
  * Il materiale di un collegamento può avere alternative ("marrone|nero"): contano solo quelle offerte e valgono per tutto il gruppo di morsetti.
+ * Con `mount` parts sono i componenti già montati; nei collegamenti i punti si usano come gli altri componenti.
  */
 export function network(
-  h: Head, system: NetworkSystem, parts: Record<string, [type: string, cell: number, label?: string]>,
-  wiring: [from: string, to: string, material: string][], offered: string[],
+  h: Head, system: NetworkSystem, parts: WallParts,
+  wiring: [from: string, to: string, material: string][], offered: string[], mount?: MountPlan,
 ): Puzzle {
   const fail = (why: string): never => { throw new Error(`Impianto ${h.id}: ${why}`); };
-  const nodes = wallNodes(fail, system, parts);
+  const mounting = mount && mountPoints(fail, h.id, parts, mount);
+  const nodes = wallNodes(fail, system, { ...parts, ...mounting?.right }); // l'impianto finito
   const material = (id: string) => findMaterial(system, id) ?? fail(`materiale sconosciuto ${id}`);
   const known = terminalsOf(nodes);
   const links = wiring.flatMap(([from, to, names]) => {
@@ -68,7 +103,10 @@ export function network(
   const nets = netsOf(nodes, links) ?? fail("un cavo finisce in una giunzione");
   const groups = groupsOf(nodes, nets);
   if (swapCount(groups) > MAX_SWAPS) fail("troppi morsetti scambiabili");
-  return { ...head(h), type: "network", solution: { nets, groups }, data: { system, nodes, materials: offered.map(material) } };
+  return {
+    ...head(h), type: "network", solution: { nets, groups, ...(mounting && { mounted: mounting.mounted }) },
+    data: { system, nodes: nodes.filter((n) => Object.hasOwn(parts, n.id)), materials: offered.map(material), ...mounting?.data },
+  };
 }
 
 /** Un cavo o un valore in più da mettere, in secondi. */

@@ -28,11 +28,18 @@ export interface NetworkTest { id: string; label: string; from: string; to: stri
 /** nodo -> campo -> valore, solo i campi cambiati */
 export type NetworkConfig = Record<string, Record<string, string>>;
 export interface NetworkMaterial { id: string; label: string; color: string; color2?: string; size: number }
-export interface NetworkData { system: NetworkSystem; nodes: NetworkNode[]; materials: NetworkMaterial[]; tests?: NetworkTest[] }
+/** Punto di fissaggio vuoto: label dice dove si trova, mai che cosa ci va */
+export interface NetworkMount { id: string; label: string; x: number; y: number; place?: NetworkPlace }
+/** Pezzo offerto, quante volte si vuole. Montato diventa un nodo con l'id del suo punto */
+export interface NetworkPiece { type: string; label: string; w: number; h: number; terminals: NetworkTerminal[] }
+/** punto -> tipo del pezzo montato */
+export type NetworkMounted = Record<string, string>;
+/** mounts e stock ci sono insieme o mancano insieme: assenti, i componenti sono già tutti montati */
+export interface NetworkData { system: NetworkSystem; nodes: NetworkNode[]; materials: NetworkMaterial[]; tests?: NetworkTest[]; mounts?: NetworkMount[]; stock?: NetworkPiece[] }
 /** from, to: "<nodo>.<morsetto>" */
 export interface NetworkLink { from: string; to: string; material: string }
-/** nets: gruppi di morsetti uniti e materiali ammessi in ognuno; groups: morsetti intercambiabili dello stesso componente */
-export interface NetworkSolution { nets: { materials: string[]; terminals: string[] }[]; groups: string[][] }
+/** nets: gruppi di morsetti uniti e materiali ammessi in ognuno; groups: morsetti intercambiabili dello stesso componente; mounted: tipi ammessi per punto (vuoto = resta libero) */
+export interface NetworkSolution { nets: { materials: string[]; terminals: string[] }[]; groups: string[][]; mounted?: Record<string, string[]> }
 /** Richieste in più per una rete informatica, sempre scritte nel testo. material: vale per ogni cavo tra i due tipi di apparato */
 export type NetworkRule = { kind: "static"; node: string } | { kind: "material"; from: string; to: string; material: string } | { kind: "links"; max: number };
 /** example: una rete giusta tra le tante, per il controllo del catalogo e i test; non esce mai dal server */
@@ -97,7 +104,7 @@ export interface Room {
   timeLimitSec: number;
   skills: string[];
   scene: { layout: string; props: SceneProp[] };
-  /** posti su pareti e soffitto per i componenti degli impianti, per tipo; al client arrivano solo come `place` dei nodi */
+  /** posti su pareti e soffitto, per tipo di componente già montato o per id del punto di fissaggio; al client arrivano solo come `place` */
   places?: Record<string, NetworkPlace[]>;
   /** per le stanze del ruolo è l'intero pool; per dev-1 sono gli enigmi fissi */
   puzzles: Puzzle[];

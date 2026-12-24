@@ -14,6 +14,8 @@ function permutation(key: string, n: number, avoid?: number[]): number[] {
   }
 }
 
+export const shuffled = <T>(key: string, items: T[]): T[] => permutation(key, items.length).map((i) => items[i]);
+
 const show = (texts: string[], order: number[], idAt: (i: number) => string) => order.map((x, i) => ({ id: idAt(i), text: texts[x] }));
 
 export function shuffledChoice(puzzleId: string, options: string[], correct: number, idAt = (i: number) => String.fromCharCode(97 + i)) {

@@ -495,3 +495,7 @@ File: server/src/db/client.ts
 ## 2026-12-24 13:52 - cervello
 Abbonamenti: piani con limiti applicati dal server, consumo in Impostazioni, piano, rinnovo, IA e storico nell'admin, pagina Guadagni. Nessun pagamento online. Il database va aggiornato (solo aggiunte).
 File: server/src/services/plans.ts, server/prisma/schema.prisma, web/src/company
+
+## 2026-12-24 14:14 - cervello
+Elettricista: impianti da montare prima di collegare, con pezzi che non servono. Due prove nella prima stanza. Spento finché il 3D non lo gestisce.
+File: server/src/rooms

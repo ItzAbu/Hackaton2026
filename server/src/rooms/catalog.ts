@@ -5,7 +5,7 @@ import { checkAnswer, evaluateAnswer, isAnswerValid } from "./answer.js";
 import { CUSTOM_ROLE } from "./custom/compile.js";
 import { LANGUAGES, isLanguage } from "./languages.js";
 import { ALL_ROOMS, ROLE_DEFS, ROOMS_BY_ID, ROOM_OF_PUZZLE, findPuzzle } from "./registry.js";
-import type { LanguageId, NetworkNode, Puzzle, Room, SceneProp } from "./types.js";
+import type { LanguageId, NetworkMount, NetworkNode, Puzzle, Room, SceneProp } from "./types.js";
 
 export { LANGUAGES, isLanguage, checkAnswer, evaluateAnswer, isAnswerValid };
 export type { LanguageId, Room };
@@ -157,6 +157,11 @@ export function toPublicRoom(room: Room, o: PublicRoomOptions) {
     for (const n of data.nodes as NetworkNode[]) {
       const place = room.places?.[n.type]?.[(used[n.type] = (used[n.type] ?? -1) + 1)];
       if (place) n.place = { ...place };
+    }
+    // un punto di fissaggio ha il posto per id, non per tipo: così non si capisce che cosa ci va
+    for (const m of (data.mounts ?? []) as NetworkMount[]) {
+      const place = room.places?.[m.id]?.[0];
+      if (place) m.place = { ...place };
     }
     return data;
   };

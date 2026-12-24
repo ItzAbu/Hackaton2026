@@ -1,7 +1,7 @@
 // Le 5 stanze del ruolo "elettricista" (prove pratiche = data.view, teoriche = senza view).
 // Riferimenti: CEI 64-8, DM 37/08, CEI EN 50110. I contenuti vanno ricontrollati da un elettricista prima dell'uso con candidati veri.
 // Le soluzioni e gli aiuti stanno SOLO qui: toPublicRoom (catalog.ts) non li copia mai nella vista del candidato.
-import type { NetworkNode, Puzzle, Room, SceneProp } from "../types.js";
+import type { NetworkNode, NetworkSolution, Puzzle, Room, SceneProp } from "../types.js";
 import { E, H, W, choice, door, match, network, numeric, sequence, slot } from "../build.js";
 import { NETWORK_ENABLED } from "../network/enabled.js";
 
@@ -11,6 +11,9 @@ type CatalogRoom = { id: string; level: number; title: string; layout: string; r
 // Impianti da costruire (CEI 64-8): i comandi interrompono la fase, blu solo per il neutro, giallo-verde solo per la terra.
 // Per la fase vanno bene marrone, nero e grigio: contano solo quelli offerti dall'enigma.
 const F = "marrone|nero|grigio";
+// Punti di fissaggio di el-apprendista: dicono dove, mai che cosa ci va
+const NEAR_BENCH = "Sul muro vicino al banco con il tester, a 1,1 m da terra";
+const LOW = "Sul muro della parete di montaggio, a 0,45 m da terra";
 
 // ---------------------------------------------------------------- Livello 1: Apprendista
 const apprendista: CatalogPuzzle[] = [
@@ -35,15 +38,32 @@ const apprendista: CatalogPuzzle[] = [
     ["Marco ha verificato l'assenza di tensione", "Marco non ha verificato l'assenza di tensione", "Nel cantiere non c'era mai tensione"], 0),
   // IMPIANTI
   // el-1-20: fase quadro → interruttore → lampada; neutro e terra diretti alla lampada. Interruttore aperto = lampada senza fase.
-  network(H("el-1-20", 1, "circuiti", "Il punto luce", "Monta un punto luce: la lampada si accende e si spegne con l'interruttore. Rispetta i colori dei fili e collega la lampada a terra.", "L'interruttore sta sulla strada della fase, mai su quella del neutro.", "Neutro e terra vanno dal quadro alla lampada senza passare dall'interruttore."), "electric",
-    { q: ["quadro", 0], i: ["interruttore", 5], l: ["lampada", 2] },
-    [["q.L", "i.1", F], ["i.2", "l.L", F], ["q.N", "l.N", "blu"], ["q.PE", "l.PE", "giallo-verde"]],
-    ["marrone", "nero", "blu", "giallo-verde"]),
+  // Il pulsante non va bene: la lampada si spegnerebbe appena lo si lascia. Il punto in basso è da presa e resta libero.
+  network(H("el-1-20", 1, "circuiti", "Il punto luce", "Prima monta i pezzi, poi collegali. Il quadro va sulla parete di montaggio, la lampada sul soffitto, il suo comando vicino al banco. La lampada deve restare accesa anche quando togli il dito dal comando. Rispetta i colori dei fili e collega la lampada a terra. Non servono tutti i pezzi né tutti i punti.", "Il pulsante funziona solo finché lo premi: qui serve l'interruttore, sulla strada della fase.", "Neutro e terra vanno dal quadro alla lampada senza passare dall'interruttore."), "electric",
+    {},
+    [["parete.L", "banco.1", F], ["banco.2", "soffitto.L", F], ["parete.N", "soffitto.N", "blu"], ["parete.PE", "soffitto.PE", "giallo-verde"]],
+    ["marrone", "nero", "blu", "giallo-verde"],
+    {
+      points: {
+        parete: ["quadro", 0, "Sulla parete di montaggio, in alto a sinistra"], soffitto: ["lampada", 2, "Sul soffitto, verso il centro della stanza"],
+        banco: ["interruttore", 5, NEAR_BENCH], basso: ["", 6, LOW],
+      },
+      extra: ["pulsante", "presa", "valvola"],
+    }),
   // el-1-21: L-L, N-N, PE-PE, tutto in 2,5 mm² come chiede il testo per la linea della presa da 16 A.
   network(H("el-1-21", 1, "circuiti", "Una presa da 16 A", "Collega la presa al quadro. È una presa da 16 A: tutta la linea va fatta con filo da 2,5 mm².", "Servono tre fili: fase, neutro e terra.", "Guarda la sezione scritta sulle bobine: qui 1,5 mm² non basta."), "electric",
     { q: ["quadro", 0], p: ["presa", 6] },
     [["q.L", "p.L", "marrone-2.5"], ["q.N", "p.N", "blu-2.5"], ["q.PE", "p.PE", "giallo-verde-2.5"]],
     ["marrone", "blu", "giallo-verde", "marrone-2.5", "blu-2.5", "giallo-verde-2.5"]),
+  // el-1-22: fase e neutro passano dal magnetotermico, la terra va diretta. Il differenziale puro non protegge da sovraccarichi e cortocircuiti.
+  network(H("el-1-22", 1, "circuiti", "La presa e la sua protezione", "Il quadro è già montato e contiene già il differenziale. Aggiungi una presa da 16 A nel punto in basso e, sulla parete di montaggio, la protezione della sua linea da sovraccarichi e cortocircuiti. Usa filo da 2,5 mm² per tutta la linea. Non servono tutti i pezzi né tutti i punti.", "Il differenziale protegge dalle scosse. Da sovraccarichi e cortocircuiti protegge il magnetotermico.", "Fase e neutro passano dal magnetotermico, la terra va dritta dal quadro alla presa."), "electric",
+    { q: ["quadro", 0] },
+    [["q.L", "parete.in-L", "marrone-2.5"], ["q.N", "parete.in-N", "blu-2.5"], ["parete.out-L", "basso.L", "marrone-2.5"], ["parete.out-N", "basso.N", "blu-2.5"], ["q.PE", "basso.PE", "giallo-verde-2.5"]],
+    ["marrone", "blu", "giallo-verde", "marrone-2.5", "blu-2.5", "giallo-verde-2.5"],
+    {
+      points: { parete: ["magnetotermico", 1, "Sulla parete di montaggio, in alto, secondo posto da sinistra"], basso: ["presa", 6, LOW], banco: ["", 5, NEAR_BENCH] },
+      extra: ["differenziale", "interruttore", "sifone"],
+    }),
 ];
 
 // ---------------------------------------------------------------- Livello 2: Aiuto elettricista
@@ -226,11 +246,12 @@ const DEFS: CatalogRoom[] = [
   {
     id: "el-apprendista", level: 1, title: "Apprendista", layout: "cantiere-ingresso", role: "elettricista", timeLimitSec: 360, pick: 3,
     skills: ["sicurezza", "circuiti", "logica"], pool: apprendista,
-    // Componenti fuori dalla parete di montaggio (muro sud), a 3-4 m da lì
+    // Fuori dalla parete di montaggio (muro sud), a 3-4 m da lì: la presa di el-1-21 e i punti di el-1-20 e el-1-22
     places: {
-      interruttore: [{ surface: "east", x: 2.2, y: 1.1 }],
       presa: [{ surface: "south", x: 2, y: 0.45 }],
-      lampada: [{ surface: "ceiling", x: 0.9, y: 0.2 }],
+      basso: [{ surface: "south", x: 2, y: 0.45 }],
+      banco: [{ surface: "east", x: 2.2, y: 1.1 }],
+      soffitto: [{ surface: "ceiling", x: 0.9, y: 0.2 }],
     },
     props: [
       slot({ id: "quadro-provvisorio", type: "electrical-panel", position: [-4.85, 0, -1], rotationY: W, label: "Quadro provvisorio di cantiere" }),
@@ -303,22 +324,27 @@ const DEFS: CatalogRoom[] = [
   },
 ];
 
-/** Secondi in più per ogni componente da raggiungere a piedi. */
+/** Secondi in più per ogni componente da raggiungere a piedi e per ogni pezzo da scegliere e montare. */
 const WALK_SEC = 20;
-const walkSec = (p: Puzzle, places: Room["places"]) =>
-  p.type === "network" ? WALK_SEC * (p.data.nodes as NetworkNode[]).filter((n) => places?.[n.type]).length : 0;
+const MOUNT_SEC = 20;
+const extraSec = (p: Puzzle, places: Room["places"]) => {
+  if (p.type !== "network") return 0;
+  const toMount = Object.entries((p.solution as NetworkSolution).mounted ?? {}).filter(([, types]) => types.length).map(([id]) => id);
+  const far = [...(p.data.nodes as NetworkNode[]).map((n) => n.type), ...toMount].filter((key) => places?.[key]);
+  return WALK_SEC * far.length + MOUNT_SEC * toMount.length;
+};
 
 export const ROLE_ELETTRICISTA_ROOMS: Room[] = DEFS.map((d) => {
   const puzzles = (NETWORK_ENABLED ? d.pool : d.pool.filter((p) => p.type !== "network"))
-    .map((p) => ({ ...p, expectedSec: p.expectedSec + walkSec(p, d.places) }));
+    .map((p) => ({ ...p, expectedSec: p.expectedSec + extraSec(p, d.places) }));
   return {
     id: d.id,
     role: "elettricista",
     title: d.title,
     level: d.level,
     pick: d.pick,
-    // si estrae un solo impianto: basta il più lungo da percorrere (0 a impianti spenti)
-    timeLimitSec: d.timeLimitSec + Math.max(0, ...puzzles.map((p) => walkSec(p, d.places))),
+    // si estrae un solo impianto: basta quello che chiede più tempo (0 a impianti spenti)
+    timeLimitSec: d.timeLimitSec + Math.max(0, ...puzzles.map((p) => extraSec(p, d.places))),
     skills: d.skills,
     scene: { layout: d.layout, props: d.props },
     puzzles,

@@ -7,8 +7,8 @@ import { pickPuzzleIds, toPublicRoom } from "../catalog.js";
 import { ALL_ROOMS, PUZZLES_BY_ID } from "../registry.js";
 import { ELECTRICIAN_NETWORK_PUZZLES, ROLE_ELETTRICISTA_ROOMS } from "../role-elettricista/rooms.js";
 import { ROLE_IDRAULICO_ROOMS } from "../role-idraulico/rooms.js";
-import type { NetworkLink, NetworkSolution, Puzzle } from "../types.js";
-import { MAX_SWAPS, solvedLinks, swapCount } from "./check.js";
+import type { NetworkData, NetworkLink, NetworkSolution, Puzzle } from "../types.js";
+import { MAX_SWAPS, solvedAnswer, swapCount, withMounted } from "./check.js";
 import { CELLS, MATERIALS, NETWORK_CATALOG, PARTS } from "./parts.js";
 
 const h = H("prova-rete", 1, "circuiti", "Due lampade", "Accendi due lampade con un interruttore.", "uno", "due");
@@ -159,21 +159,22 @@ describe("impianti del catalogo", () => {
     expect(all.length).toBeGreaterThan(0);
     for (const p of all) {
       const solution = p.solution as NetworkSolution;
-      const links = solvedLinks(solution);
+      const { links, ...rest } = solvedAnswer(solution);
+      const judge = (tried: NetworkLink[], puzzle: Puzzle) => evaluatePuzzle(puzzle, { links: tried, ...rest });
       expect(judge(links, p), p.id).toEqual(right);
       for (let i = 0; i < links.length; i++) expect(judge(links.filter((_, k) => k !== i), p), `${p.id} senza ${i}`).toEqual(wrong);
       expect(swapCount(solution.groups)).toBeLessThanOrEqual(MAX_SWAPS);
       const room = { ...ROLE_ELETTRICISTA_ROOMS[0], puzzles: [p] };
       const pub = toPublicRoom(room, { puzzleIds: [p.id], states: [], remainingSec: 1, paused: false, pauseLeftSec: 0 });
-      expect(Object.keys(pub.puzzles[0].data).sort()).toEqual(["materials", "nodes", "system"]);
-      for (const key of ["solution", "nets", "groups", "links", "hints"]) expect(JSON.stringify(pub)).not.toContain(`"${key}"`);
+      expect(Object.keys(pub.puzzles[0].data).sort()).toEqual(["materials", ...(rest.mounted ? ["mounts"] : []), "nodes", ...(rest.mounted ? ["stock"] : []), "system"]);
+      for (const key of ["solution", "nets", "groups", "links", "mounted", "hints"]) expect(JSON.stringify(pub)).not.toContain(`"${key}"`);
     }
   });
 
   it("elettrici: fase, neutro e terra mai uniti, blu solo per il neutro, giallo-verde solo per la terra, comandi solo sulla fase", () => {
     for (const p of all.filter((x) => x.data.system === "electric")) {
-      const { nodes } = p.data as any;
-      const typeOf = (t: string) => nodes.find((n: any) => n.id === t.split(".")[0]).type as string;
+      const nodes = withMounted(p.data as unknown as NetworkData, solvedAnswer(p.solution as NetworkSolution).mounted ?? {})!;
+      const typeOf = (t: string) => nodes.find((n) => n.id === t.split(".")[0])!.type;
       for (const { terminals, materials } of (p.solution as NetworkSolution).nets) {
         const pole = new Set(terminals.map((t) => t.split(".")[1]).filter((t) => /(^|-)(L|N|PE)$/.test(t)).map((t) => t.replace(/^(in|out)-/, "")));
         expect(pole.size, `${p.id} ${terminals}`).toBeLessThanOrEqual(1);

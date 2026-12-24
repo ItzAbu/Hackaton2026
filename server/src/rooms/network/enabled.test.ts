@@ -32,7 +32,7 @@ it("accesi: parete nelle cinque stanze di elettricista, idraulico e sistemista e
   expect(walls(ALL_ROOMS)).toEqual(["el-apprendista", "el-aiuto", "el-qualificato", "el-specializzato", "el-responsabile",
     "id-apprendista", "id-aiuto", "id-qualificato", "id-specializzato", "id-responsabile",
     "si-apprendista", "si-tecnico", "si-sistemista", "si-specializzato", "si-responsabile", "demo-el-apprendista", "demo-id-apprendista", "demo-si-apprendista"]);
-  expect(ALL_ROOMS.filter((r) => r.role === "elettricista" && !r.game).map((r) => r.puzzles.filter((p) => p.type === "network").length)).toEqual([2, 2, 2, 2, 2]);
+  expect(ALL_ROOMS.filter((r) => r.role === "elettricista" && !r.game).map((r) => r.puzzles.filter((p) => p.type === "network").length)).toEqual([3, 2, 2, 2, 2]);
   expect(ENVIRONMENTS.filter((e) => e.points.some((p) => p.props.some((x) => x.type === "install-wall"))).map((e) => e.id)).toEqual(["cantiere", "ufficio", "magazzino"]);
 });
 

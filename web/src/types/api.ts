@@ -131,7 +131,14 @@ export interface NetworkTest { id: string; label: string; from: string; to: stri
 export type NetworkConfig = Record<string, Record<string, string>>;
 /** size: diametro disegnato, in metri; color2: seconda riga (giallo-verde) */
 export interface NetworkMaterial { id: string; label: string; color: string; color2?: string; size: number }
-export interface NetworkData { system: NetworkSystem; nodes: NetworkNode[]; materials: NetworkMaterial[]; tests?: NetworkTest[] }
+/** Punto di fissaggio vuoto: label dice dove si trova, mai che cosa ci va */
+export interface NetworkMount { id: string; label: string; x: number; y: number; place?: NetworkPlace }
+/** Pezzo offerto, quante volte si vuole. Montato diventa un nodo con l'id del suo punto */
+export interface NetworkPiece { type: string; label: string; w: number; h: number; terminals: NetworkTerminal[] }
+/** punto -> tipo del pezzo montato */
+export type NetworkMounted = Record<string, string>;
+/** mounts e stock ci sono insieme o mancano insieme: assenti, i componenti sono già tutti montati */
+export interface NetworkData { system: NetworkSystem; nodes: NetworkNode[]; materials: NetworkMaterial[]; tests?: NetworkTest[]; mounts?: NetworkMount[]; stock?: NetworkPiece[] }
 /** from, to: "<nodo>.<morsetto>" */
 export interface NetworkLink { from: string; to: string; material: string }
 
@@ -164,7 +171,8 @@ export type Answer =
   | { order: string[] }
   | { value: number }
   | { pairs: [string, string][] }
-  | { links: NetworkLink[]; config?: NetworkConfig };
+  /** mounted: obbligatorio se l'impianto ha mounts, altrimenti assente */
+  | { links: NetworkLink[]; config?: NetworkConfig; mounted?: NetworkMounted };
 
 export type LayoutId = "reception" | "open-space" | "sala-riunioni" | "sala-server" | "ufficio-direzione"
   | "cantiere-ingresso" | "cantiere-openspace" | "cantiere-riunioni" | "cantiere-locale-tecnico" | "cantiere-direzione"
