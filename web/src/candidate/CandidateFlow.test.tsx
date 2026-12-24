@@ -25,6 +25,7 @@ async function open(status: string) {
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.resetAllMocks();
+  sessionStorage.clear();
   box = document.body.appendChild(document.createElement("div"));
   root = createRoot(box);
 });
@@ -72,7 +73,15 @@ it("in ripresa valgono i 30 secondi: scaduti, la prova si chiude", async () => {
     api.getPlay.mockResolvedValue({
       status: "playing", candidateName: "G", companyName: "Acme", languages: [], rooms: [], session: { sessionId: "s", currentRoomId: "r2" },
     });
+    // link aperto in un'altra scheda o su un altro dispositivo: nessun conto, la partita vera non si tocca
     await act(async () => root.render(<CandidateFlow token="t" />));
+    await act(async () => vi.advanceTimersByTime(60_000));
+    expect(text()).toContain("Riprendi la prova");
+    expect(box.querySelector("[role=timer]")).toBeNull();
+    expect(api.finish).not.toHaveBeenCalled();
+    // qui si riprende, poi si ricarica: il conto parte
+    await act(async () => box.querySelector<HTMLButtonElement>(".gm-actions button")!.click());
+    await act(async () => root.render(<CandidateFlow key="ricarica" token="t" />));
     await act(async () => vi.advanceTimersByTime(29_000));
     expect(box.querySelector("[role=timer]")!.textContent).toBe("1");
     expect(api.finish).not.toHaveBeenCalled();

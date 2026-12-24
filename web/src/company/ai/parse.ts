@@ -20,6 +20,8 @@ const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 /* ---------- JSON ---------- */
 
 const MAX_TEXT = 200_000;
+const MAX_DEPTH = 20; // una stanza ne usa 7
+const MAX_FIELD = 5_000; // ben oltre ogni campo ammesso
 
 /** Primo valore JSON da `from`, anche con virgole in più, a capo nelle stringhe o fermo a metà: in quel caso si chiude dopo l'ultima parte intera. */
 function readJson(text: string, from: number): { value: unknown; half: boolean } | undefined {
@@ -38,7 +40,9 @@ function readJson(text: string, from: number): { value: unknown; half: boolean }
       continue;
     }
     if (c === '"') inString = true;
-    else if (c === "{" || c === "[") open.push(c === "{" ? "}" : "]");
+    else if (c === "{" || c === "[") {
+      if (open.push(c === "{" ? "}" : "]") > MAX_DEPTH) return undefined;
+    }
     else if (c === "}" || c === "]") {
       if (open.pop() !== c) return undefined;
       out = out.trimEnd();
@@ -73,7 +77,7 @@ const TAGS = /<\/?(?:a|b|i|u|p|em|strong|br|div|span|ul|ol|li|code|pre|h[1-6]|im
 /** Testo semplice come lo vuole il server: senza tag, a capo, caratteri invisibili né < e >. */
 function clean(v: unknown): string {
   if (typeof v !== "string" && typeof v !== "number") return "";
-  return String(v).replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, " ").replace(/<(?:br|\/p|\/li|\/div)\b[^<>]*>/gi, " ").replace(TAGS, "")
+  return String(v).slice(0, MAX_FIELD).replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, " ").replace(/<(?:br|\/p|\/li|\/div)\b[^<>]*>/gi, " ").replace(TAGS, "")
     .replaceAll("<=", "≤").replaceAll(">=", "≥").replaceAll("->", "→").replaceAll("=>", "⇒").replaceAll("<", "‹").replaceAll(">", "›")
     .replace(/[\p{Cc}\u2028\u2029]/gu, " ").replace(/\p{Cf}/gu, "").normalize("NFC").replace(/\s+/g, " ").trim();
 }

@@ -1,5 +1,6 @@
 // Accesso unico: token salvati, area di destinazione e chiamata a POST /api/login.
 import { ApiError } from "./candidate/api";
+import { clearByok } from "../agentic/byok";
 import { navigate } from "./router";
 
 const KEYS = { admin: "adminToken", company: "companyToken", candidate: "candidateToken" } as const;
@@ -50,12 +51,16 @@ export function storedTokens(): Tokens {
   return Object.fromEntries(AREAS.map((a) => [a, localStorage.getItem(KEYS[a]) ?? undefined]));
 }
 
+const removeTokens = () => AREAS.forEach((a) => localStorage.removeItem(KEYS[a]));
+
+/** Uscita: con gli accessi va via anche la chiave IA, o la userebbe chi entra dopo su questo browser. */
 export function clearAllTokens(): void {
-  for (const a of AREAS) localStorage.removeItem(KEYS[a]);
+  removeTokens();
+  clearByok();
 }
 
 export function saveTokens(tokens: Tokens): void {
-  clearAllTokens();
+  removeTokens(); // la chiave IA resta: a sessione scaduta rientra la stessa azienda
   for (const a of AREAS) {
     const t = tokens[a];
     if (t) localStorage.setItem(KEYS[a], t);

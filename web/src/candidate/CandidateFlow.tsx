@@ -46,6 +46,16 @@ interface Session {
   language?: LanguageId;
 }
 
+/* Segna la scheda in cui si gioca: lo stesso link aperto altrove non deve far scadere la partita in corso.
+   shortcut: chi chiude la scheda e riapre il link rientra senza conto, serve la scadenza sul server se qualcuno ne abusa */
+const playKey = (sessionId: string) => `playing:${sessionId}`;
+function markPlaying(sessionId: string): void {
+  try { sessionStorage.setItem(playKey(sessionId), "1"); } catch { /* storage negato: in ripresa niente conto */ }
+}
+function playedHere(sessionId: string | undefined): boolean {
+  try { return !!sessionId && sessionStorage.getItem(playKey(sessionId)) !== null; } catch { return false; }
+}
+
 const stepOf: Record<string, 1 | 2 | 3 | 4> = { consent: 1, intro: 2, resume: 3, room: 3, roomResult: 3, end: 4 };
 
 export function CandidateFlow({ token }: { token: string }) {
@@ -118,6 +128,7 @@ export function CandidateFlow({ token }: { token: string }) {
           info={info}
           onStarted={(s, language, fullscreen) => {
             setFsRule(fullscreen || (!fullscreenSupported() && isTouch()));
+            markPlaying(s.sessionId);
             const t = Date.parse(s.startedAt);
             setSession({ sessionId: s.sessionId, startMs: Number.isNaN(t) ? Date.now() : t, language });
             setState({ name: "room", roomId: s.currentRoomId });
@@ -133,8 +144,9 @@ export function CandidateFlow({ token }: { token: string }) {
           onFinished={(result) => setState({ name: "end", result, fullscreenClosed: true })}
           role={info.role?.id}
           roomTitle={rooms.find((r) => r.id === state.roomId)?.title}
-          fullscreenRule={fsRule}
+          fullscreenRule={fsRule && playedHere(session?.sessionId)}
           onResume={(fullscreen) => {
+            if (session) markPlaying(session.sessionId);
             // come all'avvio: se il browser rifiuta lo schermo intero la regola non vale, o il conto partirebbe senza rimedio
             setFsRule(fullscreen || (!fullscreenSupported() && isTouch()));
             setState({ name: "room", roomId: state.roomId });

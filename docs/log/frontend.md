@@ -407,3 +407,7 @@ File: web/src/company/ai, web/src/company/room-editor, server/src/agentic/byok.t
 ## 2026-12-24 00:00 - cervello
 Impianti: schema 2D con mouse, tocco e tastiera, unito alla parete; enigmi apribili dall'elenco e porta apribile senza mouse.
 File: web/src/game/puzzles, web/src/candidate/GameScreen.tsx
+
+## 2026-12-24 10:53 - cervello
+Correzioni dopo la revisione: in ripresa il conto dei 30 secondi parte solo nella scheda in cui si gioca; uscendo dall'account si cancella anche la chiave IA; risposte del modello troppo annidate o lunghe si scartano.
+File: web/src/candidate/CandidateFlow.tsx, web/src/candidate/CandidateFlow.test.tsx, web/src/company/access.ts, web/src/company/ai/parse.ts, web/src/company/ai/parse.test.ts

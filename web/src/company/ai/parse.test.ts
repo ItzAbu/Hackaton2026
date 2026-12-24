@@ -73,3 +73,10 @@ it("una sola attività: stesso tipo dell'originale; aiuti dal loro JSON", () => 
   expect(parseActivity("non lo so", from)).toBe("la risposta non è nel formato richiesto");
   expect(parseHints('```\n{"hints": ["Uno", "uno", "Due", "Tre"]}```')).toEqual(["Uno", "Due"]);
 });
+
+it("risposta impazzita: si scarta senza bloccare la pagina", () => {
+  const start = performance.now();
+  expect(parse("[".repeat(100_000) + "]".repeat(100_000))[0].draft).toBeNull();
+  first({ ...choice, prompt: "<script".repeat(28_000) });
+  expect(performance.now() - start).toBeLessThan(1_500);
+});
