@@ -1,4 +1,14 @@
+import "dotenv/config"; // prima di leggere DATABASE_URL, chiunque importi per primo questo file
 import { PrismaClient } from "@prisma/client";
 
-export const prisma = new PrismaClient();
+/**
+ * SQLite accetta una scrittura alla volta: con più connessioni, le transazioni di candidati che giocano insieme si bloccano
+ * a vicenda e dopo 5 secondi falliscono (8 avvii insieme: 4 errori). Con una connessione sola si mettono in fila.
+ */
+export function oneWriter(url: string | undefined): string | undefined {
+  if (!url?.startsWith("file:") || url.includes("connection_limit=")) return url;
+  return `${url}${url.includes("?") ? "&" : "?"}connection_limit=1`;
+}
+
+export const prisma = new PrismaClient({ datasourceUrl: oneWriter(process.env.DATABASE_URL) });
 export type Db = typeof prisma;

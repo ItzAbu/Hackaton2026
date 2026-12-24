@@ -487,3 +487,7 @@ File: server/src/admin, web/src/company/admin
 ## 2026-12-24 12:41 - cervello
 Report per le aziende: stanze risolte al posto del livello, nessun codice interno, competenze con il numero di enigmi su cui si basano, posizione solo da 3 candidati, motivo quando la prova si è chiusa fuori dallo schermo intero.
 File: web/src/company, server/src/telemetry/stats.ts
+
+## 2026-12-24 13:52 - cervello
+Molti candidati insieme: con SQLite una connessione sola, prima metà degli avvii contemporanei falliva dopo 5 secondi (misurato con 8; ora 25 senza errori).
+File: server/src/db/client.ts
