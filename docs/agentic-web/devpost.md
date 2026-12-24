@@ -13,72 +13,79 @@ Bozza preparata dal cervello il 23/12/2026. Da rileggere prima dell'invio: le pa
 - Primo passaggio: conformità (passa o non passa). Secondo: quattro criteri con lo stesso peso: realizzazione tecnica, design ("un prodotto completo, non solo una prova tecnica"), impatto potenziale (anche strumenti condivisi con la comunità), qualità dell'idea.
 
 ## Testo in inglese (da incollare su Devpost)
+Riscritto il 24/12: prima l'utilità, poi la prova in un minuto, poi la tecnica. I valori tra `<...>` si mettono solo dopo averli misurati.
 
 ### Tagline
-Hiring through play, now open to the agentic web: SkillEscape publishes its own agent network so any browser, and any other agent site, can ask which escape rooms fit a job role.
+Paste a job ad, get a 3D skills test you can walk into. Agents read the ad, code builds the plan, a person always decides.
 
-### Inspiration
-SkillEscape lets companies assess candidates with 3D escape rooms built around real job tasks: a developer debugs code in a server room, an electrician wires a panel on a building site. Before using it, a company needs three answers: which rooms fit this role, how long does it take, what does it measure. We wanted those answers to be available to people and to agents, on the open web, without a proprietary platform in the middle.
+### The problem
+Employers can no longer tell applications apart. In [Greenhouse's 2026 survey](https://www.hrdive.com/news/job-candidates-ai-usage-is-obscuring-their-viability-report-finds/875232/) of about 1,350 recruiters and hiring managers, 86% said they changed their hiring process because of fake or AI-generated applications. For hands-on jobs, a CV never said much anyway.
 
 ### What it does
-- **SkillEscape is an agent site.** It publishes a public, data-only agent network (`skillescape_guide`) with two agents: `guide`, the front agent, and `assessment_planner`, which turns a job ad into a plan of rooms, grounded in the live room catalog through a public read-only MCP server.
-- **The Guide runs in the browser.** The page `/guida` runs the network in JavaScript: it validates the network before any model call, delegates between agents, calls MCP tools and streams the answer, with a visible trace of every step.
-- **One click from any page.** A "Chat with the guide" button on every public page opens the same chat in place, so a visitor (or the organizers' check) can start from the home page. The guide and all public pages are in English and Italian; the games are in Italian for now.
-- **Follow-up questions work.** The guide remembers the last three questions and answers while the page is open, never sends them to other sites, and says clearly that an AI is answering.
-- **Answers you can read at a glance.** While the agents work the page shows each step in plain words. When the catalog answers, its rooms are drawn on a line in scale with their minutes, using only the data the tool returned.
-- **Pluggable inference.** By default the site's own router answers (key kept on the server, with per-IP and daily spending limits). Visitors can bring their own key (BYOK) for an allowed OpenAI-compatible router, including Mozilla Otari. The key is stored only in their browser (one click deletes it); SkillEscape's server relays it to the chosen router without storing or logging it, and it never goes to partner networks or any other site.
-- **Composable with other sites.** With the visitor's consent the guide loads an exact named network from another origin (our demo partner `training_advisor`) and runs it locally with SkillEscape's router. Private context does not cross the boundary unless a field is explicitly allowed.
-- **User-owned writes.** A logged-in company can ask the guide to create a game from the suggested rooms. The runtime, not the model, shows the destination and the arguments and waits for confirmation; then it shows the receipt.
-- **Safe by default.** Invalid networks, composition cycles, over-budget requests and denied origins stop with visible errors. Room solutions never leave the server, and no candidate data is ever given to agents.
+SkillEscape lets people show a piece of the job in a 3D room in the browser: an electrician picks the parts, mounts them, pulls the wires and turns on the light; a developer fixes code. Its open agent network turns a job ad into that test:
+1. Paste a job ad in the Guide.
+2. An agent reads the role, the skills and the time.
+3. Code, not the model, picks the rooms that cover the most skills in that time, and lists what the test will not measure.
+4. Change the plan, then play the practice rooms as a candidate would. The page shows what it will send and waits for your yes.
 
-### How we built it
-- Existing stack: React, TypeScript, three.js (@react-three/fiber) on the front end; Node, Fastify, Prisma on the server.
-- Public artifacts in the format of the nsDeploy reference implementation: `agent-manifest.json`, `agents/skillescape_guide.network.json` (Neuro SAN data model, JSON is valid HOCON), `links.json`, served with CORS.
-- A small TypeScript runtime with no new dependencies: network validation, peer loading with consent and exact-name resolution, MCP client, OpenAI-compatible model client with streaming, site actions with confirmation, execution limits (depth, agent calls, remote calls, concurrency, time) and a trace.
-- Server: public MCP endpoint (`list_roles`, `list_rooms`), default router with spending limits and a deterministic mock for tests, BYOK forwarding proxy limited to allowed routers.
-- A second test site on another origin with valid, invalid, cyclic and private-context probe networks, plus an end-to-end browser test that checks every MVP interoperability item.
+### Try it in one minute, no account, no key
+Open `<site>/guida`, click the first example, press "Try the game now". Then open `<job board>` and ask it for a test for one of its ads.
+
+### Why an open agentic website
+Job boards, training centres and employers already have their own sites and agents. Any of them can ask our network for a plan, after their visitor agrees, with no platform in the middle. Our Guide can ask theirs. We built both directions: the example job board runs the official reference runtime, not ours, and gets the same plan.
+
+### How it uses the specification
+- A public, data-only network (`skillescape_guide`, two agents), manifest and links file.
+- A runtime written from scratch, with no new dependencies: validation before any model call, delegation, limits on depth, calls and time, a visible trace.
+- A read-only MCP server grounded in the live room catalog.
+- Consent that shows the exact text before it leaves; under each answer, a line says what left the page. Emails and phone numbers are removed in the browser before sending.
+- Writes only after confirmation, with a receipt. The link to the game goes to the page, never to the model.
+- Data other sites publish through the official action bridge, read-only and only after consent.
+- Site-funded model with spending limits, or the visitor's own key, kept in their browser.
+
+### What we measured
+- Stage 1 check: `<PASS on date>`. It also passes, with a warning, when our model budget is used up.
+- Our independent runtime loads 278 of the 283 readable networks in the official list (24 December 2026).
+- Twenty fixed questions on `<model>`: `<results table>`.
+- 25 candidates starting at the same instant: no errors.
 
 ### Shared with the community
-**Agentic web test peer**: a static second agent site with probe networks for runtime authors: a valid peer loaded by exact name after consent, an invalid network, a composition cycle, a private-context probe that reports which keys it received, and a chain that exceeds a per-origin call limit. Locally it also runs a fake OpenAI-compatible router and a request log, to check that keys and private context never reach the peer. Published at `<URL del secondo sito>`.
-[Nota per te: per condividerlo davvero, pubblica il sito di prova e, se volete, la cartella tools/sito-prova come piccolo repository pubblico con licenza MIT: decisione vostra.]
+Probe networks that test a runtime's limits (valid peer, invalid network, cycle, private context, call limit), an example site that calls a partner network, and the interoperability numbers above. `<licence and link>`
 
-### What's new since the challenge opened
-SkillEscape was started on 17 December 2026, after the challenge opened (decision log in the repository). The game and the company area came first; everything agentic was added for this challenge: the published network and manifest, the public MCP catalog, the in-browser runtime and the Guide page, the default router and BYOK, consent-based peer loading, the confirmed write action and the conformance tests.
+### What it does not do
+AI never scores a person: fixed rules on the server do, and a person decides. We have no proof yet that the score predicts job performance. Two jobs are ready-made today; the practice rooms are in English and Italian, the full games in Italian. The job board is a demo with made-up companies.
 
-[Nota per te: la data viene da docs/log/decisioni.md (prima voce: 17/12/2026). Se il regolamento chiede altro (per esempio progetti nati prima di una certa data), controlla e correggi.]
+### New since the challenge opened
+The project started on 17 December 2026 (decision log in the repository). Everything agentic was built for this challenge.
 
 ### Challenges we ran into
-Keeping one strict rule from the original product, room solutions exist only on the server, while publishing instructions that are public by design. The agents only see public catalog data; scoring stays on the server.
-
-### Accomplishments
-- The organizers' own Stage 1 conformance check (`conformance/check_site.mjs`) passes with result PASS from the home page, the network URL and the guide page: no file or page check fails (the page runs the network, a real model request, a grounded capability, partner consent, key handling).
-- All seven interoperability checks of the MVP profile pass in an automated end-to-end browser test against a second site on other origins: published network, in-browser execution with the site router, internal agent + MCP + confirmed site action, a cross-origin network after consent, BYOK isolation, private-context isolation, and visible errors (invalid network, cycle, limit, denied origin, missing network, refused consent). Every step has a screenshot.
-- 857 server tests and 481 web tests pass; 153 of them cover the agentic part (121 for the browser runtime and the guide, 32 for the server endpoints).
-- A security review of our own runtime found eight issues, for example an external network could point an "MCP" tool at another route of our site; all were fixed with tests before submission.
-- No new dependencies: the runtime is about 1,400 lines of plain TypeScript on top of the existing stack.
+Room answers exist only on the server, while agent instructions are public by design: agents see catalog data, never questions or answers. And real networks are messier than the examples: our first runtime refused more than half of the official list.
 
 ### What's next
-More roles (accountant, customer support), more partner networks (training providers, job boards), and model-compatibility declarations in the manifest.
+More trades reviewed by people who do them, full games in English, more partner networks.
 
 ### Built with
-react, typescript, three.js, vite, node.js, fastify, prisma, sqlite, mcp, json-schema
+react, typescript, three.js, webxr, vite, node.js, fastify, prisma, sqlite, mcp, json-schema
 
 ### Try it
-- Site (Stage 1 URL): `<URL del sito>/guida`
-- Network URL: `<URL del sito>/skillescape_guide` (manifest at `<URL del sito>/agent-manifest.json`)
-- Partner test site: `<URL del secondo sito>/training_advisor`
-- Sample questions: "Which rooms fit a junior electrician?", "How does a SkillEscape assessment work?", "Quali stanze uso per uno sviluppatore junior?"
+- Site (Stage 1 URL): `<site>/guida`
+- Network URL: `<site>/skillescape_guide` (manifest at `<site>/agent-manifest.json`)
+- Example job board: `<job board>`
 
-## Copione del video (sotto i 2 minuti, la tua voce, niente musica protetta né marchi di altri)
+## Copione del video (1 minuto e 50, la tua voce, niente musica protetta né marchi di altri)
 | Tempo | Schermo | Cosa dire (in inglese) |
 | --- | --- | --- |
-| 0:00-0:12 | Home di SkillEscape in inglese (`/?lang=en`): la stanza a tutto schermo, poi l'enigma dei fili che riaccende la luce | "SkillEscape lets companies assess candidates with 3D escape rooms built on real job tasks. Today it is also an open agent site." |
-| 0:12-0:25 | `agent-manifest.json` e la rete nel browser | "We publish a data-only agent network: a front agent, the guide, and a room catalog agent grounded through a public MCP server." |
-| 0:25-0:50 | Clic su "Chat with the guide" nella home (o /guida?lang=en): domanda sull'elettricista, traccia aperta | "The network runs right here in the browser. It validates the network, the guide delegates to the catalog, the catalog calls MCP, and every step is in the trace." |
-| 0:50-1:10 | Consenso e `training_advisor` | "With my consent, the guide loads an exact named network from another site and runs it locally, with our router. No keys and no private context go to that site." |
-| 1:10-1:30 | Conferma di `create_game` e ricevuta | "Writes are owned by the user: the runtime shows the destination and arguments, I confirm, and I get a receipt." |
-| 1:30-1:45 | Errori: ciclo, rete non valida, origine negata | "Invalid networks, cycles, budgets and denied origins fail closed, with visible errors." |
-| 1:45-1:58 | Impostazioni BYOK (senza aprire l'elenco dei router: ha nomi di altre aziende), poi home | "Inference is pluggable: our default router, or your own key, kept in your browser and relayed only to the router you pick. SkillEscape: hiring through play, on the open agentic web." |
+| 0:00-0:10 | Stanza 3D buia: quadro montato, filo collegato, leva su, luce accesa | "Every application looks perfect now. So we stopped reading and started watching. This is SkillEscape: people show the job in a 3D room." |
+| 0:10-0:22 | Guida in inglese, si incolla l'annuncio | "An employer pastes a job ad. Junior electrician, thirty minutes per candidate." |
+| 0:22-0:45 | Passi degli agenti, scheda del piano | "The agents run in my browser. One reads the ad. Then plain code, not the model, picks the rooms that fit, and says what this test will not measure." |
+| 0:45-1:00 | Si toglie una stanza, "Try the game now", conferma | "I can change it. When the guide wants to do something real, I see exactly what will be sent, and it waits for me." |
+| 1:00-1:20 | Dentro la stanza, un enigma risolto | "Now I am the candidate. The answers stay on our server, and a person always makes the decision." |
+| 1:20-1:38 | Northgate Jobs, consenso, piano, clic | "This is a different site, running the official reference runtime. After I agree, it asks our agents and gets the same plan." |
+| 1:38-1:50 | Il numero delle reti caricate, poi la home | "Our runtime loads almost every network in the official list. Any site, open to every agent. Don't read about skills. Watch them." |
+
+- Browser vero, sito pubblico, modello vero. Nascondi barra dei preferiti e altre schede; non aprire l'elenco dei fornitori (ha nomi di altre aziende).
+- La prima scena si gira nella prima stanza del gioco da elettricista, non nella demo: lì si montano i pezzi.
+- Frasi corte e sottotitoli in inglese. Se una parte non è pronta si toglie dal copione: deve essere tutto vero.
 
 ## Cosa devi fare tu (in ordine)
 1. ~~Unire il branch a `main`~~: fatto il 23/12.
@@ -86,5 +93,5 @@ react, typescript, three.js, vite, node.js, fastify, prisma, sqlite, mcp, json-s
 3. Pubblicare il secondo sito (`tools/sito-prova/README.md`).
 4. Lanciare il controllo ufficiale sul sito pubblico e controllare che dica `Result: PASS`: `node conformance/check_site.mjs https://<sito>/guida` dalla cartella del repository cognizant-ai-labs/agentic-web (Node 22 e Chrome; su Linux non da root, perché Chrome deve tenere la sandbox).
 5. Registrare il video (sotto i 2 minuti, la tua voce, in inglese), caricarlo su YouTube come pubblico.
-   Schermate per la galleria (in inglese, dal sito pubblicato con il modello vero, `?lang=en`, finestra 1280×800): 1) la home con il pulsante "Chat with the guide"; 2) la risposta sull'elettricista con la traccia aperta; 3) la conferma di create_game con destinazione e identificativo; 4) la ricevuta; 5) la finestra di consenso per `training_advisor`; 6) un errore visibile (per esempio il ciclo, dal sito di prova). Quelle in `schermate/` vengono dalla prova automatica in italiano col modello finto: tienile come prova, non per la galleria.
+   Schermate per la galleria (in inglese, dal sito pubblicato con il modello vero, `?lang=en`, finestra 1280×800): 1) la stanza con la luce accesa; 2) il piano dall'annuncio; 3) la conferma prima di giocare; 4) la bacheca Northgate Jobs con il consenso; 5) la tabella delle 20 domande; 6) un errore visibile. Quelle in `schermate/` vengono dalla prova automatica in italiano col modello finto: tienile come prova, non per la galleria.
 6. Su Devpost: **Site URL `https://<sito>/guida`**, anche tra i "Try it out links"; testo e schermate da questo file; partecipante unico (vedi la nota in alto su chi ha contribuito). Inviare entro il 9 gennaio e tenere il sito online almeno fino al 18 gennaio.
