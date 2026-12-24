@@ -95,4 +95,67 @@ describe("llm", () => {
     expect(error.code).toBe("LLM_ERROR");
     expect(error.message).not.toContain(KEY);
   });
+
+  const down = (status: number, after = "0", error = "upstream_error") => () =>
+    Response.json({ error, message: "x" }, { status, headers: { "Retry-After": after } });
+  const good = () => Response.json({ choices: [{ message: { content: "ok" } }] });
+  const queue = (...answers: (() => Response)[]) => vi.fn<typeof globalThis.fetch>(async () => answers.shift()!());
+  const drop = (): Response => {
+    throw new TypeError("rete");
+  };
+
+  it.each([
+    ["429", down(429)],
+    ["503", down(503)],
+    ["rete caduta", drop],
+    ["flusso interrotto prima di tutto", () => sse()],
+  ])("un solo nuovo tentativo su %s", async (_name, bad) => {
+    const fetch = queue(bad, good);
+    expect((await client({ kind: "default" }, fetch).complete({ messages })).content).toBe("ok");
+    const twice = queue(bad, bad, good);
+    await expect(client({ kind: "default" }, twice).complete({ messages })).rejects.toMatchObject({ code: "LLM_ERROR" });
+    expect(twice).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    ["testo già arrivato", () => sse(delta({ content: "Ci" }))],
+    ["attesa troppo lunga", down(429, "60")],
+    ["budget finito", down(429, "0", "budget_exhausted")],
+    ["errore nostro", down(400)],
+  ])("nessun nuovo tentativo: %s", async (_name, bad) => {
+    const fetch = queue(bad, good);
+    await expect(client({ kind: "default" }, fetch).complete({ messages })).rejects.toMatchObject({ code: "LLM_ERROR" });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("Retry-After rispettato, e l'annullamento ferma l'attesa", async () => {
+    vi.useFakeTimers();
+    try {
+      const fetch = queue(down(429, "5"), good);
+      const done = client({ kind: "default" }, fetch).complete({ messages });
+      await vi.advanceTimersByTimeAsync(4999);
+      expect(fetch).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect((await done).content).toBe("ok");
+
+      const stop = new AbortController();
+      const waiting = client({ kind: "default" }, queue(down(429, "5"))).complete({ messages, signal: stop.signal });
+      const stopped = expect(waiting).rejects.toMatchObject({ name: "AbortError" });
+      await vi.advanceTimersByTimeAsync(10);
+      stop.abort();
+      await stopped;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("temperature ed extra_content delle chiamate passano così come sono", async () => {
+    const extra_content = { google: { thought_signature: "abc" } };
+    const fetch = fake(() =>
+      sse(delta({ tool_calls: [{ index: 0, id: "a", function: { name: "f", arguments: "{}" }, extra_content }] }), "[DONE]"),
+    );
+    const out = await client({ kind: "default" }, fetch).complete({ messages, temperature: 0.2 });
+    expect(out.tool_calls![0].extra_content).toEqual(extra_content);
+    expect(JSON.parse(fetch.mock.calls[0]![1]!.body as string).temperature).toBe(0.2);
+  });
 });

@@ -427,3 +427,7 @@ File: web/src/candidate
 ## 2026-12-24 13:52 - cervello
 Demo pubblica tutta in inglese quando la pagina è in inglese: gioco, istruzioni, impianti, rete, pausa, questionario. Nella demo niente regola dei 30 secondi.
 File: web/src/game/text.ts, web/src/game/en.ts, web/src/candidate
+
+## 2026-12-24 14:04 - cervello
+Guida più robusta con modelli piccoli: un nuovo tentativo se il fornitore cade, ultimo turno senza strumenti, argomenti corretti, valutazione con 20 domande pronta.
+File: web/src/agentic

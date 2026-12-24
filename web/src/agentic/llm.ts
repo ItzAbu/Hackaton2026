@@ -11,6 +11,7 @@ interface CallPart {
   index?: number;
   id?: string;
   function?: { name?: string; arguments?: string };
+  extra_content?: unknown;
 }
 
 interface LlmOptions {
@@ -22,6 +23,26 @@ interface LlmOptions {
   onEnd?: (reason: string) => void;
 }
 
+/** Attesa prima del nuovo tentativo; null: inutile riprovare (anche se il fornitore chiede più di 5 secondi) */
+function retryDelay(res: Response, error: unknown): number | null {
+  if ((res.status !== 429 && res.status < 500) || error === BUDGET_EXHAUSTED || error === "llm_not_configured") return null;
+  const seconds = Number(res.headers.get("Retry-After") ?? 1);
+  return seconds <= 5 ? seconds * 1000 : null;
+}
+
+const pause = (ms: number, signal?: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    const abort = () => {
+      clearTimeout(timer);
+      reject(signal!.reason);
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", abort);
+      resolve();
+    }, ms);
+    signal?.addEventListener("abort", abort, { once: true });
+  });
+
 export function createLlmClient(choice: RouterChoice, opts: LlmOptions = {}): LlmClient {
   const doFetch = opts.fetch ?? ((input, init) => fetch(input, init));
   const byok = choice.kind === "byok" ? choice : null;
@@ -32,7 +53,7 @@ export function createLlmClient(choice: RouterChoice, opts: LlmOptions = {}): Ll
 
   return {
     label,
-    async complete({ messages, tools, signal, onDelta }) {
+    async complete({ messages, tools, temperature, signal, onDelta }) {
       let content = "";
       const calls: ToolCall[] = [];
       let end = "";
@@ -52,63 +73,78 @@ export function createLlmClient(choice: RouterChoice, opts: LlmOptions = {}): Ll
         if (part.id) call.id = part.id;
         if (part.function?.name && part.function.name !== call.function.name) call.function.name += part.function.name;
         call.function.arguments += part.function?.arguments ?? "";
+        if (part.extra_content) call.extra_content = part.extra_content;
       };
 
-      try {
-        const res = await doFetch(url, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            ...(byok && { Authorization: `Bearer ${byok.key}`, "X-Agentic-Router": byok.router }),
-          },
-          body: JSON.stringify({
-            ...(byok && { model: byok.model }),
-            messages,
-            ...(tools?.length && { tools, tool_choice: "auto" }),
-            ...(opts.responseFormat && { response_format: opts.responseFormat }),
-            stream: true,
-          }),
-          credentials: "omit",
-          redirect: "error",
-          signal,
-        });
-        if (!res.ok) {
-          const body = await readText(res)
-            .then(JSON.parse)
-            .catch(() => null);
-          const message = typeof body?.message === "string" ? body.message : `Il modello ha risposto ${res.status}`;
-          if (res.status === 503 && body?.error === "llm_not_configured") throw new AgenticError("LLM_NOT_CONFIGURED", clean(message));
-          throw failed(body?.error === BUDGET_EXHAUSTED ? BUDGET_EXHAUSTED : message);
-        }
-        if (res.headers.get("Content-Type")?.includes("text/event-stream")) {
-          let finished = false;
-          for await (const data of sseData(res, MAX_BYTES)) {
-            if (data === "[DONE]") {
-              finished = true;
-              break;
-            }
-            const event = JSON.parse(data);
-            if (event.error) throw failed("Il fornitore del modello ha interrotto la risposta");
-            const first = event.choices?.[0];
-            addText(first?.delta?.content);
-            first?.delta?.tool_calls?.forEach(addCall);
-            readEnd(first?.finish_reason, first?.delta?.refusal);
-            if (first?.finish_reason) finished = true;
+      // Chi legge il motivo della fine è la creazione delle stanze, che ha già i suoi tentativi: qui non si raddoppia
+      let retry = !opts.onEnd;
+      for (;;) {
+        let delay: number | null = 1000;
+        try {
+          const res = await doFetch(url, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              ...(byok && { Authorization: `Bearer ${byok.key}`, "X-Agentic-Router": byok.router }),
+            },
+            body: JSON.stringify({
+              ...(byok && { model: byok.model }),
+              messages,
+              ...(tools?.length && { tools, tool_choice: "auto" }),
+              ...(temperature !== undefined && { temperature }),
+              ...(opts.responseFormat && { response_format: opts.responseFormat }),
+              stream: true,
+            }),
+            credentials: "omit",
+            redirect: "error",
+            signal,
+          });
+          if (!res.ok) {
+            const body = await readText(res)
+              .then(JSON.parse)
+              .catch(() => null);
+            delay = retryDelay(res, body?.error);
+            const message = typeof body?.message === "string" ? body.message : `Il modello ha risposto ${res.status}`;
+            if (res.status === 503 && body?.error === "llm_not_configured") throw new AgenticError("LLM_NOT_CONFIGURED", clean(message));
+            throw failed(body?.error === BUDGET_EXHAUSTED ? BUDGET_EXHAUSTED : message);
           }
-          if (!finished) throw failed("Risposta del modello interrotta");
-        } else {
-          const first = JSON.parse(await readText(res, MAX_BYTES)).choices?.[0];
-          const message = first?.message;
-          if (!message) throw failed("Risposta del modello non valida");
-          readEnd(first.finish_reason, message.refusal);
-          addText(message.content);
-          message.tool_calls?.forEach((part: CallPart, index: number) => addCall({ ...part, index }));
+          if (res.headers.get("Content-Type")?.includes("text/event-stream")) {
+            let finished = false;
+            for await (const data of sseData(res, MAX_BYTES)) {
+              if (data === "[DONE]") {
+                finished = true;
+                break;
+              }
+              const event = JSON.parse(data);
+              if (event.error) throw failed("Il fornitore del modello ha interrotto la risposta");
+              const first = event.choices?.[0];
+              addText(first?.delta?.content);
+              first?.delta?.tool_calls?.forEach(addCall);
+              readEnd(first?.finish_reason, first?.delta?.refusal);
+              if (first?.finish_reason) finished = true;
+            }
+            if (!finished) throw failed("Risposta del modello interrotta");
+          } else {
+            const first = JSON.parse(await readText(res, MAX_BYTES)).choices?.[0];
+            const message = first?.message;
+            if (!message) throw failed("Risposta del modello non valida");
+            readEnd(first.finish_reason, message.refusal);
+            addText(message.content);
+            message.tool_calls?.forEach((part: CallPart, index: number) => addCall({ ...part, index }));
+          }
+          break;
+        } catch (e) {
+          if (signal?.aborted) throw signal.reason;
+          // Un solo nuovo tentativo, e solo se non è arrivato nulla: niente testo o chiamate doppie
+          if (retry && delay !== null && !content && !calls.length && !end) {
+            retry = false;
+            await pause(delay, signal);
+            continue;
+          }
+          if (e instanceof AgenticError && (e.code === "LLM_ERROR" || e.code === "LLM_NOT_CONFIGURED")) throw e;
+          // Il messaggio originale può contenere gli header (quindi la chiave): non si riporta
+          throw failed("Modello non raggiungibile o risposta non valida");
         }
-      } catch (e) {
-        if (signal?.aborted) throw signal.reason;
-        if (e instanceof AgenticError && (e.code === "LLM_ERROR" || e.code === "LLM_NOT_CONFIGURED")) throw e;
-        // Il messaggio originale può contenere gli header (quindi la chiave): non si riporta
-        throw failed("Modello non raggiungibile o risposta non valida");
       }
 
       opts.onEnd?.(end);

@@ -413,6 +413,49 @@ describe("runNetwork", () => {
     expect(many.requests[1].messages.map((m) => m.role).slice(0, 3)).toEqual(["system", "assistant", "tool"]);
   });
 
+  it("ultimo turno senza strumenti: uno strumento alla volta e poi la risposta", async () => {
+    const t = setup(ours, { guide: (req) => (req.tools ? call(["nope"]) : say("chiudo")) });
+    expect(await t.run()).toBe("chiudo");
+    expect(t.requests).toHaveLength(MAX_LIMITS.maxIterations);
+    expect(t.requests.at(-1)!.tools).toBeUndefined();
+  });
+
+  it("risposta vuota: un altro giro, uno solo, chiedendo poche frasi", async () => {
+    let turns = 0;
+    const t = setup(ours, { guide: () => say(turns++ ? "eccomi" : " ") });
+    expect(await t.run()).toBe("eccomi");
+    expect(t.requests[1].messages.at(-1)).toMatchObject({ role: "user", content: expect.stringContaining("few sentences") });
+    const mute = setup(ours, { guide: () => say("") });
+    expect(await mute.run()).toBe("");
+    expect(mute.requests).toHaveLength(2);
+  });
+
+  it('argomenti: "30" diventa un numero e un facoltativo null si toglie', async () => {
+    const run = vi.fn(async () => "ok");
+    const parameters: SiteAction["parameters"] = {
+      type: "object",
+      properties: { minutes: { type: "integer" }, note: { type: "string" }, name: { type: "string" } },
+      required: ["name"],
+    };
+    const t = setup(ours, { guide: relay(["create_game", { name: "30", minutes: "30", note: null }]) }, { actions: [action(run, { parameters })] });
+    await t.run();
+    expect(run).toHaveBeenCalledWith({ name: "30", minutes: 30 }, expect.anything(), expect.anything());
+  });
+
+  it("temperature della nostra rete, non di quelle di altri siti", async () => {
+    const warm = (origin?: string) => {
+      const n = net("n", [agent("guide")], { origin });
+      n.def.llm_config = { temperature: 0.2 };
+      return setup(n, { guide: () => say("ok") });
+    };
+    const own = warm();
+    await own.run();
+    expect(own.requests[0].temperature).toBe(0.2);
+    const other = warm(PEER);
+    await other.run();
+    expect(other.requests[0].temperature).toBeUndefined();
+  });
+
   it("al massimo maxConcurrency strumenti insieme", async () => {
     let running = 0;
     let peak = 0;

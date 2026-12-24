@@ -20,7 +20,7 @@ import {
   type ToolSpec,
   type TraceEvent,
 } from "./types";
-import { validateArgs, WEBSITE } from "./validate";
+import { coerceArgs, validateArgs, WEBSITE } from "./validate";
 
 const HISTORY = 20;
 /** Memoria della conversazione: ultime coppie, e caratteri di ogni testo */
@@ -30,6 +30,7 @@ const PAST_CHARS = 1200;
 const MAX_TOOL_CALLS = 48;
 // I limiti di una singola chiamata non sono qui: tornano all'agente che chiama (fail closed)
 const FATAL: ErrorCode[] = ["LLM_NOT_CONFIGURED", "LLM_ERROR"];
+const SHORT_REPLY = "Your reply was empty. Reply now in a few sentences, in the language of the user.";
 const INQUIRY: JsonSchema = { type: "object", properties: { inquiry: { type: "string" } }, required: ["inquiry"] };
 
 export function limitsFromManifest(m?: Manifest): Limits {
@@ -193,14 +194,15 @@ export async function runNetwork(opts: RunOptions): Promise<string> {
       { role: "user", content: input },
     ];
 
-    for (let turn = 1; turn <= limits.maxIterations; turn++) {
+    const temperature = scope.net.origin === selfOrigin ? scope.net.def.llm_config?.temperature : undefined;
+    const ask = async (withTools: boolean): Promise<ChatMessage> => {
       signal.throwIfAborted();
-      let reply: ChatMessage;
       try {
-        reply = await until(
+        return await until(
           llm.complete({
             messages: recent(messages),
-            tools: specs.length ? specs : undefined,
+            tools: withTools && specs.length ? specs : undefined,
+            temperature,
             signal,
             onDelta: top ? opts.onDelta : undefined,
           }),
@@ -209,10 +211,20 @@ export async function runNetwork(opts: RunOptions): Promise<string> {
         if (signal.aborted || e instanceof AgenticError) throw e;
         throw new AgenticError("LLM_ERROR", "The model request failed");
       }
+    };
+
+    for (let turn = 1; turn <= limits.maxIterations; turn++) {
+      // All'ultimo turno senza strumenti: chiude con ciò che sa
+      const withTools = turn < limits.maxIterations;
+      let reply = await ask(withTools);
+      if (!reply.tool_calls?.length && !reply.content?.trim()) {
+        messages.push({ role: "user", content: SHORT_REPLY });
+        reply = await ask(withTools);
+      }
       const calls = reply.tool_calls;
       if (!calls?.length) return reply.content ?? "";
-      // All'ultimo turno nessuno leggerebbe i risultati: non si esegue nulla
-      if (turn === limits.maxIterations) break;
+      // Chiede strumenti anche senza averli: nessuno leggerebbe i risultati, non si esegue nulla
+      if (!withTools) break;
       messages.push({ role: "assistant", content: reply.content, tool_calls: calls });
       messages.push(...(await runCalls(tools, calls)));
     }
@@ -245,7 +257,9 @@ export async function runNetwork(opts: RunOptions): Promise<string> {
       } catch {
         throw new AgenticError("ACTION_INVALID_ARGS", `${name}: arguments are not valid JSON`);
       }
-      const errors = validateArgs({ ...tool.schema, type: "object" }, args);
+      const schema: JsonSchema = { ...tool.schema, type: "object" };
+      args = coerceArgs(schema, args);
+      const errors = validateArgs(schema, args);
       if (errors.length) throw new AgenticError("ACTION_INVALID_ARGS", `${name}: ${errors.join("; ")}`);
       onTrace({ type: "tool", name, kind: tool.kind, target: tool.target });
       return await tool.run(args as Record<string, unknown>);

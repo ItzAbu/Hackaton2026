@@ -122,6 +122,24 @@ const TYPES: Record<string, (v: unknown) => boolean> = {
   null: (v) => v === null,
 };
 
+/** Errori tipici dei modelli piccoli: "30" dove serve un numero, null in un campo facoltativo */
+export function coerceArgs(schema: JsonSchema, value: unknown): unknown {
+  if (!isObject(schema as unknown)) return value;
+  if ((schema.type === "number" || schema.type === "integer") && typeof value === "string")
+    return /^\s*-?\d+(\.\d+)?\s*$/.test(value) ? Number(value) : value;
+  if (Array.isArray(value)) return value.map((item) => coerceArgs(schema.items ?? {}, item));
+  if (!isObject(value)) return value;
+  const props = isObject(schema.properties) ? schema.properties : {};
+  const required = Array.isArray(schema.required) ? schema.required : [];
+  return Object.fromEntries(
+    Object.entries(value).flatMap(([key, item]) => {
+      if (!Object.hasOwn(props, key)) return [[key, item]];
+      if (item === null && !required.includes(key) && props[key]?.type !== "null") return [];
+      return [[key, coerceArgs(props[key], item)]];
+    }),
+  );
+}
+
 /** Errori degli argomenti rispetto allo schema; elenco vuoto = validi */
 export function validateArgs(schema: JsonSchema, value: unknown): string[] {
   const errors: string[] = [];

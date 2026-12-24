@@ -63,6 +63,7 @@ export interface AgentDef {
 /** Rete nel modello dati di Neuro SAN, in JSON risolto */
 export interface NetworkDef {
   metadata?: { description?: string; sample_queries?: string[]; [key: string]: unknown };
+  llm_config?: { temperature?: number };
   max_iterations?: number;
   max_execution_seconds?: number;
   tools: AgentDef[];
@@ -141,6 +142,8 @@ export interface ToolCall {
   id: string;
   type: "function";
   function: { name: string; arguments: string };
+  /** Dati del fornitore che vanno rimandati com'erano (firme di Gemini) */
+  extra_content?: unknown;
 }
 
 export interface ChatMessage {
@@ -158,6 +161,7 @@ export interface ToolSpec {
 export interface LlmRequest {
   messages: ChatMessage[];
   tools?: ToolSpec[];
+  temperature?: number;
   signal?: AbortSignal;
   /** Pezzi di testo della risposta mentre arrivano (streaming) */
   onDelta?: (text: string) => void;
