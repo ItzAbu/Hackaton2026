@@ -5,7 +5,7 @@ import { isDemo } from "./EndScreen";
 import { OfficeShell } from "./OfficeShell";
 import { RoomList } from "./RoomList";
 import { startMusic } from "../game/audio";
-import { fullscreenSupported, requestFullscreenNow } from "./fullscreen";
+import { escLockSupported, fullscreenSupported, requestFullscreenNow } from "./fullscreen";
 import { useTouchMode } from "../game/input/device";
 import { endXr, requestXr, useXrSupported } from "../game/engine/xr/xrState";
 import { XR_HELP, XR_RULE } from "./xrText";
@@ -45,15 +45,15 @@ function Controls() {
     <ul className="gm-controls">
       <li>
         <span className="gm-wasd" aria-hidden>{["W", "A", "S", "D"].map((k) => <kbd key={k} className="gm-key">{k}</kbd>)}</span>
-        <span><b>{tr("WASD o frecce")}</b>{tr("cammina")}</span>
+        <span><b>{tr("WASD o ↑ ↓")}</b>{tr("cammina")}</span>
       </li>
       <li>
         <svg width="50" height="78" viewBox="0 0 50 78" aria-hidden fill="none" stroke="var(--se-ink)" strokeWidth="2.5"><rect x="2" y="2" width="46" height="74" rx="22" /><path d="M25 16 V28" /></svg>
-        <span><b>Mouse</b>{tr("guarda intorno")}</span>
+        <span><b>{tr("Mouse o ← →")}</b>{tr("guarda intorno")}</span>
       </li>
       <li>
         <svg width="50" height="78" viewBox="0 0 50 78" aria-hidden fill="none" stroke="var(--se-ink)" strokeWidth="2.5"><path d="M2 32 V24 A22 22 0 0 1 25 2 V32 Z" fill="var(--se-blue)" /><rect x="2" y="2" width="46" height="74" rx="22" /><path d="M2 32 H48 M25 2 V32" /></svg>
-        <span><b>{tr("Clic")}</b>{tr("usa l'oggetto")}</span>
+        <span><b>{tr("Clic o E")}</b>{tr("usa l'oggetto")}</span>
       </li>
       <li><span aria-hidden><kbd className="gm-key">Tab</kbd> <kbd className="gm-key">P</kbd></span><span><b>{tr("Tab o P")}</b>{tr("pausa")}</span></li>
     </ul>
@@ -61,7 +61,7 @@ function Controls() {
 }
 
 export function IntroScreen({ api, token, info, onStarted }: {
-  api: GameApi; token: string; info: PlayInfo; onStarted: (s: StartResult, language: LanguageId | undefined, fullscreen: boolean) => void;
+  api: GameApi; token: string; info: PlayInfo; onStarted: (s: StartResult, language: LanguageId | undefined, fullscreen: boolean, flat: boolean) => void;
 }) {
   const demo = isDemo(info);
   const [busy, setBusy] = useState(false);
@@ -92,7 +92,7 @@ export function IntroScreen({ api, token, info, onStarted }: {
   const needsLanguage = info.role?.usesLanguages ?? info.languages.length > 0;
   const ready = !needsLanguage || !!language;
 
-  async function start() {
+  async function start(flat: boolean) {
     if (!ready) return;
     startMusic(); // gesto utente (anche in ripresa, quando il consenso era già dato)
     const fs = requestFullscreenNow(); // SINCRONO nel gesto, prima di qualsiasi await
@@ -101,7 +101,7 @@ export function IntroScreen({ api, token, info, onStarted }: {
     try {
       const started = await api.start(token, language ?? undefined);
       // se il browser non lo supporta o lo rifiuta la prova parte senza la regola
-      onStarted(started, language ?? undefined, await fs);
+      onStarted(started, language ?? undefined, await fs, flat);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : tr("Impossibile avviare la partita. Riprova."));
       setBusy(false);
@@ -121,7 +121,7 @@ export function IntroScreen({ api, token, info, onStarted }: {
     }
     try {
       // true: la regola dei 30 s vale anche uscendo dalla VR
-      onStarted(await api.start(token, language ?? undefined), language ?? undefined, true);
+      onStarted(await api.start(token, language ?? undefined), language ?? undefined, true, false);
     } catch (e) {
       endXr();
       setError(e instanceof ApiError ? e.message : tr("Impossibile avviare la partita. Riprova."));
@@ -129,7 +129,7 @@ export function IntroScreen({ api, token, info, onStarted }: {
     }
   }
 
-  const disabled = busy || !ready || !webgl;
+  const disabled = busy || !ready;
 
   // al posto delle istruzioni: lo sfondo 3D si smonta e resta una sola scena
   if (practice) {
@@ -148,10 +148,10 @@ export function IntroScreen({ api, token, info, onStarted }: {
       <p className="gm-lead">{tr("Attraversi {0}. In ognuna risolvi gli enigmi per aprire la porta.", roomsText(info.rooms))}</p>
       <RoomList rooms={info.rooms} />
 
-      {touch && <p><strong>{tr("Gioca col telefono in orizzontale: ruotalo prima di iniziare.")}</strong></p>}
+      {touch && webgl && <p><strong>{tr("Gioca col telefono in orizzontale: ruotalo prima di iniziare.")}</strong></p>}
 
-      <h2>{tr("Comandi")}</h2>
-      {touch ? <ControlsTouch /> : <Controls />}
+      {webgl && <h2>{tr("Comandi")}</h2>}
+      {webgl && (touch ? <ControlsTouch /> : <Controls />)}
 
       <h2>{tr("Regole")}</h2>
       <ul className="gm-list">
@@ -169,8 +169,8 @@ export function IntroScreen({ api, token, info, onStarted }: {
       <summary>{tr("Altre regole")}</summary>
       <ul className="gm-list">
         <li>
-          {touch ? tr("Il bottone Pausa") : tr("Tab (o P)")} {tr("apre la pausa: puoi riprendere, rivedere i comandi o terminare la prova. In pausa il tempo continua a scorrere.")}
-          {!touch && (noFullscreen ? tr(" Anche Esc apre la pausa.") : tr(" Esc esce dallo schermo intero."))}
+          {touch || !webgl ? tr("Il bottone Pausa") : tr("Tab (o P)")} {tr("apre la pausa: puoi riprendere, rivedere i comandi o terminare la prova. In pausa il tempo continua a scorrere.")}
+          {!touch && (noFullscreen ? tr(" Anche Esc apre la pausa.") : escLockSupported() ? tr(" Anche Esc apre la pausa: per uscire dallo schermo intero tienilo premuto.") : tr(" Esc esce dallo schermo intero."))}
         </li>
         {info.role?.id === "elettricista" && (
           <li>{tr("Trovi prove teoriche e prove pratiche: collegare fili, scegliere interruttori, usare il multimetro, ordinare le fasi di lavoro.")}</li>
@@ -215,14 +215,16 @@ export function IntroScreen({ api, token, info, onStarted }: {
       </div>
       </>)}
 
+      {!webgl && <p role="note" className="gm-warn" style={{ marginTop: 14 }}>{tr(NO_WEBGL_TEXT)}</p>}
       <div className="gm-actions">
-        <button ref={practiceBtn} className={`gm-btn${tried ? "" : " gm-primary"}`} onClick={() => setPractice(true)} disabled={busy || !webgl}>{tr("Prova i comandi (il tempo non parte)")}</button>
-        <button ref={startBtn} className={`gm-btn${tried ? " gm-primary" : ""}`} onClick={start} disabled={disabled}>
+        {webgl && <button ref={practiceBtn} className={`gm-btn${tried ? "" : " gm-primary"}`} onClick={() => setPractice(true)} disabled={busy}>{tr("Prova i comandi (il tempo non parte)")}</button>}
+        {webgl && <button ref={startBtn} className={`gm-btn${tried ? " gm-primary" : ""}`} onClick={() => void start(false)} disabled={disabled}>
           {busy ? tr("Avvio...") : tr("Inizia")}
-        </button>
-        {xr && <button className="gm-btn" onClick={startXr} disabled={disabled}>{tr("Entra in VR con il visore")}</button>}
+        </button>}
+        <button className={`gm-btn${webgl ? "" : " gm-primary"}`} onClick={() => void start(true)} disabled={disabled}>{tr("Gioca senza 3D")}</button>
+        {xr && webgl && <button className="gm-btn" onClick={startXr} disabled={disabled}>{tr("Entra in VR con il visore")}</button>}
       </div>
-      {!webgl && <p role="alert" className="gm-err">{tr(NO_WEBGL_TEXT)}</p>}
+      {webgl && <p className="gm-soft">{tr("Senza 3D apri gli enigmi da un elenco, anche solo con la tastiera: stessi enigmi, stesso tempo, stesso punteggio.")}</p>}
       {error && <p role="alert" className="gm-err">{error}</p>}
       {!ready && <p className="gm-soft">{tr("Scegli il linguaggio per poter iniziare.")}</p>}
       {xr && <p className="gm-soft">{tr(XR_HELP)}{!demo && ` ${tr(XR_RULE)}`}</p>}

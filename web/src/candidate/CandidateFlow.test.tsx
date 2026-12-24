@@ -7,9 +7,10 @@ import { CandidateFlow } from "./CandidateFlow";
 
 const api = vi.hoisted(() => ({ getPlay: vi.fn(), finish: vi.fn(), feedback: vi.fn() }));
 vi.mock("../services", () => ({ loadApi: async () => api }));
-vi.mock("./GameScreen", () => ({ GameScreen: (p: { fullscreenRule: boolean }) => <p>STANZA{p.fullscreenRule && " con regola"}</p> }));
+vi.mock("./GameScreen", () => ({ GameScreen: (p: { fullscreenRule: boolean; flat?: boolean }) => <p>STANZA{p.fullscreenRule && " con regola"}{p.flat && " senza 3D"}</p> }));
 vi.mock("./fullscreen", async (real) => ({ ...(await real<object>()), fullscreenSupported: () => true, requestFullscreenNow: async () => false }));
-vi.mock("./webgl", () => ({ hasWebGL: () => true, NO_WEBGL_TEXT: "" }));
+const gpu = vi.hoisted(() => ({ on: true }));
+vi.mock("./webgl", () => ({ hasWebGL: () => gpu.on, NO_WEBGL_TEXT: "" }));
 vi.mock("./IntroScreen", () => ({ IntroScreen: () => null }));
 vi.mock("./RoomResultScreen", () => ({ RoomResultScreen: () => null }));
 vi.mock("./MusicControls", () => ({ MusicToggle: () => null }));
@@ -108,6 +109,20 @@ it("a partita iniziata la stanza si monta solo dopo il clic su Riprendi", async 
   expect(text()).toContain("STANZA");
   // schermo intero rifiutato: nessun conto alla rovescia
   expect(text()).not.toContain("con regola");
+  expect(text()).not.toContain("senza 3D");
+});
+
+it.each([true, false])("si riprende anche senza 3D (WebGL: %s)", async (on) => {
+  gpu.on = on;
+  try {
+    api.getPlay.mockResolvedValue({ status: "playing", candidateName: "G", companyName: "Acme", languages: [], rooms: [], session: { sessionId: "s", currentRoomId: "r2" } });
+    await act(async () => root.render(<CandidateFlow token="t" />));
+    const buttons = [...box.querySelectorAll<HTMLButtonElement>(".gm-actions button")];
+    expect(buttons.map((b) => b.textContent)).toEqual(on ? ["Riprendi la prova", "Riprendi senza 3D"] : ["Riprendi senza 3D"]);
+    await act(async () => buttons.at(-1)!.click());
+    expect(text()).toContain("STANZA senza 3D");
+    expect(JSON.stringify({ ...sessionStorage, ...localStorage })).not.toMatch(/flat|3d/i);
+  } finally { gpu.on = true; }
 });
 
 it("pagina in inglese: la demo è in inglese e senza i 30 secondi, l'invito resta in italiano", async () => {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { endXr, requestXr, useXrActive, useXrSupported, xrState } from "../game/engine/xr/xrState";
 import type { GameApi } from "../services";
-import { FullscreenOverlay, fullscreenSupported, requestFullscreenNow, useFullscreenGuard } from "./fullscreen";
+import { escLocked, FullscreenOverlay, fullscreenSupported, requestFullscreenNow, useFullscreenGuard } from "./fullscreen";
 import { TouchControls } from "./TouchControls";
 import { TouchDebug, touchDebugOn } from "./TouchDebug";
 import { useTouchMode } from "../game/input/device";
@@ -33,6 +33,8 @@ export interface GameScreenProps {
   languageName?: string;
   /** demo pubblica: la pausa non parla dei 30 secondi */
   demo?: boolean;
+  /** senza 3D: gli enigmi si aprono dall'elenco. Resta in memoria, l'azienda non lo vede: potrebbe far capire una disabilità */
+  flat?: boolean;
   /** regola dello schermo intero attiva (concesso all'avvio). */
   fullscreenRule: boolean;
   onRoomDone: (outcome: RoomOutcome) => void;
@@ -161,7 +163,7 @@ export function GameScreen(props: GameScreenProps) {
 }
 
 function GameView({
-  api, token, sessionId, sessionStartMs, roomId, rooms, languageName, demo, fullscreenRule, onRoomDone, onFinished, initialRoom,
+  api, token, sessionId, sessionStartMs, roomId, rooms, languageName, demo, flat = false, fullscreenRule, onRoomDone, onFinished, initialRoom,
 }: GameScreenProps & { initialRoom: Room }) {
   const fsExpiredRef = useRef(false);
   const [room, setRoom] = useState<Room>(initialRoom);
@@ -401,7 +403,7 @@ function GameView({
   }
   function leaveByButton() {
     closePause();
-    if (doorOpened) enterPortal();
+    if (doorOpened || flat) enterPortal();
     else setDoorOpened(true);
   }
 
@@ -443,21 +445,23 @@ function GameView({
 
   // Il tasto di pausa (azione "pause") apre il menu e lo stesso tasto lo chiude. Con un enigma o un avviso aperto Tab serve al pannello.
   // Tab è un tasto di pausa solo col mouse agganciato: senza, muove il fuoco (elenco degli enigmi, pulsanti del menu).
+  // Con Esc bloccato dal browser anche Esc apre e chiude la pausa.
   const pauseKeysOff = !!openPuzzle || ending || fs.outside;
   useEffect(() => {
     if (pauseKeysOff) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat) return;
+      const esc = e.code === "Escape" && escLocked();
       if (pauseOpenRef.current) {
         const same = e.code === pauseCodeRef.current || (e.code !== "Tab" && actionForCode(e.code) === "pause");
         // Esc fuori dallo schermo intero: è il tasto che libera il mouse e apre la pausa
-        if (!same && (e.code !== "Escape" || document.fullscreenElement)) return;
+        if (!same && !esc && (e.code !== "Escape" || document.fullscreenElement)) return;
         e.preventDefault();
         return continueRef.current();
       }
       const t = e.target;
       if (t instanceof HTMLElement && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName))) return;
-      if (actionForCode(e.code) === "pause" && (e.code !== "Tab" || lockedRef.current)) {
+      if (esc || (actionForCode(e.code) === "pause" && (e.code !== "Tab" || lockedRef.current))) {
         e.preventDefault();
         openPause(e.code); // prima del rilascio del mouse: così l'evento di lock perso non conta come Esc
         document.exitPointerLock();
@@ -627,6 +631,9 @@ function GameView({
     openerRef.current = null;
   }, [openPuzzle]);
 
+  const flatTitle = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { if (!pauseOpenRef.current) flatTitle.current?.focus(); }, []);
+
   const menuOpen = pauseOpen && !openPuzzle && !ending;
   const xrActive = useXrActive();
   const xrSupported = useXrSupported();
@@ -638,7 +645,7 @@ function GameView({
     if (was && !xrActive && !endedRef.current && !openPuzzle) openPause();
   }, [xrActive, openPuzzle]);
   const paused = !!openPuzzle || confirmExit || menuOpen;
-  const showInvite = !locked && !menuOpen && !openPuzzle && !ending && !fs.outside;
+  const showInvite = !flat && !locked && !menuOpen && !openPuzzle && !ending && !fs.outside;
   // controlli a tocco: solo su telefono/tablet, fuori da pausa, enigmi e chiusura
   let xrBoard: React.ReactNode = null;
   if (xrActive && menuOpen) {
@@ -664,7 +671,7 @@ function GameView({
   } else if (xrActive && !openPuzzle && !ending && bubble) {
     xrBoard = <XrBoard title={bubble} />;
   }
-  const showTouch = touch && !paused && !ending && !xrActive;
+  const showTouch = touch && !flat && !paused && !ending && !xrActive;
   const roomNo = Math.max(0, rooms.findIndex((r) => r.id === roomId));
   const low = left < 60;
 
@@ -676,8 +683,8 @@ function GameView({
   }, [puzzleOpen]);
 
   return (
-    <div className="gm-game">
-      <SceneErrorBoundary>
+    <div className={`gm-game${flat ? " is-flat" : ""}`}>
+      {!flat && <SceneErrorBoundary>
         <RoomScene
           room={room}
           doorState={doorState}
@@ -703,11 +710,11 @@ function GameView({
             />
           ) : xrBoard}
         />
-      </SceneErrorBoundary>
+      </SceneErrorBoundary>}
 
       {/* sotto l'avviso dello schermo intero nulla deve prendere il fuoco */}
       <div className="gm-layer" inert={fs.outside}>
-        <header className={`gm-hud${touch ? " is-touch" : ""}`} aria-label={tr("Stato della stanza")}>
+        <header className={`gm-hud${touch && !flat ? " is-touch" : ""}`} aria-label={tr("Stato della stanza")}>
           <div>
             <h1>{room.title}</h1>
             <p>{tr("Stanza {0} di {1}{2}", roomNo + 1, rooms.length, languageName ? `, ${languageName}` : "")}</p>
@@ -727,6 +734,12 @@ function GameView({
           </div>
         </header>
 
+        {flat && (
+          <div className="gm-flat-head">
+            <h2 ref={flatTitle} tabIndex={-1}>{tr("Enigmi della stanza")}</h2>
+            <p>{tr("Apri gli enigmi dall'elenco. Quando li hai risolti tutti puoi aprire la porta.")}</p>
+          </div>
+        )}
         <ul className="gm-todo" aria-label={tr("Enigmi risolti {0} di {1}", solvedCount, room.puzzles.length)} inert={!!openPuzzle || ending}>
           {room.puzzles.map((p) => {
             const state = p.solved ? "is-done" : p.id === openPuzzle?.id ? "is-now" : "";
@@ -744,7 +757,7 @@ function GameView({
         {doorOpen && !openPuzzle && (
           <div className="gm-plate gm-say at-door">
             <span className="gm-node is-now" aria-hidden />
-            <span role="status">{doorOpened ? tr("Attraversa il portale per entrare nella stanza successiva") : tr("Porta sbloccata! Raggiungila e usala per aprirla")}</span>
+            <span role="status">{flat ? tr("Porta sbloccata!") : doorOpened ? tr("Attraversa il portale per entrare nella stanza successiva") : tr("Porta sbloccata! Raggiungila e usala per aprirla")}</span>
             {/* senza mouse la porta non si può cliccare */}
             <button type="button" className="gm-btn gm-small" onClick={leaveByButton}>{doorOpened ? tr("Vai avanti") : tr("Apri la porta")}</button>
           </div>
@@ -754,26 +767,29 @@ function GameView({
         )}
         {bubble && <div className="gm-plate gm-say at-bubble" role="status">{bubble}</div>}
 
-        {!openPuzzle && !menuOpen && !ending && <WallText aim={aimText} held={heldText} />}
+        {flat && <button type="button" className="gm-btn gm-flat-pause" inert={!!openPuzzle || menuOpen || ending} onClick={() => openPause()}>{tr("Pausa")}</button>}
 
-        {openPuzzle || menuOpen ? null : touch ? (
+        {!flat && !openPuzzle && !menuOpen && !ending && <WallText aim={aimText} held={heldText} />}
+
+        {flat || openPuzzle || menuOpen ? null : touch ? (
           <div className="gm-plate gm-help is-touch">{tr("Joystick: cammina. Trascina: guarda. Usa: interagisci.")}</div>
         ) : (
           <div className="gm-plate gm-help">
             <span>{[binds.forward, binds.left, binds.back, binds.right].map((k, i) => <kbd key={i}>{legend(k)}</kbd>)} {tr("muoviti")}</span>
-            <span>{tr("Mouse: guarda")}</span>
-            <span>{tr("Clic: interagisci")}</span>
+            <span>{tr("Mouse o")} {[binds.turnLeft, binds.turnRight].map((k, i) => <kbd key={i}>{legend(k)}</kbd>)} {tr("guarda")}</span>
+            <span>{tr("Clic o")} <kbd>E</kbd> {tr("interagisci")}</span>
             <span><kbd>{legend(binds.pause)}</kbd> {tr("pausa")}</span>
-            <span><kbd>Esc</kbd> {tr("esce dallo schermo intero")}</span>
+            <span><kbd>Esc</kbd> {escLocked() ? tr("pausa, tenuto premuto esce dallo schermo intero") : tr("esce dallo schermo intero")}</span>
           </div>
         )}
 
-        {showInvite && !touch && <div className="gm-plate gm-say at-invite" role="status">{tr("Clicca sulla scena per guardarti intorno")}{!doorOpen && tr(", oppure apri un enigma dall'elenco")}</div>}
+        {showInvite && !touch && <div className="gm-plate gm-say at-invite" role="status">{tr("Clicca sulla scena o usa le frecce")}{!doorOpen && tr(", oppure apri un enigma dall'elenco")}</div>}
 
         {menuOpen && (
           <PauseMenu
-            onXr={() => void enterXr()}
+            onXr={flat ? undefined : () => void enterXr()}
             demo={demo}
+            flat={flat}
             confirmExit={confirmExit}
             ending={ending}
             notice={pauseNotice}
@@ -806,7 +822,7 @@ function GameView({
           secondsLeft={fs.secondsLeft}
           mode={fullscreenSupported() ? "fullscreen" : "visibility"}
           onReturn={fullscreenSupported() ? returnToFullscreen : fs.dismiss}
-          onVr={xrSupported ? () => void enterXr() : undefined}
+          onVr={xrSupported && !flat ? () => void enterXr() : undefined}
         />
       )}
 

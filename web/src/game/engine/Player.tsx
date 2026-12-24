@@ -3,7 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Quaternion, Raycaster, Vector2, Vector3, type Camera, type Group, type Intersection, type Object3D } from "three";
 import type { SceneTarget } from "./impianti/wall";
 import type { Box } from "./layouts";
-import { getBinds, onBindsChange } from "./keybinds";
+import { actionForCode, getBinds, onBindsChange } from "./keybinds";
 import { setActiveCanvas } from "./pointerLock";
 import { getSettings, onSettingsChange } from "./settings";
 import { PORTAL_ID, PORTAL_W } from "./Portal";
@@ -16,6 +16,7 @@ import { blocked, followHead, gazeMove, rigFor, slide, snapTurn, stickWalk, yawO
 import { xrPointer } from "./xr/xrState";
 
 const SPEED = 3; // m/s
+const KEY_TURN = (100 * Math.PI) / 180; // frecce: radianti al secondo
 const TURN = (30 * Math.PI) / 180; // giro a scatti nel visore
 const EYE = 1.6;
 const REACH = 2.5;
@@ -98,7 +99,7 @@ function castRay(root: Group, ray: Raycaster, ndc: Vector2, camera: Camera): Int
   return ray.intersectObjects(root.children, true)[0];
 }
 
-/** Prima persona: pointer lock, WASD/frecce, collisioni e mirino. Tasti e mouse servono solo a muovere la camera. */
+/** Prima persona: pointer lock, WASD, frecce per girare, E o Invio per usare, collisioni e mirino. Tasti e mouse servono solo a muovere la camera. */
 export function Player(props: PlayerProps) {
   const { width, depth, resetKey, paused } = props;
   const get = useThree((s) => s.get);
@@ -170,7 +171,13 @@ export function Player(props: PlayerProps) {
     });
     const isMoveKey =(code: string) => {
       const b = s.binds;
-      return [b.forward, b.back, b.left, b.right].some((l) => l.includes(code));
+      return [b.forward, b.back, b.left, b.right, b.turnLeft, b.turnRight].some((l) => l.includes(code));
+    };
+    /** E o Invio, se non sono stati dati a un'altra azione. Su un pulsante Invio resta del pulsante. */
+    const isUseKey = (e: KeyboardEvent) => {
+      if ((e.code !== "KeyE" && e.code !== "Enter") || e.repeat || e.ctrlKey || e.altKey || e.metaKey || actionForCode(e.code)) return false;
+      const own = e.code === "Enter" ? "button, a, summary, [role=alertdialog]" : "[role=alertdialog]";
+      return !(e.target instanceof Element && e.target.closest(own));
     };
     const onLock = () => {
       const l = document.pointerLockElement === el;
@@ -198,9 +205,14 @@ export function Player(props: PlayerProps) {
       clickRef.current(s.hover, s.target);
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (latest.current.paused || isField(e.target) || !isMoveKey(e.code)) return;
-      e.preventDefault();
-      s.keys.add(e.code);
+      if (latest.current.paused || isField(e.target)) return;
+      if (isMoveKey(e.code)) {
+        e.preventDefault();
+        s.keys.add(e.code);
+      } else if (isUseKey(e)) {
+        e.preventDefault();
+        clickRef.current(s.hover, s.target);
+      }
     };
     const onKeyUp = (e: KeyboardEvent) => {
       s.keys.delete(e.code);
@@ -462,11 +474,13 @@ export function Player(props: PlayerProps) {
       touchInput.lookDY = 0;
     }
 
+    const has = (codes: string[]) => codes.some((c) => s.keys.has(c));
+    if (!p.paused) s.yaw += ((has(s.binds.turnLeft) ? 1 : 0) - (has(s.binds.turnRight) ? 1 : 0)) * KEY_TURN * dt;
     camera.rotation.set(s.pitch, s.yaw, 0);
 
     let moved = false;
     if (!p.paused) {
-      // joystick a schermo se in uso, altrimenti tasti WASD/frecce
+      // joystick a schermo se in uso, altrimenti i tasti
       let f = 0;
       let r = 0;
       if (touch && (touchInput.moveX || touchInput.moveY)) {
@@ -474,7 +488,6 @@ export function Player(props: PlayerProps) {
         f = touchInput.moveY;
         r = touchInput.moveX;
       } else if (s.keys.size) {
-        const has = (codes: string[]) => codes.some((c) => s.keys.has(c));
         const b = s.binds;
         f = (has(b.forward) ? 1 : 0) - (has(b.back) ? 1 : 0);
         r = (has(b.right) ? 1 : 0) - (has(b.left) ? 1 : 0);
@@ -510,12 +523,12 @@ export function Player(props: PlayerProps) {
     if (!p.paused && inPortal(s.x, s.z, p.portal)) p.onPortal();
     report(moved, s.x, s.z);
 
-    // oggetto puntato dal centro dello schermo (10 volte al secondo)
+    // oggetto puntato dal centro dello schermo (10 volte al secondo), anche senza mouse agganciato: serve a E e Invio
     s.tRay += dt;
     if (s.tRay >= 0.1) {
       s.tRay = 0;
       const root = p.occluders.current;
-      setHover(root && (s.locked || touch) && !p.paused ? castRay(root, ray, centre, camera) : undefined);
+      setHover(root && !p.paused ? castRay(root, ray, centre, camera) : undefined);
     }
   });
   return <group ref={rigRef}>{presenting && <XrHands view={xrView} />}</group>;

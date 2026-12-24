@@ -85,13 +85,6 @@ export interface Fact {
 }
 
 export function buildFacts(d: CandidateDetail): Fact[] {
-  const dev = d.session?.device;
-  const device = dev
-    ? [MODE_LABEL[dev.class as PlayMode] ?? dev.class, dev.screenBand && `larghezza schermo ${dev.screenBand} px`, dev.avgFps > 0 && `${Math.round(dev.avgFps)} fotogrammi al secondo`]
-        .filter(Boolean)
-        .join(", ")
-    : "";
-
   const a = d.metrics?.anomalies;
   const timeline = d.timeline ?? [];
   const exits = timeline.filter((e) => e.type === "focus_lost");
@@ -114,8 +107,8 @@ export function buildFacts(d: CandidateDetail): Fact[] {
   const title = (id?: string) => d.puzzles?.find((p) => p.puzzleId === id)?.title;
 
   return [
+    // il dispositivo non si mostra: mancherebbe solo a chi gioca senza 3D, magari per una disabilità, e lo farebbe riconoscere
     { label: "Modalità di gioco", value: modeText(d) ?? NA, details: [] },
-    { label: "Dispositivo", value: device || NA, details: [] },
     {
       label: "Linguaggio scelto",
       value: languageName(d.language) ?? ((d.candidate.role ?? "sviluppatore") !== "sviluppatore" ? "non previsto per questo gioco" : NA),

@@ -17,11 +17,13 @@ export interface RoomOutcome {
   nextRoomId: string | null;
 }
 
-export function RoomResultScreen({ api, token, role, outcome, fullscreenRule, onEnter, onFinished }: {
+export function RoomResultScreen({ api, token, role, outcome, flat = false, fullscreenRule, onEnter, onFinished }: {
   api: GameApi;
   token: string;
   role?: string;
   outcome: RoomOutcome;
+  /** si gioca senza 3D: niente visore */
+  flat?: boolean;
   fullscreenRule: boolean;
   onEnter: (roomId: string, rooms: RoomSummary[]) => void;
   onFinished: (result: FinishResult, fullscreenClosed?: boolean) => void;
@@ -40,7 +42,7 @@ export function RoomResultScreen({ api, token, role, outcome, fullscreenRule, on
   const [attempt, setAttempt] = useState(0);
   // fissato al montaggio: dopo un rifiuto hold torna falso ma i bottoni devono restare
   const [fromXr] = useState(() => xrState.hold);
-  const xr = useXrSupported();
+  const xr = useXrSupported() && !flat;
 
   useEffect(() => {
     let alive = true;

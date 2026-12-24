@@ -112,8 +112,8 @@ export default function PreviewStage({ room: source, checkAnswer, hintsOf }: Omi
             {touch
               ? "Joystick: cammina. Trascina: guarda. Usa: interagisci."
               : locked
-                ? "WASD: cammina. Mouse: guarda. Clic: interagisci. Esc: libera il mouse."
-                : "Clicca sulla scena per guardarti intorno, cammina con WASD o le frecce."}
+                ? "WASD: cammina. Mouse o frecce: guarda. Clic o E: interagisci. Esc: libera il mouse."
+                : "Clicca sulla scena per guardarti intorno, cammina con WASD, gira la vista con le frecce."}
           </div>
         )}
         {done && (

@@ -12,7 +12,7 @@ import { RoomResultScreen, type RoomOutcome } from "./RoomResultScreen";
 import { EndScreen, isDemo } from "./EndScreen";
 import { Steps } from "./Steps";
 import { MusicToggle } from "./MusicControls";
-import { ExpiredAlert, fullscreenSupported, requestFullscreenNow, useFullscreenGuard } from "./fullscreen";
+import { ExpiredAlert, fullscreenSupported, releaseEsc, requestFullscreenNow, useFullscreenGuard } from "./fullscreen";
 import { RotateHint } from "./RotateHint";
 import { isTouch } from "../game/input/device";
 import { OfficeShell } from "./OfficeShell";
@@ -69,6 +69,10 @@ export function CandidateFlow({ token }: { token: string }) {
   const [state, setState] = useState<State>({ name: "loading" });
   // regola dello schermo intero: attiva solo se all'avvio è stato concesso (o in ripresa, se il browser lo supporta)
   const [fsRule, setFsRule] = useState(false);
+  // scelta "senza 3D": solo in memoria, mai inviata né salvata (potrebbe far capire una disabilità)
+  const [flat, setFlat] = useState(false);
+
+  useEffect(() => { if (state.name === "end") releaseEsc(); }, [state.name]);
 
   useEffect(() => {
     let alive = true;
@@ -140,7 +144,8 @@ export function CandidateFlow({ token }: { token: string }) {
           api={api}
           token={token}
           info={info}
-          onStarted={(s, language, fullscreen) => {
+          onStarted={(s, language, fullscreen, no3d) => {
+            setFlat(no3d);
             setFsRule(fullscreen || (!fullscreenSupported() && isTouch()));
             markPlaying(s.sessionId);
             const t = Date.parse(s.startedAt);
@@ -159,7 +164,8 @@ export function CandidateFlow({ token }: { token: string }) {
           role={info.role?.id}
           roomTitle={rooms.find((r) => r.id === state.roomId)?.title}
           fullscreenRule={rule && playedHere(session?.sessionId)}
-          onResume={(fullscreen) => {
+          onResume={(fullscreen, no3d) => {
+            setFlat(no3d);
             if (session) markPlaying(session.sessionId);
             // come all'avvio: se il browser rifiuta lo schermo intero la regola non vale, o il conto partirebbe senza rimedio
             setFsRule(fullscreen || (!fullscreenSupported() && isTouch()));
@@ -182,12 +188,13 @@ export function CandidateFlow({ token }: { token: string }) {
             languageName={langName}
             rooms={rooms}
             demo={demo}
+            flat={flat}
             fullscreenRule={rule}
             onRoomDone={(outcome) => setState({ name: "roomResult", outcome })}
             onFinished={(result, fullscreenClosed) => setState({ name: "end", result, fullscreenClosed })}
           />
           {/* dopo la stanza: il CSS lo nasconde quando c'è il conto alla rovescia */}
-          <RotateHint />
+          {!flat && <RotateHint />}
         </>
       );
     case "roomResult":
@@ -197,6 +204,7 @@ export function CandidateFlow({ token }: { token: string }) {
           token={token}
           role={info.role?.id}
           outcome={state.outcome}
+          flat={flat}
           fullscreenRule={rule}
           onEnter={(roomId, r) => {
             setRooms(r);
@@ -223,7 +231,7 @@ export function CandidateFlow({ token }: { token: string }) {
 /** Ripresa dopo ricarica o chiusura: il clic chiede lo schermo intero prima di montare la stanza. */
 function ResumeScreen({ api, token, role, roomTitle, fullscreenRule, onResume, onFinished }: {
   api: GameApi; token: string; onFinished: (result: FinishResult) => void;
-  role?: string; roomTitle?: string; fullscreenRule: boolean; onResume: (fullscreen: boolean) => void;
+  role?: string; roomTitle?: string; fullscreenRule: boolean; onResume: (fullscreen: boolean, flat: boolean) => void;
 }) {
   const [webgl] = useState(hasWebGL);
   const [resuming, setResuming] = useState(false);
@@ -232,13 +240,13 @@ function ResumeScreen({ api, token, role, roomTitle, fullscreenRule, onResume, o
     setExpiry("sending");
     api.finish(token).then(onFinished).catch(() => setExpiry("failed"));
   };
-  // Ricaricare non deve aggirare i 30 secondi. Senza WebGL non si può riprendere: niente conto, o la prova finirebbe senza rimedio.
+  // Ricaricare non deve aggirare i 30 secondi.
   // shortcut: ogni ricarica riparte da 30 s, salvare la scadenza se qualcuno ne abusa
-  const fs = useFullscreenGuard(fullscreenRule && webgl && !resuming, expire);
-  async function resume() {
+  const fs = useFullscreenGuard(fullscreenRule && !resuming, expire);
+  async function resume(flat: boolean) {
     setResuming(true);
     startMusic();
-    onResume(await requestFullscreenNow()); // la richiesta parte SINCRONA nel gesto
+    onResume(await requestFullscreenNow(), flat); // la richiesta parte SINCRONA nel gesto
   }
   return (
     <OfficeShell title={tr("Riprendi la prova")} role={role}>
@@ -255,9 +263,10 @@ function ResumeScreen({ api, token, role, roomTitle, fullscreenRule, onResume, o
         <div role="timer" aria-label={tr("Secondi rimasti: {0}", fs.secondsLeft)} className={`gm-count${fs.secondsLeft <= 10 ? " is-low" : ""}`}>{fs.secondsLeft}</div>
       )}
       {expiry && <ExpiredAlert failed={expiry === "failed"} onRetry={expire} />}
-      {!webgl && <p role="alert" className="gm-err">{tr(NO_WEBGL_TEXT)}</p>}
+      {!webgl && <p role="note" className="gm-warn">{tr(NO_WEBGL_TEXT)}</p>}
       <div className="gm-actions">
-        <button className="gm-btn gm-primary" onClick={() => void resume()} disabled={!webgl || resuming || !!expiry}>{tr("Riprendi la prova")}</button>
+        {webgl && <button className="gm-btn gm-primary" onClick={() => void resume(false)} disabled={resuming || !!expiry}>{tr("Riprendi la prova")}</button>}
+        <button className={`gm-btn${webgl ? "" : " gm-primary"}`} onClick={() => void resume(true)} disabled={resuming || !!expiry}>{tr("Riprendi senza 3D")}</button>
       </div>
     </OfficeShell>
   );

@@ -1,15 +1,17 @@
 import { tr, trKey } from "../text";
 // Tasti personalizzabili. Restano solo nel browser (localStorage): non vengono mai inviati né registrati.
 
-export type Action = "forward" | "back" | "left" | "right" | "pause";
+export type Action = "forward" | "back" | "left" | "right" | "turnLeft" | "turnRight" | "pause";
 
-export const ACTIONS: Action[] = ["forward", "back", "left", "right", "pause"];
+export const ACTIONS: Action[] = ["forward", "back", "left", "right", "turnLeft", "turnRight", "pause"];
 
 export const DEFAULT_BINDS: Record<Action, string[]> = {
   forward: ["KeyW", "ArrowUp"],
   back: ["KeyS", "ArrowDown"],
-  left: ["KeyA", "ArrowLeft"],
-  right: ["KeyD", "ArrowRight"],
+  left: ["KeyA", ""],
+  right: ["KeyD", ""],
+  turnLeft: ["ArrowLeft", ""],
+  turnRight: ["ArrowRight", ""],
   pause: ["Tab", "KeyP"],
 };
 
@@ -18,7 +20,7 @@ const listeners = new Set<() => void>();
 let cache: Record<Action, string[]> | null = null;
 
 function clone(b: Record<Action, string[]>): Record<Action, string[]> {
-  return { forward: [...b.forward], back: [...b.back], left: [...b.left], right: [...b.right], pause: [...b.pause] };
+  return Object.fromEntries(ACTIONS.map((a) => [a, [...b[a]]])) as Record<Action, string[]>;
 }
 
 function load(): Record<Action, string[]> {
@@ -32,6 +34,12 @@ function load(): Record<Action, string[]> {
       const v = (data as Record<string, unknown>)[a];
       if (!Array.isArray(v) || v.length !== 2) continue;
       if (v.every((c) => typeof c === "string" && c.length <= 32)) out[a] = [v[0] as string, v[1] as string];
+    }
+    if (!("turnLeft" in data)) {
+      // tasti salvati quando le frecce spostavano di lato: ora girano la vista, se non servono già ad altro
+      out.left = out.left.map((c) => (c === "ArrowLeft" ? "" : c));
+      out.right = out.right.map((c) => (c === "ArrowRight" ? "" : c));
+      for (const a of ["turnLeft", "turnRight"] as const) if (ACTIONS.some((b) => b !== a && out[b].includes(out[a][0]))) out[a][0] = "";
     }
   } catch {
     /* dati non validi: restano i default */

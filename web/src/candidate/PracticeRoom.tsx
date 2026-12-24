@@ -77,7 +77,7 @@ export default function PracticeRoom({ onExit }: { onExit: (done: boolean) => vo
         <p className="gm-plate gm-say gm-practice-tip" role="status">
           {touch
             ? tr("Cammina col joystick, trascina per guardare, poi tocca il computer.")
-            : tr("Clicca sulla scena, cammina con WASD e clicca sul computer. Esc libera il mouse.")}
+            : tr("Clicca sulla scena, cammina con WASD e clicca sul computer. Solo tastiera: cammina e gira con le frecce, usa con E. Esc libera il mouse.")}
         </p>
       )}
       {open && (

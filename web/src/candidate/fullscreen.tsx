@@ -25,6 +25,7 @@ export function requestFullscreenNow(): Promise<boolean> {
       Promise.resolve(document.documentElement.requestFullscreen()).then(
         () => {
           tryLandscape();
+          void lockEsc();
           return true;
         },
         () => false,
@@ -34,6 +35,30 @@ export function requestFullscreenNow(): Promise<boolean> {
   } catch {
     return Promise.resolve(false);
   }
+}
+
+/** Blocco di Esc a schermo intero (Chrome, Edge): il tasto arriva al gioco; tenuto premuto fa uscire sempre. */
+function keyboard() {
+  const k = (navigator as unknown as { keyboard?: { lock?: (codes: string[]) => Promise<void>; unlock?: () => void } }).keyboard;
+  return k?.lock ? k : undefined;
+}
+let escGranted = false;
+async function lockEsc(): Promise<void> {
+  try {
+    await keyboard()?.lock?.(["Escape"]);
+    escGranted = !!keyboard();
+  } catch {
+    escGranted = false; // rifiutato: Esc esce dallo schermo intero, come negli altri browser
+  }
+}
+/** Il browser sa bloccare Esc: per le istruzioni, prima di avviare la prova. */
+export const escLockSupported = () => fullscreenSupported() && !!keyboard();
+/** Esc ora arriva al gioco invece di far uscire dallo schermo intero. */
+export const escLocked = () => escGranted && isFullscreen();
+/** A prova finita Esc torna a far uscire dallo schermo intero. */
+export function releaseEsc(): void {
+  if (escGranted) keyboard()?.unlock?.();
+  escGranted = false;
 }
 
 /** Dopo lo schermo intero prova a bloccare l'orientamento orizzontale; dove non si può, va ignorato. */

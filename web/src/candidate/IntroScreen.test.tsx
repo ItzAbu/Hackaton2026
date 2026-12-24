@@ -7,7 +7,8 @@ import type { GameApi } from "../services";
 import { IntroScreen } from "./IntroScreen";
 
 vi.mock("../game/engine", () => ({ OfficeCorridorBackdrop: () => null, SiteCorridorBackdrop: () => null }));
-vi.mock("./webgl", () => ({ hasWebGL: () => true, NO_WEBGL_TEXT: "" }));
+const gpu = vi.hoisted(() => ({ on: true }));
+vi.mock("./webgl", () => ({ hasWebGL: () => gpu.on, NO_WEBGL_TEXT: "niente 3D" }));
 vi.mock("./PracticeRoom", () => ({
   default: (p: { onExit: (done: boolean) => void }) => (<><button onClick={() => p.onExit(false)}>esci</button><button onClick={() => p.onExit(true)}>porta</button></>),
 }));
@@ -25,6 +26,20 @@ beforeEach(() => {
   root = createRoot(box);
 });
 afterEach(async () => { await act(async () => root.unmount()); box.remove(); });
+
+it.each([true, false])("si può giocare senza 3D (WebGL: %s): stessa chiamata al server, scelta solo in memoria", async (on) => {
+  gpu.on = on;
+  try {
+    const start = vi.fn(async () => ({ sessionId: "s" })), started = vi.fn();
+    await act(async () => root.render(<IntroScreen api={{ start } as unknown as GameApi} token="t" info={info} onStarted={started} />));
+    expect(blue()).toEqual([on ? "Prova i comandi (il tempo non parte)" : "Gioca senza 3D"]);
+    expect(!!button("Inizia")).toBe(on);
+    expect(box.textContent!.includes("niente 3D")).toBe(!on);
+    await click("Gioca senza 3D");
+    expect(start).toHaveBeenCalledExactlyOnceWith("t", undefined);
+    expect(started).toHaveBeenCalledWith({ sessionId: "s" }, undefined, false, true);
+  } finally { gpu.on = true; }
+});
 
 it("la schermata parte dall'alto con il fuoco sul titolo, e il blu passa a Inizia solo a giro completo", async () => {
   box.scrollTop = 500;

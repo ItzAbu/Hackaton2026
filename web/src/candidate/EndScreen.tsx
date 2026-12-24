@@ -41,7 +41,7 @@ export function EndScreen({ api, token, info, result, languageName, fullscreenCl
           </>
         ) : (
           <>
-            <li>{tr("L'azienda valuta la tua prova e ti contatterà.")}</li>
+            <li>{tr("{0} riceve il risultato e decide una persona.", info.companyName)}</li>
             <li>{tr("Puoi chiedere all'azienda spiegazioni sul risultato e una revisione fatta da una persona.")}</li>
             <li>{tr("Puoi chiedere in qualsiasi momento la cancellazione dei tuoi dati a {0}, l'azienda che ti ha invitato; altrimenti vengono cancellati dopo 180 giorni.", info.companyName)}</li>
           </>

@@ -6,9 +6,10 @@ import type { GameApi } from "../services";
 import { ApiError, type GameEvent, type Puzzle, type Room, type RoomStatus, type RoomSummary } from "../types/api";
 import type { NetworkTarget, RoomSceneProps } from "../game/contracts";
 import { GameScreen } from "./GameScreen";
+import { releaseEsc, requestFullscreenNow } from "./fullscreen";
 
 const engine = vi.hoisted(() => ({ scene: null as unknown, trip: vi.fn() }));
-vi.mock("../game/engine", () => ({ RoomScene: (p: unknown) => { engine.scene = p; return null; }, XrBoard: () => null, getBinds: () => ({ forward: [], left: [], back: [], right: [], pause: [] }), onBindsChange: () => () => {}, actionForCode: (c: string) => (c === "Tab" || c === "KeyP" ? "pause" : null), keyLabel: (c: string) => c, lockPointer: () => {}, tripBreaker: engine.trip }));
+vi.mock("../game/engine", () => ({ RoomScene: (p: unknown) => { engine.scene = p; return null; }, XrBoard: () => null, getBinds: () => ({ forward: [], left: [], back: [], right: [], turnLeft: [], turnRight: [], pause: [] }), onBindsChange: () => () => {}, actionForCode: (c: string) => (c === "Tab" || c === "KeyP" ? "pause" : null), keyLabel: (c: string) => c, lockPointer: () => {}, tripBreaker: engine.trip }));
 vi.mock("../game/puzzles/vr/VrPuzzlePanel", () => ({ VrPuzzlePanel: () => null }));
 
 vi.mock("./MusicControls", () => ({ SettingsSection: () => null }));
@@ -85,10 +86,10 @@ const openPuzzle = (id: string) => act(async () => hook().clickProp(`o-${id}`));
 const pick = (id: string) => click(box.querySelector<HTMLElement>(`input[value=${id}]`)!);
 const types = () => server.s.events.map((e) => e.type);
 async function solve(id: string) { await openPuzzle(id); await pick("si"); await click(button("Invia")); }
-async function start(limitSec?: number, fullscreenRule = false) {
+async function start(limitSec?: number, fullscreenRule = false, flat = false) {
   server = fakeServer(limitSec);
   await act(async () => root.render(
-    <GameScreen api={server.api} token="t" sessionId="s" sessionStartMs={Date.now()} roomId="r1" rooms={server.rooms()} fullscreenRule={fullscreenRule} onRoomDone={done} onFinished={() => {}} />,
+    <GameScreen api={server.api} token="t" sessionId="s" sessionStartMs={Date.now()} roomId="r1" rooms={server.rooms()} fullscreenRule={fullscreenRule} flat={flat} onRoomDone={done} onFinished={() => {}} />,
   ));
   await wait();
 }
@@ -238,6 +239,67 @@ it("con l'avviso dello schermo intero Tab muove il fuoco, non apre la pausa", as
     // e il fuoco non può finire sotto l'avviso
     expect(box.querySelector(".gm-layer")!.hasAttribute("inert")).toBe(true);
   } finally { delete page.fullscreenEnabled; delete page.fullscreenElement; delete html.requestFullscreen; }
+});
+
+/** Schermo intero finto già attivo; con lock il browser sa bloccare Esc. */
+async function inFullscreen(lock: boolean, run: (page: Record<string, unknown>) => Promise<void>) {
+  const page = document as unknown as Record<string, unknown>, html = document.documentElement as unknown as Record<string, unknown>;
+  const nav = navigator as unknown as Record<string, unknown>;
+  Object.assign(page, { fullscreenEnabled: true, fullscreenElement: html });
+  html.requestFullscreen = () => Promise.resolve();
+  const locked = vi.fn(async () => {});
+  if (lock) nav.keyboard = { lock: locked, unlock: () => {} };
+  try {
+    await act(async () => { await requestFullscreenNow(); });
+    if (lock) expect(locked).toHaveBeenCalledWith(["Escape"]);
+    await run(page);
+  } finally { releaseEsc(); delete nav.keyboard; delete page.fullscreenEnabled; delete page.fullscreenElement; delete html.requestFullscreen; }
+}
+
+it("Esc bloccato dal browser: chiude solo l'enigma aperto, poi apre e chiude la pausa, e la prova continua", () => inFullscreen(true, async (page) => {
+  await start(600, true);
+  await lock(true);
+  await openPuzzle("p1");
+  await press("Escape");
+  expect(box.querySelector("[role=dialog]")).toBeNull();
+  await press("Escape"); expect(pauseMenu()).toBeTruthy();
+  await click(button("Comandi")); expect(text()).toContain("Esc: pausa. Per uscire dallo schermo intero tienilo premuto.");
+  await press("Escape"); expect(pauseMenu()).toBeNull();
+  expect(text()).not.toContain("Sei uscito dallo schermo intero");
+  expect(done).not.toHaveBeenCalled();
+  // fuori dallo schermo intero (Esc tenuto premuto) il blocco non vale più: c'è il conto
+  page.fullscreenElement = null;
+  await act(async () => { document.dispatchEvent(new Event("fullscreenchange")); });
+  await press("Escape"); expect(pauseMenu()).toBeNull();
+  expect(text()).toContain("Sei uscito dallo schermo intero");
+}));
+
+it("senza il blocco di Esc tutto resta com'era: a schermo intero il gioco non lo usa", () => inFullscreen(false, async () => {
+  await start(600, true);
+  await press("Escape"); expect(pauseMenu()).toBeNull();
+  await press("KeyP"); await press("Escape"); expect(pauseMenu()).toBeTruthy();
+  await click(button("Comandi")); expect(text()).toContain("Esc: esce dallo schermo intero.");
+}));
+
+it("senza 3D: la scena non si monta, due enigmi dall'elenco, la porta dal pulsante", async () => {
+  engine.scene = null;
+  await start(600, false, true);
+  expect(engine.scene).toBeNull();
+  expect(document.activeElement!.textContent).toBe("Enigmi della stanza");
+  expect(text()).not.toContain("Clicca sulla scena");
+  button("Pausa").focus();
+  await click(button("Pausa")); expect(pauseMenu()).toBeTruthy(); expect(button("Tasti")).toBeUndefined();
+  await click(button("Continua")); expect(document.activeElement).toBe(button("Pausa"));
+  for (const id of ["p1", "p2"]) {
+    await click(button(`Enigma ${id}`)); await pick("si"); await click(button("Invia")); await click(button("Chiudi e continua"));
+    expect(document.activeElement).toBe(button(`Enigma ${id}`));
+  }
+  await click(button("Apri la porta"));
+  await wait(2000);
+  expect(done).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ reason: "solved", solved: 2, nextRoomId: "r2" }));
+  expect(engine.scene).toBeNull();
+  // all'azienda non arriva niente che nomini la scelta
+  expect(JSON.stringify(server.s.events.map((e) => [e.type, e.data]))).not.toMatch(/flat|3d/i);
 });
 
 it("dall'elenco si apre il pannello, chiuso il pannello il fuoco torna alla voce, e la porta si apre senza mouse", async () => {

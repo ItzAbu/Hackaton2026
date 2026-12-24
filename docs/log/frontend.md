@@ -439,3 +439,7 @@ File: web/src/agentic/redact.ts, web/src/guide
 ## 2026-12-24 17:17 - cervello
 Elettricista: il candidato prende i pezzi dal banco, li monta ai punti giusti su pareti e soffitto, tira i cavi e alza la leva. Anche nel pannello, da tastiera, sul telefono e in VR.
 File: web/src/game/engine/impianti, web/src/game/puzzles/network
+
+## 2026-12-24 17:35 - cervello
+Esc non chiude più la prova, frecce per girare la vista, E o Invio per usare; si può giocare senza 3D con stesso tempo e stesse prove, e dal report non si riconosce.
+File: web/src/candidate, web/src/game, web/src/company/detail-facts.ts

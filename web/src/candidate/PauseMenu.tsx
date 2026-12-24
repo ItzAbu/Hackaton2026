@@ -5,7 +5,7 @@ import { SettingsSection } from "./MusicControls";
 import { useTouchMode } from "../game/input/device";
 import { useXrSupported } from "../game/engine/xr/xrState";
 import { XR_HELP, XR_RULE } from "./xrText";
-import { fullscreenSupported } from "./fullscreen";
+import { escLocked, fullscreenSupported } from "./fullscreen";
 import { tr, trKey } from "../game/text";
 
 const ACTION_NAMES: Record<Action, string> = {
@@ -13,11 +13,15 @@ const ACTION_NAMES: Record<Action, string> = {
   back: trKey("Indietro"),
   left: trKey("Sinistra"),
   right: trKey("Destra"),
+  turnLeft: trKey("Gira a sinistra"),
+  turnRight: trKey("Gira a destra"),
   pause: trKey("Pausa"),
 };
 
 export interface PauseMenuProps {
   demo?: boolean;
+  /** senza 3D: niente tasti e comandi per muoversi */
+  flat?: boolean;
   confirmExit: boolean;
   ending: boolean;
   notice: string | null;
@@ -106,7 +110,7 @@ export function PauseMenu(p: PauseMenuProps) {
             </Row>
           ))}
         </div>
-        {capture && <p>{tr("Premi il nuovo tasto, oppure Esc per annullare{0}.", fullscreenSupported() ? tr(" (Esc esce anche dallo schermo intero)") : "")}</p>}
+        {capture && <p>{tr("Premi il nuovo tasto, oppure Esc per annullare{0}.", fullscreenSupported() && !escLocked() ? tr(" (Esc esce anche dallo schermo intero)") : "")}</p>}
         <p className="gm-soft">{tr("I tasti restano solo su questo computer.")}</p>
       </>
     );
@@ -122,12 +126,12 @@ export function PauseMenu(p: PauseMenuProps) {
         <h2 tabIndex={-1} data-focus>{tr("Comandi")}</h2>
         <ul className="gm-list" style={{ marginTop: 16 }}>
           <li>{tr("{0}, {1}, {2}, {3}: muoviti", legend(binds.forward), legend(binds.left), legend(binds.back), legend(binds.right))}</li>
-          <li>{tr("Mouse: guarda intorno")}</li>
-          <li>{tr("Clic con il dito puntato: interagisci")}</li>
+          <li>{tr("Mouse, {0} o {1}: guarda intorno", legend(binds.turnLeft), legend(binds.turnRight))}</li>
+          <li>{tr("Clic, E o Invio con il dito puntato: interagisci")}</li>
           {fullscreenSupported() ? (
             <>
               <li>{tr("{0}: apre la pausa", legend(binds.pause))}</li>
-              <li>{tr("Esc: esce dallo schermo intero.")}{!p.demo && ` ${tr("Hai 30 secondi per rientrare.")}`}</li>
+              <li>{escLocked() ? tr("Esc: pausa. Per uscire dallo schermo intero tienilo premuto.") : tr("Esc: esce dallo schermo intero.")}{!p.demo && ` ${tr("Hai 30 secondi per rientrare.")}`}</li>
             </>
           ) : <li>{tr("{0} o Esc: apre la pausa", legend(binds.pause))}</li>}
           <li>{tr("Se il mouse non si aggancia, clicca sulla scena")}</li>
@@ -146,8 +150,8 @@ export function PauseMenu(p: PauseMenuProps) {
           <div className="gm-pause-menu">
             <button className="gm-btn gm-primary" data-focus onClick={p.onContinue}>{tr("Continua")}</button>
             {xr && p.onXr && <button className="gm-btn" onClick={p.onXr}>{tr("Entra in VR con il visore")}</button>}
-            {!touch && <button className="gm-btn" onClick={() => setPage("binds")}>{tr("Tasti")}</button>}
-            <button className="gm-btn" onClick={() => setPage("commands")}>{tr("Comandi")}</button>
+            {!touch && !p.flat && <button className="gm-btn" onClick={() => setPage("binds")}>{tr("Tasti")}</button>}
+            {!p.flat && <button className="gm-btn" onClick={() => setPage("commands")}>{tr("Comandi")}</button>}
             <button className="gm-btn" onClick={p.onAskExit} disabled={p.ending}>{tr("Termina prova")}</button>
           </div>
         </div>
