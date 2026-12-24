@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import "./landing.css";
+import { MAX_QUESTION, saveJobAd } from "../../guide/jobAd";
 import { usePageLang, type Lang } from "../../lang";
 import { RoomsPath, SkillBars } from "../DetailExtras";
 import { buildInterview } from "../interview";
 import { PLANS, type Plan } from "../plans";
-import { Link } from "../router";
+import { Link, navigate } from "../router";
 import { EXAMPLE } from "./example";
 import { EXAMPLE_EN, AREAS_EN, QUESTIONS_EN } from "./exampleEn";
 import { FAQ, FAQ_EN } from "./faq";
@@ -26,12 +27,30 @@ function priceRows(t: HomeTexts["prices"], lang: string): [string, (p: Plan) => 
   ];
 }
 
-function Actions({ t }: { t: HomeTexts["cta"] }) {
+/** main: il blu pieno è uno per schermata, in apertura è quello dell'annuncio */
+function Actions({ t, main = true }: { t: HomeTexts["cta"]; main?: boolean }) {
   return (
     <div className="lp-actions">
-      <Link to="/demo" className="co-btn co-btn-primary lp-btn-lg">{t.demo}</Link>
+      <Link to="/demo" className={`co-btn ${main ? "co-btn-primary" : "lp-btn-night"} lp-btn-lg`}>{t.demo}</Link>
       <Link to={REGISTER} className="co-btn lp-btn-night lp-btn-lg">{t.company}</Link>
     </div>
+  );
+}
+
+/** La guida si apre con l'annuncio nel campo, senza inviarlo */
+function JobAd({ t }: { t: HomeTexts["hero"] }) {
+  const open = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    saveJobAd(String(new FormData(e.currentTarget).get("ad")));
+    navigate("/guida");
+  };
+  return (
+    <form className="lp-ad" onSubmit={open}>
+      <label htmlFor="lp-ad">{t.ad}</label>
+      <textarea id="lp-ad" name="ad" rows={3} required maxLength={MAX_QUESTION} aria-describedby="lp-ad-note" />
+      <button type="submit" className="co-btn co-btn-primary lp-btn-lg">{t.send}</button>
+      <p id="lp-ad-note">{t.note}</p>
+    </form>
   );
 }
 
@@ -83,7 +102,8 @@ export function LandingPage() {
         <section data-door className="lp-hero" aria-labelledby="lp-h1">
           <h1 id="lp-h1">{t.hero.h1}</h1>
           <p>{t.hero.text} {t.hero.langNote}</p>
-          <Actions t={t.cta} />
+          <JobAd t={t.hero} />
+          <Actions t={t.cta} main={false} />
         </section>
 
         <section data-door id="come-funziona" className="lp-how" aria-labelledby="lp-h-how">

@@ -9,13 +9,16 @@ const it = {
   skip: "Vai al contenuto",
   otherLang: "English",
   nav: { main: "Principale", how: "Come funziona", games: "Giochi", prices: "Prezzi", guide: "Guida", invite: "Ho un invito", login: "Accedi", user: "Area utente", company: "Area aziende", start: "Inizia", open: "Apri il menu", close: "Chiudi il menu" },
-  footer: { label: "Altre pagine", help: "Aiuto", privacy: "Privacy", roadmap: "Roadmap", register: "Registrati", langNote: "" },
+  footer: { label: "Altre pagine", learn: "Impara giocando", help: "Aiuto", privacy: "Privacy", roadmap: "Roadmap", register: "Registrati", langNote: "" },
   cta: { demo: "Prova un gioco", company: "Crea l'account azienda" },
 
   hero: {
     h1: "Valuta i candidati con un'escape room 3D sul loro mestiere",
     text: "Il candidato gioca nel browser: per uscire risolve problemi del suo mestiere. Tu leggi com'è andata prima del colloquio.",
     langNote: "",
+    ad: "Incolla un annuncio di lavoro",
+    send: "Prepara la prova",
+    note: "La guida propone le stanze adatte. Il testo lo rileggi e lo invii tu.",
   },
 
   how: {
@@ -94,13 +97,16 @@ const en: HomeTexts = {
   skip: "Skip to content",
   otherLang: "Italiano",
   nav: { main: "Main", how: "How it works", games: "Games", prices: "Pricing", guide: "Guide", invite: "I have an invite", login: "Log in", user: "My account", company: "Company area", start: "Get started", open: "Open the menu", close: "Close the menu" },
-  footer: { label: "More pages", help: "Help", privacy: "Privacy", roadmap: "Roadmap", register: "Sign up", langNote: "You can play the demos in English. Full games and the pages behind the login are in Italian for now." },
+  footer: { label: "More pages", learn: "Learn by playing", help: "Help", privacy: "Privacy", roadmap: "Roadmap", register: "Sign up", langNote: "You can play the demos in English. Full games and the pages behind the login are in Italian for now." },
   cta: { demo: "Try a game", company: "Create a company account" },
 
   hero: {
     h1: "Assess candidates with a 3D escape room based on their job",
     text: "The candidate plays in the browser and solves problems from the job to get out. You read how it went before the interview.",
     langNote: "You can play the demo in English; full games are in Italian for now.",
+    ad: "Paste a job ad",
+    send: "Plan the assessment",
+    note: "The guide suggests the rooms. You check the text and send it.",
   },
 
   how: {

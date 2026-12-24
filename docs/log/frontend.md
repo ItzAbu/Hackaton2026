@@ -451,3 +451,7 @@ File: web/index.html, web/public/og.jpg, web/src/App.tsx, web/src/pages/MessageP
 ## 2026-12-24 23:37 - fe-rooms
 Impara giocando: lezione di rete e spiegazione degli errori
 File: web/src/learn/lan-explain.ts, web/src/learn/lan-parts.ts, web/src/learn/lessons/rete.ts
+
+## 2026-12-24 23:41 - fe-ui
+Annuncio di lavoro nella home, piano da copiare e stampare, traccia da scaricare
+File: web/src/guide/jobAd.ts, web/src/guide/Plan.tsx, web/src/guide/Trace.tsx, web/src/company/landing/LandingPage.tsx

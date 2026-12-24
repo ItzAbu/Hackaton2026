@@ -2,6 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it } from "vitest";
+import { readJobAd } from "../../guide/jobAd";
 import { buildLine } from "../line";
 import { buildInterview } from "../interview";
 import { skillAreas } from "../scoreReasons";
@@ -83,6 +84,20 @@ it("un errore si conta, il filo giusto accende la stanza e gli interruttori rest
   expect(say()).toContain("after one mistake");
   expect([...box.querySelectorAll("summary")].map((s) => s.textContent)).toEqual(FAQ_EN.map((f) => f.q));
   expect(HOME_TEXTS.en.puzzle.solved(0)).toMatch(/^Lights on, first try\./);
+});
+
+it("l'annuncio incollato apre la guida e non passa nell'indirizzo; il blu pieno in apertura è solo il suo", async () => {
+  await act(async () => root.render(<LandingPage />));
+  const form = box.querySelector<HTMLFormElement>(".lp-ad")!;
+  const area = form.querySelector("textarea")!;
+  expect(form.querySelector("label")!.htmlFor).toBe(area.id);
+  expect([...box.querySelectorAll(".lp-hero .co-btn-primary")].map((b) => b.textContent)).toEqual(["Prepara la prova"]);
+  const ad = "Elettricista, prese e quadri. ".repeat(170);
+  area.value = ad;
+  await act(async () => form.requestSubmit());
+  expect(location.pathname + location.search).toBe("/guida");
+  expect(readJobAd()).toBe(ad);
+  sessionStorage.clear();
 });
 
 it("ogni voce del menu porta a una sezione che c'è; chi è collegato vede la sua area e non \"Inizia\"", async () => {

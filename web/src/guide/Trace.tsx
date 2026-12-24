@@ -1,7 +1,7 @@
 import type { TraceEvent } from "../agentic/types";
 import { useContext } from "react";
 import { LangContext, TEXT } from "./i18n";
-import { describeEvent } from "./traceEvents";
+import { describeEvent, traceFile } from "./traceEvents";
 
 // Frasi italiane che arrivano dal nostro server o da llm.ts
 const ITALIAN = /^(Il |La |Errore |Non |Risposta |Modello )/;
@@ -28,6 +28,8 @@ export function Trace({ events, label }: { events: TraceEvent[]; label?: string 
           </li>
         ))}
       </ol>
+      <a className="co-btn" download="skillescape-trace.json" href={`data:application/json;charset=utf-8,${encodeURIComponent(traceFile(events))}`}>{t.download}</a>
+      <p className="co-caption">{t.downloadInfo}</p>
     </details>
   );
 }

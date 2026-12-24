@@ -88,7 +88,7 @@ Niente comparse allo scorrimento. Con `prefers-reduced-motion` non si muove null
 ## Per area
 - **Home**: si cammina nel corridoio, una sezione per porta: apertura, come funziona, report di esempio, giochi, prezzi, domande,
   invito finale. Titoli e frasi brevi in bianco sul corridoio, il resto su un foglio pieno dal lato opposto alla porta; tra due
-  fogli circa mezzo schermo di corridoio. Il blu pieno è solo "Prova un gioco", in apertura e in fondo. Il report usa i componenti
+  fogli circa mezzo schermo di corridoio. Il blu pieno è uno: in apertura "Prepara la prova" (l'annuncio da incollare), in fondo "Prova un gioco". Il report usa i componenti
   veri dell'area aziende con dati segnati "Esempio"; l'enigma è scritto per la pagina e non viene mai dalle stanze vere.
 - **Altre pagine pubbliche** (demo, guida, aiuto, privacy, roadmap, accesso, 404): corridoio fermo davanti alla prima porta, titolo
   bianco sul corridoio, contenuto su un foglio pieno, piè di pagina bianco sul corridoio. Senza WebGL c'è una foto scurita.

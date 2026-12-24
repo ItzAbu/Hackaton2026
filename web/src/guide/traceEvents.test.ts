@@ -1,10 +1,10 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import type { TraceEvent } from "../agentic/types";
 import { AskDialog } from "./Dialogs";
 import { planLine, readPlan } from "./Plan";
-import { addEvent, describeEvent, liveSteps } from "./traceEvents";
+import { addEvent, describeEvent, liveSteps, traceFile } from "./traceEvents";
 
 test("la traccia dice le chiavi di sly_data passate e il codice degli errori", () => {
   expect(describeEvent({ type: "sly_data", network: "sly_probe", origin: "http://x.test", keys: [] })).toContain("nessuno");
@@ -79,6 +79,39 @@ test("il consenso mostra tra virgolette il testo che partirà", () => {
   const html = renderToStaticMarkup(createElement(AskDialog, { ask: { id: 1, kind: "consent", req, answer: () => {} } }));
   expect(html).toContain("«Cerco un elettricista»");
   expect(html).toContain("usare i suoi agenti per rispondere");
+});
+
+test("la traccia scaricata dice chi ha lavorato, ma non contiene chiavi, inviti, link di gioco o dati privati", () => {
+  vi.stubGlobal("location", { origin: "https://noi.example" });
+  const secret = ["sk-segreta", "SKEL-INVITO", "/play/segreto-1", "Mario Rossi", "mario@rossi.it"];
+  const all = secret.join(" ");
+  const events: TraceEvent[] = [
+    { type: "router", label: "router del sito (modello-x)" },
+    { type: "router", label: "BYOK https://router.example/v1?key=sk-segreta" },
+    { type: "network", name: "guida", origin: "https://noi.example", depth: 0 },
+    { type: "agent", name: "guide", network: "guida", depth: 0 },
+    { type: "consent", origin: "https://altro.example", granted: false },
+    { type: "tool", name: "cerca", kind: "mcp", target: "https://altro.example/mcp?key=sk-segreta#SKEL-INVITO" },
+    { type: "sly_data", network: "guida", origin: "https://noi.example", keys: ["companyLoggedIn"] },
+    { type: "sent", origin: "https://altro.example", text: all },
+    { type: "error", code: "LLM_ERROR", message: all },
+    { type: "receipt", action: "create_game", requestId: "req-1", receipt: { status: 201, id: "g-7", name: all, role: "elettricista", roomIds: ["a"], token: "segreto-1", inviteUrl: all } },
+    // Campi aggiunti un domani a un evento: nel file non entrano da soli
+    { type: "origin", origin: "https://altro.example", purpose: "use its agents to answer", slyData: { companyToken: all } } as TraceEvent,
+  ];
+  const file = traceFile(events);
+  vi.unstubAllGlobals();
+  for (const text of [...secret, "segreto-1"]) expect(file).not.toContain(text);
+  const { site, steps } = JSON.parse(file);
+  expect(site).toBe("https://noi.example");
+  expect(steps).toHaveLength(events.length);
+  expect(steps[0].label).toBe("site router (modello-x)");
+  expect(steps[3]).toEqual({ type: "agent", name: "guide", network: "guida", depth: 0 });
+  expect(steps[4]).toEqual({ type: "consent", origin: "https://altro.example", granted: false });
+  expect(steps[5].target).toBe("https://altro.example/mcp");
+  expect(steps[7]).toEqual({ type: "sent", origin: "https://altro.example", characters: all.length });
+  expect(steps[8].code).toBe("LLM_ERROR");
+  expect(steps[9]).toEqual({ type: "receipt", action: "create_game", requestId: "req-1", receipt: { status: 201, id: "g-7", role: "elettricista", roomIds: ["a"] } });
 });
 
 test("la traccia inglese non ha testo italiano", () => {

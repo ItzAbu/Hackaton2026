@@ -17,6 +17,7 @@ import { PublicLayout } from "../company/landing/PublicPage";
 import { usePageLang } from "../lang";
 import { AskDialog, CLOSE_MS, Receipt, type Ask } from "./Dialogs";
 import { LangContext, TEXT, useGuideLang, type Lang } from "./i18n";
+import { clearJobAd, MAX_QUESTION, readJobAd } from "./jobAd";
 import { Markdown } from "./Markdown";
 import { ModelPanel, NetworkPanel, ProblemBox, type Problem } from "./Panels";
 import { PlanCard, PlanForm, planLine, readPlan, readRoles, type Outcome, type Plan, type Role } from "./Plan";
@@ -40,8 +41,6 @@ type Turn = {
   problem?: Problem;
 };
 
-/** Un annuncio di lavoro intero */
-const MAX_QUESTION = 8000;
 /** Il catalogo del nostro sito */
 const MCP_URL = "/api/agentic/mcp";
 // Rete degli organizzatori della gara, prima riga del loro elenco dei siti agentici.
@@ -59,13 +58,15 @@ function toProblem(e: unknown): Problem {
 export default function GuidePage() {
   const [lang] = usePageLang();
   const t = TEXT[lang];
-  // /guida?q=...: la domanda si trova nel campo, la invia solo chi legge
+  // /guida?q=... o l'annuncio incollato nella home: il testo si trova nel campo, lo invia solo chi legge
   // /guida?plan=ruolo.stanza.stanza: il collegamento che dà plan_assessment
   const [{ question, plan }] = useState(() => {
     const params = new URLSearchParams(location.search);
-    return { question: (params.get("q") ?? "").slice(0, MAX_QUESTION), plan: params.get("plan") ?? "" };
+    return { question: params.get("q")?.slice(0, MAX_QUESTION) ?? readJobAd(), plan: params.get("plan") ?? "" };
   });
 
+  // Letto una volta sola: ricaricando la pagina non torna
+  useEffect(clearJobAd, []);
   useEffect(() => {
     document.title = `${t.title} · ${PRODUCT_NAME}`;
   }, [t]);

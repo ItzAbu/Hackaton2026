@@ -157,6 +157,11 @@ const it = {
     time: "Tempo massimo",
     minutes: (n: number) => `${n} minuti`,
     make: "Prepara il piano",
+    copy: "Copia il link",
+    copied: "Link copiato. Chi lo apre vede queste stanze, senza account.",
+    copyFailed: "Copia non riuscita: seleziona il link e copialo a mano.",
+    link: "Link del piano",
+    print: "Stampa",
   },
   practiceReady: "Le due stanze di prova sono pronte.",
   enterRooms: "Entra nelle stanze",
@@ -236,6 +241,8 @@ const it = {
   dataSent: "Dati inviati se confermi:",
 
   trace: "Come è nata la risposta",
+  download: "Scarica la traccia",
+  downloadInfo: "Un file JSON con agenti, siti, consensi e ricevute. Restano fuori domande, risposte, chiavi e link alle partite.",
   stepCount: (n: number) => `${n} ${n === 1 ? "passo" : "passi"}`,
   // Scopi, nomi e messaggi scritti dal runtime
   runtime: translate(IT_RUNTIME),
@@ -357,6 +364,11 @@ const en: Texts = {
     time: "Longest time",
     minutes: (n) => `${n} minutes`,
     make: "Make the plan",
+    copy: "Copy link",
+    copied: "Link copied. Whoever opens it sees these rooms, with no account.",
+    copyFailed: "Copy failed: select the link and copy it yourself.",
+    link: "Link to the plan",
+    print: "Print",
   },
   practiceReady: "The two practice rooms are ready.",
   enterRooms: "Enter the rooms",
@@ -436,6 +448,8 @@ const en: Texts = {
   dataSent: "Data sent if you confirm:",
 
   trace: "How this answer was made",
+  download: "Download the trace",
+  downloadInfo: "A JSON file with agents, sites, consents and receipts. Questions, answers, keys and game links are left out.",
   stepCount: (n) => `${n} ${n === 1 ? "step" : "steps"}`,
   runtime: translate(EN_RUNTIME),
   event: {

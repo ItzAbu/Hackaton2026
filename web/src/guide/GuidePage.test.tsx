@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { act } from "react";
+import { act, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { runNetwork } from "../agentic/engine";
 import { AgenticError } from "../agentic/types";
-import { EXAMPLE_NETWORK, GuideApp } from "./GuidePage";
+import GuidePage, { EXAMPLE_NETWORK, GuideApp } from "./GuidePage";
 import { TEXT } from "./i18n";
+import { saveJobAd } from "./jobAd";
 
 const load = vi.hoisted(() => vi.fn());
 vi.mock("../agentic/peers", () => ({
@@ -227,6 +228,64 @@ it("la domanda preparata resta nel campo e non parte da sola", async () => {
   await act(async () => root.render(<GuideApp question="Quali stanze?" />));
   expect(box.querySelector("textarea")!.value).toBe("Quali stanze?");
   expect(runNetwork).not.toHaveBeenCalled();
+});
+
+it("l'annuncio della home arriva intero nel campo, non parte da solo e ricaricando non torna", async () => {
+  vi.mocked(runNetwork).mockClear();
+  const ad = "Cercasi elettricista.\n".repeat(230);
+  saveJobAd(ad);
+  history.replaceState(null, "", "/guida");
+  localStorage.setItem("skillescape.lang", "it");
+  const field = () => box.querySelector<HTMLTextAreaElement>('[data-agent-check="input"]')!.value;
+  await act(async () => root.render(<StrictMode><GuidePage /></StrictMode>));
+  expect(ad.length).toBeGreaterThan(5000);
+  expect(field()).toBe(ad);
+  expect(location.pathname + location.search).toBe("/guida");
+  expect(sessionStorage).toHaveLength(0);
+  expect(runNetwork).not.toHaveBeenCalled();
+  await act(async () => root.unmount());
+  root = createRoot(box);
+  await act(async () => root.render(<GuidePage />));
+  expect(field()).toBe("");
+});
+
+it("il link copiato segue le stanze scelte; se la copia non riesce si vede; senza stanze non c'è", async () => {
+  catalog();
+  const writeText = vi.fn<(text: string) => Promise<void>>(async () => {});
+  vi.stubGlobal("navigator", Object.create(navigator, { clipboard: { value: { writeText } } }));
+  await act(async () => root.render(<GuideApp plan="elettricista.a.b.c" />));
+  const status = () => box.querySelector(".gd-plan-share [role=status]")!.textContent;
+  const checks = [...box.querySelectorAll<HTMLInputElement>(".gd-line input")];
+  await act(async () => checks[1].click());
+  const calls = callTool.mock.calls.length;
+  await act(async () => button("Copia il link").click());
+  expect(writeText).toHaveBeenCalledWith(`${location.origin}/guida?plan=elettricista.a.c`);
+  expect(status()).toContain("Link copiato");
+  expect(callTool.mock.calls).toHaveLength(calls);
+
+  await act(async () => checks[0].click());
+  expect(status()).toBe("");
+  writeText.mockRejectedValueOnce(new Error("negato"));
+  await act(async () => button("Copia il link").click());
+  expect(status()).toContain("Copia non riuscita");
+  expect(box.querySelector<HTMLInputElement>(".gd-plan-share input")!.value).toBe(`${location.origin}/guida?plan=elettricista.c`);
+
+  await act(async () => checks[2].click());
+  expect(button("Copia il link")).toBeUndefined();
+  expect(button("Stampa")).toBeUndefined();
+  vi.unstubAllGlobals();
+});
+
+it("la stampa lascia la sola scheda finché dura, poi la pagina torna com'era", async () => {
+  catalog();
+  const seen: boolean[] = [];
+  vi.stubGlobal("print", () => seen.push(document.documentElement.classList.contains("gd-print")));
+  await act(async () => root.render(<GuideApp plan="elettricista.a" />));
+  await act(async () => button("Stampa").click());
+  window.dispatchEvent(new Event("afterprint"));
+  expect(seen).toEqual([true]);
+  expect(document.documentElement.classList.contains("gd-print")).toBe(false);
+  vi.unstubAllGlobals();
 });
 
 it("le impostazioni avanzate si aprono da sole se il modello non è configurato", async () => {

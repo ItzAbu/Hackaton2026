@@ -24,6 +24,34 @@ export function describeEvent(e: TraceEvent, lang: Lang = "it"): string {
   }
 }
 
+const bare = (url: string) => url.split(/[?#]/)[0];
+
+/**
+ * Un evento per il file da scaricare: solo i campi scritti qui. Restano fuori i testi liberi, che possono contenere chiavi,
+ * inviti o dati di persone: ciò che è andato ad altri siti, i messaggi degli errori, il nome del gioco creato.
+ */
+function exported(e: TraceEvent): object {
+  switch (e.type) {
+    case "router": return { type: e.type, label: TEXT.en.runtime(bare(e.label)) };
+    case "origin": return { type: e.type, origin: e.origin, purpose: e.purpose };
+    case "consent": return { type: e.type, origin: e.origin, granted: e.granted };
+    case "network": return { type: e.type, name: e.name, origin: e.origin, depth: e.depth };
+    case "agent": return { type: e.type, name: e.name, network: e.network, depth: e.depth };
+    case "tool": return { type: e.type, name: e.name, kind: e.kind, target: e.target && bare(e.target) };
+    case "sly_data": return { type: e.type, network: e.network, origin: e.origin, keys: e.keys };
+    case "sent": return { type: e.type, origin: e.origin, characters: e.text.length };
+    case "error": return { type: e.type, code: e.code, meaning: TEXT.en.errors[e.code] };
+    case "receipt": {
+      const { status, id, role, roomIds } = (e.receipt ?? {}) as Record<string, unknown>;
+      return { type: e.type, action: e.action, requestId: e.requestId, receipt: { status, id, role, roomIds } };
+    }
+  }
+}
+
+/** Il file della traccia, uguale in tutte le lingue */
+export const traceFile = (events: TraceEvent[]) =>
+  JSON.stringify({ site: location.origin, steps: events.map(exported) }, null, 2);
+
 /** I passi da mostrare mentre gli agenti lavorano: solo chi fa cosa, il resto sta nella traccia completa */
 export function liveSteps(events: TraceEvent[], lang: Lang = "it"): string[] {
   const t = TEXT[lang];

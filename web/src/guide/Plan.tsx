@@ -64,6 +64,14 @@ export function planLine(plan: Plan): string {
   return `Plan on the page: role ${plan.role}; rooms ${rooms.map((r) => r.id).join(", ") || "none"}; ${minutesOf(rooms)} minutes${gaps && `; asked but not measured: ${gaps}`}.`;
 }
 
+/** Stampa solo la scheda: la classe vale per questa stampa, non per quella chiesta dal menu del browser (guide.css) */
+function printCard() {
+  const page = document.documentElement;
+  page.classList.add("gd-print");
+  addEventListener("afterprint", () => page.classList.remove("gd-print"), { once: true });
+  print();
+}
+
 /** Affiancate, la più corta tiene comunque la parola più lunga del suo nome */
 const scale = (rooms: Room[]) => ({
   "--rows": rooms.map((r) => `${r.minutes}fr`).join(" "),
@@ -87,6 +95,7 @@ export function PlanCard({ plan, practiceMinutes, busy, onChange, onPractice, on
   const heading = useId();
   const [working, setWorking] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [copied, setCopied] = useState<boolean | null>(null);
   // Arrivato senza stanze: i limiti chiesti erano troppo stretti
   const [tooStrict] = useState(plan.chosen.length === 0);
   const rooms = inPlan(plan);
@@ -103,7 +112,11 @@ export function PlanCard({ plan, practiceMinutes, busy, onChange, onPractice, on
     setWorking(false);
     if (done) setOutcome(done);
   };
+  const copy = () =>
+    // Senza HTTPS navigator.clipboard non c'è: anche allora si mostra il link
+    Promise.resolve().then(() => navigator.clipboard.writeText(location.origin + link)).then(() => setCopied(true), () => setCopied(false));
   const toggle = (id: string) => {
+    setCopied(null);
     onChange(plan.rooms.map((r) => r.id).filter((x) => plan.chosen.includes(x) !== (x === id)));
     // "Gioco creato" parlava delle stanze di prima; le stanze di prova invece restano pronte
     setOutcome((o) => (o?.link ? o : null));
@@ -120,7 +133,7 @@ export function PlanCard({ plan, practiceMinutes, busy, onChange, onPractice, on
         {plan.rooms.map((r) => {
           const on = plan.chosen.includes(r.id);
           return (
-            <li key={r.id} className={on ? undefined : "is-off"}>
+            <li key={r.id} className={on ? undefined : "is-off"} style={{ flexGrow: r.minutes }}>
               <label><input type="checkbox" checked={on} onChange={() => toggle(r.id)} /><b>{name(r)}</b></label>
               <span>{t.facts(r.level, r.minutes)}</span>
               <span>{r.skills.map((id, i) => t.skill(id, r.skillsEn[i])).join(", ")}</span>
@@ -132,6 +145,14 @@ export function PlanCard({ plan, practiceMinutes, busy, onChange, onPractice, on
         {skills.size > 0 && <div><dt>{t.measures}</dt><dd>{[...skills].map(([id, en]) => t.skill(id, en)).join(", ")}</dd></div>}
         {gaps.length > 0 && <div className="is-gap"><dt>{t.gaps}</dt><dd>{gaps.map((s) => t.skill(s.id, s.en)).join(", ")}</dd></div>}
       </dl>
+      {rooms.length > 0 && (
+        <div className="gd-plan-share">
+          <button type="button" className="co-btn" onClick={() => void copy()}>{t.copy}</button>
+          <button type="button" className="co-btn" onClick={printCard}>{t.print}</button>
+          <p role="status">{copied !== null && (copied ? t.copied : t.copyFailed)}</p>
+          {copied === false && <input readOnly aria-label={t.link} value={location.origin + link} onFocus={(e) => e.target.select()} />}
+        </div>
+      )}
       <div className="gd-plan-go">
         {practiceMinutes !== undefined && !outcome?.link && (
           <>

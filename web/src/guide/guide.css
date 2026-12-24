@@ -70,6 +70,9 @@
 .gd-plan-skills dt { font-weight: 600; }
 .gd-plan-skills .is-gap { padding-left: 14px; border-left: 4px solid var(--se-err); }
 .gd-plan-skills .is-gap dt { color: var(--se-err); }
+.gd-plan-share { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 22px; }
+.gd-plan-share p { flex: 1 1 16rem; color: var(--se-ink-2); font-size: .9375rem; line-height: 1.4; }
+.gd-plan-share input { flex: 1 1 100%; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1.5px solid var(--se-edge); border-radius: var(--se-radius); background: var(--se-sheet); color: var(--se-ink); font: inherit; }
 .gd-plan-go { display: grid; gap: 12px; justify-items: start; margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--se-seam); }
 .gd-plan-go > .co-alert { justify-self: stretch; }
 .gd-plan-go > p { max-width: 70ch; color: var(--se-ink-2); font-size: .9375rem; line-height: 1.4; }
@@ -104,6 +107,7 @@
 .gd-steps li:last-child { padding-bottom: 0; color: var(--se-ink); font-weight: 600; }
 .gd-steps li:last-child::before { border-color: var(--se-ink); background: var(--se-lamp); }
 .lp .gd-trace ol { padding-top: 6px; font-size: .9375rem; line-height: 1.4; }
+.gd-trace > .co-caption { margin-top: 8px; }
 .gd-trace li.is-err { color: var(--se-err); }
 .gd-trace li.is-err::before { border-color: var(--se-err); background: var(--se-sheet); }
 
@@ -162,4 +166,20 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .gd-dialog, .gd-dialog::backdrop { transition: none; }
+}
+
+/* "Stampa" sotto il piano (printCard in Plan.tsx): resta solo la scheda, anche dalla finestra del pulsante */
+@media print {
+  .gd-print body *:not(:has(.gd-plan), .gd-plan, .gd-plan *),
+  .gd-print .gd-plan :is(.gd-plan-sum + p, .gd-plan-share, .gd-plan-go, input, .is-off) { display: none !important; }
+  .gd-print body *:has(.gd-plan) { display: block; position: static; width: auto; max-width: none; height: auto; margin: 0; padding: 0; overflow: visible; }
+  .gd-print .gd-plan { padding: 0; border: 0; }
+  /* Senza le stanze tolte le colonne non tornano: la scala la danno i minuti (flex-grow di ogni stanza) */
+  .gd-print .gd-line { display: flex; flex-direction: column; }
+  .gd-print .gd-line label { min-height: 0; margin: 0; }
+  .gd-line li::before, .gd-line li::after { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+@media print and (min-width: 620px) {
+  .gd-print .gd-line { flex-direction: row; }
+  .gd-print .gd-line li { flex-basis: 0; min-width: 5.75rem; }
 }
