@@ -4,7 +4,6 @@ import { randomBytes } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import type { RoomState, Session } from "@prisma/client";
 import { z } from "zod";
-import { config } from "../config.js";
 import { prisma } from "../db/client.js";
 import { AppError, parse } from "../middleware/errors.js";
 import { eventsLimit, playLimit } from "../middleware/rate-limit.js";
@@ -45,7 +44,8 @@ import {
 } from "../services/game.js";
 import { byNewest, openRequest, requestBody, requestView } from "../services/requests.js";
 import { candidateStatus, closeIfTimedOut, durationSec, loadInvite, type LoadedInvite } from "../services/session.js";
-import { DEMO_COMPANY_NAME, DEMO_DOMAIN } from "./demo.js";
+import { sessionDetail } from "../services/detail.js";
+import { DEMO_COMPANY_NAME, DEMO_DOMAIN, isDemo } from "./demo.js";
 
 const consentBody = z.object({ accepted: z.literal(true), version: z.string() });
 const startBody = z.object({ language: z.string().max(40).optional() });
@@ -55,11 +55,10 @@ const roleOf = (c: { role: string }) => (isKnownRole(c.role) ? c.role : "svilupp
 /**
  * Gioco (stanze ed enigmi) di una partita non ancora iniziata: quello composto dall'azienda, copiato nell'invito,
  * altrimenti quello del ruolo; le demo hanno le loro stanze.
- * Servono sia l'email demo sia l'azienda demo: un'azienda vera non può far giocare gli enigmi di prova.
  */
 export const gameOf = (c: { email: string; role: string; gameId: string | null; company: { email: string } }): string =>
   c.gameId ??
-  (c.email.endsWith(DEMO_DOMAIN) && c.company.email === config.demoCompanyEmail ? `demo-${roleOf(c)}` : roleOf(c));
+  (isDemo(c) ? `demo-${roleOf(c)}` : roleOf(c));
 const answerBody = z.object({ puzzleId: z.string().min(1).max(50), answer: z.unknown() });
 const eventsBody = z.object({ sessionId: z.string().min(1).max(100), events: z.array(z.unknown()).min(1) });
 const vote = z.number().int().min(1).max(5);
@@ -430,6 +429,30 @@ export async function playRoutes(app: FastifyInstance) {
       throw new AppError(409, "conflict", "Questionario già inviato");
     }
     return reply.status(204).send();
+  });
+
+  // Che cosa vedrebbe l'azienda: solo a fine demo. Per ogni altro invito 404: il candidato vero non vede mai il risultato
+  app.get("/:token/report", cfg, async (request) => {
+    const { token } = request.params as { token: string };
+    const c = await prisma.candidate.findUnique({ where: { inviteToken: token }, include: { company: true, session: true } });
+    const session = c && isDemo(c) && c.session ? await closeIfTimedOut(prisma, c.session) : null;
+    if (!c || !session?.finishedAt) throw new AppError(404, "not_found", "Report non disponibile");
+    const { res, puzzles, score, timeLimitSec, states } = await sessionDetail(session);
+    return {
+      role: roleOf(c),
+      timeLimitSec,
+      durationSec: durationSec(session),
+      rooms: res.rooms,
+      // Un campo alla volta: titoli e statistiche degli enigmi restano fuori
+      puzzles: puzzles.map((p) => ({
+        puzzleId: p.puzzleId,
+        roomId: p.roomId,
+        solvedAt: states.find((s) => s.puzzleId === p.puzzleId)?.solvedAt?.toISOString() ?? null,
+        points: p.points,
+        maxPoints: p.maxPoints,
+      })),
+      score,
+    };
   });
 
   app.get("/:token/requests", cfg, async (request) => {

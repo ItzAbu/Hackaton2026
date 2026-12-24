@@ -7,7 +7,7 @@ import { prisma } from "../db/client.js";
 import { roleRoomIds } from "../rooms/catalog.js";
 import { ROOM_TEMPLATES } from "../rooms/custom/templates.js";
 import { consentAndStart, createCandidate, get, post, registerCompany } from "../routes/test-helpers.js";
-import { PLANS, consumeAiCreation, withinPlan } from "./plans.js";
+import { PLANS, consumeAiCreation, romeDay, romeDayEnd, withinPlan } from "./plans.js";
 
 const prefix = `test-plans-${Date.now()}`;
 const GAMES = "/api/company/custom-games";
@@ -261,4 +261,20 @@ describe("amministratore", () => {
     const suspended = await read();
     expect([pro(suspended).active, pro(suspended).suspended]).toEqual([pro(base).active, pro(base).suspended + 1]);
   });
+});
+
+it("fine del giorno in Italia, anche nei giorni del cambio dell'ora", () => {
+  const ends = {
+    "2027-01-31": "2027-01-31T22:59:59.999Z",
+    "2027-03-27": "2027-03-27T22:59:59.999Z",
+    "2027-03-28": "2027-03-28T21:59:59.999Z", // ora legale dalle 2 di notte
+    "2027-10-30": "2027-10-30T21:59:59.999Z",
+    "2027-10-31": "2027-10-31T22:59:59.999Z", // ora solare dalle 3 di notte
+    "2027-12-31": "2027-12-31T22:59:59.999Z",
+  };
+  for (const [day, end] of Object.entries(ends)) {
+    expect(romeDayEnd(day).toISOString()).toBe(end);
+    expect(romeDay(new Date(end))).toBe(day);
+    expect(romeDay(new Date(Date.parse(end) + 1))).not.toBe(day);
+  }
 });

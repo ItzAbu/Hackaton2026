@@ -20,6 +20,12 @@ type PlanFields = Pick<Company, "id" | "plan" | "planStatus" | "planRenewsAt" | 
 /** Giorno in Italia, "2026-12-31". */
 export const romeDay = (d = new Date()) =>
   new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+/** Ultimo istante di un giorno in Italia: la mezzanotte dopo è alle 22 UTC con l'ora legale, alle 23 con quella solare. */
+export function romeDayEnd(day: string): Date {
+  const next = Date.parse(day) + 24 * 3600_000;
+  const summer = new Date(next - 2 * 3600_000);
+  return new Date((romeDay(summer) === day ? next - 3600_000 : summer.getTime()) - 1);
+}
 export const thisMonth = () => romeDay().slice(0, 7);
 
 /** Primo giorno del mese prossimo: da lì inviti e creazioni ripartono da zero. */
@@ -84,9 +90,10 @@ const MAX_ATTEMPTS = 50; // ogni tentativo a vuoto vuol dire che un'altra richie
 /**
  * Crea qualcosa solo se l'abbonamento lo permette, contandolo nella stessa transazione: se nel frattempo il posto è stato preso
  * la transazione si annulla. Tutte le operazioni partono insieme e non a callback, che su SQLite si blocca quando altri scrivono.
+ * `create` può dare più operazioni: la creazione è l'ultima, quelle prima la fermano se falliscono.
  * `wanted`: quanti ne servono in tutto (gruppo di inviti); se ne crea e se ne conta comunque uno per chiamata.
  */
-export async function withinPlan<T>(companyId: string, resource: PlanResource, create?: () => Prisma.PrismaPromise<T>, wanted = 1): Promise<T> {
+export async function withinPlan<T>(companyId: string, resource: PlanResource, create?: () => Prisma.PrismaPromise<T> | [...Prisma.PrismaPromise<unknown>[], Prisma.PrismaPromise<T>], wanted = 1): Promise<T> {
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const company = await prisma.company.findUnique({ where: { id: companyId } });
     if (!company) throw new AppError(404, "not_found", "Azienda non trovata");
@@ -100,11 +107,11 @@ export async function withinPlan<T>(companyId: string, resource: PlanResource, c
     const { used, max } = (await usageOf(prisma, [company])).get(companyId)![resource];
     if (max !== null && used + wanted > max) throw limitError(company.plan, resource, used, max, wanted);
     try {
-      const results = await prisma.$transaction([...reserve(company, resource, taken, max, wanted), ...(create ? [create()] : [])]);
+      const results = await prisma.$transaction([...reserve(company, resource, taken, max, wanted), ...(create ? [create()].flat() : [])]);
       return results.at(-1) as T;
     } catch (err) {
-      // l'id di una creazione con l'IA c'è già: riprovare non serve
-      if (!changedMeanwhile(err) || (err as { meta?: { modelName?: string } }).meta?.modelName === "AiCreation") throw err;
+      // l'id di una creazione con l'IA c'è già, o la posizione dell'invito è stata chiusa: riprovare non serve
+      if (!changedMeanwhile(err) || ["AiCreation", "Position"].includes((err as { meta?: { modelName?: string } }).meta?.modelName ?? "")) throw err;
     }
   }
   throw new AppError(409, "conflict", "Troppe richieste insieme: riprova");

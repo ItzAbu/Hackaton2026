@@ -519,3 +519,7 @@ File: server/src/rooms/role-project-manager, server/src/rooms/registry.ts, web/s
 ## 2026-12-24 23:46 - be-dashboard
 Pagine v4: decisione, richieste del candidato, registro degli accessi, tempo in più
 File: web/src/company/DecisionPanel.tsx, web/src/company/ExtraTime.tsx, web/src/company/candidate/DataRequests.tsx, web/src/candidate/EndScreen.tsx
+
+## 2026-12-24 23:49 - be-auth, be-core
+Server: posizioni, team dell'azienda con permessi, report di fine demo, numeri per stanza
+File: server/src/auth/permissions.ts, server/src/routes/team.ts, server/src/routes/positions.ts, server/src/services/detail.ts

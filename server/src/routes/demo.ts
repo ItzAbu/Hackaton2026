@@ -16,6 +16,10 @@ export const DEMO_DOMAIN = "@demo.invalid";
 // Nella demo il gioco si presenta come offerto dalla piattaforma, non dall'azienda che la ospita
 export const DEMO_COMPANY_NAME = "SkillEscape";
 
+/** Partita della demo pubblica. Servono sia l'email sia l'azienda: un'azienda vera può invitare qualunque indirizzo */
+export const isDemo = (c: { email: string; company: { email: string } }) =>
+  c.email.endsWith(DEMO_DOMAIN) && c.company.email === config.demoCompanyEmail;
+
 /** Cancella le partite della demo create prima di `before`. Anche l'azienda deve essere quella della demo: un'azienda vera può invitare qualunque indirizzo */
 export async function purgeDemo(db: Db, before: Date): Promise<number> {
   const { count } = await db.candidate.deleteMany({

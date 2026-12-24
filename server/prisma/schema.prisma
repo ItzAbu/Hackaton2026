@@ -16,6 +16,7 @@ model Company {
   candidates   Candidate[]
   customGames  CustomGame[]
   customRooms  CustomRoom[]
+  positions    Position[]
   review       Review?
   // Account utente proprietario dell'azienda (approvazione della richiesta azienda)
   ownerAccountId String?           @unique
@@ -30,6 +31,26 @@ model Company {
   usage         Usage[]
   planChanges   PlanChange[]
   aiCreations   AiCreation[]
+  members       CompanyMember[]
+}
+
+// Collega invitato nel team dell'azienda (routes/team.ts). L'account dell'azienda (owner) non ha una riga qui.
+model CompanyMember {
+  id              String            @id @default(cuid())
+  companyId       String
+  company         Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  email           String // sempre in minuscolo
+  role            String // "recruiter" | "viewer"
+  // Vuoto finché l'invito non è accettato. Unico: un account sta al massimo in un team
+  accountId       String?           @unique
+  account         CandidateAccount? @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  // Solo l'hash sha256 del token; resta dopo l'accettazione, così il link usato risponde 410
+  inviteTokenHash String            @unique
+  inviteExpiresAt DateTime? // vuoto dopo l'accettazione
+  invitedAt       DateTime          @default(now())
+  joinedAt        DateTime?
+
+  @@unique([companyId, email])
 }
 
 // Consumo del mese (ora italiana): i conti restano anche se poi un candidato si cancella.
@@ -73,6 +94,9 @@ model Candidate {
   customGameId    String?
   customGame      CustomGame? @relation(fields: [customGameId], references: [id], onDelete: SetNull)
   gameId          String?
+  // Posizione aperta a cui è collegato l'invito
+  positionId      String?
+  position        Position?   @relation(fields: [positionId], references: [id], onDelete: SetNull)
   // Tempo in più dato dall'azienda: 0, 25 o 50 (%). Il motivo non si chiede e non si salva
   extraTimePct    Int      @default(0)
   createdAt       DateTime @default(now())
@@ -88,6 +112,7 @@ model Candidate {
   @@index([email])
   @@index([accountId])
   @@index([customGameId])
+  @@index([positionId])
 }
 
 // Decisione dell'azienda sul candidato, presa da una persona: il sistema non propone mai un esito.
@@ -137,8 +162,29 @@ model CustomGame {
   archivedAt DateTime?
   createdAt  DateTime    @default(now())
   candidates Candidate[]
+  positions  Position[]
 
   @@index([companyId])
+}
+
+// Posizione aperta: tiene insieme i candidati della stessa selezione, che fanno tutti la stessa prova.
+model Position {
+  id           String      @id @default(cuid())
+  companyId    String
+  company      Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  title        String
+  // Gioco, come in Candidate: gameId è la copia dell'elenco di stanze fatta alla creazione della posizione
+  role         String
+  customGameId String?
+  customGame   CustomGame? @relation(fields: [customGameId], references: [id], onDelete: SetNull)
+  gameId       String?
+  closesAt     String? // ultimo giorno per gli inviti, "2027-01-31" in ora italiana
+  status       String      @default("open") // "open" | "closed"
+  createdAt    DateTime    @default(now())
+  candidates   Candidate[]
+
+  @@index([companyId])
+  @@index([customGameId])
 }
 
 // Stanza scritta dall'azienda: una riga per versione, mai modificata dopo la pubblicazione. L'id è anche l'id della
@@ -291,6 +337,7 @@ model CandidateAccount {
   review            Review?
   ownedCompany      Company?    @relation("CompanyOwner")
   companyRequests   CompanyRequest[]
+  membership        CompanyMember?
 }
 
 // Richiesta di un utente di diventare azienda; la valuta l'amministratore.

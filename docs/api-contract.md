@@ -436,6 +436,7 @@ Ruoli: `owner` (l'account dell'azienda), `recruiter`, `viewer`. Ogni account app
 - Solo `owner`: POST `/company/members` `{ email, role }` → `201 { member, inviteUrl, emailSent }` (link valido 7 giorni, mostrato solo qui; `409` se già nel team o è l'email dell'azienda; al massimo 50). POST `/company/members/:id/renew` → come la creazione. PATCH `/company/members/:id` `{ role }`. DELETE → `204`.
 - Link: `/candidate/team?token=...`. POST `/candidate/team/preview` `{ token }` → `{ companyName, role, email }`. POST `/candidate/team/accept` `{ token }` → `200 { token }` (accesso azienda). Servono l'accesso con l'account utente e la stessa email dell'invito (`403` altrimenti); `409` se l'account è già in un'azienda; `404` token sconosciuto, `410 invite_expired` scaduto o già usato. Il token viaggia solo nel corpo della richiesta, mai nei log.
 - `POST /login` e `POST /candidate/company/session` aprono l'azienda anche ai membri attivi. Il token azienda di un membro smette di valere se cambia la **sua** password, se è tolto o se l'azienda è chiusa.
+- GET `/candidate/company` ha anche `team: { companyName, role, closed } | null`: serve a mostrare a un membro "Apri l'area aziende". Piano e recensione sono solo di `owner`, anche in lettura; registro degli accessi, dettaglio delle stanze, modelli e IA non si danno a `viewer`.
 - L'attore di decisioni e registro è l'email del membro. Un membro può lasciare il team: DELETE `/candidate/team` → `204`.
 
 ## Giochi completi in inglese (25/12/2026)

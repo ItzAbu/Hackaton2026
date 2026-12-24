@@ -8,6 +8,7 @@ import { ROLES, composeGameId, customFlag, getRoom, isComposableRole, isRoleId, 
 import type { Room } from "../rooms/types.js";
 import { gameResult } from "../services/results.js";
 import { candidateStatus, closeExpiredSessions } from "../services/session.js";
+import { DEMO_DOMAIN } from "./demo.js";
 
 const STATUSES = ["invited", "consented", "playing", "finished", "interrupted", "expired"] as const;
 
@@ -57,6 +58,13 @@ const reportQuery = z.object({
 }).refine((q) => isRoleId(q.role) || q.customGameId !== undefined, { path: ["customGameId"], message: "serve per questo ruolo" });
 
 const avg = (xs: number[]) => (xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10 : null);
+const median = (xs: number[]) => {
+  const s = [...xs].sort((a, b) => a - b);
+  const mid = s.length / 2;
+  return s.length ? Math.round((s[Math.floor(mid)]! + s[Math.ceil(mid) - 1]!) / 2) : null;
+};
+// Sotto questa soglia i numeri di una stanza descrivono poche persone, non la stanza
+const MIN_ROOM_GAMES = 5;
 const pct = (n: number, max: number) => (max > 0 ? Math.round((1000 * n) / max) / 10 : 0);
 
 export async function companyGamesRoutes(app: FastifyInstance) {
@@ -110,6 +118,8 @@ export async function companyGamesRoutes(app: FastifyInstance) {
     const roomIds = roleRoomIds(gameId ?? role);
     const skillPct = new Map<string, number[]>();
     const roomAcc = new Map(roomIds.map((id) => [id, { opened: 0, solved: 0, scores: [] as number[] }]));
+    // Solo prove concluse, senza demo
+    const roomTimes = new Map(roomIds.map((id) => [id, { opened: 0, solved: 0, times: [] as number[] }]));
     const totals: number[] = [];
     const rows = [];
     for (const c of list) {
@@ -131,6 +141,12 @@ export async function companyGamesRoutes(app: FastifyInstance) {
           acc.opened++;
           if (r.status === "solved") acc.solved++;
           acc.scores.push(pct(r.score, r.maxScore));
+          if (!session?.finishedAt || c.email.endsWith(DEMO_DOMAIN)) continue;
+          const closed = roomTimes.get(r.id)!;
+          closed.opened++;
+          if (r.status !== "solved") continue;
+          closed.solved++;
+          if (r.durationSec !== null && !session.extraTimePct) closed.times.push(r.durationSec);
         }
         if (session?.finishedAt) {
           score = pct(res.total, res.max);
@@ -158,6 +174,12 @@ export async function companyGamesRoutes(app: FastifyInstance) {
           avgScore: avg(a.scores),
           completionRate: a.opened ? Math.round((1000 * a.solved) / a.opened) / 1000 : 0,
         };
+      }),
+      rooms: roomIds.map((roomId) => {
+        const { level, title } = roomSummaryBase(getRoom(roomId)!);
+        const { opened, solved, times } = roomTimes.get(roomId)!;
+        const enough = opened >= MIN_ROOM_GAMES;
+        return { roomId, level, title, opened, solved: enough ? solved : null, medianSec: enough ? median(times) : null };
       }),
       rows,
     };

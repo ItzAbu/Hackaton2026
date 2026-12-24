@@ -44,7 +44,7 @@ describe("richiesta azienda", () => {
 
   it("senza richiesta: request null, session 404", async () => {
     const res = await call("GET", "/api/candidate/company", users.a.headers);
-    expect(res.json()).toEqual({ request: null, company: null });
+    expect(res.json()).toEqual({ request: null, company: null, team: null });
     expect((await call("POST", "/api/candidate/company/session", users.a.headers)).statusCode).toBe(404);
   });
 

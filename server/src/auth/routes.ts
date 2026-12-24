@@ -21,7 +21,7 @@ export async function authRoutes(app: FastifyInstance) {
   app.get("/me", { preHandler: app.authenticate }, async (request) => {
     const company = await prisma.company.findUnique({ where: { id: request.companyId } });
     if (!company) throw new AppError(401, "unauthorized", "Token non valido");
-    return { company: publicCompany(company) };
+    return { company: publicCompany(company), member: request.member };
   });
 
   app.patch("/me", { preHandler: app.authenticate, config: { rateLimit: companyLimit } }, async (request) => {

@@ -4,7 +4,7 @@ import { prisma } from "../db/client.js";
 import { AppError, parse } from "../middleware/errors.js";
 import { singleLoginLimit } from "../middleware/rate-limit.js";
 import { COMPANY_CLOSED_TEXT, hashPassword, isClosed, openHash, verifyPassword } from "./password.js";
-import { signToken } from "./plugin.js";
+import { signMemberToken, signToken } from "./plugin.js";
 
 const loginBody = z.object({
   email: z.string().trim().toLowerCase().email().max(254),
@@ -45,11 +45,14 @@ export async function loginRoutes(app: FastifyInstance) {
 
     const opened = companyOk ? company : candidateOk ? account!.ownedCompany : null;
     if (!candidateOk && !opened) throw new AppError(401, "unauthorized", "Email o password non corretti");
+    // Dopo la password giusta: chi non la conosce non capisce dai tempi chi è in un team. La propria azienda viene prima
+    const member = opened ? null : await prisma.companyMember.findUnique({ where: { accountId: account!.id }, include: { company: { select: { passwordHash: true } } } });
     const closed = !!opened && isClosed(opened);
     // Lo si dice solo a chi conosce la password; chi ha anche l'account utente entra lì
     if (closed && !candidateOk) throw new AppError(403, "company_closed", COMPANY_CLOSED_TEXT);
     return {
       ...(opened && !closed && { company: signToken(app, opened.id, "company", opened.passwordHash) }),
+      ...(member && !isClosed(member.company) && { company: signMemberToken(app, member, account!.passwordHash) }),
       ...(candidateOk && { candidate: signToken(app, account!.id, "candidate", account!.passwordHash) }),
     };
   });

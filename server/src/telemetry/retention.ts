@@ -16,7 +16,7 @@ const FALLBACK_LIMIT_SEC = 24 * 60 * 60;
  *     retentionDays + limite di tempo della stanza (la sessione non può più essere in corso);
  *  d) della demo pubblica, creati da più di 24 ore (da più di 2 ore quando si raggiunge il tetto: routes/demo.ts).
  * Cancella anche le righe DeletedInvite, il registro degli accessi e le richieste azienda rifiutate più vecchi
- * di retentionDays e i contatori del rate limit scaduti.
+ * di retentionDays, gli inviti nel team mai accettati e scaduti da 30 giorni e i contatori del rate limit scaduti.
  * Restituisce solo il totale dei candidati cancellati.
  */
 export async function purgeExpired(db: Db, now = new Date()): Promise<number> {
@@ -53,6 +53,7 @@ export async function purgeExpired(db: Db, now = new Date()): Promise<number> {
   await db.deletedInvite.deleteMany({ where: { deletedAt: { lt: cutoff } } });
   await db.accessLog.deleteMany({ where: { at: { lt: cutoff } } });
   await db.companyRequest.deleteMany({ where: { status: "rejected", reviewedAt: { lt: cutoff } } });
+  await db.companyMember.deleteMany({ where: { joinedAt: null, inviteExpiresAt: { lt: new Date(now.getTime() - 30 * DAY_MS) } } });
   await db.rateLimitHit.deleteMany({ where: { resetAt: { lt: now } } });
   return finished.count + neverStarted.count + abandoned.count + demo;
 }

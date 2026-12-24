@@ -110,3 +110,60 @@ describe("report", () => {
     }
   });
 });
+
+describe("numeri per stanza", () => {
+  it("dalla quinta prova conclusa; mediana senza tempo in più; fuori demo e prove in corso", async () => {
+    const email = `test-games-${suffix}-gamma@example.com`;
+    const headers = await registerCompany(app, email);
+    const { id: companyId } = await prisma.company.findUniqueOrThrow({ where: { email } });
+    const [first, second] = roleRoomIds("sviluppatore") as [string, string];
+    let n = 0;
+    /** Prova con la prima stanza aperta: `sec` = durata se superata, null = tempo scaduto. */
+    const play = (sec: number | null, { extraTimePct = 0, finished = true, address = "a@example.com" } = {}) => {
+      const startedAt = new Date(Date.now() - 60_000);
+      const end = new Date(startedAt.getTime() + (sec ?? 50) * 1000);
+      return prisma.candidate.create({
+        data: {
+          companyId, name: "T", email: address, inviteToken: `stanze-${suffix}-${n++}`, inviteExpiresAt: new Date(Date.now() + 1e9), extraTimePct,
+          session: {
+            create: {
+              roomId: "sviluppatore", consentVersion: "x", consentedAt: startedAt, startedAt, extraTimePct, language: "python",
+              ...(finished ? { finishedAt: end, endReason: "finished" } : {}),
+              rooms: { create: [{ roomId: first, status: sec === null ? "timeout" : "solved", startedAt, finishedAt: end }, { roomId: second, status: "available" }] },
+            },
+          },
+        },
+      });
+    };
+    const rooms = async () => (await get(app, "/api/company/reports?role=sviluppatore", headers)).json().rooms;
+
+    for (const sec of [10, 40, 20]) await play(sec);
+    await play(null);
+    await play(1, { finished: false });
+    await play(1, { address: "x@demo.invalid" });
+    const few = await rooms();
+    expect(few).toHaveLength(5);
+    expect(few[0]).toEqual({ roomId: first, level: 1, title: expect.any(String), opened: 4, solved: null, medianSec: null });
+
+    await play(55, { extraTimePct: 50 });
+    expect((await rooms())[0]).toMatchObject({ opened: 5, solved: 4, medianSec: 20 });
+    await play(31);
+    const many = await rooms();
+    expect(many[0]).toMatchObject({ opened: 6, solved: 5, medianSec: 26 }); // tra 20 e 31
+    // Sbloccata e mai aperta: non conta
+    expect(many[1]).toMatchObject({ roomId: second, level: 2, opened: 0, solved: null, medianSec: null });
+  });
+
+  it("nessuno l'ha superata: 0 e nessuna mediana", async () => {
+    const email = `test-games-${suffix}-delta@example.com`;
+    const headers = await registerCompany(app, email);
+    for (let i = 0; i < 5; i++) {
+      const { play } = await createCandidate(app, headers);
+      await consentAndStart(app, play);
+      await get(app, `${play}/rooms/stagista`);
+      await post(app, `${play}/finish`);
+    }
+    const { rooms } = (await get(app, "/api/company/reports?role=sviluppatore", headers)).json();
+    expect(rooms[0]).toMatchObject({ opened: 5, solved: 0, medianSec: null });
+  });
+});

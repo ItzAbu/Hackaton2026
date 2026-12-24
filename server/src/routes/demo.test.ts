@@ -4,9 +4,9 @@ import { hashPassword } from "../auth/password.js";
 import { buildApp } from "../app.js";
 import { config } from "../config.js";
 import { prisma } from "../db/client.js";
-import { roleRoomIds } from "../rooms/catalog.js";
+import { getRoom, roleRoomIds } from "../rooms/catalog.js";
 import { gameResult } from "../services/results.js";
-import { consentAndStart, createCandidate, get, post, registerCompany, solveRoom } from "./test-helpers.js";
+import { consentAndStart, createCandidate, get, post, registerCompany, solveRoom, wrongAnswer } from "./test-helpers.js";
 
 const demoEmail = `test-demo-${Date.now()}@example.com`;
 const original = config.demoCompanyEmail;
@@ -124,6 +124,71 @@ describe("partita demo", () => {
       const room = (await get(app, `${play}/rooms/stagista`)).json();
       expect(room.puzzles.every((p: { id: string }) => !p.id.startsWith("demo-"))).toBe(true);
     }
+    await prisma.company.deleteMany({ where: { email: { startsWith: "test-demo-real-" } } });
+  });
+});
+
+describe("report di fine demo", () => {
+  /** Tutti i testi di un enigma: titolo, domanda, opzioni, soluzioni, aiuti. */
+  const texts = (v: unknown): string[] =>
+    typeof v === "string" ? [v] : v && typeof v === "object" ? Object.values(v).flatMap(texts) : [];
+
+  it("404 finché la demo non è conclusa, poi gli stessi numeri del dettaglio e nessun testo degli enigmi", async () => {
+    for (const role of ["sviluppatore", "elettricista"]) {
+      const play = `/api/play/${(await post(app, "/api/demo", { role })).json().token}`;
+      const report = () => get(app, `${play}/report`);
+      expect((await report()).statusCode).toBe(404);
+      const sessionId = await consentAndStart(app, play);
+      const [first, second] = roleRoomIds(`demo-${role}`) as [string, string];
+      const puzzleId = (await get(app, `${play}/rooms/${first}`)).json().puzzles[0].id;
+      expect((await post(app, `${play}/rooms/${first}/hint`, { puzzleId })).statusCode).toBe(200);
+      expect((await post(app, `${play}/rooms/${first}/answers`, { puzzleId, answer: wrongAnswer(puzzleId) })).statusCode).toBe(200);
+      await prisma.puzzleState.updateMany({ where: { sessionId }, data: { lastAnswerAt: null } });
+      await solveRoom(app, play, first);
+      expect((await report()).statusCode).toBe(404);
+      await post(app, `${play}/finish`);
+
+      const res = await report();
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(Object.keys(body).sort()).toEqual(["durationSec", "puzzles", "role", "rooms", "score", "timeLimitSec"]);
+      expect(body).toMatchObject({ role, durationSec: expect.any(Number), timeLimitSec: expect.any(Number) });
+      const session = await prisma.session.findUniqueOrThrow({ where: { id: sessionId }, include: { rooms: true, puzzles: true } });
+      const { total, max, bySkill, rooms } = gameResult(session, session.rooms, session.puzzles);
+      expect(body.score).toEqual({ total, max, bySkill });
+      expect(total).toBeLessThan(300);
+      expect(body.rooms).toEqual(rooms);
+      expect(body.rooms.map((r: any) => [r.id, r.status])).toEqual([[first, "solved"], [second, "available"]]);
+      expect(body.puzzles).toHaveLength(3);
+      for (const p of body.puzzles) {
+        expect(p).toEqual({ puzzleId: p.puzzleId, roomId: first, solvedAt: expect.any(String), points: expect.any(Number), maxPoints: 100 });
+      }
+      const secret = [first, second].flatMap((id) => getRoom(id)!.puzzles).flatMap(({ id: _, skill: _s, type: _t, ...p }) => texts(p));
+      // I pezzi corti (id delle opzioni) comparirebbero per caso: a quelli pensa l'elenco esatto dei campi qui sopra
+      const long = secret.filter((t) => t.trim().length >= 6);
+      expect(long.length).toBeGreaterThan(20);
+      expect(long.filter((t) => res.body.includes(t) || res.body.includes(JSON.stringify(t).slice(1, -1)))).toEqual([]);
+    }
+  });
+
+  it("404 per ogni altra partita, anche conclusa: invito vero, @demo.invalid di un'altra azienda, email vera dell'azienda della demo", async () => {
+    const auth = await registerCompany(app, `test-demo-real-${Date.now()}@example.com`);
+    const plays = [
+      (await createCandidate(app, auth, "Vera Prova", "vero@example.com")).play,
+      (await createCandidate(app, auth, "Vera Prova", "furbo@demo.invalid")).play,
+    ];
+    const token = (await post(app, "/api/demo", {})).json().token;
+    await prisma.candidate.update({ where: { inviteToken: token }, data: { email: "vero@example.com" } });
+    plays.push(`/api/play/${token}`);
+    for (const play of plays) {
+      await consentAndStart(app, play);
+      expect((await post(app, `${play}/finish`)).statusCode).toBe(200);
+      expect((await get(app, `${play}/report`)).json()).toMatchObject({ error: "not_found" });
+    }
+    // Anche con l'invito scaduto o inesistente: sempre 404, mai un altro errore
+    const expired = (await createCandidate(app, auth)).play;
+    await prisma.candidate.update({ where: { inviteToken: expired.split("/").pop()! }, data: { inviteExpiresAt: new Date(0) } });
+    for (const play of [expired, "/api/play/inesistente"]) expect((await get(app, `${play}/report`)).statusCode).toBe(404);
     await prisma.company.deleteMany({ where: { email: { startsWith: "test-demo-real-" } } });
   });
 });
