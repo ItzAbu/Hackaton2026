@@ -17,6 +17,7 @@ Una sola fonte sul server, `server/src/services/plans.ts`; la copia per le pagin
 
 ## Abbonamento di un'azienda
 Campi nuovi di `Company`: `plan` (`starter` di base), `planStatus` (`active` | `suspended`, `active` di base), `planRenewsAt` (facoltativa), `planRequested` (facoltativo), `aiEnabled` (`false`). Tabella `PlanChange`: azienda, che cosa è cambiato, chi, quando. Tabella `AiUsage`: azienda, mese (`2026-12`), creazioni.
+- Un solo contatore mensile per inviti e creazioni con l'IA (tabella `Usage` al posto di `AiUsage`: azienda, mese, inviti, creazioni), così cancellare un candidato non cambia il conto.
 - Le aziende che esistono già partono da `starter`, attive, senza scadenza.
 - Mese = mese solare, ora italiana. I candidati si contano alla creazione dell'invito; cancellarne uno non restituisce il posto nel mese.
 - La data di rinnovo passata non blocca da sola: l'amministratore la vede e decide se sospendere. Nessuno perde l'accesso per una dimenticanza.
