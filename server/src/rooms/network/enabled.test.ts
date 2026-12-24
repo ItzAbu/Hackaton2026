@@ -14,6 +14,7 @@ import "../custom/templates.test.js";
 import "../demo/demo.test.js";
 import "../layout.test.js";
 import "../role-idraulico/idraulico.test.js";
+import "../role-sistemista/sistemista.test.js";
 import "./network.test.js";
 
 vi.mock("./enabled.js", () => ({ NETWORK_ENABLED: true }));
@@ -27,9 +28,10 @@ const withNetwork = (change: Partial<Network>): RoomDraft => {
   return { ...draft, items: [{ ...items[0], activity: { ...plan, ...change } }, ...items.slice(1)] };
 };
 
-it("accesi: parete nelle cinque stanze di elettricista e idraulico e nella prima delle demo", () => {
+it("accesi: parete nelle cinque stanze di elettricista, idraulico e sistemista e nella prima delle demo", () => {
   expect(walls(ALL_ROOMS)).toEqual(["el-apprendista", "el-aiuto", "el-qualificato", "el-specializzato", "el-responsabile",
-    "id-apprendista", "id-aiuto", "id-qualificato", "id-specializzato", "id-responsabile", "demo-el-apprendista", "demo-id-apprendista"]);
+    "id-apprendista", "id-aiuto", "id-qualificato", "id-specializzato", "id-responsabile",
+    "si-apprendista", "si-tecnico", "si-sistemista", "si-specializzato", "si-responsabile", "demo-el-apprendista", "demo-id-apprendista", "demo-si-apprendista"]);
   expect(ALL_ROOMS.filter((r) => r.role === "elettricista" && !r.game).map((r) => r.puzzles.filter((p) => p.type === "network").length)).toEqual([2, 2, 2, 2, 2]);
   expect(ENVIRONMENTS.filter((e) => e.points.some((p) => p.props.some((x) => x.type === "install-wall"))).map((e) => e.id)).toEqual(["cantiere", "ufficio", "magazzino"]);
 });

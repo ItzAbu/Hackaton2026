@@ -1,14 +1,15 @@
 // Impianti da costruire: contano i morsetti uniti e i materiali, non il giro dei cavi.
 import { describe, expect, it } from "vitest";
 import { evaluatePuzzle } from "../answer.js";
-import { H, network } from "../build.js";
+import { H, lan, network } from "../build.js";
+import { activitySchema } from "../custom/draft.js";
 import { pickPuzzleIds, toPublicRoom } from "../catalog.js";
 import { ALL_ROOMS, PUZZLES_BY_ID } from "../registry.js";
 import { ELECTRICIAN_NETWORK_PUZZLES, ROLE_ELETTRICISTA_ROOMS } from "../role-elettricista/rooms.js";
 import { ROLE_IDRAULICO_ROOMS } from "../role-idraulico/rooms.js";
 import type { NetworkLink, NetworkSolution, Puzzle } from "../types.js";
 import { MAX_SWAPS, solvedLinks, swapCount } from "./check.js";
-import { CELLS, MATERIALS, PARTS } from "./parts.js";
+import { CELLS, MATERIALS, NETWORK_CATALOG, PARTS } from "./parts.js";
 
 const h = H("prova-rete", 1, "circuiti", "Due lampade", "Accendi due lampade con un interruttore.", "uno", "due");
 const lights = network(h, "electric",
@@ -99,7 +100,7 @@ describe("scrivere un impianto", () => {
     expect(nodes.map((n: any) => [n.label, n.x, n.y])).toEqual([["Quadro", -1.15, 1.75], ["Lampada del bagno", -0.38, 0.95]]);
     expect(materials[1]).toEqual({ id: "giallo-verde-2.5", label: "Filo giallo-verde da 2,5 mm²", color: "#e6cf1c", color2: "#2f9e44", size: 0.028 });
     expect(CELLS).toHaveLength(8);
-    expect(Object.keys(MATERIALS)).toHaveLength(14);
+    expect(Object.keys(MATERIALS)).toHaveLength(19);
     for (const [type, p] of Object.entries(PARTS)) {
       expect(Math.max(p.w, p.h), type).toBeLessThanOrEqual(0.6);
       p.terminals.forEach((a, i) => {
@@ -111,9 +112,47 @@ describe("scrivere un impianto", () => {
   });
 });
 
+describe("scrivere una rete informatica", () => {
+  type Args = Parameters<typeof lan>;
+  const parts: Args[1] = { a: ["pc", 0, "A", {}, { mode: "static", ip: "10.0.0.1", prefix: "24" }], b: ["pc", 1, "B", { mode: "static", prefix: "24" }], s: ["switch", 4] };
+  const cables: [string, string, string][] = [["a.lan", "s.1", "cat6"], ["b.lan", "s.2", "cat6"]];
+  const make = (p = parts, asks: Args[3] = [["a", "b", true]], c = cables, config: Record<string, Record<string, string>> = { b: { ip: "10.0.0.2" } }, offered = ["cat6"]) =>
+    lan(h, p, offered, asks, [{ kind: "links", max: 2 }], { cables: c, config });
+
+  it("richieste scritte da sole, campi bloccati, tempo in più per ogni passo; la regola sul numero di cavi vale", () => {
+    const p = make();
+    expect(p.data.tests).toEqual([{ id: "t1", label: "Da A a B: deve rispondere", from: "a", to: "b", ok: true }]);
+    expect((p.data.nodes as any)[0].fields.map((f: any) => [f.id, f.value, f.locked])).toEqual([["mode", "static", true], ["ip", "10.0.0.1", true], ["prefix", "24", true], ["gateway", "", undefined]]);
+    expect(p.expectedSec).toBe(60 + 3 * 10);
+    const links = cables.map(([from, to, material]) => ({ from, to, material })), config = { b: { ip: "10.0.0.2" } };
+    expect(evaluatePuzzle(p, { links, config })).toEqual(right);
+    expect(evaluatePuzzle(p, { links: [...links, { from: "s.3", to: "s.4", material: "cat6" }], config })).toEqual(wrong);
+    expect(PARTS.pc.fields!.every((f) => !f.locked)).toBe(true); // i valori di fabbrica non cambiano
+  });
+
+  it.each<[string, () => Puzzle]>([
+    ["componente elettrico", () => make({ ...parts, q: ["quadro", 5] })],
+    ["posto occupato", () => make({ ...parts, c: ["pc", 0] })],
+    ["valore di partenza sbagliato", () => make({ ...parts, b: ["pc", 1, "B", { ip: "10.0.0.300" }] })],
+    ["campo inesistente", () => make({ ...parts, b: ["pc", 1, "B", { dns: "1.1.1.1" }] })],
+    ["richiesta verso un apparato che non c'è", () => make(parts, [["a", "z", true]])],
+    ["cavo di esempio non offerto", () => make(parts, undefined, [["a.lan", "s.1", "fibra"], cables[1]])],
+    ["due cavi nella stessa porta", () => make(parts, undefined, [cables[0], ["b.lan", "s.1", "cat6"]])],
+    ["l'esempio cambia un campo bloccato", () => make(parts, undefined, cables, { a: { ip: "10.0.0.9" }, b: { ip: "10.0.0.2" } })],
+    ["l'esempio non basta", () => make(parts, undefined, cables, {})],
+    ["già risolta", () => make(parts, [["a", "b", false]])],
+  ])("errore: %s", (_name, build) => expect(build).toThrow());
+
+  it("fuori da Crea stanza: né apparati né cavi nel catalogo, e una bozza non li accetta", () => {
+    expect(JSON.stringify(NETWORK_CATALOG)).not.toMatch(/"lan"|router|cat6/);
+    const base = { title: "x", prompt: "x", skill: "logica", level: 1, hints: [], kind: "network", nodes: [], links: [], materials: [] };
+    expect(["electric", "water", "lan"].map((system) => activitySchema.safeParse({ ...base, system }).success)).toEqual([true, true, false]);
+  });
+});
+
 describe("impianti del catalogo", () => {
   // anche quelli fuori dal registro (impianti spenti, gioco idraulico): si prendono direttamente dai file
-  const all = [...new Set([...ELECTRICIAN_NETWORK_PUZZLES, ...[...ROLE_IDRAULICO_ROOMS, ...ALL_ROOMS].flatMap((r) => r.puzzles.filter((p) => p.type === "network"))])];
+  const all = [...new Set([...ELECTRICIAN_NETWORK_PUZZLES, ...[...ROLE_IDRAULICO_ROOMS, ...ALL_ROOMS].flatMap((r) => r.puzzles.filter((p) => p.type === "network" && p.data.system !== "lan"))])];
   const hasWall = (r: { scene: { props: { type: string }[] } }) => r.scene.props.some((p) => p.type === "install-wall");
 
   it("ogni enigma accetta la propria soluzione, che non arriva al candidato", () => {

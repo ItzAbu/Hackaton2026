@@ -4,6 +4,7 @@ import { codeMatches, MAX_CODE_BYTES, MAX_CODE_LINES } from "./code-check.js";
 import { findPuzzle } from "./registry.js";
 import { isLanguage } from "./languages.js";
 import { MAX_LINKS, checkNetwork, terminalsOf } from "./network/check.js";
+import { checkLan, isLanConfig, onePlugEach } from "./network/lan-check.js";
 import type { LanguageId, NetworkData, Puzzle } from "./types.js";
 
 const choiceAnswer = z.object({ optionId: z.string().min(1).max(50) }).strict();
@@ -25,6 +26,8 @@ const matchAnswer = z
 const networkAnswer = z
   .object({ links: z.array(z.object({ from: z.string().max(50), to: z.string().max(50), material: z.string().max(50) }).strict()).max(MAX_LINKS) })
   .strict();
+// config la controlla isLanConfig sulle chiavi così come arrivano (z.record salterebbe "__proto__")
+const lanAnswer = networkAnswer.extend({ config: z.unknown().optional() });
 
 const normalizeText = (s: string) => s.replace(/\s+/g, "").replace(/;$/, "").replace(/"/g, "'");
 
@@ -110,12 +113,17 @@ export function evaluatePuzzle(puzzle: Puzzle, answer: unknown, language?: strin
       return { valid: true, correct: got.length === exp.length && got.every((k, i) => k === exp[i]) };
     }
     case "network": {
-      const r = networkAnswer.safeParse(answer);
+      const data = puzzle.data as unknown as NetworkData;
+      const { nodes, materials } = data;
+      const isLan = data.system === "lan";
+      const r = (isLan ? lanAnswer : networkAnswer).safeParse(answer);
       if (!r.success) return invalid;
-      const { nodes, materials } = puzzle.data as unknown as NetworkData;
       const known = terminalsOf(nodes);
       const real = r.data.links.every((l) => l.from !== l.to && known.has(l.from) && known.has(l.to) && materials.some((m) => m.id === l.material));
-      return real ? { valid: true, correct: checkNetwork(nodes, sol, r.data.links) } : invalid;
+      if (!real) return invalid;
+      if (!isLan) return { valid: true, correct: checkNetwork(nodes, sol, r.data.links) };
+      const { config = {} } = r.data as { config?: unknown };
+      return onePlugEach(r.data.links) && isLanConfig(nodes, config) ? { valid: true, correct: checkLan(data, sol, r.data.links, config) } : invalid;
     }
     default:
       return invalid;

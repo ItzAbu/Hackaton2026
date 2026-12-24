@@ -14,18 +14,29 @@ export interface Language {
 }
 
 /* Impianto da costruire (docs/proposte/impianti.md). Le forme pubbliche sono le stesse di web/src/types/api.ts. */
-export type NetworkSystem = "electric" | "water";
+/** lan: rete informatica (docs/proposte/rete-informatica.md) */
+export type NetworkSystem = "electric" | "water" | "lan";
 export interface NetworkTerminal { id: string; label: string; x: number; y: number }
 /** Posto nella stanza. Pareti: x dal centro, da sinistra a destra guardandole da dentro, y altezza. Soffitto: x e y sono la x e la z della stanza. */
 export interface NetworkPlace { surface: "north" | "south" | "east" | "west" | "ceiling"; x: number; y: number }
 /** place assente: sulla parete di montaggio */
-export interface NetworkNode { id: string; type: string; label: string; x: number; y: number; w: number; h: number; terminals: NetworkTerminal[]; place?: NetworkPlace }
+export interface NetworkNode { id: string; type: string; label: string; x: number; y: number; w: number; h: number; terminals: NetworkTerminal[]; place?: NetworkPlace; fields?: NetworkField[] }
+/** Campo da configurare su un apparato di rete. vlan: 1-4094 oppure "trunk"; locked: già configurato */
+export interface NetworkField { id: string; label: string; kind: "ip" | "prefix" | "vlan" | "choice"; options?: { id: string; label: string }[]; value: string; locked?: true }
+/** Richiesta della prova: da un nodo a un altro il ping deve (ok) o non deve rispondere */
+export interface NetworkTest { id: string; label: string; from: string; to: string; ok: boolean }
+/** nodo -> campo -> valore, solo i campi cambiati */
+export type NetworkConfig = Record<string, Record<string, string>>;
 export interface NetworkMaterial { id: string; label: string; color: string; color2?: string; size: number }
-export interface NetworkData { system: NetworkSystem; nodes: NetworkNode[]; materials: NetworkMaterial[] }
+export interface NetworkData { system: NetworkSystem; nodes: NetworkNode[]; materials: NetworkMaterial[]; tests?: NetworkTest[] }
 /** from, to: "<nodo>.<morsetto>" */
 export interface NetworkLink { from: string; to: string; material: string }
 /** nets: gruppi di morsetti uniti e materiali ammessi in ognuno; groups: morsetti intercambiabili dello stesso componente */
 export interface NetworkSolution { nets: { materials: string[]; terminals: string[] }[]; groups: string[][] }
+/** Richieste in più per una rete informatica, sempre scritte nel testo. material: vale per ogni cavo tra i due tipi di apparato */
+export type NetworkRule = { kind: "static"; node: string } | { kind: "material"; from: string; to: string; material: string } | { kind: "links"; max: number };
+/** example: una rete giusta tra le tante, per il controllo del catalogo e i test; non esce mai dal server */
+export interface LanSolution { rules: NetworkRule[]; example: { links: NetworkLink[]; config: NetworkConfig } }
 
 export type Solution =
   | { optionId: string }
@@ -34,7 +45,8 @@ export type Solution =
   | { order: string[] }
   | { value: number; tolerance: number }
   | { pairs: [string, string][] }
-  | NetworkSolution;
+  | NetworkSolution
+  | LanSolution;
 
 /** Variante di un enigma per un linguaggio (codice diverso, stessa domanda). */
 export interface Variant {

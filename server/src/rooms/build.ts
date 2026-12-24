@@ -1,8 +1,9 @@
 // Mattoni comuni ai cataloghi dei ruoli senza codice (elettricista, contabile): enigmi mescolati e prop.
 import { MAX_LINKS, MAX_SWAPS, groupsOf, netsOf, swapCount, terminalsOf } from "./network/check.js";
+import { checkLan, isLanConfig, onePlugEach } from "./network/lan-check.js";
 import { findMaterial, networkNode } from "./network/parts.js";
 import { shuffledChoice, shuffledMatch, shuffledSequence } from "./shuffle.js";
-import type { NetworkSystem, Puzzle, PuzzleView, SceneProp } from "./types.js";
+import type { NetworkConfig, NetworkData, NetworkRule, NetworkSystem, Puzzle, PuzzleView, SceneProp } from "./types.js";
 
 type Head = { id: string; level: number; skill: string; title: string; prompt: string; hints: string[] };
 const EXPECTED_SEC = [60, 90, 120, 150, 180];
@@ -36,6 +37,15 @@ export function match(h: Head, pairs: [string, string][], view?: PuzzleView): Pu
   return { ...head(h), type: "match", solution, data: { left, right, ...(view && { view }) } };
 }
 
+type Fail = (why: string) => never;
+/** Componenti sulla parete: id semplici, uno per posto. */
+function wallNodes(fail: Fail, system: NetworkSystem, parts: Record<string, readonly [type: string, cell: number, label?: string, ...rest: unknown[]]>) {
+  const nodes = Object.entries(parts).map(([id, [type, cell, label]]) =>
+    /^[a-z0-9-]+$/i.test(id) ? networkNode(system, id, type, cell, label) : fail(`id non valido ${id}`));
+  if (new Set(Object.values(parts).map(([, cell]) => cell)).size !== nodes.length) fail("due componenti nello stesso posto");
+  return nodes;
+}
+
 /**
  * Impianto da costruire: si danno i componenti (id: [tipo, posto 0-7, etichetta]) e i collegamenti giusti, la soluzione si calcola qui.
  * Il materiale di un collegamento può avere alternative ("marrone|nero"): contano solo quelle offerte e valgono per tutto il gruppo di morsetti.
@@ -45,9 +55,7 @@ export function network(
   wiring: [from: string, to: string, material: string][], offered: string[],
 ): Puzzle {
   const fail = (why: string): never => { throw new Error(`Impianto ${h.id}: ${why}`); };
-  const nodes = Object.entries(parts).map(([id, [type, cell, label]]) =>
-    /^[a-z0-9-]+$/i.test(id) ? networkNode(system, id, type, cell, label) : fail(`id non valido ${id}`));
-  if (new Set(Object.values(parts).map(([, cell]) => cell)).size !== nodes.length) fail("due componenti nello stesso posto");
+  const nodes = wallNodes(fail, system, parts);
   const material = (id: string) => findMaterial(system, id) ?? fail(`materiale sconosciuto ${id}`);
   const known = terminalsOf(nodes);
   const links = wiring.flatMap(([from, to, names]) => {
@@ -61,6 +69,42 @@ export function network(
   const groups = groupsOf(nodes, nets);
   if (swapCount(groups) > MAX_SWAPS) fail("troppi morsetti scambiabili");
   return { ...head(h), type: "network", solution: { nets, groups }, data: { system, nodes, materials: offered.map(material) } };
+}
+
+/** Un cavo o un valore in più da mettere, in secondi. */
+const LAN_STEP_SEC = 10;
+type LanPart = [type: string, cell: number, label?: string, start?: Record<string, string>, locked?: Record<string, string>];
+/**
+ * Rete informatica da costruire: apparati (id: [tipo, posto 0-7, etichetta, valori di partenza, valori bloccati]), cavi offerti,
+ * richieste [da, a, deve rispondere], regole e UNA rete giusta di esempio. Si ferma se l'esempio non va o se la rete vuota basta già.
+ */
+export function lan(
+  h: Head, parts: Record<string, LanPart>, offered: string[], asks: [from: string, to: string, ok: boolean][], rules: NetworkRule[],
+  example: { cables: [from: string, to: string, material: string][]; config?: NetworkConfig },
+): Puzzle {
+  const fail: Fail = (why) => { throw new Error(`Rete ${h.id}: ${why}`); };
+  const nodes = wallNodes(fail, "lan", parts);
+  const node = (id: string) => nodes.find((n) => n.id === id) ?? fail(`apparato sconosciuto ${id}`);
+  for (const [id, [, , , start = {}, locked = {}]] of Object.entries(parts)) {
+    const given = [start, locked].filter((values) => Object.keys(values).length);
+    if (!given.every((values) => isLanConfig(nodes, { [id]: values }))) fail(`valori di partenza sbagliati in ${id}`);
+    for (const f of node(id).fields ?? []) Object.assign(f, f.id in start && { value: start[f.id] }, f.id in locked && { value: locked[f.id], locked: true });
+  }
+  const name = (id: string) => (node(id).type === "internet" ? "internet" : node(id).label);
+  const tests = asks.map(([from, to, ok], i) => ({ id: `t${i + 1}`, label: `Da ${name(from)} a ${name(to)}: ${ok ? "deve rispondere" : "non deve rispondere"}`, from, to, ok }));
+  const materials = offered.map((id) => findMaterial("lan", id) ?? fail(`materiale sconosciuto ${id}`));
+  const data: NetworkData = { system: "lan", nodes, materials, tests };
+
+  const known = terminalsOf(nodes), config = example.config ?? {};
+  const links = example.cables.map(([from, to, material]) => ({ from, to, material }));
+  for (const l of links) if (!known.has(l.from) || !known.has(l.to) || !offered.includes(l.material)) fail(`cavo di esempio sbagliato ${l.from} ${l.to}`);
+  if (links.length > MAX_LINKS || !onePlugEach(links)) fail("cavi di esempio: troppi, o due nella stessa porta");
+  if (!isLanConfig(nodes, config)) fail("configurazione di esempio non valida");
+  if (!checkLan(data, { rules }, links, config)) fail("la rete di esempio non rispetta le richieste");
+  if (checkLan(data, { rules }, [], {})) fail("le richieste sono già rispettate senza fare nulla");
+  const steps = links.length + Object.values(config).flatMap(Object.keys).length;
+  const base = head(h);
+  return { ...base, expectedSec: base.expectedSec + steps * LAN_STEP_SEC, type: "network", solution: { rules, example: { links, config } }, data: { ...data } };
 }
 
 export const door = (depth: number): SceneProp => ({ id: "porta", type: "door", position: [0, 0, -depth / 2 + 0.1], locked: true, label: "Porta" });

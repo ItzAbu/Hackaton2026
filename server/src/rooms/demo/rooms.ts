@@ -1,11 +1,12 @@
 // Stanze della demo pubblica (/demo): due per ruolo, con enigmi che NON compaiono in nessuna partita vera.
 // Non riusare qui enigmi dei pool veri (lo controlla demo/demo.test.ts). Niente `pick`: si giocano tutti, in ordine.
-import { H, choice, match, network, numeric, sequence } from "../build.js";
+import { H, choice, lan, match, network, numeric, sequence } from "../build.js";
 import { NETWORK_ENABLED } from "../network/enabled.js";
 import { LANGUAGES, build, type Snippets } from "../role-dev/code.js";
 import { ROLE_DEV_ROOMS } from "../role-dev/rooms.js";
 import { ROLE_ELETTRICISTA_ROOMS } from "../role-elettricista/rooms.js";
 import { ROLE_IDRAULICO_ROOMS } from "../role-idraulico/rooms.js";
+import { ROLE_SISTEMISTA_ROOMS } from "../role-sistemista/rooms.js";
 import type { LanguageId, Puzzle, Room, Variant } from "../types.js";
 
 // Programma minimo nei 15 linguaggi: cassa = 40, meno 15, per 2 -> 50
@@ -98,6 +99,29 @@ const idraulicoAiuto: Puzzle[] = [
     ["Metti un secchio sotto il sifone", "Svita i dadi e togli il sifone", "Lava i pezzi e controlla le guarnizioni", "Rimonta il sifone", "Fai scorrere l'acqua e guarda se perde"], "procedure"),
 ];
 
+const reteApprendista: Puzzle[] = [
+  // demo-si-1: 8 - 5 - 1 = 2 porte.
+  numeric(H("demo-si-1", 1, "calcolo", "Lo switch piccolo", "Uno switch ha 8 porte. Una va al router e 5 vanno ai computer. Quante porte sono ancora libere?", "Conta anche il cavo che va al router.", "Togli dalle porte dello switch quelle già occupate."), 2, "porte", "calculator"),
+  choice(H("demo-si-2", 1, "sicurezza", "La mail che ha fretta", "Una mail dice che la tua casella sarà chiusa oggi se non scrivi subito la password in una pagina. Che cosa fai?", "Chi gestisce la posta non ha bisogno della tua password.", "La fretta serve a non farti pensare."),
+    ["Non apro la pagina e segnalo la mail", "Scrivo la password, poi la cambio", "Rispondo alla mail per chiedere se è vera"], 0),
+  choice(H("demo-si-3", 1, "logica", "Il router e il video", "Se il router è spento, nessun computer dell'ufficio va su internet. Adesso Anna guarda un video su internet dal computer dell'ufficio. Che cosa è certo?", "Con il router spento Anna potrebbe guardare il video?", "La regola non parla degli altri computer accesi."),
+    ["Il router è acceso", "Il router è spento", "Tutti i computer dell'ufficio sono accesi"], 0),
+  // demo-si-7: fibra nella WAN, switch sulla LAN 1, che ha già il DHCP attivo.
+  ...(NETWORK_ENABLED ? [lan(H("demo-si-7", 1, "reti", "Internet in sala d'attesa", "Porta internet al computer e all'access point della sala d'attesa. Il router è già configurato sulla LAN 1: mancano solo i cavi. La fibra va dalla linea alla porta WAN, poi si passa dallo switch.", "Parti dalla linea in arrivo e segui la strada fino al computer.", "La fibra serve una volta sola: gli altri collegamenti usano il cavo di rete."),
+    { net: ["internet", 0], r: ["router", 1, "Router", {}, { "ip.lan1": "192.168.1.1", "prefix.lan1": "24", "dhcp.lan1": "si" }], s: ["switch", 5], a: ["pc", 6, "Computer", {}, { mode: "dhcp" }], w: ["access-point", 7, "Access point", {}, { mode: "dhcp" }] },
+    ["cat6", "fibra"], [["a", "net", true], ["w", "net", true]], [],
+    { cables: [["net.out", "r.wan", "fibra"], ["r.lan1", "s.1", "cat6"], ["a.lan", "s.2", "cat6"], ["w.lan", "s.3", "cat6"]] })] : []),
+];
+
+const reteTecnico: Puzzle[] = [
+  match(H("demo-si-4", 2, "reti", "Tre sigle di rete", "Collega ogni sigla al suo significato.", "La L di LAN sta per «locale».", "La VPN si usa spesso per lavorare da casa."),
+    [["LAN", "La rete dentro casa o ufficio"], ["WAN", "Il collegamento verso reti lontane, come internet"], ["VPN", "Un passaggio protetto che attraversa internet"]]),
+  // demo-si-5: 100 - 80 - 5 = 15 m.
+  numeric(H("demo-si-5", 2, "calcolo", "I metri del cavo", "Un collegamento di rete in rame può essere lungo al massimo 100 metri. Nel muro ci sono già 80 metri di cavo e nell'armadio altri 5. Quanti metri restano per il cavo fino al computer?", "I tre pezzi di cavo si sommano.", "Togli dal massimo i metri già usati."), 15, "metri", "calculator"),
+  sequence(H("demo-si-6", 2, "diagnosi", "Riavviare il router", "Il router si è bloccato e va riavviato staccando la spina. Metti in ordine i passi.", "Un riavvio fa cadere la rete a tutti: chi lavora deve saperlo.", "Prima di provare un sito aspetta che le spie siano ferme."),
+    ["Avvisa chi sta usando la rete", "Stacca la spina del router", "Aspetta mezzo minuto", "Riattacca la spina e aspetta le spie", "Prova ad aprire un sito"], "procedure"),
+];
+
 /** Stanze demo: stessa scena e stesso tempo delle stanze vere di livello 1 e 2; `role` resta quello vero. */
 const rooms = (game: string, real: Room[], pools: Puzzle[][]): Room[] =>
   pools.map((puzzles, i) => {
@@ -110,3 +134,4 @@ const rooms = (game: string, real: Room[], pools: Puzzle[][]): Room[] =>
 export const DEMO_DEV_ROOMS = rooms("demo-sviluppatore", ROLE_DEV_ROOMS, [stagista, junior]);
 export const DEMO_ELETTRICISTA_ROOMS = rooms("demo-elettricista", ROLE_ELETTRICISTA_ROOMS, [apprendista, aiuto]);
 export const DEMO_IDRAULICO_ROOMS = rooms("demo-idraulico", ROLE_IDRAULICO_ROOMS, [idraulicoApprendista, idraulicoAiuto]);
+export const DEMO_SISTEMISTA_ROOMS = rooms("demo-sistemista", ROLE_SISTEMISTA_ROOMS, [reteApprendista, reteTecnico]);

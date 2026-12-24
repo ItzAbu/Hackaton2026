@@ -22,7 +22,13 @@ function wireLook(text: string): { bg: string; label: string } {
     [/blu|azzurro/, "#2a6fd6", "blu"], [/rosso/, "#d6342a", "rosso"], [/verde/, "#1f8f3a", "verde"],
     [/giallo/, "#f2c200", "giallo"], [/bianco/, "#f2f2f2", "bianco"], [/arancio/, "#ee8a1c", "arancio"],
   ];
-  for (const [re, bg, label] of map) if (re.test(t)) return { bg, label };
+  const hit = map.find(([re]) => re.test(t));
+  // coppie dei cavi di rete: "bianco-verde" non è "verde"
+  if (hit && /bianco.(arancio|verde|blu|marrone)/.test(t)) {
+    const [, bg, label] = map.find(([re]) => re.test(t.replace(/bianco./g, "")))!;
+    return { bg: `repeating-linear-gradient(45deg, #f2f2f2 0 8px, ${bg} 8px 16px)`, label: `bianco-${label}` };
+  }
+  if (hit) return { bg: hit[1], label: hit[2] };
   return { bg: "#6c727c", label: "" };
 }
 

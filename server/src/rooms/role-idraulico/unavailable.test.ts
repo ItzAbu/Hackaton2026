@@ -1,4 +1,4 @@
-// Finché un idraulico non ha riletto i contenuti (ROLE_DEFS.idraulico.available) il gioco non compare e non si avvia da nessuna parte.
+// Finché una persona del mestiere non ha riletto i contenuti (ROLE_DEFS.idraulico e sistemista, available) questi giochi non compaiono e non si avviano da nessuna parte.
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { PUBLIC_AGENTIC_PATHS } from "../../agentic/public.js";
 import { buildApp } from "../../app.js";
@@ -7,8 +7,8 @@ import { get, post, registerCompany } from "../../routes/test-helpers.js";
 import { isKnownRole, isRoleId, roleRoomIds } from "../catalog.js";
 
 const email = `test-idraulico-${Date.now()}@example.com`;
-const IDS = ["idraulico", "demo-idraulico"];
-const hidden = /idraulic|"(demo-)?id-/i;
+const IDS = ["idraulico", "demo-idraulico", "sistemista", "demo-sistemista"];
+const hidden = /idraulic|sistemist|"(demo-)?(id|si)-/i;
 let app: Awaited<ReturnType<typeof buildApp>>;
 let auth: Record<string, string>;
 beforeAll(async () => {
@@ -23,7 +23,7 @@ afterAll(async () => {
 });
 
 it("conosciuto dal server ma non selezionabile", () => {
-  expect(IDS.map((id) => [isKnownRole(id), isRoleId(id), roleRoomIds(id).length])).toEqual([[true, false, 5], [true, false, 2]]);
+  expect(IDS.map((id) => [isKnownRole(id), isRoleId(id), roleRoomIds(id).length])).toEqual([[true, false, 5], [true, false, 2], [true, false, 5], [true, false, 2]]);
 });
 
 it("né demo né inviti", async () => {
@@ -38,14 +38,14 @@ it("area aziende: fuori da elenco, dettaglio e risultati, e le sue stanze non en
   const list = await get(app, "/api/company/games", auth);
   expect(list.statusCode).toBe(200);
   expect(list.body).not.toMatch(hidden);
-  const rooms = roleRoomIds("idraulico");
+  const rooms = ["idraulico", "sistemista"].map((r) => roleRoomIds(r)[0]);
   for (const role of IDS) {
     expect((await get(app, `/api/company/games/${role}`, auth)).statusCode, role).toBe(404);
     expect((await get(app, `/api/company/reports?role=${role}`, auth)).statusCode, role).toBe(400);
     expect((await post(app, "/api/company/custom-games", { name: "Prova", role, roomIds: roleRoomIds(role) }, auth)).statusCode, role).toBe(400);
   }
-  for (const role of ["sviluppatore", "personalizzato"]) {
-    expect((await post(app, "/api/company/custom-games", { name: "Prova", role, roomIds: [rooms[0]] }, auth)).statusCode, role).toBe(400);
+  for (const role of ["sviluppatore", "personalizzato"]) for (const room of rooms) {
+    expect((await post(app, "/api/company/custom-games", { name: "Prova", role, roomIds: [room] }, auth)).statusCode, role).toBe(400);
   }
 });
 

@@ -463,3 +463,7 @@ File: server/src/agentic/public.ts, server/src/routes/bugfix.test.ts, server/src
 ## 2026-12-24 11:02 - cervello
 Impianti in tutta la stanza: posti dei componenti su pareti e soffitto in el-apprendista, tempo in più per camminare. Ancora spenti.
 File: server/src/rooms, web/src/types/api.ts
+
+## 2026-12-24 11:47 - cervello
+Gioco Sistemista di rete sul server: simulatore con ping, 5 stanze, 10 reti da costruire da zero, demo; spento. I test si fermano se puntano a un database vero.
+File: server/src/rooms, server/src/test-setup.ts
