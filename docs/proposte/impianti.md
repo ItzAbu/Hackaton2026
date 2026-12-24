@@ -77,6 +77,21 @@ place?: { surface: "north" | "south" | "east" | "west" | "ceiling"; x: number; y
 - **Prova:** clic sulla leva del quadro, bersaglio `{ puzzleId, breaker: true }`. Invia la stessa risposta di "Prova l'impianto" e conta come un tentativo. Se è giusta la luce si accende e l'interruttore la spegne e la riaccende (solo effetto, non si registra). Se è sbagliata la leva scatta giù e si legge solo "Non è corretto". Il pulsante nel pannello resta, per chi non usa il 3D.
 - Il tempo previsto dell'enigma cresce in base ai metri da percorrere.
 
+## Scegliere e montare i pezzi (M-C, 24/12/2026)
+Prima di collegare, il candidato monta: prende il quadro, l'interruttore, la lampada dal banco dei pezzi e li fissa ai punti giusti. Ci sono anche pezzi che non servono.
+```ts
+// NetworkData, campi facoltativi; assenti = i componenti sono già montati, come prima
+mounts?: { id: string; label: string; x: number; y: number; place?: NetworkPlace }[]   // punti di fissaggio vuoti; x e y servono allo schema 2D
+stock?: { type: string; label: string; w: number; h: number; terminals: NetworkTerminal[] }[] // pezzi offerti, ognuno quante volte si vuole
+// risposta: { links, mounted: Record<string, string> }   punto di fissaggio -> tipo
+```
+- Un pezzo montato diventa un nodo che ha per id quello del punto: i suoi morsetti sono `"<punto>.<morsetto>"`. `nodes` contiene solo ciò che è già montato.
+- `label` del punto dice dove si trova ("Accanto alla porta, a 1,1 m"), mai che cosa ci va. Che cosa serve lo dice il testo della prova.
+- Soluzione, solo sul server: `mounted: Record<string, string[]>` (tipi ammessi per punto, elenco vuoto = deve restare libero) più `nets` e `groups` di sempre. Prima si controllano i pezzi, poi i collegamenti.
+- In mano si tiene una cosa sola: un pezzo o un cavo. Clic sul pezzo nel banco: in mano. Clic su un punto libero: montato. Clic su un pezzo montato con le mani vuote: si smonta e i suoi cavi si tolgono, dopo una conferma se ne ha.
+- Bersagli in più: `{ puzzleId, stock: string }` e `{ puzzleId, mount: string }`.
+- Il banco dei pezzi sta accanto alla parete di montaggio, con ogni pezzo riconoscibile dalla forma e dal nome.
+
 ## Parti del web
 - `web/src/types/api.ts`: tipi qui sopra. `web/src/game/contracts.ts`: `NetworkWork`, passato a `<RoomScene network={...}>`. Il motore disegna e avvisa; i collegamenti li tiene chi usa la scena.
 - `web/src/game/puzzles/network/`: `NetworkBoard` (schema 2D, `{ data, links, onChange, disabled }`), `useNetwork` (collegamenti e materiale in mano, uniti alla bozza del pannello).
