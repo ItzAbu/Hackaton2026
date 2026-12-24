@@ -1,0 +1,49 @@
+# Tipi, lint, test e build a ogni push. Nessuna chiave: il segreto è casuale e il database è temporaneo.
+name: Controlli
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: controlli-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2]
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm, cache-dependency-path: server/package-lock.json }
+      - run: |
+          echo "DATABASE_URL=file:$RUNNER_TEMP/prova.db" >> "$GITHUB_ENV"
+          echo "JWT_SECRET=prova-$(openssl rand -hex 24)" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npx prisma db push --skip-generate
+      - run: npm run typecheck
+        if: matrix.parte == 1
+      - run: npx vitest run --shard=${{ matrix.parte }}/2
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: npm ci
+      - run: npm run lint
+      - run: npx vitest run
+      - run: npm run build

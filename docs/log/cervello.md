@@ -314,3 +314,7 @@ File: docs/ripresa.md, docs/agentic-web/cosa-resta.md
 ## 2026-12-24 23:26 - cervello
 Contratti per Impara giocando e versione 4 (decisione, richieste, registro, tempo in più)
 File: docs/impara.md, docs/api-contract.md, docs/dati.md, web/src/learn/types.ts
+
+## 2026-12-24 23:34 - cervello
+Controllo automatico a ogni push: tipi, lint, test, build
+File: .github/workflows/controlli.yml
