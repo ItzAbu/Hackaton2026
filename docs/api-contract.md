@@ -398,3 +398,7 @@ Tutte le rotte `/candidates/...` richiedono l'accesso azienda e rispondono `404 
 - Allunga il tempo di ogni stanza e della partita. Tutti i tempi dati al client (`timeSec`, `timeLimitSec`, `remainingSec`) lo comprendono già. Non cambia il punteggio.
 - `extraTimePct` nell'elenco, nel dettaglio (dentro `candidate`) e nel CSV, accanto al risultato. Il motivo non si chiede mai.
 
+## Report di fine demo (25/12/2026)
+GET `/play/:token/report` → `200 { role, timeLimitSec, durationSec, rooms, puzzles, score: { total, max, bySkill } }`, con `rooms` e `score` come nel dettaglio per l'azienda e `puzzles: [{ puzzleId, roomId, solvedAt, points, maxPoints }]`. Mai testi degli enigmi, soluzioni, risposte o aiuti.
+- Solo per una partita demo **conclusa**: email `@demo.invalid` **e** azienda della demo. In ogni altro caso `404 not_found`: il candidato di un invito vero non vede mai il risultato.
+- Stessi limiti di richieste delle altre letture `/play`.

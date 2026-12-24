@@ -1,79 +1,87 @@
 # Backlog
 
-Aggiornato il 22/12/2026 (team di ideazione, sera), rileggendo il codice dei tre percorsi: candidato, azienda, amministratore; nessuna prova nel browser. Ultima verifica precedente: tutti e quattro i giochi finiti per intero nel browser col server vero, 18 enigmi su 18. Ultimi test completi: web 301 su 301; server 411 (giochi, punteggi, admin) più 85 (rotte).
+Aggiornato il 25/12/2026 rileggendo il codice (commit c489b28); nessuna prova nel browser in questo giro. Ultimi controlli completi, scritti in [ripresa.md](ripresa.md): server 2168 test su 2168, web 782 su 782, prova nel browser 7 su 7, controllo ufficiale della gara PASS in locale con un modello finto.
 
-Stati: APERTA, IN CORSO, BLOCCATA, FATTA. P0 base o sicurezza, P1 valore per l'azienda, P2 parti mancanti, P3 più avanti. Difficoltà A, M, B. Valore A, M, B.
+È la sola lista di che cosa manca. P0 base o sicurezza, P1 valore per l'azienda o per la gara, P2 parti mancanti, P3 più avanti. Valore e difficoltà: A alto, M medio, B basso.
 
-Regola: BLOCCATA se serve cambiare docs/api-contract.md, docs/room-schema.md o docs/dati.md, salvare dati nuovi, spendere, scrivere testi legali o pubblicare. Le aggiunte v3 sono già nel contratto e in docs/dati.md con l'ok dell'utente: le voci che le applicano non sono bloccate.
+Regola: serve l'ok dell'utente per salvare dati nuovi, spendere, scrivere testi legali o pubblicare. docs/api-contract.md, docs/room-schema.md e docs/dati.md li cambia solo il cervello.
 
-Percorsi: `company/` = web/src/company/, `server/` = server/src/, `game/` e `candidate/` = web/src/.
+Percorsi: `company/`, `game/`, `candidate/`, `guide/` = web/src/; `server/` = server/src/.
 
-## IN CORSO
+## IN CORSO (notte tra il 24 e il 25/12)
 
-- **Crea stanza**, tappa 5 (collegamento di editor e rotte, stanze proprie in "Crea gioco", avviso nel report): un agente sta modificando web/src/company/ e quattro file di web/src/candidate/ (IntroScreen, RoomList, RoomResultScreen, roomsText). Poi tappa 6, partita intera col server vero. Tappe in docs/proposte/crea-stanze.md.
-- Ambienti magazzino e negozio.
+Contratto: docs/api-contract.md, "Versione 4"; docs/impara.md. Decisioni dell'utente in docs/log/decisioni.md (24/12). Si spostano in FATTE solo dopo test e prova nel browser.
+
+| ID | Voce | File principali | Accettazione |
+| --- | --- | --- | --- |
+| G02 | Decisione umana registrata: esito, motivo, chi | server/routes/candidates.ts, company/DetailPage.tsx | salvata, modificabile e mostrata; nessun esito proposto dal sistema |
+| G03 | Richieste del candidato: revisione e cancellazione | server/services/requests.ts, routes/play.ts e portal.ts, candidate/EndScreen.tsx | visibili all'azienda; cancella una persona, non il sistema |
+| G04 | Registro degli accessi | server/services/access-log.ts | l'azienda vede chi ha aperto o cambiato che cosa |
+| G22 | Tempo in più: 0, 25 o 50% scelto nell'invito | server/services/game.ts, company/ListPage.tsx | tempi allungati ovunque, punteggio uguale, motivo mai chiesto |
+| G23 | "Impara giocando": lezioni `luce` e `rete` | web/src/learn/ | si finiscono in 3D e in 2D, niente al server, scritto "versione di prova" |
 
 ## PROSSIMA ONDATA
 
-In ordine di valore. Le prove sono righe lette il 22/12: con i file in lavorazione possono spostarsi. Ogni voce resta nei propri file; dopo ogni blocco passa la qa.
+Si possono fare in autonomia. Brief completi in [proposte/idee-2026-12-25.md](proposte/idee-2026-12-25.md) (numero dell'idea tra parentesi). Le prime cinque entro il 5 gennaio.
 
-| ID | P | Blocco | Diff | Modello | Update e prova | File | Accettazione | Ok utente |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| U03 | P1 | 2 | M | Sonnet | **Invitare più candidati insieme.** Oggi uno alla volta (company/ListPage.tsx:132-162) e nessun avviso se l'email è già in elenco (server/routes/candidates.ts:51-84) | company/ListPage.tsx, file nuovo per il modulo e il suo test, invite.ts | incollo 20 righe "nome, email", vedo gli errori riga per riga e i doppioni, scelgo il gioco, creo gli inviti e copio o scarico i link; un errore a metà non perde gli altri; rispettato il limite di 30 al minuto (server/middleware/rate-limit.ts:110). Usa la rotta che c'è | no |
-| U04a | P1 | 3 | M | Sonnet | **Rinnovare un invito scaduto, server.** Dopo 7 giorni il link muore (server/config.ts:39) e l'invio risponde "L'invito è scaduto" (candidates.ts:236): resta solo cancellare e rifare. L'elenco non riceve la scadenza (candidates.ts:116-133) | server/routes/candidates.ts e test; docs/api-contract.md (cervello) | rinnovo: link nuovo per 7 giorni, quello vecchio non apre più; 409 se la partita è iniziata, 404 per un'altra azienda; `inviteExpiresAt` nell'elenco | **sì, domanda 1** |
-| U04b | P1 | 2 | B | Sonnet | **Rinnovare un invito scaduto, pagine.** Un invito scaduto si legge ancora "invitato", con "Copia link" (ListPage.tsx:328-342), conta tra gli "Invitati in attesa" (OverviewPage.tsx:253) e la scheda invita a mandare il link (InviteCard.tsx:101-108) | company/ListPage.tsx, InviteCard.tsx, OverviewPage.tsx, api.ts, types.ts | etichetta "invito scaduto", filtro, pulsante "Rinnova" | dopo U04a; l'etichetta nella scheda del candidato si può fare subito |
-| U05 | P1 | 2 | B | Sonnet | **Dire se la prova è stata completata o interrotta.** Chi esce alla prima stanza, o resta fuori dallo schermo intero, risulta "completato" (play.ts:426, format.ts:7); la stanza lasciata a metà resta "in corso" a partita chiusa (company/rooms.ts:49) | company/DetailPage.tsx, DetailExtras.tsx, detail-facts.ts e test | nel dettaglio: "Conclusa prima della fine, 2 stanze su 5" e stanza "interrotta"; con uscita dallo schermo intero senza rientro si dice il fatto, senza giudizi. Dati già nel dettaglio; nell'elenco servirebbe il contratto | no |
-| U08 | P1 | 1 | B | Haiku | **Dire subito quanto dura e che non si può rimandare.** Il totale mostra stanze ed enigmi, non i minuti (candidate/RoomList.tsx:19). "La partita riprende" (IntroScreen.tsx:169) e "Il suo tempo parte quando entri" (RoomResultScreen.tsx:130) fanno pensare a una pausa libera, ma c'è un tempo massimo per tutta la partita (game.ts:84-87 e 209-216) | candidate/RoomList.tsx, IntroScreen.tsx, RoomResultScreen.tsx | prima di iniziare si legge "fino a 50 minuti, da fare in una volta sola", calcolato dalle stanze vere; tra due stanze si dice che la partita ha un tempo massimo | no; dopo Crea stanza |
-| U09 | P2 | 2 | M | Sonnet | **Elenco candidati che ricorda e segnala le novità.** Filtri e ordine si perdono aprendo un candidato (ListPage.tsx:38-40), mentre l'admin li tiene nell'indirizzo (admin/CandidatesPage.tsx:41). I risultati nuovi non si notano e si aggiorna a mano (ListPage.tsx:172) | company/ListPage.tsx, localstore.ts, DetailPage.tsx | Indietro e "Torna all'elenco" ritrovano i filtri; "nuovo" sulle prove concluse e non ancora aperte, ricordato solo nel browser; aggiornamento quando si torna sulla scheda | no |
-| U10 | P2 | 2 | B | Sonnet | **"Enigmi più difficili" che non blocca la dashboard.** La Panoramica apre fino a 30 dettagli insieme (OverviewPage.tsx:44-52): con il limite di 120 richieste al minuto (rate-limit.ts:109) quattro aperture ravvicinate bastano per l'errore, e un solo errore nasconde tutto. Mostra anche il codice interno dell'enigma (:70) | company/OverviewPage.tsx | si carica solo su richiesta, pochi alla volta; un dettaglio fallito non toglie gli altri; solo titoli leggibili | no |
-| U12 | P2 | 2 | B | Haiku | **Aiuto aggiornato e demo a portata di mano.** L'Aiuto parla solo di Sviluppatore ed Elettricista (company/HelpPage.tsx:9): niente giochi e stanze proprie, scadenza di 7 giorni, invito perso. Dai giochi pronti non si può provare nulla (GamesPage.tsx:105-116), ma la demo pubblica esiste (/demo) | company/HelpPage.tsx, GamesPage.tsx | risposte su Crea gioco, Crea stanza, scadenza, schermo intero e telefono; "Prova la demo" sui due giochi che la hanno, con la nota che gli enigmi sono diversi | no; dopo Crea stanza |
+| ID | P | Val | Diff | Voce | File | Dopo |
+| --- | --- | --- | --- | --- | --- | --- |
+| I01 | P1 | A | B | Incollare l'annuncio già nella home (1) | company/landing/, guide/GuidePage.tsx | subito |
+| I02 | P1 | A | B | Copiare e stampare il piano della prova (2) | guide/Plan.tsx, i18n.ts, guide.css | subito |
+| I03 | P1 | A | M | A fine demo, il report che vedrebbe l'azienda (3) | server/routes/play.ts e candidates.ts, candidate/EndScreen.tsx | G02-G04, G22; contratto |
+| I04 | P1 | M | B | Guida e roadmap pubblica con le novità (4) | server/agentic/public.ts, guide/Plan.tsx, company/publicTexts.ts | I02, G02-G04, G22, G23 |
+| I05 | P1 | M | B | Anteprima del link e messaggi di errore in inglese (5) | web/index.html, web/src/App.tsx, web/src/pages/, company/routes.tsx | subito |
+| I06 | P2 | M | B | Scaricare la traccia di una risposta (6) | guide/Trace.tsx | subito |
+| U13 | P2 | M | B | Elenco candidati che si aggiorna tornando sulla scheda, resto di U09 (7) | company/ListPage.tsx | G22 |
+| I08 | P2 | M | B | Consiglio quando un gioco supera i 30 minuti (8) | company/GameEditorPage.tsx | subito |
+| I09 | P2 | M | B | Link della demo da mettere negli annunci (9) | company/GamesPage.tsx | subito |
+| I10 | P2 | M | M | Numeri per stanza nei report (10) | server/routes/company-games.ts, company/reports/ | contratto |
+| I11 | P3 | B | B | Più reti di esempio nella guida (11) | guide/GuidePage.tsx | subito |
 
-**Blocchi in parallelo (nessun file in comune):**
-1. **Gioco del candidato** (web/src/candidate/, web/src/game/puzzles/): U01, U02, U06, poi U08. Un agente solo, in quest'ordine.
-2. **Area aziende** (web/src/company/, tranne admin/ e candidate/): U03, U05, U09, U10, U12, poi U04b. Parte quando "Crea stanza" è registrata, perché tocca gli stessi file.
-3. **Server, area utente e admin** (server/src/, web/src/company/candidate/, web/src/company/admin/): U07, U11, poi U04a con l'ok.
+## APERTE, senza spese né persone esterne
 
-Fatti: U01, U02, U06 (partita intera con 18 conferme perse su 18), U07, U11.
+| ID | P | Val | Diff | Voce e prova che è aperta | Accettazione |
+| --- | --- | --- | --- | --- | --- |
+| A21 | P3 | M | A | Giochi completi e aree con accesso solo in italiano; in inglese ci sono demo, guida e pagine pubbliche | un gioco finito per intero in inglese; termini poi riletti da chi fa il mestiere |
+| R5 | P3 | M | A | Gioco Project manager: manca in server/rooms/registry.ts | giocato per intero, spento fino alla revisione |
+| T01 | P2 | M | B | Nessun controllo automatico a ogni push: manca `.github/workflows/` | tipi, lint e test di server e web su database temporaneo; nessuna chiave nel file |
+| T02 | P3 | B | M | Database solo SQLite (server/prisma/schema.prisma:6). Serve soltanto con più istanze del server | test verdi anche su Postgres |
+| G10 | P3 | B | B | docs/dati.md:68 dice ancora "da confermare" per i dati del sito, già usati dal codice | l'utente conferma, il cervello toglie la nota |
+| T03 | P3 | B | B | Resti grafici: nella stanza dei resi dell'Assistenza gli scaffali con enigma mostrano faldoni, non pacchi (game/engine/PropView.tsx:39); su telefono alcuni enigmi scorrono ancora di poco | verificato nel browser |
+
+## BLOCCATE: serve l'utente o una persona esterna
+
+| ID | P | Val | Diff | Voce | Che cosa serve |
+| --- | --- | --- | --- | --- | --- |
+| G11 | P0 | A | M | Sito online in https. Dockerfile, railway.json e netlify.toml pronti; passi in docs/deploy.md. Appena online: due visitatori devono avere limiti separati (era R7) | account, spesa, via libera a pubblicare |
+| G24 | P0 | A | B | Modello vero mai provato: chiave, 20 domande, 5 stanze create e rilette | chiave messa dall'utente sul server, tetto di spesa |
+| G25 | P0 | A | M | Consegna della gara: video, schermate in inglese, autori, invio su Devpost ([cosa-resta.md](agentic-web/cosa-resta.md)) | utente, dopo G11 e G24 |
+| G12 | P1 | A | B | Contenuti da far controllare: Elettricista (compresi i 6 enigmi della demo) e le due lezioni di Impara; poi Contabile, Assistenza, Idraulico, Sistemista prima di accenderli | una persona per ogni mestiere |
+| G13 | P1 | A | B | Prova su telefoni veri, Quest 3 e Safari | dispositivi e una persona |
+| G16 | P1 | M | B | Cookie Policy e Termini: nessuna pagina in company/routes.tsx né in fondo al sito | testi rivisti da un legale |
+| G26 | P1 | M | B | Titolare e contatti nell'informativa | dati dall'utente |
+| G08 | P2 | A | B | Email vere: il codice c'è (server/mail/mailer.ts:12), manca SMTP_URL | fornitore ed eventuale spesa |
+| G05 | P2 | A | M | Posizioni: invito collegato a una posizione, filtro, CSV | ok sul dato nuovo e contratto |
+| G06 | P2 | A | A | Team con ruoli proprietario, selezionatore, sola lettura | ok sulle email dei colleghi e contratto |
+| I12 | P2 | A | M | Riscontro a parole per il candidato, se l'azienda lo permette | ok: oggi il candidato non vede mai il risultato; informativa nuova |
+| G19 | P3 | B | M | Informativa personalizzabile per azienda | testi legali e contratto |
+| G17 | P3 | B | B | Contatti e social reali | dati dall'utente |
+| G21 | P3 | B | M | Texture della Sala server e poster | il Mac con tools/genera_asset.mjs |
+| G27 | P3 | B | B | Licenza del repository: manca il file LICENSE | scelta dell'utente |
 
 ## DOMANDE PER L'UTENTE
 
-1. **Rinnovo degli inviti (U04):** va bene aggiungere al contratto il rinnovo e la data di scadenza nell'elenco? *Consiglio: sì.* Nessun dato nuovo; il link vecchio smette di funzionare.
-2. **Decisione umana (G02):** salviamo esito, motivo e chi ha deciso? *Consiglio: sì*, con tre esiti (avanti, in attesa, non prosegue), motivo breve, cancellazione insieme alla partita e nessun esito proposto dal sistema.
-3. **Richieste del candidato (G03):** aggiungiamo "Chiedi una revisione" e "Chiedi la cancellazione"? Oggi l'informativa e la schermata finale le promettono (candidate/EndScreen.tsx:34-37), ma non c'è un pulsante. *Consiglio: sì*, salvando solo tipo, data e stato della richiesta; cancella una persona, non il sistema.
-4. **Tempo in più:** l'azienda può dare più tempo a chi lo chiede, scegliendolo nell'invito (per esempio +25% o +50%)? *Consiglio: sì*, senza mai chiedere o salvare il motivo, che può riguardare la salute, e mostrando il tempo concesso accanto al risultato. È un dato nuovo.
-5. **Email (G08):** quale servizio usiamo? Senza, inviti, verifica e recupero password non arrivano da soli. *Consiglio: un fornitore con server in Europa e piano gratuito*, provato prima con un solo indirizzo; le chiavi le inserisci tu nel file .env.
+1. **Email (G08):** quale servizio usiamo? *Consiglio: un fornitore con server in Europa e piano gratuito*, provato prima con un solo indirizzo. La chiave la inserisci tu.
+2. **Riscontro al candidato (I12):** può leggere a parole in che cosa è andato bene, se l'azienda lo attiva? *Consiglio: sì, ma dopo la gara.*
+3. **Crea stanza:** confermi le scelte provvisorie (mestieri nuovi come "personalizzato", conferma dei contenuti da parte dell'azienda, senza approvazione nostra)? Dettagli in docs/proposte/crea-stanze.md, "Piano di lavoro".
+4. **Dati del sito (G10):** confermi la tabella di docs/dati.md da riga 68? *Consiglio: sì*, descrive ciò che il sito salva già.
+5. **"Qualsiasi mestiere"** (docs/ripresa.md): si decide il 4 gennaio. *Consiglio: dopo la gara*, le stanze scritte dall'azienda coprono già gli altri mestieri.
 
-## APERTE
+Risposte del 24/12: rinnovo degli inviti, decisione umana, richieste del candidato e tempo in più hanno avuto l'ok.
 
-| ID | P | Team | Val | Diff | Voce e prova che è aperta | File | Accettazione | Ok |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| A21 | P3 | frontend | B | M | Lingua inglese per i candidati | candidate/, game/ | testi di interfaccia tradotti | enigmi in inglese sono un lavoro a parte |
-| A22 | P3 | backend | B | B | docs/todo.md ha 30 voci non spuntate e docs/roadmap.md 17, molte già fatte; ReportsPage segnaposto mai usata (company/SoonPages.tsx:21) | docs/todo.md, docs/roadmap.md, company/SoonPages.tsx | spunte coerenti con questo file, segnaposto tolto | ogni team le sue |
-| R5 | P3 | insieme | M | A | Gioco Project manager: manca in server/rooms/registry.ts:15-27 | server/rooms/, game/engine/ | 18 enigmi giocati per intero, spento fino alla revisione | persona del mestiere |
-| R7 | P2 | backend | M | M | Riconoscere i visitatori dietro Railway: TRUST_PROXY accetta solo indirizzi precisi (server/config.ts:20-28), altrimenti i limiti per IP valgono per tutto il sito | server/config.ts, docs/deploy.md | due visitatori hanno limiti separati e un IP inventato non passa | serve la prova online |
+## FATTE (con la prova)
 
-## BLOCCATE
-
-| ID | P | Team | Val | Diff | Voce | File | Accettazione | Ok necessari |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| G02 | P1 | backend | A | M | Decisione umana registrata (esito, motivo, chi), con le note del colloquio oggi solo nel browser (company/DetailExtras.tsx:172); era anche P5 | prisma, server, company | salvata e mostrata, punteggio solo supporto | dato nuovo e contratto |
-| G03 | P1 | backend | A | M | Richiesta di revisione e di cancellazione da parte del candidato | server, company/candidate | visibile all'azienda | dato nuovo e contratto |
-| G04 | P1 | backend | M | M | Registro degli accessi | prisma, server | chi ha visto cosa | dato nuovo |
-| G05 | P2 | backend | A | M | Posizioni (oggi "Presto", company/SoonPages.tsx) | prisma, server, company | CRUD, invito collegato, filtro | contratto, dati nuovi |
-| G06 | P2 | backend | A | A | Team con ruoli owner, recruiter, viewer | prisma, server, company | viewer solo lettura | contratto, email dei colleghi in docs/dati.md |
-| G08 | P2 | backend | M | B | Email vere degli inviti: codice pronto (server/mail/mailer.ts), manca SMTP_URL | .env | email ricevuta | fornitore, eventuale spesa |
-| G10 | P2 | insieme | M | B | "Dati del sito" e "gioco v2" in docs/dati.md ancora da confermare | docs/dati.md | confermati | accordo sui dati |
-| G11 | P2 | insieme | A | M | Hosting pubblico fisso (Dockerfile, railway.json, netlify.toml pronti) | — | indirizzo stabile in https | pubblicazione, account, spesa |
-| G12 | P2 | insieme | A | B | Contenuti elettrici da ricontrollare da un elettricista | server/rooms/role-elettricista/, server/rooms/demo/ | revisione firmata | persona esterna |
-| G13 | P2 | insieme | M | B | Prova su telefoni veri e sul Quest 3 | — | gioco completo | visore e persona; tunnel https su richiesta |
-| G14 | P3 | backend | M | M | Piani e limiti sul server (oggi solo listino, company/plans.ts) | prisma, server, company | limiti applicati | decisione commerciale, dato nuovo |
-| G15 | P3 | backend | M | M | Guadagni admin (company/admin/RevenuePage.tsx è "Presto") | server/admin, company/admin | entrate dai piani | dopo G14; pagamenti: fornitore e chiavi |
-| G16 | P3 | backend | M | B | Cookie Policy e Termini (company/landing/parts.tsx, voci "Presto") | company/landing | bozze riviste | testi legali |
-| G17 | P3 | backend | B | B | Contatti e social reali | company/landing | dati forniti dall'azienda | dati dall'utente |
-| G19 | P3 | backend | B | M | Informativa personalizzabile per azienda | server, company | con versione | contratto, testi legali |
-| G21 | P3 | frontend | B | M | Texture della Sala server e poster | docs/assets.json | generate dal Mac | serve il Mac |
-
-## FATTE (tolte dalle fonti, con la prova)
+I numeri di riga valgono per il giorno in cui la voce è stata chiusa: possono essersi spostati.
 
 | ID | Voce | Prova |
 | --- | --- | --- |
@@ -93,7 +101,7 @@ Fatti: U01, U02, U06 (partita intera con 18 conferme perse su 18), U07, U11.
 | F14 | Pagine Giochi, Report, Impostazioni vere | company/routes.tsx:32-39 |
 | F15 | GET giochi e report sul server | server/routes/company-games.ts:63-75 |
 | F16 | Rinvio dell'invito via email e CSV dei report | server/routes/candidates.ts:204, company/reports/csv.ts |
-| F17 | Percentile interno con campione minimo (manca il ruolo: A01) | company/benchmark.ts:23, DetailPage.tsx:312 |
+| F17 | Percentile interno con campione minimo | company/benchmark.ts:23, DetailPage.tsx:312 |
 | F18 | Domande per il colloquio, sintesi, stampa/PDF | company/DetailExtras.tsx, DetailPage.tsx:265 |
 | F19 | rotationY e label nelle prop | server/rooms/role-dev/rooms.ts:279 |
 | F20 | Gioco elettricista sul server | server/rooms/role-elettricista/rooms.ts |
@@ -105,24 +113,32 @@ Fatti: U01, U02, U06 (partita intera con 18 conferme perse su 18), U07, U11.
 | F26 | Ruoli in un posto solo (R2); gioco Contabile giocabile in prova (R3), spento | server/src/rooms/registry.ts, web/src/game/engine/ufficio/ |
 | F27 | Crea e modifica gioco (era G18 e P4b): stanze scelte e ordinate dall'azienda, copia nell'invito | git 414c501, server/routes/custom-games.ts, company/GameEditorPage.tsx |
 | F28 | Terzo e quarto ruolo (erano G20, R3, R4 e P7): Contabile e Assistenza clienti giocabili, spenti fino alla revisione | server/rooms/registry.ts:19-21, server/rooms/role-contabile/, role-assistenza/, git 90eccbd |
-| F29 | Revoca dell'invito (era G07): "Cancella tutti i dati" rende il link inutilizzabile. Quello che manca è il rinnovo, U04 | server/routes/candidates.ts:251-262, server/services/session.ts:85-88 |
+| F29 | Revoca dell'invito (era G07): "Cancella tutti i dati" rende il link inutilizzabile. Il rinnovo è F36 | server/routes/candidates.ts:251-262, server/services/session.ts:85-88 |
 | F30 | Grafica "La linea" su sito, aree e gioco (era R1, R9, R10, P2, P3) | git 4c94768, docs/design.md |
 | F31 | Demo con enigmi propri, separati dalle selezioni (era R8 e P4) | git 8780983, server/rooms/demo/rooms.ts |
 | F32 | Schermi piccoli, PC lenti, lavagna di pausa del visore (provata col visore simulato), contratto allineato (G09) | git d4eb67b, d2edab5, candidate/GameScreen.tsx:487-510 |
 | F33 | "Prova i comandi" prima di iniziare | git 54204a4, candidate/PracticeRoom.tsx |
 | F34 | Medie del questionario nell'admin | git 49735d5 |
+| F35 | Invitare più candidati insieme (U03) | company/BulkInvite.tsx, invite.ts:16 e 38, bulk.test.ts |
+| F36 | Rinnovo degli inviti scaduti (U04a, U04b) | git 776131d, server/routes/candidates.ts, invite-renew.test.ts, company/InviteCard.tsx:27 |
+| F37 | Prova conclusa prima della fine detta con chiarezza (U05) | company/detail-facts.ts:44 e 56, format.ts:8 |
+| F38 | Durata e "si fa in una volta sola" prima di iniziare (U08) | candidate/RoomList.tsx:22 |
+| F39 | Elenco che ricorda i filtri e segna i "nuovo" (U09; manca solo l'aggiornamento automatico, U13) | company/listUrl.ts:11, localstore.ts:19, ListPage.tsx:377 |
+| F40 | "Enigmi più difficili" su richiesta e pochi alla volta (U10) | company/OverviewPage.tsx:119-132, pool.ts |
+| F41 | Aiuto aggiornato e "Prova la demo" (U12) | company/publicTexts.ts, GamesPage.tsx:12 e 121 |
+| F42 | Crea stanza, con modelli pronti e ambienti magazzino e negozio | docs/proposte/crea-stanze.md, server/rooms/custom/, game/engine/ufficio/commercio.ts |
+| F43 | Stanze scritte con l'IA, con limiti e interruttore nell'admin | company/ai/, server/routes/company-ai.ts, company/admin/AiPage.tsx |
+| F44 | Piani e limiti sul server (era G14) e valore dei piani nell'admin (era G15; pagamenti online esclusi) | server/services/plans.ts, server/routes/company-plan.ts, company/admin/RevenuePage.tsx |
+| F45 | Guida con agenti, piano da un annuncio, strumenti in sola lettura, bacheca di esempio | server/agentic/, web/src/guide/, tools/bacheca-lavoro/, docs/agentic-web/prove.md |
+| F46 | Demo, guida e pagine pubbliche in inglese | server/rooms/demo/en.ts, game/en.ts, company/landing/texts.ts |
+| F47 | Gioco completo senza 3D | git 9cbe924, candidate/IntroScreen.tsx:95 |
+| F48 | Elettricista: pezzi da scegliere e montare; un errore pesa di più nelle domande a scelta | git 8d9717a, 2bf9726, 762f5ce |
+| F49 | Idraulico e Sistemista giocabili, spenti (NETWORK_ENABLED=1) | server/rooms/registry.ts:28, rooms/network/enabled.ts:8 |
+| F50 | Scheda del colloquio e risposta al candidato | git 4985796 |
+| F51 | Limiti contati uno alla volta e per visitatore dietro un proxy (codice di R7; resta la prova online, G11) | git 0a84c09, server/middleware/rate-limit.ts:12, docs/deploy.md:54 |
+| F52 | Pagine finte Posizioni e Team tolte; docs/todo.md e docs/roadmap.md riallineati (A22) | git d63f3ff |
+| F53 | Rifiniture del gioco e dell'area utente U01, U02, U06, U07, U11 (partita intera con 18 conferme perse su 18) | backlog del 22/12, non ricontrollate riga per riga |
 
 ## Regole delle ondate
 
-Al massimo 2 o 3 agenti insieme, solo per lavori grandi e su file diversi; i lavori piccoli li fa il cervello. Ogni brief porta: niente commit, niente dipendenze nuove, niente npx @claude-flow, test su database temporaneo, build in cartella temporanea (web/dist serve il sito acceso), una porta diversa per ogni browser di prova. Nuovo piano dopo 4-5 voci.
-
-Piccoli resti: nella stanza dei resi dell'Assistenza gli scaffali con enigma mostrano faldoni, non pacchi; su telefono alcuni enigmi con aiuto, errore o codice scorrono ancora di poco.
-
-## In attesa dell'utente
-- Le 5 domande qui sopra.
-- Un contabile che controlli i contenuti (elenco delle voci dubbie: co-4-02, co-4-05, co-4-06, co-5-01, co-5-04, co-5-07).
-- Una persona dell'assistenza clienti che controlli i contenuti (prima as-2-01, as-2-04, as-3-07, as-4-06, as-5-05).
-- Un elettricista che controlli il gioco e i 6 enigmi della demo.
-- Prova sul Meta Quest 3 vero (sito in HTTPS nella rete di casa) e su telefoni veri.
-- Conferma prima di mettere il sito in pubblico: oggi è acceso solo in rete privata.
-- Conferma delle scelte provvisorie di Crea stanza (docs/proposte/crea-stanze.md, "Piano di lavoro").
+Agenti insieme solo su file diversi; i lavori piccoli li fa il cervello. Ogni brief porta: niente commit, niente dipendenze nuove, test su database temporaneo, build in cartella temporanea (web/dist serve il sito acceso), una porta diversa per ogni browser di prova. Nuovo piano dopo 4-5 voci.
