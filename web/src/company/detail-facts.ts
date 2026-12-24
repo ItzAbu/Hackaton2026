@@ -22,6 +22,10 @@ export function earlyExit(d: CandidateDetail): string | null {
   return `Conclusa prima della fine, ${solved} ${solved === 1 ? "stanza" : "stanze"} su ${rooms.length}`;
 }
 
+/** Enigmi di tutta la partita, anche delle stanze mai aperte. */
+export const totalPuzzles = (d: CandidateDetail): number =>
+  d.rooms?.length ? d.rooms.reduce((n, r) => n + r.totalPuzzles, 0) : (d.puzzles?.length ?? 0);
+
 export function roomStatusText(status: RoomStatus, finished: boolean): string {
   if (status === "locked") return "non raggiunta";
   return status === "playing" && finished ? "interrotta" : ROOM_STATUS_LABEL[status];

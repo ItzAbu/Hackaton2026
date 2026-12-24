@@ -1,5 +1,6 @@
 // Sintesi della prova: frasi descrittive SOLO sul compito svolto.
 // Niente giudizi su carattere, emozioni o idoneità: decide una persona (docs/dati.md).
+import { totalPuzzles } from "./detail-facts";
 import { skillName as niceSkill } from "./format";
 import { DEV_ROOMS, detailRoomTitle } from "./rooms";
 import type { CandidateDetail, PuzzleResult } from "./types";
@@ -76,7 +77,7 @@ export function buildInsights(d: CandidateDetail): Insights {
         toExplore.push(`Su ${labelOf(p)} ha inviato ${p.wrongAttempts} risposte errate prima di risolverlo.`);
       }
     }
-    if (puzzles.length > 0 && puzzles.every((p) => p.solved)) {
+    if (puzzles.length > 0 && puzzles.length === totalPuzzles(d) && puzzles.every((p) => p.solved)) {
       strengths.push(`Ha risolto tutti i ${puzzles.length} enigmi.`);
     }
   }

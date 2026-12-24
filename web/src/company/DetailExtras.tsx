@@ -4,7 +4,7 @@ import { buildInsights } from "./insights";
 import { buildInterviewQuestions } from "./interview";
 import { clearNotes, loadNotes, saveNotes } from "./localstore";
 import { buildLine } from "./line";
-import { detailRoomTitle } from "./rooms";
+import { detailRoomTitle, neverOpened } from "./rooms";
 import { mmss, mmssMs, shortDate } from "./format";
 import type { CandidateDetail } from "./types";
 import type { Lang } from "../lang";
@@ -38,7 +38,7 @@ export function RoomsPath({ data, lang = "it" }: { data: CandidateDetail; lang?:
       )}
       <ol className="co-line" style={cssVars({ "--levels": line.lanes, "--rooms": n })}>
         {line.rooms.map(({ room, share, run, dots: marks }) => {
-          const off = room.status === "locked" || room.status === "available";
+          const off = neverOpened(room.status);
           return (
             <li key={room.id} className={`co-seg co-seg-${off ? "off" : room.status}`} style={cssVars({ "--share": share })}>
               <i className="co-run" style={cssVars({ "--run": `${run * 100}%` })} aria-hidden="true" />
@@ -52,7 +52,7 @@ export function RoomsPath({ data, lang = "it" }: { data: CandidateDetail; lang?:
                 />
               ))}
               <strong>{room.title}</strong>
-              {room.status !== "locked" && (
+              {!off && (
                 <>
                   <span>{room.score}/{room.maxScore} {t("punti", "points")}</span>
                   <span>{room.solvedCount}/{room.totalPuzzles} {t("enigmi", "puzzles")}</span>

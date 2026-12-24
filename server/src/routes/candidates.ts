@@ -8,7 +8,7 @@ import { config } from "../config.js";
 import { prisma } from "../db/client.js";
 import { sendMail } from "../mail/mailer.js";
 import { AppError, ONE_LINE, parse } from "../middleware/errors.js";
-import { composeGameId, isRoleId } from "../rooms/catalog.js";
+import { composeGameId, isRoleId, roleRoomIds } from "../rooms/catalog.js";
 import { customGameOf, findActiveGame } from "./custom-games.js";
 import { companyCreateLimit, companyLimit } from "../middleware/rate-limit.js";
 import { roleTotalPuzzles, gameResult } from "../services/results.js";
@@ -128,6 +128,10 @@ export async function candidateRoutes(app: FastifyInstance) {
         totalPuzzles: res ? res.totalPuzzles : roleTotalPuzzles(c.gameId ?? c.role),
         score: closed && res ? { total: res.total, max: res.max } : null,
         levelReached: res?.levelReached ?? 0,
+        roomsSolved: res?.rooms.filter((r) => r.status === "solved").length ?? 0,
+        // le partite vecchie (dev-1) hanno una stanza sola
+        roomsTotal: res?.rooms.length || roleRoomIds(c.gameId ?? c.role).length,
+        endedEarly: res?.endedEarly ?? false,
         mode: session ? sessionMode(session, modeEvents.get(session.id) ?? []).mode : null,
         inviteUrl: openInviteUrl(candidateStatus(c, session), c),
       });

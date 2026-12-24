@@ -1,5 +1,5 @@
 import { skillName } from "./format";
-import { SCORE_RULES, explainScore, puzzleFacts } from "./scoreReasons";
+import { SCORE_RULES, SKILLS_NOTE, explainScore, puzzleFacts } from "./scoreReasons";
 import type { CandidateDetail } from "./types";
 import { Progress } from "./ui";
 
@@ -13,6 +13,7 @@ export function ScoreExplanation({ data }: { data: CandidateDetail }) {
       ) : (
         <>
           <ul className="co-bullets">{SCORE_RULES.map((r) => <li key={r}>{r}</li>)}</ul>
+          <p className="co-caption">Punti per competenza. {SKILLS_NOTE}</p>
           <div className="co-why-list">
             {skills.map((s) => (
               <div key={s.skill} className="co-why">

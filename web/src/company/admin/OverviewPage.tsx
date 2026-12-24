@@ -35,7 +35,7 @@ export function RoomsTable({ rooms }: { rooms: RoomStat[] }) {
           <tr>
             <th scope="col">Stanza</th>
             <th scope="col">Iniziate</th>
-            <th scope="col">Concluse</th>
+            <th scope="col">Completate</th>
             <th scope="col">Punteggio medio</th>
           </tr>
         </thead>
@@ -74,7 +74,7 @@ function Content({ o, days }: { o: Overview; days: number }) {
           <Kpi label="Account candidati" value={fInt(o.totals.candidateAccounts)} />
           <Kpi label="Inviti" value={fInt(o.totals.invites)} hint={`ultimi ${days} giorni`} />
           <Kpi label="Partite iniziate" value={fInt(o.totals.started)} hint={`tasso di avvio ${fPct(o.rates.startRate)}`} />
-          <Kpi label="Partite concluse" value={fInt(o.totals.completed)} hint={`tasso di completamento ${fPct(o.rates.completionRate)}`} />
+          <Kpi label="Partite completate" value={fInt(o.totals.completed)} hint={`tasso di completamento ${fPct(o.rates.completionRate)}`} />
           <Kpi label="Durata media" value={fDuration(o.avgDurationSec)} />
           <Kpi label="Punteggio medio" value={fPct(o.avgScorePct)} />
           <Kpi label="Recensioni" value={fInt(o.totals.reviews)} />

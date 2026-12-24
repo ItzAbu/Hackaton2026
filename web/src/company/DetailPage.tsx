@@ -8,10 +8,11 @@ import { setPageTitle } from "./pagetitle";
 import { Link, navigate } from "./router";
 import type { CandidateDetail, PuzzleResult, TimelineEntry } from "./types";
 import { FactsCard, InsightsCard, InterviewPanel, RoomsPath } from "./DetailExtras";
-import { earlyExit, eventText } from "./detail-facts";
+import { earlyExit, eventText, totalPuzzles } from "./detail-facts";
 import { listPath } from "./listUrl";
 import { ScoreExplanation } from "./ScoreExplanation";
 import { detailRoomTitle } from "./rooms";
+import { SKILLS_NOTE } from "./scoreReasons";
 import { InviteCard } from "./InviteCard";
 import { clearNotes, markSeen, setFlag } from "./localstore";
 import { ErrorBox, Loader, OwnRoomsNote, Progress, StatusBadge, useToast } from "./ui";
@@ -214,7 +215,7 @@ export function DetailPage({ id }: { id: string }) {
 
   const indicators: { label: string; value: string | null; why?: string }[] = metrics
     ? [
-        { label: "Enigmi risolti", value: `${solved ?? 0}/${puzzles?.length ?? 0}` },
+        { label: "Enigmi risolti", value: `${solved ?? 0}/${totalPuzzles(data)}` },
         { label: "Precisione", value: metrics.accuracy == null ? null : pct(metrics.accuracy), why: WHY.accuracy },
         { label: "Tentativi medi", value: metrics.avgAttempts == null ? null : num(metrics.avgAttempts), why: WHY.attempts },
         { label: "Aiuti usati", value: `${metrics.hintsUsed}/${metrics.hintsAvailable}` },
@@ -326,6 +327,7 @@ export function DetailPage({ id }: { id: string }) {
                   </div>
                 ))}
                 </div>
+                <p className="co-caption">{SKILLS_NOTE}</p>
                 <InsightsCard data={data} />
               </section>
               {facts}

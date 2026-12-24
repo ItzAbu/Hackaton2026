@@ -16,7 +16,7 @@ const COLUMNS: { key: SortKey; label: string }[] = [
   { key: "createdAt", label: "Registrata il" },
   { key: "invites", label: "Inviti" },
   { key: "started", label: "Iniziate" },
-  { key: "completed", label: "Concluse" },
+  { key: "completed", label: "Completate" },
   { key: "lastActivityAt", label: "Ultima attività" },
   { key: "rating", label: "Voto" },
 ];
@@ -151,7 +151,7 @@ function CompanyDetail({ id, onTitle }: { id: string; onTitle: (t: string) => vo
         <Kpi label="Candidati" value={fInt(data.candidatesCount ?? c.candidatesCount)} />
         <Kpi label="Inviti" value={fInt(c.invites)} />
         <Kpi label="Partite iniziate" value={fInt(c.started)} />
-        <Kpi label="Partite concluse" value={fInt(c.completed)} />
+        <Kpi label="Partite completate" value={fInt(c.completed)} />
         <Kpi label="Voto dato al servizio" value={fRating(c.rating)} />
       </div>
       <section className="co-card" aria-labelledby="ad-h-ser">

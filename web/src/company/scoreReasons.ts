@@ -6,8 +6,9 @@ export const SCORE_RULES = [
   "Un enigma risolto senza errori e senza aiuti vale tutti i suoi punti.",
   "Ogni risposta errata toglie il 10% dei punti dell'enigma, ogni aiuto il 20%.",
   "Un enigma risolto vale comunque almeno il 30% dei suoi punti.",
-  "Un enigma non risolto vale 0 punti e conta nel massimo.",
+  "Un enigma non risolto vale 0 punti e conta nel massimo, anche se la stanza non è stata aperta.",
 ];
+export const SKILLS_NOTE = "Contano solo gli enigmi che il candidato ha visto.";
 
 export interface SkillExplanation {
   skill: string;

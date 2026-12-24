@@ -211,10 +211,30 @@ describe("amministrazione", () => {
     await prisma.session.create({
       data: {
         candidateId: c.id, roomId: gameId, consentVersion: "v", consentedAt: at, startedAt: at, finishedAt: at, endReason: "timeout",
-        rooms: { create: [{ roomId: "stagista", puzzleIds: "[]", status: "solved" }, { roomId: "junior-dev", puzzleIds: "[]", status: "timeout" }] },
+        rooms: { create: [{ roomId: "stagista", puzzleIds: "[]", status: "solved" }, { roomId: "junior-dev", puzzleIds: "[]", status: "timeout" }, { roomId: "mid-dev", puzzleIds: "[]", status: "timeout" }] },
       },
     });
     expect(await row()).toMatchObject({ status: "expired", roomsSolved: 1, roomsTotal: 3 });
+
+    // Conclusa dal candidato con una stanza aperta e non finita: interrotta, fuori dalle completate
+    const totals = async () => (await get("/api/admin/overview", adminAuth)).json().totals.completed;
+    const byStatus = async (status: string) =>
+      (await get(`/api/admin/candidates?companyId=${companyId}&status=${status}`, adminAuth)).json().candidates.map((x: any) => x.name);
+    const completedBefore = await totals();
+    const session = { candidateId: c.id };
+    await prisma.session.update({ where: session, data: { endReason: "finished" } });
+    expect(await row()).toMatchObject({ status: "finished", endedEarly: false });
+    expect(await totals()).toBe(completedBefore + 1);
+    await prisma.roomState.updateMany({ where: { session, roomId: "junior-dev" }, data: { status: "playing" } });
+    expect(await row()).toMatchObject({ status: "finished", endedEarly: true });
+    expect(await totals()).toBe(completedBefore);
+    expect(await byStatus("interrupted")).toEqual(["Composto"]);
+    expect(await byStatus("finished")).toEqual([SECRET_NAME]);
+    // Partita vecchia con un enigma non risolto: stessa regola
+    const old = { session: { candidate: { companyId }, roomId: "dev-1" }, puzzleId: "p5" };
+    await prisma.puzzleState.updateMany({ where: old, data: { solvedAt: null } });
+    expect(await byStatus("finished")).toEqual([]);
+    expect((await get(`/api/admin/companies?q=${suffix}`, adminAuth)).json().companies.find((x: any) => x.id === companyId).completed).toBe(0);
 
     // La demo (email demo e azienda demo insieme) non si crea qui: basta che il suo gioco abbia 2 stanze
     expect(roleRoomIds("demo-sviluppatore")).toHaveLength(2);

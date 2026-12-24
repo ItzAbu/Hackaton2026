@@ -1,11 +1,12 @@
 // Piccoli componenti condivisi dalle pagine dei dati.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { STATUS_LABEL } from "./format";
+import { STATUS_LABEL, shownStatus } from "./format";
 import { ownRoomsNote } from "./customGames";
 import type { CandidateStatus } from "./types";
 export { Loader } from "./Loader";
 
-export function StatusBadge({ status }: { status: CandidateStatus }) {
+export function StatusBadge(props: { status: CandidateStatus; endedEarly?: boolean }) {
+  const status = shownStatus(props);
   return <span className={`co-badge co-badge-pill co-badge-${status}`}>{STATUS_LABEL[status] ?? status}</span>;
 }
 

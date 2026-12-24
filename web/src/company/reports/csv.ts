@@ -1,6 +1,6 @@
 // Costruzione e download di CSV per Excel in italiano: separatore ";", BOM UTF-8, virgola decimale.
-import { ROLE_LABEL, STATUS_LABEL } from "../format";
-import { ROOM_STATUS_LABEL } from "../rooms";
+import { ROLE_LABEL, STATUS_LABEL, shownStatus } from "../format";
+import { ROOM_STATUS_LABEL, neverOpened } from "../rooms";
 import type { CandidateListItem, Report } from "../types";
 
 export type Cell = string | number | boolean | null | undefined;
@@ -74,7 +74,7 @@ export function reportTable(report: Report, candidates: CandidateListItem[] = []
         ...(customName ? [customName] : []),
         row.name,
         c?.email,
-        STATUS_LABEL[row.status],
+        STATUS_LABEL[shownStatus(row)],
         formatDate(c?.createdAt),
         formatDate(c?.finishedAt),
         c?.durationSec == null ? undefined : Math.round(c.durationSec / 6) / 10,
@@ -84,7 +84,7 @@ export function reportTable(report: Report, candidates: CandidateListItem[] = []
           const x = row.rooms.find((y) => y.roomId === r.roomId);
           // a partita chiusa una stanza "in corso" è stata lasciata a metà
           const left = x?.status === "playing" && (row.status === "finished" || row.status === "expired");
-          return [x?.score, x ? (left ? "interrotta" : ROOM_STATUS_LABEL[x.status]) : undefined];
+          return [x && !neverOpened(x.status) ? x.score : undefined, x ? (left ? "interrotta" : ROOM_STATUS_LABEL[x.status]) : undefined];
         }),
       ];
     }),

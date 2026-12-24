@@ -1,5 +1,6 @@
 // Confronto interno: solo con i candidati conclusi della stessa azienda e dello stesso gioco (non è una norma generale).
 import { gameKey } from "./customGames";
+import { shownStatus } from "./format";
 import type { CandidateListItem, CandidateDetail } from "./types";
 
 export const MIN_BENCHMARK = 3;
@@ -50,15 +51,15 @@ export interface FunnelStep {
 }
 
 export function funnel(all: CandidateListItem[]): { steps: FunnelStep[]; stops: string[] } {
-  const c = { invited: 0, consented: 0, playing: 0, finished: 0, expired: 0 };
-  all.forEach((x) => { c[x.status] += 1; });
+  const c = { invited: 0, consented: 0, playing: 0, finished: 0, interrupted: 0, expired: 0 };
+  all.forEach((x) => { c[shownStatus(x)] += 1; });
   const counts = [
     all.length,
     all.length - c.invited,
-    c.playing + c.finished + c.expired,
+    c.playing + c.finished + c.interrupted + c.expired,
     c.finished + c.expired,
   ];
-  const labels = ["Invitati", "Consenso dato", "Partita iniziata", "Conclusa"];
+  const labels = ["Invitati", "Consenso dato", "Partita iniziata", "Arrivati alla fine"];
   const steps = counts.map((count, i) => ({
     label: labels[i],
     count,
@@ -69,6 +70,7 @@ export function funnel(all: CandidateListItem[]): { steps: FunnelStep[]; stops: 
   if (c.invited) stops.push(`${pl(c.invited, "candidato non ha", "candidati non hanno")} ancora dato il consenso`);
   if (c.consented) stops.push(`${pl(c.consented, "candidato ha dato", "candidati hanno dato")} il consenso ma non ${c.consented === 1 ? "ha" : "hanno"} iniziato`);
   if (c.playing) stops.push(`${pl(c.playing, "candidato è", "candidati sono")} in gioco`);
+  if (c.interrupted) stops.push(`${c.interrupted} ${c.interrupted === 1 ? "prova interrotta" : "prove interrotte"}`);
   if (c.expired) stops.push(`${c.expired} ${c.expired === 1 ? "tempo scaduto" : "tempi scaduti"}`);
   return { steps, stops };
 }

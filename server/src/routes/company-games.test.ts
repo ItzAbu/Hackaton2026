@@ -2,7 +2,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../app.js";
 import { prisma } from "../db/client.js";
-import { consentAndStart, createCandidate, get, registerCompany } from "./test-helpers.js";
+import { composeGameId, roleRoomIds } from "../rooms/catalog.js";
+import { gameResult } from "../services/results.js";
+import { consentAndStart, createCandidate, get, post, registerCompany, solveRoom } from "./test-helpers.js";
 
 const suffix = `${Date.now()}g`;
 let app: Awaited<ReturnType<typeof buildApp>>;
@@ -66,5 +68,45 @@ describe("report", () => {
     expect((await get(app, "/api/company/reports?role=sviluppatore&status=finished", auth)).json().candidates).toBe(0);
     expect((await get(app, "/api/company/reports?role=sviluppatore", otherAuth)).json().candidates).toBe(0);
     expect((await get(app, "/api/company/games", otherAuth)).json().games[0].playedCount).toBe(0);
+  });
+
+  it("uscire presto non conviene: massimo di tutte le stanze e partita interrotta", async () => {
+    const early = await createCandidate(app, otherAuth, "Esce Presto", "presto@example.com");
+    await consentAndStart(app, early.play);
+    await solveRoom(app, early.play, "stagista");
+    expect((await post(app, `${early.play}/finish`)).statusCode).toBe(200);
+
+    const full = await createCandidate(app, otherAuth, "Finisce Tutto", "tutto@example.com");
+    const sessionId = await consentAndStart(app, full.play);
+    for (const id of roleRoomIds("sviluppatore")) await solveRoom(app, full.play, id);
+    await prisma.puzzleState.updateMany({ where: { sessionId }, data: { wrongAttempts: 1 } });
+
+    const list = (await get(app, "/api/candidates", otherAuth)).json().candidates;
+    expect(list.find((c: any) => c.id === early.id)).toMatchObject({
+      status: "finished", score: { total: 300, max: 1800 }, roomsSolved: 1, roomsTotal: 5, endedEarly: true,
+    });
+    expect(list.find((c: any) => c.id === full.id)).toMatchObject({
+      status: "finished", score: { total: 1620, max: 1800 }, roomsSolved: 5, roomsTotal: 5, endedEarly: false,
+    });
+
+    const report = async (query = "") => (await get(app, `/api/company/reports?role=sviluppatore${query}`, otherAuth)).json();
+    const r = await report();
+    expect(r.completionRate).toBe(0.5);
+    expect(r.rows.find((x: any) => x.candidateId === early.id)).toMatchObject({ score: 16.7, endedEarly: true });
+    // la seconda stanza è sbloccata ma mai aperta: non abbassa la sua media
+    expect(r.byRoom[1]).toMatchObject({ roomId: "junior-dev", avgScore: 90, completionRate: 1 });
+    expect((await report("&status=finished")).rows.map((x: any) => x.candidateId)).toEqual([full.id]);
+    expect((await report("&status=interrupted")).rows.map((x: any) => x.candidateId)).toEqual([early.id]);
+  });
+
+  it("massimo giusto anche per demo e giochi composti da 1 a 5 stanze", () => {
+    const ids = roleRoomIds("sviluppatore");
+    const games = ["demo-sviluppatore", ...ids.map((_, i) => composeGameId("sviluppatore", ids.slice(0, i + 1)))];
+    for (const roomId of games) {
+      const r = gameResult({ roomId, startedAt: new Date(), finishedAt: new Date(), endReason: "finished" }, [], []);
+      expect(r.rooms).toHaveLength(roleRoomIds(roomId).length);
+      expect(r).toMatchObject({ total: 0, max: r.totalPuzzles * 100, endedEarly: true });
+      expect(r.rooms.every((x) => x.maxScore === 0)).toBe(true);
+    }
   });
 });

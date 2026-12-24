@@ -2,12 +2,13 @@ import { useEffect, useState } from "react";
 import { Loader, OwnRoomsNote } from "../ui";
 import { api } from "../api";
 import { Link } from "../router";
-import { ROLE_LABEL, STATUS_LABEL, pct, skillName } from "../format";
-import type { CandidateListItem, CandidateStatus, Report, RoleId } from "../types";
+import { ROLE_LABEL, STATUS_LABEL, pct, shownStatus, skillName } from "../format";
+import { neverOpened } from "../rooms";
+import type { CandidateListItem, Report, RoleId, ShownStatus } from "../types";
 import { useGames } from "../useGames";
 import { downloadCsv, reportTable, toCsv } from "./csv";
 
-type StatusFilter = "all" | CandidateStatus;
+type StatusFilter = "all" | ShownStatus;
 
 // I punteggi arrivano già in percentuale 0-100.
 const score = (v: number | null): string => (v == null ? "-" : `${v}%`);
@@ -103,7 +104,7 @@ export function ReportsPage() {
             <span>Stato</span>
             <select value={status} onChange={(e) => setStatus(e.target.value as StatusFilter)}>
               <option value="all">Tutti</option>
-              {(Object.keys(STATUS_LABEL) as CandidateStatus[]).map((s) => (
+              {(Object.keys(STATUS_LABEL) as ShownStatus[]).map((s) => (
                 <option key={s} value={s}>{STATUS_LABEL[s]}</option>
               ))}
             </select>
@@ -218,11 +219,11 @@ export function ReportsPage() {
                     {ranked.map((row) => (
                       <tr key={row.candidateId}>
                         <td><Link to={`/company/candidates/${row.candidateId}`}>{row.name}</Link></td>
-                        <td>{STATUS_LABEL[row.status]}</td>
+                        <td>{STATUS_LABEL[shownStatus(row)]}</td>
                         <td>{score(row.score)}</td>
                         {report.byRoom.map((r) => {
                           const x = row.rooms.find((y) => y.roomId === r.roomId);
-                          return <td key={r.roomId}>{x && x.status !== "locked" ? score(x.score) : "-"}</td>;
+                          return <td key={r.roomId}>{x && !neverOpened(x.status) ? score(x.score) : "-"}</td>;
                         })}
                       </tr>
                     ))}

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { todosOf } from "./OverviewPage";
+import { completionOf, todosOf } from "./OverviewPage";
 import type { CandidateListItem } from "./types";
 
 const NOW = Date.parse("2026-12-23T12:00:00Z");
@@ -26,4 +26,9 @@ it("da fare: report non letti, inviti fermi e inviti scaduti, in quest'ordine", 
 it("un invito scaduto non si ripete se la persona è già stata invitata di nuovo", () => {
   const rows = [person("vecchio", 10, { inviteUrl: null, email: "a@example.com" }), person("rifatto", 22, { email: "a@example.com" })];
   expect(todosOf(rows, new Set(), NOW)).toEqual([]);
+});
+
+it("tasso di completamento: le interrotte sono iniziate ma non completate", () => {
+  const rows = [person("a", 10, done), person("b", 10, { ...done, endedEarly: true }), person("c", 10, {})];
+  expect(completionOf(rows)).toMatchObject({ counts: { finished: 1, interrupted: 1, invited: 1 }, completion: 0.5 });
 });

@@ -3,10 +3,10 @@ import { api } from "./api";
 import { funnel, isConcluded, puzzleStats } from "./benchmark";
 import { settleInPool } from "./pool";
 import { gameKey, gameOptions } from "./customGames";
-import { ROLE_LABEL, mmss, shortDate } from "./format";
+import { ROLE_LABEL, mmss, shortDate, shownStatus } from "./format";
 import { loadSeen } from "./localstore";
 import { Link } from "./router";
-import type { CandidateDetail, CandidateListItem, CandidateStatus } from "./types";
+import type { CandidateDetail, CandidateListItem, ShownStatus } from "./types";
 import { Onboarding } from "./Onboarding";
 import { ErrorBox, Loader, StatusBadge, latestDate, relDate, focusOnMount } from "./ui";
 
@@ -164,21 +164,23 @@ function HardPuzzles({ rows }: { rows: CandidateListItem[] }) {
   );
 }
 
-const STATUS_COLOR: Record<CandidateStatus, string> = {
+const STATUS_COLOR: Record<ShownStatus, string> = {
   invited: "var(--se-track)",
   consented: "#7b98c4",
   playing: "var(--se-lamp)",
   finished: "var(--se-blue)",
+  interrupted: "#8a5a9c",
   expired: "var(--se-ink)",
 };
-const STATUS_NAME: Record<CandidateStatus, string> = {
+const STATUS_NAME: Record<ShownStatus, string> = {
   invited: "Invitati",
   consented: "Consenso dato",
   playing: "In gioco",
   finished: "Completati",
+  interrupted: "Interrotte",
   expired: "Tempo scaduto",
 };
-const ORDER: CandidateStatus[] = ["invited", "consented", "playing", "finished", "expired"];
+const ORDER: ShownStatus[] = ["invited", "consented", "playing", "finished", "interrupted", "expired"];
 const BINS = ["0-20%", "20-40%", "40-60%", "60-80%", "80-100%"];
 
 /** Punteggi percentuali delle sole partite chiuse, con media e conteggi per fascia. */
@@ -229,7 +231,7 @@ function ScoreDistribution({ counts, game }: { counts: number[]; game?: string }
   );
 }
 
-function StatusBar({ counts, total }: { counts: Record<CandidateStatus, number>; total: number }) {
+function StatusBar({ counts, total }: { counts: Record<ShownStatus, number>; total: number }) {
   const W = 420, H = 28;
   const widths = ORDER.map((s) => (total > 0 ? (counts[s] / total) * W : 0));
   return (
@@ -256,6 +258,14 @@ function StatusBar({ counts, total }: { counts: Record<CandidateStatus, number>;
       </ul>
     </>
   );
+}
+
+/** Conteggi per stato e quota di partite iniziate arrivate alla fine: le interrotte non contano come completate. */
+export function completionOf(rows: CandidateListItem[]) {
+  const counts: Record<ShownStatus, number> = { invited: 0, consented: 0, playing: 0, finished: 0, interrupted: 0, expired: 0 };
+  rows.forEach((c) => { counts[shownStatus(c)] += 1; });
+  const started = counts.playing + counts.finished + counts.interrupted + counts.expired;
+  return { counts, completion: started > 0 ? (counts.finished + counts.expired) / started : null };
 }
 
 export function OverviewPage() {
@@ -291,13 +301,9 @@ export function OverviewPage() {
   );
 
   const stats = useMemo(() => {
-    const counts: Record<CandidateStatus, number> = { invited: 0, consented: 0, playing: 0, finished: 0, expired: 0 };
-    shown.forEach((c) => { counts[c.status] = (counts[c.status] ?? 0) + 1; });
-    const started = counts.playing + counts.finished + counts.expired;
     const durs = shown.map((c) => c.durationSec).filter((d): d is number => d != null);
     return {
-      counts,
-      completion: started > 0 ? (counts.finished + counts.expired) / started : null,
+      ...completionOf(shown),
       avgDur: durs.length ? durs.reduce((a, b) => a + b, 0) / durs.length : null,
       recent: [...shown].sort((a, b) => latestDate(b).localeCompare(latestDate(a))).slice(0, 6),
     };
@@ -402,7 +408,7 @@ export function OverviewPage() {
                   <span className="co-caption co-block">{relDate(latestDate(c))}</span>
                 </span>
               </span>
-              <StatusBadge status={c.status} />
+              <StatusBadge status={c.status} endedEarly={c.endedEarly} />
             </li>
           ))}
         </ul>

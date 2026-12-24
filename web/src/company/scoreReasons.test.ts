@@ -45,6 +45,8 @@ describe("perché questo punteggio", () => {
   it("mostra punti e nota, e un messaggio se la partita non è conclusa", () => {
     const done = render(detail);
     expect(done).toContain("70 punti su 100");
+    expect(done).toContain("anche se la stanza non è stata aperta");
+    expect(done).toContain("Contano solo gli enigmi che il candidato ha visto");
     expect(done).toContain("Il punteggio è un supporto, decide una persona");
     const open = render({ ...detail, score: null });
     expect(open).toContain("La partita non è conclusa");

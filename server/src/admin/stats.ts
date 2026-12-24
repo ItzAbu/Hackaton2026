@@ -7,7 +7,7 @@ import { config } from "../config.js";
 import { prisma } from "../db/client.js";
 import { ROLES, getRoom, roleRoomIds } from "../rooms/catalog.js";
 import { isLegacySession } from "../services/game.js";
-import { gameResult } from "../services/results.js";
+import { endedEarlyWhere, gameResult } from "../services/results.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 // Il punteggio medio si calcola al massimo sulle ultime 2000 sessioni concluse (costo limitato).
@@ -62,12 +62,14 @@ export function fillSeries(
 }
 
 type Scope = { candidate?: Prisma.CandidateWhereInput };
-const completedWhere = (scope: Scope): Prisma.SessionWhereInput => ({
+const closedWhere = (scope: Scope): Prisma.SessionWhereInput => ({
   ...scope,
   startedAt: { not: null },
   finishedAt: { not: null },
   endReason: "finished",
 });
+// Le partite interrotte contano nelle medie ma non tra le completate
+const completedWhere = (scope: Scope): Prisma.SessionWhereInput => ({ ...closedWhere(scope), NOT: endedEarlyWhere });
 
 async function seriesFor(days: number, scope: Scope, withCompanies: boolean): Promise<SeriesPoint[]> {
   const from = periodStart(days);
@@ -78,7 +80,7 @@ async function seriesFor(days: number, scope: Scope, withCompanies: boolean): Pr
     prisma.candidate.findMany({ where: { ...candidateScope, createdAt: { gte: from } }, select: { createdAt: true } }),
     prisma.session.findMany({ where: { ...scope, startedAt: { gte: from } }, select: { startedAt: true } }),
     prisma.session.findMany({
-      where: { ...scope, endReason: "finished", finishedAt: { gte: from } },
+      where: { ...completedWhere(scope), finishedAt: { gte: from } },
       select: { finishedAt: true },
     }),
   ]);
@@ -92,7 +94,7 @@ async function seriesFor(days: number, scope: Scope, withCompanies: boolean): Pr
 /** Durata media (s) e punteggio medio (punti/massimo) sulle ultime sessioni concluse; per stanza e totale. */
 async function completedAverages(scope: Scope) {
   const sessions = await prisma.session.findMany({
-    where: completedWhere(scope),
+    where: closedWhere(scope),
     orderBy: { finishedAt: "desc" },
     take: SCORE_SAMPLE_LIMIT,
     select: {
@@ -251,11 +253,16 @@ async function loadCompanies(where: Prisma.CompanyWhereInput): Promise<CompanyRo
   // Una sola query: solo date e contatori di stato, nessun dato personale dei candidati.
   const candidates = await prisma.candidate.findMany({
     where: { companyId: { in: ids } },
-    select: { companyId: true, createdAt: true, session: { select: { startedAt: true, finishedAt: true, endReason: true } } },
+    select: { companyId: true, createdAt: true, session: { select: { startedAt: true, finishedAt: true } } },
   });
-  const acc = new Map<string, { invites: number; started: number; completed: number; last: number }>();
+  const completed = await prisma.candidate.groupBy({
+    by: ["companyId"],
+    where: { companyId: { in: ids }, session: { is: completedWhere({}) } },
+    _count: { _all: true },
+  });
+  const acc = new Map<string, { invites: number; started: number; last: number }>();
   for (const c of candidates) {
-    const a = acc.get(c.companyId) ?? { invites: 0, started: 0, completed: 0, last: 0 };
+    const a = acc.get(c.companyId) ?? { invites: 0, started: 0, last: 0 };
     a.invites++;
     a.last = Math.max(a.last, c.createdAt.getTime());
     const s = c.session;
@@ -263,10 +270,7 @@ async function loadCompanies(where: Prisma.CompanyWhereInput): Promise<CompanyRo
       a.started++;
       a.last = Math.max(a.last, s.startedAt.getTime());
     }
-    if (s?.finishedAt) {
-      if (s.endReason === "finished") a.completed++;
-      a.last = Math.max(a.last, s.finishedAt.getTime());
-    }
+    if (s?.finishedAt) a.last = Math.max(a.last, s.finishedAt.getTime());
     acc.set(c.companyId, a);
   }
   return companies.map((c) => {
@@ -278,7 +282,7 @@ async function loadCompanies(where: Prisma.CompanyWhereInput): Promise<CompanyRo
       createdAt: c.createdAt.toISOString(),
       invites: a?.invites ?? 0,
       started: a?.started ?? 0,
-      completed: a?.completed ?? 0,
+      completed: completed.find((x) => x.companyId === c.id)?._count._all ?? 0,
       lastActivityAt: a && a.last > 0 ? new Date(a.last).toISOString() : null,
       rating: c.review?.rating ?? null,
       closed: isClosed(c),

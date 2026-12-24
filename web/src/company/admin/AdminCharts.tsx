@@ -23,7 +23,7 @@ interface Line {
 const LINES: Line[] = [
   { key: "invites", name: "Inviti", color: "#0b1f4d" },
   { key: "started", name: "Iniziate", color: "#1565c0" },
-  { key: "completed", name: "Concluse", color: "#1c7a5c" },
+  { key: "completed", name: "Completate", color: "#1c7a5c" },
   { key: "companies", name: "Nuove aziende", color: "#9a5b00" },
 ];
 

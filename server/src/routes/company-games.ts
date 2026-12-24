@@ -9,7 +9,7 @@ import type { Room } from "../rooms/types.js";
 import { gameResult } from "../services/results.js";
 import { candidateStatus, closeExpiredSessions } from "../services/session.js";
 
-const STATUSES = ["invited", "consented", "playing", "finished", "expired"] as const;
+const STATUSES = ["invited", "consented", "playing", "finished", "interrupted", "expired"] as const;
 
 /** Dati pubblici di una stanza per l'azienda: mai domande o soluzioni. */
 export function roomView(room: Room) {
@@ -114,30 +114,31 @@ export async function companyGamesRoutes(app: FastifyInstance) {
     const rows = [];
     for (const c of list) {
       const session = c.session ? (closedNow.get(c.session.id) ?? c.session) : null;
+      const roomStates = session && closedNow.has(session.id)
+        ? await prisma.roomState.findMany({ where: { sessionId: session.id } })
+        : (c.session?.rooms ?? []);
+      const res = session?.startedAt ? gameResult(session, roomStates, c.session?.puzzles ?? []) : null;
       const status = candidateStatus(c, session);
-      if (q.status && status !== q.status) continue;
+      const endedEarly = res?.endedEarly ?? false;
+      if (q.status && (endedEarly ? "interrupted" : status) !== q.status) continue;
       let score: number | null = null;
       let rooms: { roomId: string; score: number; status: string }[] = [];
-      if (session?.startedAt && c.session) {
-        const roomStates = closedNow.has(session.id)
-          ? await prisma.roomState.findMany({ where: { sessionId: session.id } })
-          : c.session.rooms;
-        const res = gameResult(session, roomStates, c.session.puzzles);
+      if (res) {
         rooms = res.rooms.map((r) => ({ roomId: r.id, score: pct(r.score, r.maxScore), status: r.status }));
         for (const r of res.rooms) {
           const acc = roomAcc.get(r.id);
-          if (!acc || r.status === "locked") continue;
+          if (!acc || !r.startedAt) continue;
           acc.opened++;
           if (r.status === "solved") acc.solved++;
           acc.scores.push(pct(r.score, r.maxScore));
         }
-        if (session.finishedAt) {
+        if (session?.finishedAt) {
           score = pct(res.total, res.max);
           totals.push(score);
           for (const s of res.bySkill) skillPct.set(s.skill, [...(skillPct.get(s.skill) ?? []), pct(s.score, s.max)]);
         }
       }
-      rows.push({ candidateId: c.id, name: c.name, status, score, rooms });
+      rows.push({ candidateId: c.id, name: c.name, status, endedEarly, score, rooms });
     }
     return {
       role,
@@ -145,7 +146,7 @@ export async function companyGamesRoutes(app: FastifyInstance) {
         ? { otherVersions: await prisma.candidate.count({ where: { companyId: request.companyId, customGameId: q.customGameId, gameId: { not: gameId } } }) }
         : {}),
       candidates: rows.length,
-      completionRate: rows.length ? Math.round((1000 * rows.filter((r) => r.status === "finished").length) / rows.length) / 1000 : 0,
+      completionRate: rows.length ? Math.round((1000 * rows.filter((r) => r.status === "finished" && !r.endedEarly).length) / rows.length) / 1000 : 0,
       avgScore: avg(totals),
       bySkill: [...skillPct].map(([skill, xs]) => ({ skill, avg: avg(xs) })),
       byRoom: roomIds.map((id) => {

@@ -6,11 +6,11 @@ import { roleRoomIds } from "../rooms/catalog.js";
 import { customGameOf } from "../routes/custom-games.js";
 import { gameOf } from "../routes/play.js";
 import { isLegacySession } from "../services/game.js";
-import { gameResult } from "../services/results.js";
+import { endedEarlyWhere, gameResult } from "../services/results.js";
 import { candidateStatus, closeExpiredSessions } from "../services/session.js";
 
 export const CANDIDATES_PAGE_SIZE = 50;
-export type AdminCandidateStatus = "invited" | "consented" | "playing" | "finished" | "expired";
+export type AdminCandidateStatus = "invited" | "consented" | "playing" | "finished" | "interrupted" | "expired";
 
 export interface CandidatesFilter {
   companyId?: string;
@@ -19,7 +19,10 @@ export interface CandidatesFilter {
   page: number;
 }
 
-// Filtro di stato a livello di database (specchio di candidateStatus)
+// Conclusa dal candidato. endReason può essere null: `not` da solo escluderebbe quelle righe
+const closedByCandidate: Prisma.SessionWhereInput = { finishedAt: { not: null }, OR: [{ endReason: null }, { endReason: { not: "timeout" } }] };
+
+// Filtro di stato a livello di database (specchio di candidateStatus e di endedEarly)
 function statusWhere(status: AdminCandidateStatus): Prisma.CandidateWhereInput {
   switch (status) {
     case "invited":
@@ -31,10 +34,9 @@ function statusWhere(status: AdminCandidateStatus): Prisma.CandidateWhereInput {
     case "expired":
       return { session: { is: { finishedAt: { not: null }, endReason: "timeout" } } };
     case "finished":
-      // endReason può essere null: `not` da solo escluderebbe quelle righe
-      return {
-        session: { is: { finishedAt: { not: null }, OR: [{ endReason: null }, { endReason: { not: "timeout" } }] } },
-      };
+      return { session: { is: { ...closedByCandidate, NOT: endedEarlyWhere } } };
+    case "interrupted":
+      return { session: { is: { AND: [closedByCandidate, endedEarlyWhere] } } };
   }
 }
 
@@ -92,6 +94,7 @@ export async function listAdminCandidates(f: CandidatesFilter) {
       companyId: c.companyId,
       companyName: c.company.name,
       status: candidateStatus(c, session),
+      endedEarly: res?.endedEarly ?? false,
       levelReached: res?.levelReached ?? 0,
       ...(game && { customGame: { id: game.id, name: game.name } }),
       roomsSolved: legacy ? (res?.levelReached ?? 0) : (res?.rooms.filter((r) => r.status === "solved").length ?? 0),

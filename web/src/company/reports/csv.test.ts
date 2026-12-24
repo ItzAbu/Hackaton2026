@@ -80,7 +80,7 @@ describe("reportTable", () => {
     expect(toCsv(reportTable(report, candidates))).toBe(
       "\uFEFFRuolo;Nome;Email;Stato;Invitato il;Concluso il;Durata (min);Punteggio (%);Stanze superate;Stanza 1 - punteggio (%);Stanza 1 - stato\r\n" +
         "Sviluppatore;'=Mario;mario@example.com;completato;05/12/2026 09:30;05/12/2026 10:00;30,5;60;1;60;risolta\r\n" +
-        "Sviluppatore;Anna;;invitato;;;;;0;0;bloccata\r\n",
+        "Sviluppatore;Anna;;invitato;;;;;0;;bloccata\r\n",
     );
   });
 });

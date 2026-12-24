@@ -25,3 +25,7 @@ test("invito non iniziato: celle vuote o trattino, non zero", () => {
   expect([row[5], row[6], row[9]].every((x) => x == null)).toBe(true);
   expect([row[7], row[10]]).toEqual(["–", "–"]);
 });
+
+test("partita conclusa prima della fine: interrotta, non completata", () => {
+  expect(listTable([{ ...base, endedEarly: true }]).rows[0][3]).toBe("interrotta");
+});

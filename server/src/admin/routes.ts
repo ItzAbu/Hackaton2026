@@ -18,7 +18,7 @@ const companiesQuery = z.object({
 const candidatesQuery = z.object({
   companyId: z.string().trim().min(1).max(64).optional(),
   q: z.string().trim().max(100).optional().transform((v) => v || undefined),
-  status: z.enum(["invited", "consented", "playing", "finished", "expired"]).optional(),
+  status: z.enum(["invited", "consented", "playing", "finished", "interrupted", "expired"]).optional(),
   page: z.coerce.number().int().min(1).max(100000).default(1),
 });
 const reviewsQuery = z.object({

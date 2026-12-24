@@ -1,12 +1,15 @@
-import type { CandidateStatus, RoleId, TimelineEntry } from "./types";
+import type { CandidateStatus, RoleId, ShownStatus, TimelineEntry } from "./types";
 
-export const STATUS_LABEL: Record<CandidateStatus, string> = {
+export const STATUS_LABEL: Record<ShownStatus, string> = {
   invited: "invitato",
   consented: "consenso dato",
   playing: "in gioco",
   finished: "completato",
+  interrupted: "interrotta",
   expired: "tempo scaduto",
 };
+
+export const shownStatus = (c: { status: CandidateStatus; endedEarly?: boolean }): ShownStatus => (c.endedEarly ? "interrupted" : c.status);
 
 export function mmss(totalSec: number | null | undefined): string {
   if (totalSec == null) return "-";

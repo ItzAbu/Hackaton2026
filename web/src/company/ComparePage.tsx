@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { setFlag } from "./localstore";
 import { api } from "./api";
 import { gameKey, gameName } from "./customGames";
-import { STATUS_LABEL, mmss, pct, skillName } from "./format";
+import { earlyExit, totalPuzzles } from "./detail-facts";
+import { mmss, pct, skillName } from "./format";
 import { levelLabel, languageName } from "./rooms";
 import { Link } from "./router";
 import type { CandidateDetail } from "./types";
@@ -154,7 +155,7 @@ export function ComparePage() {
     const solved = details.map((d) => (d.puzzles ? d.puzzles.filter((p) => p.solved).length : null));
     out.push({
       label: "Enigmi risolti",
-      values: details.map((d, i) => (solved[i] == null ? null : `${solved[i]}/${d.puzzles?.length ?? 0}`)),
+      values: details.map((d, i) => (solved[i] == null ? null : `${solved[i]}/${totalPuzzles(d)}`)),
       best: bestOf(solved, "max"),
     });
     // Campi della versione 2: la riga compare solo se almeno una partita li ha.
@@ -248,8 +249,7 @@ export function ComparePage() {
                 <th scope="row">Stato</th>
                 {details.map((d) => (
                   <td key={d.candidate.id}>
-                    <StatusBadge status={d.candidate.status} />
-                    <span className="co-sr"> {STATUS_LABEL[d.candidate.status]}</span>
+                    <StatusBadge status={d.candidate.status} endedEarly={!!earlyExit(d)} />
                   </td>
                 ))}
               </tr>

@@ -107,7 +107,8 @@ describe("eventi e dettaglio candidato", () => {
     expect(b.rooms[1]).toMatchObject({ id: "junior-dev", status: "playing", solvedCount: 0, score: 0, maxScore: 300 });
     expect(b.rooms[2]).toMatchObject({ id: "mid-dev", status: "locked", startedAt: null, score: 0, maxScore: 0 });
 
-    expect(b.score.max).toBe(600);
+    // Il massimo è di tutta la partita, le competenze solo degli enigmi visti
+    expect(b.score.max).toBe(1800);
     expect(b.score.total).toBe(b.rooms[0].score);
     expect(b.score.bySkill.reduce((s: number, k: any) => s + k.max, 0)).toBe(600);
     expect(b.score.bySkill.reduce((s: number, k: any) => s + k.score, 0)).toBe(b.score.total);
@@ -163,7 +164,7 @@ describe("eventi e dettaglio candidato", () => {
     expect(b.language).toBeNull();
     expect(b.pauses).toEqual({ count: 0, totalSec: 0 });
     const list = (await get(app, "/api/candidates", auth)).json().candidates.find((x: any) => x.id === c.id);
-    expect(list).toMatchObject({ status: "finished", solvedCount: 2, totalPuzzles: 5, score: { total: 200, max: 500 }, levelReached: 0 });
+    expect(list).toMatchObject({ status: "finished", solvedCount: 2, totalPuzzles: 5, score: { total: 200, max: 500 }, levelReached: 0, roomsSolved: 0, roomsTotal: 1, endedEarly: true });
     void s;
   });
 

@@ -5,7 +5,6 @@ import type {
   AuthResponse,
   CandidateDetail,
   CandidateListItem,
-  CandidateStatus,
   Company,
   CreatedCandidate,
   CustomGame,
@@ -14,6 +13,7 @@ import type {
   Game,
   Report,
   RoleId,
+  ShownStatus,
 } from "./types";
 
 const TOKEN_KEY = "companyToken";
@@ -151,7 +151,7 @@ export const api = {
   previewCustomRoom: (draft: RoomDraft) => request<Room>("POST", "/company/custom-rooms/preview", { draft }),
   previewAnswer: (draft: RoomDraft, puzzleId: string, answer: Answer) =>
     request<{ correct: boolean }>("POST", "/company/custom-rooms/preview/answer", { draft, puzzleId, answer }),
-  report: (q: { role: RoleId; customGameId?: string; status?: CandidateStatus; from?: string; to?: string }) => {
+  report: (q: { role: RoleId; customGameId?: string; status?: ShownStatus; from?: string; to?: string }) => {
     const p = new URLSearchParams({ role: q.role });
     if (q.customGameId) p.set("customGameId", q.customGameId);
     if (q.status) p.set("status", q.status);

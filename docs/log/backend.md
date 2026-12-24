@@ -475,3 +475,7 @@ File: web/src/company/landing, web/src/company/DetailExtras.tsx
 ## 2026-12-24 12:22 - cervello
 Demo pubblica anche in inglese sul server: enigmi, aiuti, informativa. Solo nelle partite di prova; nessuna lingua inviata al server.
 File: server/src/rooms/demo/en.ts, server/src/routes/play.ts, server/src/services/consent.ts
+
+## 2026-12-24 12:28 - cervello
+Punteggio sul totale di tutte le stanze del gioco, anche mai aperte: chi esce prima non arriva più al 100%. Nuovo stato 'interrotta' in elenco, confronto, report, panoramica, CSV e admin.
+File: server/src/services/results.ts, server/src/routes, web/src/company

@@ -86,6 +86,7 @@ export interface AdminCandidate {
   customGame?: { id: string | null; name: string };
   roomsSolved: number;
   roomsTotal: number;
+  endedEarly: boolean;
   scorePct: number | null;
   createdAt: string;
   startedAt: string | null;

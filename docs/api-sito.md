@@ -195,7 +195,7 @@ e da quel momento l'utente apre l'area aziende con lo stesso account.
 Ogni azienda vede solo i propri candidati (già così: `/api/candidates` filtra per azienda). Il gestore della piattaforma vede tutti i candidati di tutte le aziende.
 - `GET /api/admin/candidates?companyId=&q=&status=&page=1` (token admin): 50 per pagina, dal più recente.
   200 `{ "candidates": [ { "id", "name", "email", "companyId", "companyName", "status", "levelReached", "language", "scorePct", "createdAt", "startedAt", "finishedAt" } ], "total", "page", "pageSize": 50 }`.
-  `q` cerca in nome, email e nome azienda (case-insensitive). `status`: invited|consented|playing|finished|expired. `scorePct` = punti/massimo per le partite concluse, altrimenti `null`.
+  `q` cerca in nome, email e nome azienda (case-insensitive). `status`: invited|consented|playing|finished|interrupted|expired; `interrupted` = righe con `endedEarly: true`, escluse da `finished`. `scorePct` = punti/massimo per le partite concluse, altrimenti `null`.
 - `GET /api/admin/companies/:id` aggiunge `candidatesCount`.
 Non c'è un dettaglio admin del singolo candidato: per i risultati completi resta l'area dell'azienda.
 
@@ -203,7 +203,7 @@ Non c'è un dettaglio admin del singolo candidato: per i risultati completi rest
 I campi completi sono in web/src/company/types.ts.
 - `GET /api/company/games`: i giochi disponibili (solo ruoli `available: true`), con stanze, durata, competenze e numero di candidati. Mai enigmi o soluzioni.
 - `GET /api/company/games/:role`: un gioco; 404 se il ruolo non è disponibile.
-- `GET /api/company/reports?role=&status=&from=&to=`: `{ role, candidates, completionRate, avgScore, bySkill, byRoom, rows }`. Punteggi in percentuale 0-100 (`null` senza partite concluse), `completionRate` da 0 a 1.
+- `GET /api/company/reports?role=&status=&from=&to=`: `{ role, candidates, completionRate, avgScore, bySkill, byRoom, rows }`. Punteggi in percentuale 0-100 (`null` senza partite concluse), `completionRate` da 0 a 1. Una partita conclusa prima della fine ha `endedEarly: true` e non conta come completata; `status=interrupted` le filtra e `finished` le esclude.
 
 ## Giochi composti dall'azienda (token azienda)
 Un gioco composto è un elenco ordinato di stanze già pronte dello stesso ruolo. L'invito ne salva una copia: modificare o archiviare il gioco non cambia gli inviti già creati.

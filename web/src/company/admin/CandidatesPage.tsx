@@ -1,16 +1,18 @@
 import { useEffect, useState } from "react";
 import { Loader, ErrorBox } from "../ui";
 import { Link } from "../router";
-import { adminApi, type AdminCandidate } from "./api";
+import { adminApi } from "./api";
 import { fDate, fInt, fPct } from "./fmt";
-import { roleName } from "../format";
+import { roleName, shownStatus } from "../format";
+import type { ShownStatus } from "../types";
 import { useFetch } from "./useFetch";
 
-const STATUS_LABEL: Record<AdminCandidate["status"], string> = {
+const STATUS_LABEL: Record<ShownStatus, string> = {
   invited: "Invitato",
   consented: "Consenso dato",
   playing: "In gioco",
-  finished: "Concluso",
+  finished: "Completato",
+  interrupted: "Interrotta",
   expired: "Tempo scaduto",
 };
 
@@ -136,7 +138,7 @@ export function CandidatesPage() {
                       <td>{c.email}</td>
                       <td><Link to={`/admin/companies/${c.companyId}`}>{c.companyName}</Link></td>
                       <td>{c.customGame?.name ?? roleName(c.role)}</td>
-                      <td><span className={`co-badge co-badge-${c.status}`}>{STATUS_LABEL[c.status]}</span></td>
+                      <td><span className={`co-badge co-badge-${shownStatus(c)}`}>{STATUS_LABEL[shownStatus(c)]}</span></td>
                       <td>{c.roomsTotal ? `${c.roomsSolved} su ${c.roomsTotal}` : "n.d."}</td>
                       <td>{c.language ?? "n.d."}</td>
                       <td>{fPct(c.scorePct)}</td>

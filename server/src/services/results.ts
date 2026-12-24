@@ -1,7 +1,7 @@
 // Risultati per le aziende: punteggi e stanze di una partita, sia v2 (5 stanze, enigmi estratti)
 // sia vecchia (stanza singola dev-1, trattata come una sola stanza di livello 1).
-import type { PuzzleState, RoomState, Session } from "@prisma/client";
-import { customFlag, getRoom, roleRoomIds, roomSummaryBase } from "../rooms/catalog.js";
+import type { Prisma, PuzzleState, RoomState, Session } from "@prisma/client";
+import { DEFAULT_ROOM_ID, customFlag, getRoom, roleRoomIds, roomSummaryBase } from "../rooms/catalog.js";
 import type { Puzzle, Room } from "../rooms/types.js";
 import { scoreGame, scoreSession, type SkillScore } from "../scoring/score.js";
 import type { RoomLike } from "../telemetry/stats.js";
@@ -30,6 +30,8 @@ export interface GameResult {
   byPuzzle: Record<string, { points: number; maxPoints: number }>;
   rooms: RoomResult[];
   levelReached: number;
+  /** conclusa dal candidato con stanze ancora da finire ("interrotta") */
+  endedEarly: boolean;
   /** enigmi della partita (tutte le stanze) e risolti */
   totalPuzzles: number;
   solvedCount: number;
@@ -47,6 +49,21 @@ const secs = (a: Date | null | undefined, b: Date | null | undefined) =>
 export const roleTotalPuzzles = (roleId: string) =>
   roleRoomIds(roleId).reduce((n, id) => n + roomSummaryBase(getRoom(id)!).puzzleCount, 0);
 export const ROLE_TOTAL_PUZZLES = roleTotalPuzzles("sviluppatore");
+
+const isEndedEarly = (s: Pick<Session, "finishedAt"> & { endReason?: string | null }, rooms: RoomResult[]) =>
+  !!s.finishedAt && s.endReason !== "timeout" && rooms.some((r) => r.status !== "solved" && r.status !== "timeout");
+
+/** Stessa regola di `endedEarly` per i conteggi nel database, da unire a una sessione chiusa e non scaduta. */
+export const endedEarlyWhere: Prisma.SessionWhereInput = {
+  OR: [
+    { rooms: { some: { status: { notIn: ["solved", "timeout"] } } } },
+    // Le partite vecchie non hanno stanze salvate: contano gli enigmi
+    {
+      roomId: DEFAULT_ROOM_ID,
+      OR: getRoom(DEFAULT_ROOM_ID)!.puzzles.map((p) => ({ puzzles: { none: { puzzleId: p.id, solvedAt: { not: null } } } })),
+    },
+  ],
+};
 
 export function gameResult(
   session: Pick<Session, "roomId" | "startedAt" | "finishedAt"> & { endReason?: string | null },
@@ -98,11 +115,13 @@ export function gameResult(
   });
   return {
     total: sc.total,
-    max: sc.max,
+    // Una stanza mai aperta conta per gli enigmi che avrebbe estratto (100 punti l'uno)
+    max: rooms.reduce((n, r) => n + (r.maxScore || r.totalPuzzles * 100), 0),
     bySkill: sc.bySkill,
     byPuzzle,
     rooms,
     levelReached,
+    endedEarly: isEndedEarly(session, rooms),
     totalPuzzles: roleTotalPuzzles(session.roomId),
     solvedCount: [...roomOfPuzzle.keys()].filter((pid) => solvedIds.has(pid)).length,
     view: { puzzles, scene: { props: areas.flatMap((a) => a.props) }, areas },
@@ -128,12 +147,14 @@ function legacyResult(
     byPuzzle: sc.byPuzzle,
     rooms: [],
     levelReached: allSolved ? 1 : 0,
+    endedEarly: false,
     totalPuzzles: room.puzzles.length,
     solvedCount,
     view: room,
     roomOfPuzzle: new Map(room.puzzles.map((p) => [p.id, room.id])),
   };
   r.rooms = legacyRooms(session, r);
+  r.endedEarly = isEndedEarly(session, r.rooms);
   return r;
 }
 

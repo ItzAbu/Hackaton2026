@@ -43,6 +43,9 @@ export const LANGUAGES: { id: string; name: string }[] = [
 export const languageName = (id: string | null | undefined): string | null =>
   id ? (LANGUAGES.find((l) => l.id === id)?.name ?? id) : null;
 
+/** Stanza mai aperta: il punteggio non c'è, non è zero. */
+export const neverOpened = (status: RoomStatus): boolean => status === "locked" || status === "available";
+
 export const ROOM_STATUS_LABEL: Record<RoomStatus, string> = {
   locked: "bloccata",
   available: "non iniziata",

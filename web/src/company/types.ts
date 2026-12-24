@@ -2,6 +2,8 @@
 import type { DraftProblem, RoomDraft } from "./room-editor/types";
 
 export type CandidateStatus = "invited" | "consented" | "playing" | "finished" | "expired";
+/** Stato mostrato: una partita conclusa prima della fine è "interrotta". */
+export type ShownStatus = CandidateStatus | "interrupted";
 
 export interface Company {
   id: string;
@@ -48,6 +50,10 @@ export interface CandidateListItem {
   score: { total: number; max: number } | null;
   /** Versione 2: livello più alto risolto (0 se nessuno). Assente nelle partite vecchie. */
   levelReached?: number;
+  roomsSolved?: number;
+  roomsTotal?: number;
+  /** Conclusa dal candidato con stanze ancora da finire. */
+  endedEarly?: boolean;
   role?: RoleId;
   customGame?: CustomGameInfo;
   /** Link d'invito, solo finché il candidato non ha iniziato. */
@@ -219,6 +225,7 @@ export interface ReportRow {
   candidateId: string;
   name: string;
   status: CandidateStatus;
+  endedEarly?: boolean;
   /** Percentuale 0-100, null se la partita non è conclusa. */
   score: number | null;
   rooms: { roomId: string; score: number; status: RoomStatus }[];

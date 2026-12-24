@@ -62,7 +62,8 @@ Crea un candidato e il suo link d'invito (uno per candidato, una sola partita).
 Elenco dei candidati dell'azienda, dal più recente.
 - Risposta `200`: `{ candidates: [...] }`
 - `status`: `invited` | `consented` | `playing` | `finished` | `expired` (tempo scaduto) 
-- `score`, `solvedCount`, `durationSec` sono `null` finché la sessione non è chiusa.
+- `score`, `solvedCount`, `durationSec` sono `null` finché la sessione non è chiusa. `score.max` conta tutte le stanze del gioco, anche mai aperte.
+- `roomsSolved`, `roomsTotal`: stanze risolte e totali. `endedEarly`: `true` se il candidato ha concluso con stanze ancora da finire; `status` resta `finished`.
 - Errori: `401 unauthorized`
 
 ```json
@@ -163,8 +164,8 @@ Significato delle metriche (solo **come si svolge il compito**, nessuna deduzion
 
 #### Aggiunte della versione 2 al dettaglio
 - `language`: linguaggio scelto (o `null` se non ancora iniziata); `pauses: { count, totalSec }`.
-- `rooms: [{ id, level, title, status, startedAt, finishedAt, durationSec, solvedCount, totalPuzzles, score, maxScore }]` in ordine di livello; `score` e `maxScore` sono la somma degli enigmi estratti in quella stanza. `levelReached`: livello più alto risolto (0 se nessuno).
-- Ogni elemento di `puzzles` ha anche `roomId`. Il punteggio totale e quello per competenza sommano gli enigmi effettivamente estratti (massimo = 100 × enigmi estratti).
+- `rooms: [{ id, level, title, status, startedAt, finishedAt, durationSec, solvedCount, totalPuzzles, score, maxScore }]` in ordine di livello; `score` e `maxScore` sono la somma degli enigmi estratti in quella stanza (0 se mai aperta). `levelReached`: livello più alto risolto (0 se nessuno).
+- Ogni elemento di `puzzles` ha anche `roomId`. Il massimo totale è di tutta la partita: una stanza mai aperta vale 100 × enigmi che avrebbe estratto. Quello per competenza conta solo gli enigmi estratti.
 - Nell'elenco `GET /candidates` ogni candidato ha anche `levelReached`.
 
 ### DELETE `/candidates/:id`

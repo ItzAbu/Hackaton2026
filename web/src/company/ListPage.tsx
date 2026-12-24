@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { api } from "./api";
 import { gameKey, gameName, gameOptions } from "./customGames";
-import { STATUS_LABEL, mmss, shortDate } from "./format";
+import { STATUS_LABEL, mmss, shortDate, shownStatus } from "./format";
 import { isConcluded, rankMap } from "./benchmark";
 import { InvitePanel } from "./InvitePanel";
 import { copyText } from "./InviteCard";
@@ -13,7 +13,7 @@ import { downloadCsv, toCsv } from "./reports/csv";
 import { levelLabel } from "./rooms";
 import { navigate } from "./router";
 import { useGames } from "./useGames";
-import type { CandidateListItem, CandidateStatus, CreatedCandidate } from "./types";
+import type { CandidateListItem, CreatedCandidate, ShownStatus } from "./types";
 import { ErrorBox, Loader, Progress, StatusBadge, latestDate, useToast } from "./ui";
 
 const SORTS = ["recent", "score", "duration", "name", "rank", "level"] as const;
@@ -53,8 +53,8 @@ export function ListPage() {
 
   // Filtri e ordine stanno nell'indirizzo (stato, filtro, ordine): restano con Indietro e ricarica.
   const [query, setQuery] = useState(() => rememberedQuery(filterSearch(params.get("stato"), params.get("filtro"), params.get("ordine"))));
-  const [statusFilter, setStatusFilter] = useState<CandidateStatus | "all">(() => {
-    const s = params.get("stato") as CandidateStatus;
+  const [statusFilter, setStatusFilter] = useState<ShownStatus | "all">(() => {
+    const s = params.get("stato") as ShownStatus;
     return s in STATUS_LABEL ? s : "all";
   });
   const [sort, setSort] = useState<SortKey>(() => SORTS.find((s) => s === params.get("ordine")) ?? "recent");
@@ -138,7 +138,7 @@ export function ListPage() {
     const q = query.trim().toLowerCase();
     let list = (rows ?? []).filter(
       (c) =>
-        (statusFilter === "all" || c.status === statusFilter) &&
+        (statusFilter === "all" || shownStatus(c) === statusFilter) &&
         (roleFilter === "all" || gameKey(c) === roleFilter) &&
         (!q || c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q)),
     );
@@ -243,9 +243,9 @@ export function ListPage() {
               </label>
               <label className="co-field">
                 <span>Stato</span>
-                <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as CandidateStatus | "all")}>
+                <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as ShownStatus | "all")}>
                   <option value="all">Tutti</option>
-                  {(Object.keys(STATUS_LABEL) as CandidateStatus[]).map((s) => (
+                  {(Object.keys(STATUS_LABEL) as ShownStatus[]).map((s) => (
                     <option key={s} value={s}>{STATUS_LABEL[s]}</option>
                   ))}
                 </select>
@@ -374,7 +374,7 @@ export function ListPage() {
                             </span>
                           </td>
                           <td data-label="Stato">
-                            <StatusBadge status={c.status} />
+                            <StatusBadge status={c.status} endedEarly={c.endedEarly} />
                             {c.inviteUrl && (
                               <button
                                 type="button"
