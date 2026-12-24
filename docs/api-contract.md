@@ -372,3 +372,29 @@ Pubblicazione di SkillEscape come "agent site" per la Open Agentic Web Challenge
 | POST `/api/agentic/byok/chat/completions` | il nostro sito | proxy verso un router permesso con la chiave del visitatore, mai la nostra |
 
 Errori nuovi: 503 `llm_not_configured`, 429 `budget_exhausted`, 502 `upstream_error`, 504 `upstream_timeout`. La guida crea giochi solo con l'endpoint esistente `POST /company/custom-games`, dopo la conferma dell'azienda.
+
+## Versione 4: decisione, richieste, registro, tempo in più (24/12/2026)
+
+Tutte le rotte `/candidates/...` richiedono l'accesso azienda e rispondono `404 not_found` per un candidato di un'altra azienda. Le partite demo (`@demo.invalid`) sono escluse: `409 conflict`.
+
+### Decisione umana
+- PUT `/candidates/:id/decision` `{ outcome: "advance" | "hold" | "stop", reason }` (motivo obbligatorio, 3-500 caratteri) → `200 { decision }`. `409 conflict` se la prova non è conclusa. Sovrascrive la precedente.
+- DELETE `/candidates/:id/decision` → `204`.
+- `decision: { outcome, reason, decidedBy, decidedAt } | null` nel dettaglio (dentro `candidate`); nell'elenco `decision: outcome | null`.
+- Il server non propone mai un esito e il candidato non la vede nel portale.
+
+### Richieste del candidato
+- `CandidateRequest = { kind: "review" | "deletion", status: "open" | "done", createdAt, closedAt }`, al massimo una aperta per tipo.
+- POST `/play/:token/requests` `{ kind }` → `201 { request }`; già aperta: `200` con quella. Serve il consenso dato; `review` solo a prova conclusa (`409`). GET `/play/:token/requests` → `{ requests }`. Funzionano anche a prova conclusa.
+- Dal portale: POST `/candidate/invites/:id/requests`, stesse regole; ogni invito ha `requests`.
+- Azienda: `requests` nell'elenco e nel dettaglio (dentro `candidate`). POST `/candidates/:id/requests/review/close` → `200 { request }`. Quella di cancellazione si chiude solo cancellando il candidato (`DELETE /candidates/:id`), che resta un'azione di una persona.
+
+### Registro degli accessi
+- GET `/candidates/:id/access` → `{ entries: [{ actor, action, at }] }`, dalla più recente, max 200.
+- `action`: `view` (una volta all'ora per persona), `decision`, `decision_removed`, `request_closed`, `extra_time`, `renew`, `send`. Lo scrive il server, mai il client. Un errore nel registro non blocca la richiesta ma finisce nei log.
+
+### Tempo in più
+- `extraTimePct: 0 | 25 | 50` in POST `/candidates` (di partenza 0) e PATCH `/candidates/:id` `{ extraTimePct }` → `200` come la creazione; `409` se la prova è iniziata.
+- Allunga il tempo di ogni stanza e della partita. Tutti i tempi dati al client (`timeSec`, `timeLimitSec`, `remainingSec`) lo comprendono già. Non cambia il punteggio.
+- `extraTimePct` nell'elenco, nel dettaglio (dentro `candidate`) e nel CSV, accanto al risultato. Il motivo non si chiede mai.
+

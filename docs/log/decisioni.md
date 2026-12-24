@@ -193,3 +193,9 @@ Piano dell'utente (SkillEscape_piano_completo.md), via libera a fare tutto duran
 - La VR non è più una differenza tra i piani: il gioco la offre già a chiunque abbia un visore. Tolta da listino, pagina Guadagni e domande frequenti; sul sito si dice "in prova", perché finora è stata provata solo con un visore simulato.
 - La roadmap pubblica parte da "Già disponibile" (due giochi, computer e telefono, VR in prova). Le date delle altre tappe non cambiano.
 - La pagina Privacy pubblica elenca tutti i dati di docs/dati.md, versioni 2 e 3 comprese, come l'informativa del gioco.
+
+## 2026-12-24 (notte) - via dell'utente a tutta la lista
+L'utente dà carta bianca ("fai tutto quello che è nella lista", "anche impara giocando") e va a dormire. Per ora partecipa solo l'utente, quindi il suo ok vale come accordo. Decide il cervello, seguendo i consigli già scritti nel backlog:
+- **Impara giocando**: due lezioni (elettricista e rete), tutto nel browser. Contratto in docs/impara.md.
+- **Decisione umana, richieste del candidato, registro degli accessi, tempo in più**: contratto "Versione 4", dati in docs/dati.md, informativa nuova.
+- Restano fuori: sito in rete pubblica, consegna su Devpost, spese, email a persone vere, testi legali dati per definitivi.

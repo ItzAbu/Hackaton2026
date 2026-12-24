@@ -310,3 +310,7 @@ File: docs/ripresa.md, docs/proposte/impara-giocando.md, CLAUDE.md
 ## 2026-12-24 23:02 - cervello (cloud)
 Ricontrollo completo in cloud sul commit ed100e3, tutto verde; note su JWT_SECRET e script di setup in ripresa.md e cosa-resta.md
 File: docs/ripresa.md, docs/agentic-web/cosa-resta.md
+
+## 2026-12-24 23:26 - cervello
+Contratti per Impara giocando e versione 4 (decisione, richieste, registro, tempo in più)
+File: docs/impara.md, docs/api-contract.md, docs/dati.md, web/src/learn/types.ts

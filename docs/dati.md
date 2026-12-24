@@ -104,3 +104,20 @@ Proposta del team backend del 17/12/2026: **da confermare con il frontend** (reg
 - La conversazione precedente non passa alle reti di altri siti: ricevono solo la richiesta che la guida scrive per loro. Il visitatore legge, prima della prima domanda, che risponde un'IA e può sbagliare.
 - Le reti di altri siti si caricano solo con il consenso del visitatore e girano nel suo browser; non ricevono la chiave né i dati privati della sessione. Se il sito offre dati agli agenti, dopo il consenso il browser apre una sua pagina nascosta: come in una visita normale, quel sito vede l'indirizzo IP e può usare i suoi cookie. A noi non arriva nulla di tutto questo.
 - Il catalogo pubblico delle stanze (MCP) dà solo titoli, livelli, tempi e competenze: mai domande, soluzioni o aiuti.
+
+## Impara giocando (24/12/2026, via dell'utente)
+
+| Dato | Chi lo fornisce | Scopo | Conservazione |
+| --- | --- | --- | --- |
+| Avanzamento delle lezioni: passo raggiunto, esito, date dei ripassi | chi usa `/impara` | riprendere la lezione e proporre il ripasso | solo nel suo browser (localStorage `skillescape.learn`) finché non lo cancella; mai inviato al server, l'azienda non lo vede |
+
+## Aggiunte della versione 4 (24/12/2026, via dell'utente a tutta la lista del backlog)
+
+Valgono dall'informativa `2026-12-25-v5`.
+
+| Dato | Chi lo fornisce | Scopo | Conservazione |
+| --- | --- | --- | --- |
+| Decisione (`Decision`): esito (avanti, in attesa, non prosegue), motivo breve, email di chi ha deciso, data | l'azienda | documentare che decide una persona; il sistema non propone mai un esito | insieme alla partita: si cancella con il candidato |
+| Richieste del candidato (`CandidateRequest`): tipo (revisione, cancellazione), data, stato, data di chiusura. Nessun testo libero | il candidato | esercitare i diritti scritti nell'informativa. Cancella una persona, non il sistema | come la partita |
+| Registro degli accessi (`AccessLog`): chi (email), quale candidato, azione, data | scritto dal server | sapere chi ha visto o usato i dati di un candidato | 180 giorni, o prima se il candidato si cancella |
+| Tempo in più dell'invito: 0, 25 o 50% | l'azienda | dare più tempo a chi lo chiede. **Il motivo non si chiede e non si salva** | come l'invito |
