@@ -7,7 +7,7 @@ Consegna su Devpost entro l'**11 gennaio 2027 alle 17:00** (ora italiana); megli
 - **Un altro sito ci usa:** `tools/bacheca-lavoro`, bacheca inventata con il programma ufficiale. Il nostro motore carica 278 reti su 283 dell'elenco ufficiale.
 - **Fiducia:** si vede il testo esatto prima che esca, email e telefoni si tolgono, conferma prima di ogni azione.
 - **Modello:** pronto per GPT-5 mini su Azure ([deploy.md](../deploy.md)), con limiti di spesa e interruttore nell'admin. Mai provato con il modello vero.
-- **Controlli del 24/12 sul commit 9cbe924:** controllo ufficiale PASS da `/guida`, dall'URL della rete e dalla home (in locale, con un fornitore finto che segue le regole di Azure); prova nel browser 7 su 7 ([prove.md](prove.md)); test del server 2106 su 2106.
+- **Controlli del 24/12 (sera) sul commit 762f5ce:** controllo ufficiale PASS da `/guida`, dall'URL della rete e dalla home (in locale, con un fornitore finto che segue le regole di Azure); prova nel browser 7 su 7 ([prove.md](prove.md)); test del server 2168 su 2168, del web 782 su 782; elenco ufficiale aggiornato al 24/12 riletto, sopra la soglia del 95%.
 
 ## Da fare per la consegna, in ordine
 1. ~~Unire il branch a `main`~~: fatto il 23/12, su richiesta dell'utente.

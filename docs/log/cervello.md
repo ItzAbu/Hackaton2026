@@ -298,3 +298,7 @@ File: server/src/rooms/role-elettricista/rooms.ts, server/src/rooms/network/plac
 ## 2026-12-24 19:30 - cervello
 Domande a scelta: ogni errore toglie i punti divisi per le altre risposte (scelta dell'utente), una risposta già sbagliata non si rimanda. Inviti scaduti rinnovabili. Rete configurabile nel visore. Corretto il conteggio dei limiti con richieste simultanee
 File: server/src/scoring/score.ts, server/src/routes/candidates.ts, web/src/game/puzzles/vr/vrLan.ts, server/src/middleware/rate-limit-store.ts
+
+## 2026-12-24 20:20 - cervello
+Controlli rifatti sul commit 762f5ce: controllo ufficiale PASS da tre indirizzi (repository della gara aggiornato, 183e406), prova nel browser 7 su 7, test e tipi puliti
+File: docs/agentic-web/cosa-resta.md, .gitignore
