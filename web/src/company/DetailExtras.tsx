@@ -1,13 +1,16 @@
 import { useMemo, useState, type CSSProperties } from "react";
-import { buildFacts, roomStatusText } from "./detail-facts";
+import { buildFacts, roomStatusText, solvedRooms } from "./detail-facts";
+import { puzzlesCount } from "./customGames";
 import { buildInsights } from "./insights";
 import { buildInterviewQuestions } from "./interview";
 import { clearNotes, loadNotes, saveNotes } from "./localstore";
 import { buildLine } from "./line";
-import { detailRoomTitle, neverOpened } from "./rooms";
+import { neverOpened } from "./rooms";
 import { mmss, mmssMs, shortDate } from "./format";
+import { MIN_PUZZLES, skillAreas } from "./scoreReasons";
 import type { CandidateDetail } from "./types";
 import type { Lang } from "../lang";
+import { Progress } from "./ui";
 
 const cssVars = (v: Record<string, string | number>) => v as CSSProperties;
 
@@ -16,7 +19,7 @@ const STATUS_EN: Record<string, string> = { solved: "solved", timeout: "time ran
 // Percorso nelle stanze: la linea della partita. Nascosto se la risposta non ha stanze. L'inglese serve solo all'esempio della home.
 export function RoomsPath({ data, lang = "it" }: { data: CandidateDetail; lang?: Lang }) {
   const t = (it: string, en: string) => (lang === "en" ? en : it);
-  const { levelReached, session } = data;
+  const { session } = data;
   const line = useMemo(() => buildLine(data), [data]);
   const n = line.rooms.length;
   if (n === 0) return null;
@@ -29,13 +32,7 @@ export function RoomsPath({ data, lang = "it" }: { data: CandidateDetail; lang?:
           <p className="co-muted">{lang === "en" ? "" : `${shortDate(session.startedAt)}, `}{mmss(session.durationSec)} {t("su", "of")} {mmss(session.timeLimitSec)}</p>
         )}
       </header>
-      {data.candidate.customGame ? (
-        <p className="co-muted">Stanze risolte: {line.rooms.filter((r) => r.room.status === "solved").length} su {n}</p>
-      ) : levelReached != null && (
-        <p className="co-muted">
-          {t("Livello raggiunto", "Level reached")}: {levelReached > 0 ? `${levelReached}/${n}, ${detailRoomTitle(data, levelReached)}` : t("nessuna stanza risolta", "no room solved")}
-        </p>
-      )}
+      <p className="co-muted">{t("Stanze risolte", "Rooms solved")}: {solvedRooms(data)} {t("su", "of")} {n}</p>
       <ol className="co-line" style={cssVars({ "--levels": line.lanes, "--rooms": n })}>
         {line.rooms.map(({ room, share, run, dots: marks }) => {
           const off = neverOpened(room.status);
@@ -78,6 +75,24 @@ export function RoomsPath({ data, lang = "it" }: { data: CandidateDetail; lang?:
   );
 }
 
+/** Punti per competenza, con il numero di enigmi. `english`: nomi tradotti, solo per l'esempio della home. */
+export function SkillBars({ data, english }: { data: CandidateDetail; english?: Record<string, string> }) {
+  return (
+    <div className="co-skillbars">
+      {skillAreas(data).map(({ skill, score, max, puzzles }) => (
+        <div key={skill} className="co-skillrow">
+          <span>
+            {english?.[skill] ?? skill}
+            <span className="co-caption co-block">{english ? `${puzzles.length} puzzles` : puzzlesCount(puzzles.length)}</span>
+          </span>
+          <Progress value={score} max={max} label={`${english ? "Skill" : "Competenza"} ${english?.[skill] ?? skill}`} />
+          <span>{score}/{max}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export interface Indicator { label: string; value: string; tip?: string }
 
 // Come si è svolta la prova: fatti registrati, da chiarire con il candidato.
@@ -115,7 +130,7 @@ export function InsightsCard({ data }: { data: CandidateDetail }) {
         <div>
           <h3 className="co-caption">Punti forti</h3>
           {strengths.length === 0 ? (
-            <p className="co-muted">Nessun elemento sopra la soglia del 70% in questa prova.</p>
+            <p className="co-muted">Nessuna competenza sopra il 70% dei punti in questa prova.</p>
           ) : (
             <ul className="co-bullets">{strengths.map((t) => <li key={t}>{t}</li>)}</ul>
           )}
@@ -129,7 +144,7 @@ export function InsightsCard({ data }: { data: CandidateDetail }) {
           )}
         </div>
       </div>
-      <p className="co-caption co-top">Riassunto automatico dei risultati: da verificare nel colloquio.</p>
+      <p className="co-caption co-top">Riassunto automatico, da verificare nel colloquio. Le competenze con meno di {MIN_PUZZLES} enigmi non compaiono: la base è troppo piccola.</p>
     </section>
   );
 }

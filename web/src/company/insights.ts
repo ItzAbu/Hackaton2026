@@ -1,8 +1,8 @@
 // Sintesi della prova: frasi descrittive SOLO sul compito svolto.
 // Niente giudizi su carattere, emozioni o idoneità: decide una persona (docs/dati.md).
+import { puzzlesCount, roomsCount } from "./customGames";
 import { totalPuzzles } from "./detail-facts";
-import { skillName as niceSkill } from "./format";
-import { DEV_ROOMS, detailRoomTitle } from "./rooms";
+import { MIN_PUZZLES, skillAreas } from "./scoreReasons";
 import type { CandidateDetail, PuzzleResult } from "./types";
 
 // Argomento degli enigmi della vecchia stanza dev-1 (docs/room-schema.md). Gli enigmi estratti
@@ -20,8 +20,6 @@ export interface Insights {
   toExplore: string[];
 }
 
-// Dentro una frase la competenza va in minuscolo ("lettura del codice").
-const skillName = (s: string) => { const n = niceSkill(s); return /^.[A-Z]/.test(n) ? n : n.charAt(0).toLowerCase() + n.slice(1); }; // "SQL" resta maiuscolo
 const isOld = (id: string) => /^p\d+$/.test(id);
 
 // "l'enigma 3 (argomento)" per la stanza vecchia, "l'enigma «titolo» (livello 3)" per quelli estratti.
@@ -39,37 +37,24 @@ export function buildInsights(d: CandidateDetail): Insights {
   const { score, puzzles, metrics } = d;
   if (!score) return { strengths, toExplore };
 
-  for (const s of score.bySkill) {
-    if (s.max <= 0) continue;
+  for (const s of skillAreas(d)) {
+    if (s.puzzles.length < MIN_PUZZLES || s.max <= 0) continue;
     const f = s.score / s.max;
-    const txt = `${s.score} punti su ${s.max} (${Math.round(f * 100)}%)`;
-    if (f >= 0.7) strengths.push(`Competenza ${skillName(s.skill)}: ${txt}.`);
-    else if (f < 0.5) toExplore.push(`Competenza ${skillName(s.skill)}: ${txt}.`);
+    const txt = `${s.skill}: ${s.score} punti su ${s.max} (${Math.round(f * 100)}%) in ${puzzlesCount(s.puzzles.length)}.`;
+    if (f >= 0.7) strengths.push(txt);
+    else if (f < 0.5) toExplore.push(txt);
+    if (s.puzzles.every((p) => p.solved && p.attempts <= 2)) {
+      strengths.push(`${s.skill}: tutti gli enigmi risolti al primo o secondo tentativo.`);
+    }
   }
 
-  // Livello raggiunto (versione 2, 5 stanze, 2 nella demo).
-  const lv = d.levelReached;
-  if (d.candidate.customGame) {
-    // Gioco composto: il livello non dice quante stanze sono state risolte, si contano
-    const rooms = d.rooms ?? [];
-    const open = rooms.filter((r) => r.status !== "solved").map((r) => r.title);
-    if (open.length > 0) toExplore.push(`Stanze non risolte: ${open.length} su ${rooms.length} (${open.join(", ")}).`);
-    else if (rooms.length > 0) strengths.push(rooms.length === 1 ? `Ha risolto la stanza ${rooms[0].title}.` : `Ha risolto tutte le ${rooms.length} stanze.`);
-  } else if (lv != null) {
-    const last = d.rooms?.[0]?.id?.startsWith("demo-") ? d.rooms.length : DEV_ROOMS.length;
-    if (lv >= last) strengths.push(`Ha risolto tutte le ${last} stanze, fino a ${detailRoomTitle(d, last)}.`);
-    else if (lv >= 3) strengths.push(`Ha raggiunto il livello ${lv} su ${last} (${detailRoomTitle(d, lv)}).`);
-    else toExplore.push(lv === 0 ? "Non ha risolto nessuna stanza." : `Si è fermato al livello ${lv} su ${last} (${detailRoomTitle(d, lv)}).`);
-  }
+  // Una stanza scaduta non ferma la partita: le risolte si contano, il livello più alto non basta
+  const rooms = d.rooms ?? [];
+  const open = rooms.filter((r) => r.status !== "solved").map((r) => r.title);
+  if (open.length > 0) toExplore.push(`Ha risolto ${roomsCount(rooms.length - open.length)} su ${rooms.length}. Non risolte: ${open.join(", ")}.`);
+  else if (rooms.length > 0) strengths.push(rooms.length === 1 ? `Ha risolto la stanza ${rooms[0].title}.` : `Ha risolto tutte le ${rooms.length} stanze.`);
 
   if (puzzles && puzzles.length > 0) {
-    const skills = [...new Set(puzzles.map((p) => p.skill))];
-    for (const sk of skills) {
-      const group = puzzles.filter((p) => p.skill === sk);
-      if (group.length >= 2 && group.every((p) => p.solved && p.attempts <= 2)) {
-        strengths.push(`Ha risolto tutti gli enigmi di ${skillName(sk)} al primo o secondo tentativo.`);
-      }
-    }
     for (const p of puzzles) {
       if (!p.solved) {
         toExplore.push(`Non ha risolto ${labelOf(p)}.`);

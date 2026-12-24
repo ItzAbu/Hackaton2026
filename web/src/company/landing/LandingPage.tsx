@@ -1,14 +1,12 @@
 import { useEffect, useState } from "react";
 import "./landing.css";
 import { usePageLang, type Lang } from "../../lang";
-import { RoomsPath } from "../DetailExtras";
-import { skillName } from "../format";
+import { RoomsPath, SkillBars } from "../DetailExtras";
 import { buildInterviewQuestions } from "../interview";
 import { PLANS, type Plan } from "../plans";
 import { Link } from "../router";
-import { Progress } from "../ui";
 import { EXAMPLE } from "./example";
-import { EXAMPLE_EN, QUESTIONS_EN, SKILLS_EN } from "./exampleEn";
+import { EXAMPLE_EN, AREAS_EN, QUESTIONS_EN } from "./exampleEn";
 import { FAQ, FAQ_EN } from "./faq";
 import { GAMES, SITE_IMAGE } from "./games";
 import { LandingFooter, LandingNav, REGISTER } from "./parts";
@@ -40,7 +38,6 @@ function SampleReport({ t, lang }: { t: HomeTexts["report"]; lang: Lang }) {
   const en = lang === "en";
   const example = en ? EXAMPLE_EN : EXAMPLE;
   const score = example.score!;
-  const skill = (id: string) => (en ? SKILLS_EN[id] : skillName(id));
   return (
     <div className="lp-sheet lp-report-page">
       <p className="lp-report-name">{example.candidate.name} <span className="lp-tag">{t.tag}</span></p>
@@ -50,15 +47,7 @@ function SampleReport({ t, lang }: { t: HomeTexts["report"]; lang: Lang }) {
           <h3 className="co-h2" id="lp-h-score">{en ? "Score" : "Punteggio"}</h3>
           <p className="co-score-big">{score.total}<span> / {score.max}</span></p>
           <p>{t.score}</p>
-          <div className="co-skillbars">
-            {score.bySkill.map((s) => (
-              <div key={s.skill} className="co-skillrow">
-                <span>{skill(s.skill)}</span>
-                <Progress value={s.score} max={s.max} label={`${en ? "Skill" : "Competenza"} ${skill(s.skill)}`} />
-                <span>{s.score}/{s.max}</span>
-              </div>
-            ))}
-          </div>
+          <SkillBars data={example} english={en ? AREAS_EN : undefined} />
         </section>
         <section aria-labelledby="lp-h-q">
           <h3 className="co-h2" id="lp-h-q">{en ? "Suggested interview questions" : "Domande suggerite per il colloquio"}</h3>

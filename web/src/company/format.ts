@@ -1,4 +1,4 @@
-import type { CandidateStatus, RoleId, ShownStatus, TimelineEntry } from "./types";
+import type { CandidateStatus, RoleId, ShownStatus } from "./types";
 
 export const STATUS_LABEL: Record<ShownStatus, string> = {
   invited: "invitato",
@@ -30,34 +30,6 @@ export function num(v: number | null | undefined, digits = 2): string {
 export function dateTime(iso: string | null | undefined): string {
   if (!iso) return "-";
   return new Date(iso).toLocaleString("it-IT");
-}
-
-export function describeEvent(e: TimelineEntry): string {
-  const p = e.puzzleId ?? "?";
-  switch (e.type) {
-    case "room_enter":
-      return "Entrato nella stanza";
-    case "room_exit": {
-      const why: Record<string, string> = { solved: "stanza risolta", timeout: "tempo scaduto", exit: "uscita" };
-      return `Uscito dalla stanza (${why[e.reason ?? ""] ?? e.reason ?? "uscita"})`;
-    }
-    case "puzzle_open":
-      return `Aperto enigma ${p}`;
-    case "puzzle_close":
-      return `Chiuso enigma ${p}`;
-    case "answer_submit":
-      return e.correct
-        ? `Risposta corretta a ${p} (tentativo ${e.attempt ?? "?"})`
-        : `Risposta errata a ${p} (tentativo ${e.attempt ?? "?"})`;
-    case "hint_request":
-      return `Chiesto aiuto ${e.hintNumber ?? "?"} su ${p}`;
-    case "focus_lost":
-      return `Finestra lasciata per ${Math.round((e.durationMs ?? 0) / 1000)} s`;
-    case "paste":
-      return `Incollati ${e.chars ?? 0} caratteri in ${p}`;
-    default:
-      return e.type;
-  }
 }
 
 // Nomi leggibili delle competenze (mappa unica); se manca, resta il nome grezzo.

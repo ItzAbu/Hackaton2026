@@ -91,6 +91,8 @@ export interface SessionInfo {
   endReason: string | null;
   consentVersion: string;
   device: { class: string; screenBand: string; avgFps: number } | null;
+  /** Finita prima perché il candidato non è rientrato nello schermo intero. */
+  closedOutside?: boolean;
 }
 
 export interface SkillScore {
@@ -136,6 +138,7 @@ export interface Metrics {
 export interface TimelineEntry {
   t: number;
   type: string;
+  roomId?: string;
   puzzleId?: string;
   correct?: boolean;
   attempt?: number;

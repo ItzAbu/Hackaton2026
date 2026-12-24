@@ -2,7 +2,6 @@
 import { gameName } from "./customGames";
 import { STATUS_LABEL, shownStatus } from "./format";
 import { formatDate, type CsvTable } from "./reports/csv";
-import { levelLabel } from "./rooms";
 import type { CandidateListItem } from "./types";
 
 /** Invitato o solo consenso: la partita non è iniziata, niente conteggi. */
@@ -10,7 +9,7 @@ export const notStarted = (c: { status: string }): boolean => c.status === "invi
 
 export function listTable(rows: CandidateListItem[]): CsvTable {
   return {
-    headers: ["Nome", "Email", "Gioco", "Stato", "Invitato il", "Concluso il", "Durata (min)", "Enigmi risolti", "Enigmi totali", "Punteggio (%)", "Livello raggiunto"],
+    headers: ["Nome", "Email", "Gioco", "Stato", "Invitato il", "Concluso il", "Durata (min)", "Enigmi risolti", "Enigmi totali", "Punteggio (%)", "Stanze risolte", "Stanze totali"],
     rows: rows.map((c) => [
       c.name,
       c.email,
@@ -22,7 +21,8 @@ export function listTable(rows: CandidateListItem[]): CsvTable {
       notStarted(c) ? "–" : c.solvedCount,
       c.totalPuzzles,
       c.score && c.score.max > 0 ? Math.round((c.score.total / c.score.max) * 100) : null,
-      notStarted(c) ? "–" : c.levelReached == null ? null : levelLabel(c.levelReached, c.role, c.customGame),
+      notStarted(c) ? "–" : c.roomsSolved,
+      c.roomsTotal,
     ]),
   };
 }

@@ -307,6 +307,7 @@ Questionario facoltativo, solo a partita finita, una volta sola.
 
 ### Aggiunte della versione 3 al dettaglio e all'elenco
 - `GET /candidates` e `session` in `GET /candidates/:id`: `mode: "desktop" | "mobile" | "vr" | null`, la modalità usata per più tempo (`null` se sconosciuta). Nel dettaglio anche `modesUsed: string[]`.
+- `session.closedOutside` nel dettaglio: `true` se il candidato è uscito dallo schermo intero, non è rientrato e la prova è finita prima della fine. Si ricava alla lettura dagli eventi già raccolti.
 - `metrics.process`: `{ avgFirstActionMs, reopenedPuzzles, avgRecoveryMs, solvedAfterHint }`, ogni campo `null` se il dato manca (mai 0 al posto di "non disponibile").
 - `metrics.anomalies`: anche `fullscreenExitCount` e `fullscreenAwayMs` (`null` se non raccolti). `metrics.techIssues`: `{ lowFps, network, xrExit }` o `null`.
 - Nessuno di questi campi entra nel punteggio.

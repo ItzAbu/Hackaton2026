@@ -1,4 +1,5 @@
 // "Perché questo punteggio": raggruppa i punti già calcolati dal server, qui non si ricalcola nulla.
+import { skillName } from "./format";
 import type { CandidateDetail, PuzzleResult } from "./types";
 
 // Regole di puzzlePoints in server/src/scoring/score.ts: il test avvisa se la formula cambia.
@@ -21,6 +22,28 @@ export interface SkillExplanation {
 export function explainScore({ score, puzzles }: CandidateDetail): SkillExplanation[] | null {
   if (!score) return null;
   return score.bySkill.map((s) => ({ ...s, puzzles: (puzzles ?? []).filter((p) => p.skill === s.skill) }));
+}
+
+/** Con meno enigmi una percentuale dice poco: niente punti forti né valore migliore. */
+export const MIN_PUZZLES = 3;
+
+// Le competenze dello sviluppatore sono tante, con uno o due enigmi l'una: nel riepilogo si leggono a gruppi.
+const DEV_AREAS: Record<string, string[]> = {
+  "Leggere e correggere codice": ["lettura-codice", "debug"],
+  "Logica e algoritmi": ["logica", "algoritmi", "ricorsione", "strutture-dati", "complessita"],
+  "Sistemi: dati, servizi, sicurezza, progetto": ["git", "asincrono", "sql", "http", "concorrenza", "architettura", "incidenti", "sicurezza"],
+};
+
+/** Competenze da mostrare, col nome leggibile. Quelle fuori dai gruppi (stanze dell'azienda) restano da sole. */
+export function skillAreas(d: CandidateDetail): SkillExplanation[] {
+  const groups = (d.candidate.role ?? "sviluppatore") === "sviluppatore" ? Object.entries(DEV_AREAS) : [];
+  const out = new Map<string, SkillExplanation>();
+  for (const s of explainScore(d) ?? []) {
+    const skill = groups.find(([, skills]) => skills.includes(s.skill))?.[0] ?? skillName(s.skill);
+    const a = out.get(skill) ?? { skill, score: 0, max: 0, puzzles: [] };
+    out.set(skill, { skill, score: a.score + s.score, max: a.max + s.max, puzzles: [...a.puzzles, ...s.puzzles] });
+  }
+  return [...out.values()];
 }
 
 export function puzzleFacts(p: PuzzleResult): string {

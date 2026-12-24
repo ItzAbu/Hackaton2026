@@ -95,6 +95,9 @@ describe("eventi e dettaglio candidato", () => {
     expect(b.session.device).toEqual({ class: "desktop", screenBand: "1280-1919", avgFps: 58 });
     expect(b.session.endReason).toBe("finished");
     expect(b.session.timeLimitSec).toBe(3000);
+    expect(b.session.closedOutside).toBe(false);
+    await prisma.event.create({ data: { eventId: randomUUID(), sessionId, t: 9_000_000, type: "fullscreen_exit", data: "{}" } });
+    expect((await get(app, `/api/candidates/${candidateId}`, auth)).json().session.closedOutside).toBe(true);
     expect(b.language).toBe("python");
     expect(b.pauses.count).toBe(1);
     expect(b.pauses.totalSec).toBeGreaterThanOrEqual(0);

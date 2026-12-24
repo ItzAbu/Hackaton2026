@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildFacts, earlyExit, eventText, roomStatusText } from "./detail-facts";
-import type { CandidateDetail } from "./types";
+import { accuracyText, buildFacts, earlyExit, eventText, roomStatusText, techText } from "./detail-facts";
+import type { CandidateDetail, TimelineEntry } from "./types";
 
 const base: CandidateDetail = {
   candidate: { id: "c", name: "n", email: "e", status: "finished", createdAt: "" },
@@ -42,7 +42,7 @@ describe("fatti sullo svolgimento", () => {
     const lost = { t: 1000, type: "focus_lost", durationMs: null as unknown as undefined };
     const d = { ...base, metrics: anomalies(1, 0), timeline: [lost] };
     expect(value(d, "Uscite dalla finestra")).toBe("1 volta, durata non disponibile");
-    expect(eventText(lost)).toBe("Finestra lasciata (durata non disponibile)");
+    expect(eventText(lost, d)).toBe("Finestra lasciata (durata non disponibile)");
   });
 
   it("dati versione 3: modalità, schermo intero e valori mancanti", () => {
@@ -60,6 +60,25 @@ describe("fatti sullo svolgimento", () => {
     expect(value(d, "Enigmi riaperti")).toBe("0");
     expect(value(d, "Tempo medio tra un errore e il tentativo dopo")).toBe("non disponibile");
     expect(value(d, "Problemi tecnici segnalati")).toBe("non disponibile");
+    const tech = (lowFps: number, network: number) => ({ ...d, metrics: { ...d.metrics!, techIssues: { lowFps, network, xrExit: 0 } } });
+    expect(techText(tech(0, 0))).toBe("nessuno");
+    expect(techText(tech(2, 1))).toBe("grafica lenta 2 volte, rete 1 volta");
+  });
+
+  it("cronologia: titoli di enigmi e stanze, mai i codici", () => {
+    const d = {
+      ...base,
+      puzzles: [{ puzzleId: "el-3-21", title: "Il quadro", attempts: 4 }] as CandidateDetail["puzzles"],
+      rooms: [{ id: "el-apprendista", title: "Apprendista", status: "solved" }] as CandidateDetail["rooms"],
+      metrics: { accuracy: 0.75 } as CandidateDetail["metrics"],
+    };
+    const types = ["room_enter", "room_exit", "puzzle_open", "answer_submit", "hint_request", "focus_lost", "paste", "tipo_nuovo"];
+    const event = (type: string, puzzleId: string): TimelineEntry => ({ t: 0, type, puzzleId, roomId: "el-apprendista", reason: "motivo_nuovo" });
+    const lines = types.map((t) => eventText(event(t, "el-3-21"), d));
+    expect(lines.slice(0, 3)).toEqual(["Entrato nella stanza Apprendista", "Uscito dalla stanza Apprendista (uscita)", "Aperto «Il quadro»"]);
+    expect([...lines, ...types.map((t) => eventText(event(t, "el-9-99"), { ...d, rooms: [] }))].join()).not.toMatch(/el-|_|\?/);
+    expect(accuracyText(d)).toBe("75% di 4 risposte");
+    expect(accuracyText(base)).toBeNull();
   });
 
 });

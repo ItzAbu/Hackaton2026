@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { setFlag } from "./localstore";
 import { api } from "./api";
-import { gameKey, gameName } from "./customGames";
-import { earlyExit, totalPuzzles } from "./detail-facts";
-import { mmss, pct, skillName } from "./format";
-import { levelLabel, languageName } from "./rooms";
+import { gameKey, gameName, puzzlesCount } from "./customGames";
+import { accuracyText, earlyExit, modeText, solvedRooms, techText, totalPuzzles } from "./detail-facts";
+import { mmss } from "./format";
+import { MIN_PUZZLES, skillAreas } from "./scoreReasons";
+import { languageName } from "./rooms";
 import { Link } from "./router";
 import type { CandidateDetail } from "./types";
 import { ErrorBox, Loader, OwnRoomsNote, StatusBadge } from "./ui";
@@ -18,8 +19,10 @@ function readIds(): string[] {
   return [...new Set(raw.split(",").map((s) => s.trim()).filter(Boolean))].slice(0, 4);
 }
 
+const areaNames = (details: CandidateDetail[]) => [...new Set(details.flatMap((d) => skillAreas(d).map((s) => s.skill)))];
+
 function SkillGroupChart({ details }: { details: CandidateDetail[] }) {
-  const skills = [...new Set(details.flatMap((d) => d.score?.bySkill.map((s) => s.skill) ?? []))];
+  const skills = areaNames(details);
   if (skills.length === 0) return <p className="co-muted">Nessun punteggio per competenza disponibile.</p>;
   // Con tante competenze i nomi si accavallano: si inclinano e il grafico si allunga.
   const tilt = skills.length > 5;
@@ -31,7 +34,7 @@ function SkillGroupChart({ details }: { details: CandidateDetail[] }) {
   const groupW = details.length * (bw + gap) - gap;
   const yOf = (f: number) => m.t + ih - f * ih;
   const frac = (d: CandidateDetail, sk: string): number | null => {
-    const s = d.score?.bySkill.find((x) => x.skill === sk);
+    const s = skillAreas(d).find((x) => x.skill === sk);
     return s && s.max > 0 ? Math.min(1, s.score / s.max) : null;
   };
   return (
@@ -56,7 +59,7 @@ function SkillGroupChart({ details }: { details: CandidateDetail[] }) {
                 return (
                   <g key={d.candidate.id}>
                     <rect x={x} y={m.t + ih - h} width={bw} height={h} rx={2} fill={COLORS[k]}>
-                      <title>{`${d.candidate.name}, ${skillName(sk)}: ${f == null ? "n.d." : Math.round(f * 100) + "%"}`}</title>
+                      <title>{`${d.candidate.name}, ${sk}: ${f == null ? "n.d." : Math.round(f * 100) + "%"}`}</title>
                     </rect>
                     <text x={x + bw / 2} y={m.t + ih - h - 4} textAnchor="middle" className="co-axis co-axis-strong">
                       {MARKS[k]}
@@ -71,7 +74,7 @@ function SkillGroupChart({ details }: { details: CandidateDetail[] }) {
                 transform={tilt ? `rotate(-50 ${m.l + i * slot + slot / 2} ${m.t + ih + 16})` : undefined}
                 className="co-axis"
               >
-                {skillName(sk)}
+                {sk.split(":")[0]}
               </text>
             </g>
           );
@@ -132,12 +135,12 @@ export function ComparePage() {
 
   // Tra giochi diversi le prove non sono confrontabili.
   const mixedGames = new Set(details?.map((d) => gameKey(d.candidate))).size > 1;
+  const mixedModes = new Set(details?.flatMap((d) => modeText(d) ?? [])).size > 1;
   const mixedLanguages = new Set(details?.flatMap((d) => d.language || [])).size > 1;
 
   const rows = useMemo<Row[]>(() => {
     if (!details) return [];
     const sc = (d: CandidateDetail) => (d.score && d.score.max > 0 ? d.score.total / d.score.max : null);
-    const skills = [...new Set(details.flatMap((d) => d.score?.bySkill.map((s) => s.skill) ?? []))];
     const out: Row[] = [];
     out.push({ label: "Gioco", values: details.map((d) => gameName(d.candidate)) });
     out.push({
@@ -145,12 +148,13 @@ export function ComparePage() {
       values: details.map((d) => (d.score ? `${d.score.total}/${d.score.max} (${Math.round((sc(d) ?? 0) * 100)}%)` : null)),
       best: bestOf(details.map(sc), "max"),
     });
-    for (const sk of skills) {
-      const f = details.map((d) => {
-        const s = d.score?.bySkill.find((x) => x.skill === sk);
-        return s && s.max > 0 ? s.score / s.max : null;
+    for (const sk of areaNames(details)) {
+      const areas = details.map((d) => skillAreas(d).find((x) => x.skill === sk && x.max > 0));
+      out.push({
+        label: `Competenza: ${sk}`,
+        values: areas.map((a) => (a ? `${Math.round((a.score / a.max) * 100)}% (${puzzlesCount(a.puzzles.length)})` : null)),
+        best: areas.some((a) => a && a.puzzles.length < MIN_PUZZLES) ? undefined : bestOf(areas.map((a) => (a ? a.score / a.max : null)), "max"),
       });
-      out.push({ label: `Competenza: ${skillName(sk)}`, values: f.map((x) => (x == null ? null : pct(x))), best: bestOf(f, "max") });
     }
     const solved = details.map((d) => (d.puzzles ? d.puzzles.filter((p) => p.solved).length : null));
     out.push({
@@ -158,18 +162,17 @@ export function ComparePage() {
       values: details.map((d, i) => (solved[i] == null ? null : `${solved[i]}/${totalPuzzles(d)}`)),
       best: bestOf(solved, "max"),
     });
-    // Campi della versione 2: la riga compare solo se almeno una partita li ha.
-    const lv = details.map((d) => d.levelReached ?? null);
-    if (lv.some((x) => x != null)) {
-      out.push({ label: "Livello raggiunto", values: lv.map((x, i) => (x == null ? null : levelLabel(x, details[i].candidate.role, details[i].candidate.customGame))), best: bestOf(lv, "max") });
-    }
+    const rooms = details.map((d) => (d.rooms?.length ? solvedRooms(d) : null));
+    out.push({ label: "Stanze risolte", values: rooms.map((x, i) => (x == null ? null : `${x}/${details[i].rooms!.length}`)), best: bestOf(rooms, "max") });
+    out.push({ label: "Modalità", values: details.map(modeText) });
+    out.push({ label: "Problemi tecnici", values: details.map(techText) });
     if (details.some((d) => d.language)) {
       out.push({ label: "Linguaggio", values: details.map((d) => languageName(d.language)) });
     }
     const dur = details.map((d) => d.session?.durationSec ?? null);
     out.push({ label: "Durata", values: dur.map((x) => (x == null ? null : mmss(x))) });
     const acc = details.map((d) => d.metrics?.accuracy ?? null);
-    out.push({ label: "Precisione", values: acc.map((x) => (x == null ? null : pct(x))), best: bestOf(acc, "max") });
+    out.push({ label: "Precisione", values: details.map(accuracyText), best: bestOf(acc, "max") });
     // Gli aiuti contano solo per chi ha risolto almeno un enigma (0 aiuti senza giocare non è un merito).
     const hints = details.map((d, i) => ((solved[i] ?? 0) > 0 ? (d.metrics?.hintsUsed ?? null) : null));
     out.push({
@@ -218,7 +221,7 @@ export function ComparePage() {
       <p className="co-notice" role="note">Il confronto aiuta a preparare i colloqui: la decisione resta a una persona.</p>
       {mixedGames ? (
         <p className="co-notice" role="note">
-          Attenzione: questi candidati hanno giocato a giochi diversi o con stanze diverse. Punteggi, livelli, competenze e tempi non sono
+          Attenzione: questi candidati hanno giocato a giochi diversi o con stanze diverse. Punteggi, stanze, competenze e tempi non sono
           confrontabili, quindi nessun valore è evidenziato come migliore.
         </p>
       ) : mixedLanguages ? (
@@ -226,6 +229,12 @@ export function ComparePage() {
           I candidati hanno usato linguaggi di programmazione diversi: tienine conto nel confronto.
         </p>
       ) : null}
+
+      {mixedModes && (
+        <p className="co-notice" role="note">
+          I candidati non hanno giocato nelle stesse condizioni: guarda la riga "Modalità" prima di confrontare punteggi e tempi.
+        </p>
+      )}
 
       <OwnRoomsNote rooms={details.flatMap((d): { title: string; custom?: true }[] => d.rooms ?? d.candidate.customGame?.rooms ?? [])} />
 
@@ -270,7 +279,7 @@ export function ComparePage() {
             </tbody>
           </table>
         </div>
-        <p className="co-caption">{!mixedGames && "Il valore migliore è in grassetto con un segno a sinistra, solo per punteggio, competenze, enigmi risolti, precisione e aiuti usati (meno è meglio, e solo tra chi ha risolto almeno un enigma). Durata e anomalie non sono evidenziate: da sole non dicono chi ha lavorato meglio. "}Anomalie = finestra lasciata + incolla.</p>
+        <p className="co-caption">{!mixedGames && `Il valore migliore è in grassetto con un segno a sinistra, solo per punteggio, competenze, enigmi e stanze risolti, precisione e aiuti usati (meno è meglio, e solo tra chi ha risolto almeno un enigma). Le competenze si confrontano solo se ognuno ha visto almeno ${MIN_PUZZLES} enigmi. Durata e anomalie non sono evidenziate: da sole non dicono chi ha lavorato meglio. `}Anomalie = finestra lasciata + incolla.</p>
       </section>
 
       <section className="co-card" aria-labelledby="co-h-cmpchart">

@@ -7,7 +7,7 @@ import { CONSENT_VERSION, coversV3Data } from "../services/consent.js";
 import { MAX_EVENTS_PER_SESSION, ingestEvents } from "./ingest.js";
 import { purgeExpired } from "./retention.js";
 import { PASTE_FIELDS, validateEvent } from "./schema.js";
-import { buildMetrics, buildPuzzleStats, buildTimeline, deviceFromEvents, modeUsage, type EventLike } from "./stats.js";
+import { buildMetrics, buildPuzzleStats, buildTimeline, deviceFromEvents, leftFullscreen, modeUsage, type EventLike } from "./stats.js";
 
 const ev = (type: string, data: unknown, extra: Record<string, unknown> = {}) => ({
   id: randomUUID(),
@@ -193,6 +193,13 @@ describe("stats", () => {
     expect(m.techIssues).toEqual({ lowFps: 0, network: 1, xrExit: 0 });
     const never = buildMetrics(room, states, tries, [E(0, "mode_change", { mode: "desktop" }), E(9, "fullscreen_exit")], session);
     expect(never.anomalies).toMatchObject({ fullscreenExitCount: 1, fullscreenAwayMs: null });
+  });
+  it("rimasto fuori dallo schermo intero: solo se dopo l'ultima uscita non è rientrato né ha giocato", () => {
+    const out = [E(1000, "fullscreen_exit"), E(2000, "fullscreen_enter", { msAway: 1000 }), E(9000, "fullscreen_exit")];
+    expect(leftFullscreen([])).toBe(false);
+    expect(leftFullscreen(out.slice(0, 2))).toBe(false);
+    expect(leftFullscreen([...out, E(39_000, "room_exit", { reason: "exit" })].reverse())).toBe(true);
+    expect(leftFullscreen([...out, E(12_000, "puzzle_open", {}, "p1")])).toBe(false);
   });
   it("modalità usata per più tempo", () => {
     const M = (t: number, mode: string) => E(t, "mode_change", { mode });

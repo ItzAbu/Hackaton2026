@@ -1,7 +1,7 @@
 // Guida al colloquio: domande suggerite da regole statiche, a partire dai risultati della prova.
 // Sono spunti per una conversazione, non giudizi. Nessuna domanda su vita privata o stati d'animo.
 import { skillName } from "./format";
-import { DEV_ROOMS, detailRoomTitle } from "./rooms";
+import { neverOpened } from "./rooms";
 import type { CandidateDetail } from "./types";
 
 export interface InterviewQuestion {
@@ -173,25 +173,18 @@ export function buildInterviewQuestions(d: CandidateDetail): InterviewQuestion[]
     }
   }
 
-  // Domanda sul livello raggiunto (versione 2).
-  const lv = d.levelReached;
-  const open = d.candidate.customGame ? d.rooms?.find((r) => r.status !== "solved") : undefined;
+  // Domanda sulle stanze: prima quella scaduta, poi quella in cui la prova si è chiusa
+  const rooms = d.rooms ?? [];
+  const open = rooms.find((r) => r.status === "timeout") ?? rooms.find((r) => r.status !== "solved");
   if (open) {
     priority.unshift({
-      text: `Non hai risolto la stanza ${open.title}: cosa l'ha resa difficile e come l'avresti affrontata con più tempo?`,
+      text: open.status === "timeout"
+        ? `Non hai risolto la stanza ${open.title}: cosa l'ha resa difficile e come l'avresti affrontata con più tempo?`
+        : `La prova si è chiusa ${neverOpened(open.status) ? "prima della" : "nella"} stanza ${open.title}: che cosa è successo?`,
       link: "Stanze risolte",
     });
-  } else if (lv != null && !d.candidate.customGame) {
-    const last = DEV_ROOMS.length;
-    priority.unshift({
-      text:
-        lv >= last
-          ? "Hai risolto tutte le stanze: quale ti ha richiesto più ragionamento e perché?"
-          : lv === 0
-            ? "Non sei riuscito a chiudere nessuna stanza: cosa ti ha frenato all'inizio e come procederesti con più tempo?"
-            : `Ti sei fermato al livello ${lv} (${detailRoomTitle(d, lv)}): cosa ha reso più difficile la stanza successiva e come l'avresti affrontata con più tempo?`,
-      link: "Livello raggiunto",
-    });
+  } else if (rooms.length > 1) {
+    priority.unshift({ text: "Hai risolto tutte le stanze: quale ti ha richiesto più ragionamento e perché?", link: "Stanze risolte" });
   }
 
   const a = d.metrics?.anomalies;
@@ -209,7 +202,7 @@ export function buildInterviewQuestions(d: CandidateDetail): InterviewQuestion[]
   }
 
   const general: InterviewQuestion[] = [
-    { text: "Come hai scelto da quale enigma partire e come hai organizzato il tempo?", link: "Ordine degli enigmi" },
+    { text: "Come hai scelto da quale enigma partire e come hai organizzato il tempo?", link: "Tutti gli enigmi" },
     { text: "Qual è stato l'enigma più impegnativo per te e come lo hai affrontato?", link: "Tutti gli enigmi" },
     { text: "C'è qualcosa della prova che vorresti spiegare o rifare con più calma?", link: "Tutta la prova" },
   ];

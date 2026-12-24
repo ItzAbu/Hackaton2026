@@ -13,34 +13,21 @@ export function isConcluded(c: CandidateListItem): c is Scored {
 
 export const fraction = (c: Scored): number => c.score.total / c.score.max;
 
-export interface Benchmark {
-  /** Numero di candidati conclusi nello stesso gioco. */
-  n: number;
-  /** Percentuale (0-100) di ALTRI conclusi dello stesso gioco con punteggio più basso, null se meno di MIN_BENCHMARK conclusi nel gioco. */
-  percentile: number | null;
-  /** Posizione (1 = migliore) tra i conclusi; a pari punteggio stessa posizione. */
+export interface Position {
+  /** 1 = migliore; a pari punteggio stessa posizione. */
   rank: number;
+  /** Candidati che hanno concluso lo stesso gioco. */
+  n: number;
 }
 
-export function percentileOf(id: string, all: CandidateListItem[]): Benchmark | null {
+/** Posizione tra chi ha concluso lo stesso gioco. Con meno di MIN_BENCHMARK candidati non c'è. */
+export function positions(all: CandidateListItem[]): Map<string, Position> {
   const done = all.filter(isConcluded);
-  const me = done.find((c) => c.id === id);
-  if (!me) return null;
-  const peers = done.filter((c) => gameKey(c) === gameKey(me));
-  const n = peers.length;
-  const rank = 1 + peers.filter((c) => c.id !== id && fraction(c) > fraction(me)).length;
-  if (n < MIN_BENCHMARK) return { n, percentile: null, rank };
-  const lower = peers.filter((c) => c.id !== id && fraction(c) < fraction(me)).length;
-  return { n, percentile: Math.round((lower / (n - 1)) * 100), rank };
-}
-
-/** Posizione (1 = migliore) tra i conclusi dello stesso gioco; a pari punteggio stessa posizione. */
-export function rankMap(all: CandidateListItem[]): Map<string, number> {
-  const done = all.filter(isConcluded);
-  return new Map(done.map((me) => [
-    me.id,
-    1 + done.filter((c) => gameKey(c) === gameKey(me) && fraction(c) > fraction(me)).length,
-  ]));
+  return new Map(done.flatMap((me) => {
+    const peers = done.filter((c) => gameKey(c) === gameKey(me));
+    if (peers.length < MIN_BENCHMARK) return [];
+    return [[me.id, { rank: 1 + peers.filter((c) => fraction(c) > fraction(me)).length, n: peers.length }] as const];
+  }));
 }
 
 export interface FunnelStep {

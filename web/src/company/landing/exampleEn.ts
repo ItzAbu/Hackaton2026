@@ -11,8 +11,9 @@ export const TITLES_EN: Record<string, string> = {
   "La query lenta": "The slow query", "La coda dei pagamenti": "The payment queue", "Permessi troppo larghi": "Permissions that are too broad",
   Stagista: "Intern",
 };
-export const SKILLS_EN: Record<string, string> = {
-  "lettura-codice": "Code reading", logica: "Logic", debug: "Debugging", sql: "SQL", git: "Git", sicurezza: "Security", architettura: "Architecture",
+export const AREAS_EN: Record<string, string> = {
+  "Leggere e correggere codice": "Reading and fixing code", "Logica e algoritmi": "Logic and algorithms",
+  "Sistemi: dati, servizi, sicurezza, progetto": "Systems: data, services, security, design",
 };
 const title = (t: string) => TITLES_EN[t] ?? t;
 
@@ -25,7 +26,7 @@ export const EXAMPLE_EN: CandidateDetail = {
 
 /** Le prime tre domande di buildInterviewQuestions(EXAMPLE), tradotte (il test controlla che siano ancora quelle). */
 export const QUESTIONS_EN = [
-  { text: "You stopped at level 4 (Senior Developer): what made the next room harder, and how would you have tackled it with more time?", link: "Level reached" },
+  { text: "You did not solve the Mid Developer room: what made it hard, and how would you have tackled it with more time?", link: "Rooms solved" },
   { text: "Here is a request about some data: how do you build the query, and how do you check the result?", link: "Puzzle 'The sales report' (SQL)" },
   { text: "Two people changed the same files: how do you merge the work without losing anything?", link: "Puzzle 'Two conflicting branches' (Git)" },
 ];

@@ -13,7 +13,7 @@ import { customGameOf, findActiveGame } from "./custom-games.js";
 import { companyCreateLimit, companyLimit } from "../middleware/rate-limit.js";
 import { roleTotalPuzzles, gameResult } from "../services/results.js";
 import { pauseUsedMs, sessionTimeLimitSec } from "../services/game.js";
-import { buildMetrics, buildPuzzleStats, buildTimeline, deviceFromEvents, modeUsage, type EventLike } from "../telemetry/stats.js";
+import { buildMetrics, buildPuzzleStats, buildTimeline, deviceFromEvents, leftFullscreen, modeUsage, type EventLike } from "../telemetry/stats.js";
 import { candidateStatus, closeExpiredSessions, closeIfTimedOut, durationSec } from "../services/session.js";
 
 const MAX_CANDIDATES = 1000;
@@ -201,7 +201,12 @@ export async function candidateRoutes(app: FastifyInstance) {
     const pauseSec = Math.round(pauseUsedMs(session) / 1000);
     return {
       candidate,
-      session: { ...base, device: deviceFromEvents(events), ...sessionMode(session, events) },
+      session: {
+        ...base,
+        device: deviceFromEvents(events),
+        ...sessionMode(session, events),
+        closedOutside: res.endedEarly && leftFullscreen(events),
+      },
       score: closed ? { total: res.total, max: res.max, bySkill: res.bySkill } : null,
       puzzles,
       metrics: buildMetrics(res.view, states, answers, events, sl, hints),

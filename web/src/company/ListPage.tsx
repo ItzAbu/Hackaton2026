@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { api } from "./api";
 import { gameKey, gameName, gameOptions } from "./customGames";
 import { STATUS_LABEL, mmss, shortDate, shownStatus } from "./format";
-import { isConcluded, rankMap } from "./benchmark";
+import { MIN_BENCHMARK, isConcluded, positions } from "./benchmark";
 import { InvitePanel } from "./InvitePanel";
 import { copyText } from "./InviteCard";
 import { listTable, notStarted } from "./listCsv";
@@ -10,13 +10,12 @@ import { BulkInvite, GameSelect } from "./BulkInvite";
 import { LIST_PATH, rememberList, rememberedQuery } from "./listUrl";
 import { loadSeen } from "./localstore";
 import { downloadCsv, toCsv } from "./reports/csv";
-import { levelLabel } from "./rooms";
 import { navigate } from "./router";
 import { useGames } from "./useGames";
 import type { CandidateListItem, CreatedCandidate, ShownStatus } from "./types";
 import { ErrorBox, Loader, Progress, StatusBadge, latestDate, useToast } from "./ui";
 
-const SORTS = ["recent", "score", "duration", "name", "rank", "level"] as const;
+const SORTS = ["recent", "score", "duration", "name", "rank", "rooms"] as const;
 type SortKey = (typeof SORTS)[number];
 
 /** Parte dell'indirizzo con i soli filtri diversi da quelli di partenza. */
@@ -62,7 +61,7 @@ export function ListPage() {
 
   const [selected, setSelected] = useState<string[]>([]);
   const toast = useToast();
-  const ranks = useMemo(() => rankMap(rows ?? []), [rows]);
+  const ranks = useMemo(() => positions(rows ?? []), [rows]);
 
   useEffect(() => {
     if (location.pathname !== LIST_PATH) return;
@@ -146,8 +145,8 @@ export function ListPage() {
     list = [...list];
     if (sort === "recent") list.sort((a, b) => latestDate(b).localeCompare(latestDate(a)));
     else if (sort === "score") list.sort((a, b) => frac(b) - frac(a));
-    else if (sort === "level") list.sort((a, b) => (b.levelReached ?? -1) - (a.levelReached ?? -1));
-    else if (sort === "rank") list.sort((a, b) => (ranks.get(a.id) ?? Infinity) - (ranks.get(b.id) ?? Infinity));
+    else if (sort === "rooms") list.sort((a, b) => (b.roomsSolved ?? -1) - (a.roomsSolved ?? -1));
+    else if (sort === "rank") list.sort((a, b) => (ranks.get(a.id)?.rank ?? 1e9) - (ranks.get(b.id)?.rank ?? 1e9));
     else if (sort === "duration") list.sort((a, b) => (a.durationSec ?? Infinity) - (b.durationSec ?? Infinity));
     else list.sort((a, b) => a.name.localeCompare(b.name, "it"));
     return list;
@@ -263,7 +262,7 @@ export function ListPage() {
                   <option value="recent">Più recenti</option>
                   <option value="score">Punteggio</option>
                   <option value="rank">Posizione</option>
-                  <option value="level">Livello raggiunto</option>
+                  <option value="rooms">Stanze risolte</option>
                   <option value="duration">Durata</option>
                   <option value="name">Nome</option>
                 </select>
@@ -301,7 +300,7 @@ export function ListPage() {
                 Scarica CSV
               </button>
               <span className="co-caption">
-                Spunta da 2 a 4 candidati conclusi. La posizione è un confronto con i candidati conclusi dello stesso gioco nella tua azienda, non una norma generale.
+                Spunta da 2 a 4 candidati conclusi. La posizione confronta chi ha concluso lo stesso gioco nella tua azienda, da {MIN_BENCHMARK} candidati in su: non è una norma generale.
               </span>
             </div>
 
@@ -325,8 +324,8 @@ export function ListPage() {
                       <th scope="col">Candidato</th>
                       <th>Stato</th>
                       <th>Enigmi</th>
-                      <th aria-sort={sort === "level" ? "descending" : "none"}>
-                        <button type="button" className="co-th-btn" onClick={() => setSort("level")} title="Ordina per livello raggiunto">Livello</button>
+                      <th aria-sort={sort === "rooms" ? "descending" : "none"}>
+                        <button type="button" className="co-th-btn" onClick={() => setSort("rooms")} title="Ordina per stanze risolte">Stanze risolte</button>
                       </th>
                       <th>Durata</th>
                       <th>Punteggio</th>
@@ -398,7 +397,7 @@ export function ListPage() {
                               </span>
                             )}
                           </td>
-                          <td data-label="Livello">{notStarted(c) || c.levelReached == null ? "-" : levelLabel(c.levelReached, c.role, c.customGame)}</td>
+                          <td data-label="Stanze risolte">{notStarted(c) || c.roomsSolved == null ? "-" : `${c.roomsSolved}/${c.roomsTotal}`}</td>
                           <td data-label="Durata">{c.durationSec == null ? "-" : mmss(c.durationSec)}</td>
                           <td data-label="Punteggio">
                             {c.score ? (
@@ -408,7 +407,7 @@ export function ListPage() {
                               </span>
                             ) : "-"}
                           </td>
-                          <td data-label="Posizione">{ranks.has(c.id) ? `${ranks.get(c.id)}°` : "-"}</td>
+                          <td data-label="Posizione">{ranks.has(c.id) ? `${ranks.get(c.id)!.rank}° su ${ranks.get(c.id)!.n}` : "-"}</td>
                           <td data-label="Data">{shortDate(latestDate(c))}</td>
                         </tr>
                       );

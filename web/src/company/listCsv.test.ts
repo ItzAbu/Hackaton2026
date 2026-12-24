@@ -6,7 +6,7 @@ import type { CandidateListItem } from "./types";
 const base: CandidateListItem = {
   id: "1", name: "=Mario", email: "m@example.test", status: "finished", role: "elettricista",
   createdAt: "2026-12-22T09:00:00.000Z", startedAt: "2026-12-22T10:00:00.000Z", finishedAt: "2026-12-22T10:30:00.000Z",
-  durationSec: 1830, solvedCount: 9, totalPuzzles: 18, score: { total: 900, max: 1800 }, levelReached: 1,
+  durationSec: 1830, solvedCount: 9, totalPuzzles: 18, score: { total: 900, max: 1800 }, levelReached: 5, roomsSolved: 2, roomsTotal: 5,
   inviteUrl: "https://example.test/play/segreto",
 };
 
@@ -15,8 +15,8 @@ test("elenco in CSV: valori leggibili, formule neutralizzate, mai il link d'invi
   expect(t.rows[0]).toHaveLength(t.headers.length);
   const csv = toCsv(t);
   expect(csv).toContain("'=Mario;m@example.test;Elettricista");
-  expect(csv).toContain(";30,5;9;18;50;");
-  expect(csv).toContain("Apprendista");
+  // due stanze risolte, la quinta compresa: si contano, il livello non compare
+  expect(csv).toContain(";30,5;9;18;50;2;5");
   expect(csv).not.toContain("segreto");
 });
 

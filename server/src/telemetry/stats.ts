@@ -389,6 +389,17 @@ export function buildTimeline(
   return out.sort((x, y) => x.t - y.t);
 }
 
+/**
+ * L'ultima uscita dallo schermo intero non ha un rientro. Dopo una ricarica della pagina il rientro non viene
+ * registrato: se poi il candidato ha aperto una stanza o un enigma, stava giocando.
+ */
+export function leftFullscreen(events: EventLike[]): boolean {
+  const last = sorted(events)
+    .filter((e) => ["fullscreen_exit", "fullscreen_enter", "room_enter", "puzzle_open"].includes(e.type))
+    .at(-1);
+  return last?.type === "fullscreen_exit";
+}
+
 /** Modalità usata per più tempo (null se sconosciuta) e modalità usate, in ordine di primo uso. */
 export function modeUsage(events: EventLike[], endMs: number): { mode: string | null; modesUsed: string[] } {
   const changes = sorted(events).filter((e) => e.type === "mode_change");

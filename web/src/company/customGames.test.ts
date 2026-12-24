@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { roomsText } from "../candidate/roomsText";
 import type { RoomSummary } from "../types/api";
-import { percentileOf, rankMap } from "./benchmark";
+import { positions } from "./benchmark";
 import { gameOptions, ownRoomsNote, withLatest } from "./customGames";
 import { buildInsights } from "./insights";
 import { buildInterviewQuestions } from "./interview";
@@ -23,17 +23,17 @@ const item = (id: string, total: number, customGame?: CustomGameInfo): Candidate
 describe("giochi composti", () => {
   it("il confronto non mescola standard, giochi diversi ed elenchi diversi dello stesso gioco", () => {
     const all = [item("std", 90), item("ab", 50, game([A, B])), item("ba", 60, game([B, A])), item("altro", 70, game([A, B], "g2")), item("ab2", 40, game([A, B]))];
-    expect(Object.fromEntries(rankMap(all))).toEqual({ std: 1, ab: 1, ba: 1, altro: 1, ab2: 2 });
-    expect(percentileOf("ab", all)?.n).toBe(2);
+    expect(positions(all).size).toBe(0);
+    expect(Object.fromEntries(positions([...all, item("ab3", 45, game([A, B]))]))).toEqual({ ab: { rank: 1, n: 3 }, ab3: { rank: 2, n: 3 }, ab2: { rank: 3, n: 3 } });
     expect(gameOptions(all).map((o) => o.label)).toEqual([
       "Sviluppatore", "Prova breve (Stagista, Tech Lead)", "Prova breve (Tech Lead, Stagista)", "Prova breve (Stagista, Tech Lead)",
     ]);
   });
 
-  it("nome del gioco nei CSV e livello senza «su 5»", () => {
-    const row = listTable([item("x", 50, game([B, A]))]).rows[0]!;
+  it("nome del gioco e stanze del gioco nei CSV", () => {
+    const row = listTable([{ ...item("x", 50, game([B, A])), roomsSolved: 1, roomsTotal: 2 }]).rows[0]!;
     expect(row[2]).toBe("Prova breve");
-    expect(row.at(-1)).toBe("5 · Tech Lead");
+    expect(row.slice(-2)).toEqual([1, 2]);
     const report = { role: "sviluppatore", byRoom: [], rows: [{ candidateId: "x", name: "X", status: "finished", score: 1, rooms: [] }] } as unknown as Report;
     expect(reportTable(report, [], "Prova breve").headers.slice(0, 3)).toEqual(["Ruolo", "Gioco", "Nome"]);
     expect(reportTable(report, [], "Prova breve").rows[0]!.slice(0, 3)).toEqual(["Sviluppatore", "Prova breve", "X"]);
@@ -45,7 +45,7 @@ describe("giochi composti", () => {
       score: { total: 1, max: 2, bySkill: [] }, puzzles: [], metrics: null, session: null, timeline: null, levelReached: 5,
       rooms: [{ id: B.id, level: 5, title: B.title, status: "solved" }, { id: A.id, level: 1, title: A.title, status: second }],
     }) as unknown as CandidateDetail;
-    expect(buildInsights(d("timeout"))).toEqual({ strengths: [], toExplore: ["Stanze non risolte: 1 su 2 (Stagista)."] });
+    expect(buildInsights(d("timeout"))).toEqual({ strengths: [], toExplore: ["Ha risolto 1 stanza su 2. Non risolte: Stagista."] });
     expect(buildInsights(d("solved")).strengths).toEqual(["Ha risolto tutte le 2 stanze."]);
     expect(buildInterviewQuestions(d("timeout"))[0]!.text).toContain("Non hai risolto la stanza Stagista");
     expect(JSON.stringify(buildInterviewQuestions(d("solved")))).not.toContain("livello");
@@ -63,9 +63,9 @@ describe("giochi composti", () => {
 describe("stanze scritte dall'azienda", () => {
   const own = { id: "az-1", title: "Il mio quadro", timeSec: 600, custom: true as const };
 
-  it("livello, CSV e invito non usano titoli o argomenti di altre stanze", () => {
-    const row = listTable([{ ...item("x", 50, game([own])), role: "personalizzato", levelReached: 2 }]).rows[0]!;
-    expect(row.at(-1)).toBe("livello 2");
+  it("CSV e invito non usano titoli o argomenti di altre stanze", () => {
+    const row = listTable([{ ...item("x", 50, game([own])), role: "personalizzato" }]).rows[0]!;
+    expect(row[2]).toBe("Prova breve");
     const report = { role: "personalizzato", byRoom: [{ roomId: own.id, title: own.title, custom: true }], rows: [{ candidateId: "x", name: "X", status: "finished", score: 1, rooms: [] }] } as unknown as Report;
     expect(reportTable(report).headers).toContain("Il mio quadro (scritta dall'azienda) - stato");
     expect(reportTable(report).rows[0]![0]).toBe("Un altro mestiere");

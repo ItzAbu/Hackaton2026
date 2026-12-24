@@ -131,12 +131,6 @@ h3.co-caption, h4.co-caption { margin: 0 0 6px; font-size: 1.125rem; line-height
 .co-kpi-value { font-size: 2.5rem; font-weight: 400; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .co-kpi-label { color: var(--muted); line-height: 1.35; }
 
-/* Metriche: righe nome, valore, spiegazione */
-.co-metrics { margin: 8px 0 0; }
-.co-metric dd { margin: 0; }
-.co-metric { display: grid; grid-template-columns: 210px minmax(0, 5fr) minmax(0, 7fr); gap: 4px 24px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--se-seam); }
-.co-metric-value { font-size: 1.375rem; line-height: 1.25; overflow-wrap: anywhere; }
-
 /* Giochi */
 .co-game { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
 .co-game .co-actions { margin-top: auto; padding-top: 6px; }
@@ -252,7 +246,6 @@ h3.co-caption, h4.co-caption { margin: 0 0 6px; font-size: 1.125rem; line-height
 .co-best { font-weight: 600; }
 .co-best::before { content: ""; display: inline-block; width: 4px; height: 14px; margin-right: 8px; background: var(--se-blue); vertical-align: -1px; }
 .co-person { display: inline-flex; align-items: center; gap: 10px; }
-.co-has-tip { cursor: help; text-decoration: underline dotted; text-underline-offset: 4px; }
 
 /* ===== Schede (tab): il tratto blu sotto quella aperta ===== */
 .co-tabs { display: flex; gap: 28px; border-bottom: 1px solid var(--se-seam); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
@@ -427,11 +420,11 @@ p.co-banner { display: block; }
   .co-detail > .co-tabs { margin-right: -18px; }
   .co-detail-head .co-actions { width: 100%; }
   .co-detail-head .co-actions .co-btn { flex: 1 1 auto; }
-  .co-dl, .co-funnel li, .co-hard li, .co-why, .co-metric { grid-template-columns: minmax(0, 1fr); }
+  .co-dl, .co-funnel li, .co-hard li, .co-why { grid-template-columns: minmax(0, 1fr); }
   .co-dl { gap: 0; }
   .co-dl dd { margin-bottom: 12px; }
   .co-funnel li, .co-hard li { gap: 6px; }
-  .co-skillrow { grid-template-columns: minmax(84px, auto) minmax(0, 1fr) 64px; gap: 12px; }
+  .co-skillrow { grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) 72px; gap: 12px; }
   .co-kpis { grid-template-columns: 1fr 1fr; gap: 20px; }
   .co-kpi-value { font-size: 2.1rem; }
   .co-chart .co-axis { font-size: 17px; }
@@ -462,7 +455,7 @@ p.co-banner { display: block; }
   .co-title { font-size: 2rem; }
   .co-h2 { font-size: 1.35rem; }
   .co-card { padding: 0; }
-  .co-match, .co-kpi, .co-metric, .co-chart, .co-skillrow, .co-why, .co-app :is(tr, li, .co-facts > div) { break-inside: avoid; }
+  .co-match, .co-kpi, .co-chart, .co-skillrow, .co-why, .co-app :is(tr, li, .co-facts > div) { break-inside: avoid; }
   .co-print-title, .co-h2, .co-room-title { break-after: avoid; }
   .co-scroll { overflow: visible; }
   .co-table { font-size: 10.5px; }

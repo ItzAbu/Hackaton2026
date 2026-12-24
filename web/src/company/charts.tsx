@@ -20,21 +20,21 @@ interface Series {
 
 function BarChart({
   title,
-  labels,
+  names,
   series,
   stacked,
   unit,
 }: {
   title: string;
-  labels: string[];
+  /** Titoli degli enigmi: sull'asse va il numero, lo stesso della tabella. */
+  names: string[];
   series: Series[];
   stacked: boolean;
   unit: string;
 }) {
-  const n = labels.length;
-  const tilt = n > 9; // con tanti enigmi i codici si accavallano
+  const n = names.length;
   const tid = "t-" + title.replace(/\s+/g, "-");
-  const totals = labels.map((_, i) =>
+  const totals = names.map((_, i) =>
     stacked ? series.reduce((a, s) => a + s.values[i], 0) : Math.max(...series.map((s) => s.values[i])),
   );
   const max = niceMax(Math.max(0, ...totals));
@@ -51,7 +51,7 @@ function BarChart({
 
   return (
     <figure className="co-chart">
-      <svg viewBox={`0 0 ${W} ${tilt ? H + 14 : H}`} role="img" aria-labelledby={tid}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby={tid}>
         <title id={tid}>{title}</title>
         {ticks.map((t) => (
           <g key={t}>
@@ -66,11 +66,11 @@ function BarChart({
         <text x={12} y={M.t + ih / 2} className="co-axis" transform={`rotate(-90 12 ${M.t + ih / 2})`} textAnchor="middle">
           {unit}
         </text>
-        {labels.map((l, i) => {
+        {names.map((l, i) => {
           const x0 = M.l + i * slot;
           let acc = 0;
           return (
-            <g key={l}>
+            <g key={i}>
               {series.map((s, k) => {
                 const v = s.values[i];
                 if (stacked) {
@@ -99,12 +99,11 @@ function BarChart({
               })}
               <text
                 x={x0 + slot / 2}
-                y={H - (tilt ? 26 : 14)}
-                textAnchor={tilt ? "end" : "middle"}
-                transform={tilt ? `rotate(-60 ${x0 + slot / 2} ${H - 26})` : undefined}
+                y={H - 14}
+                textAnchor="middle"
                 className="co-axis"
               >
-                {l}
+                {i + 1}
               </text>
             </g>
           );
@@ -130,7 +129,7 @@ export function TimeChart({ puzzles }: { puzzles: PuzzleResult[] }) {
       title="Tempo per enigma"
       unit="secondi"
       stacked={false}
-      labels={puzzles.map((p) => p.puzzleId)}
+      names={puzzles.map((p) => p.title)}
       series={[
         { name: "Tempo totale", color: "var(--accent-2)", values: puzzles.map((p) => Math.round((p.timeMs ?? 0) / 1000)) },
         { name: "Tempo attivo", color: "var(--co-series-2)", values: puzzles.map((p) => Math.round((p.activeMs ?? 0) / 1000)) },
@@ -145,7 +144,7 @@ export function AttemptsChart({ puzzles }: { puzzles: PuzzleResult[] }) {
       title="Tentativi per enigma"
       unit="tentativi"
       stacked
-      labels={puzzles.map((p) => p.puzzleId)}
+      names={puzzles.map((p) => p.title)}
       series={[
         { name: "Errori", color: "var(--err)", values: puzzles.map((p) => p.wrongAttempts) },
         {

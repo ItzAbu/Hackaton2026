@@ -9,13 +9,10 @@ import { ErrorBox, Loader } from "./ui";
 
 // Cosa viene misurato (docs/dati.md).
 const MEASURED = [
+  "Stanze ed enigmi risolti",
   "Precisione delle risposte",
-  "Velocità rispetto al tempo previsto",
-  "Tentativi medi",
+  "Tempo e tentativi per ogni enigma",
   "Uso degli aiuti",
-  "Costanza",
-  "Ordine seguito nelle stanze",
-  "Esplorazione",
   "Anomalie (uscite dalla finestra, incolla)",
 ];
 

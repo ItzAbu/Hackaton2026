@@ -483,3 +483,7 @@ File: server/src/services/results.ts, server/src/routes, web/src/company
 ## 2026-12-24 12:38 - cervello
 Admin: numeri senza la demo pubblica, prove interrotte a parte, elenco degli enigmi da rivedere da 5 partite in su.
 File: server/src/admin, web/src/company/admin
+
+## 2026-12-24 12:41 - cervello
+Report per le aziende: stanze risolte al posto del livello, nessun codice interno, competenze con il numero di enigmi su cui si basano, posizione solo da 3 candidati, motivo quando la prova si è chiusa fuori dallo schermo intero.
+File: web/src/company, server/src/telemetry/stats.ts
