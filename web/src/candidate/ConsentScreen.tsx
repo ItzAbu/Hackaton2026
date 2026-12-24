@@ -33,9 +33,6 @@ export function ConsentScreen({ api, token, info, onAccepted }: {
       </p>
       <RoomList rooms={info.rooms} />
 
-      <h2>Informativa</h2>
-      <p className="gm-notice" tabIndex={0} role="region" aria-label="Testo dell'informativa">{info.consent.text}</p>
-
       <h2>In sintesi</h2>
       <h3>Cosa misuriamo</h3>
       <ul className="gm-list">
@@ -66,6 +63,9 @@ export function ConsentScreen({ api, token, info, onAccepted }: {
         <li>i dati sono conservati 180 giorni, poi cancellati (puoi chiedere la cancellazione prima);</li>
         <li>decide sempre una persona: il punteggio non esclude nessuno in automatico.</li>
       </ul>
+
+      <h2>Informativa</h2>
+      <p className="gm-notice" tabIndex={0} role="region" aria-label="Testo dell'informativa">{info.consent.text}</p>
 
       <label className="gm-accept">
         <input type="checkbox" className="gm-check" checked={checked} onChange={(e) => setChecked(e.target.checked)} />

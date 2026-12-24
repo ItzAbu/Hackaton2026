@@ -9,28 +9,35 @@ import { TouchControls } from "./TouchControls";
 // Tutto finto e solo in memoria: niente server, telemetria, tempo o salvataggi.
 const PUZZLE: Puzzle = {
   id: "practice", level: 0, skill: "prova", title: "Pannello di esempio",
-  prompt: "Questo non è un enigma e non conta per la valutazione. Scegli una risposta se vuoi provare, poi chiudi.",
+  prompt: "Questo non è un enigma e non conta per la valutazione. Scegli una risposta e invia: la porta si sblocca.",
   hintsAvailable: 0, hintsUsed: 0, solved: false, attempts: 0,
-  type: "choice", data: { options: [{ id: "a", text: "Ho capito come si usa" }, { id: "b", text: "Voglio riprovare" }] },
+  type: "choice", data: { options: [{ id: "a", text: "Ho capito come si usa" }, { id: "b", text: "Voglio andare avanti" }] },
 };
 const ROOM: Room = {
   id: "practice", title: "Stanza di prova", level: 0, timeLimitSec: 0, remainingSec: 0, paused: false, pauseLeftSec: 0,
-  scene: { layout: "reception", props: [{ id: "practice-terminal", type: "terminal", position: [0, 0, -0.5], puzzleId: PUZZLE.id }] },
+  scene: { layout: "reception", props: [
+    // di lato, così la strada per la porta resta libera; a destra perché a sinistra lo coprono gli appunti in mano
+    { id: "practice-terminal", type: "terminal", position: [1.75, 0, -1], rotationY: -Math.PI / 4, puzzleId: PUZZLE.id },
+    { id: "porta", type: "door", position: [0, 0, -3.9], locked: true, label: "Porta" },
+  ] },
   puzzles: [PUZZLE],
 };
 
 const noop = () => {};
 
-export default function PracticeRoom({ onExit }: { onExit: () => void }) {
+/** done = true solo se il giro è completo: la porta è stata attraversata. */
+export default function PracticeRoom({ onExit }: { onExit: (done: boolean) => void }) {
   const touch = useTouchMode();
   const [open, setOpen] = useState(false);
+  const [solved, setSolved] = useState(false);
+  const [doorOpened, setDoorOpened] = useState(false);
   const exitBtn = useRef<HTMLButtonElement>(null);
 
   useEffect(() => exitBtn.current?.focus(), []);
   // Esc con il pannello aperto chiude solo il pannello (ci pensa PuzzlePanel)
   useEffect(() => {
     if (open) return;
-    const h = (e: KeyboardEvent) => { if (e.key === "Escape") onExit(); };
+    const h = (e: KeyboardEvent) => { if (e.key === "Escape") onExit(false); };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
   }, [open, onExit]);
@@ -38,15 +45,33 @@ export default function PracticeRoom({ onExit }: { onExit: () => void }) {
   return (
     <div className="gm-game gm-practice">
       <SceneErrorBoundary>
-        <RoomScene room={ROOM} doorState="locked" paused={open} onPropClick={() => setOpen(true)} />
+        <RoomScene
+          room={ROOM}
+          doorState={doorOpened ? "open" : solved ? "unlocked" : "locked"}
+          paused={open}
+          onPropClick={(id) => {
+            if (id !== "porta") setOpen(true);
+            else if (solved) setDoorOpened(true);
+          }}
+          onPortalEnter={() => onExit(true)}
+        />
       </SceneErrorBoundary>
       {touch && !open && <TouchControls onPause={noop} />}
       <div className="gm-hud gm-practice-bar">
         <h1>Prova dei comandi</h1>
         <p>Il tempo non parte.</p>
-        <button ref={exitBtn} type="button" className="gm-btn" onClick={onExit}>Esci dalla prova</button>
+        <button ref={exitBtn} type="button" className="gm-btn" onClick={() => onExit(false)}>Esci dalla prova</button>
       </div>
-      {!open && (
+      {!open && solved && (
+        <div className="gm-plate gm-say gm-practice-tip">
+          <span role="status">{doorOpened ? "Attraversa la porta." : "Porta sbloccata: raggiungila e usala per aprirla."}</span>
+          {/* senza mouse la porta non si può cliccare */}
+          <button type="button" className="gm-btn gm-small" onClick={() => (doorOpened ? onExit(true) : setDoorOpened(true))}>
+            {doorOpened ? "Vai avanti" : "Apri la porta"}
+          </button>
+        </div>
+      )}
+      {!open && !solved && (
         <p className="gm-plate gm-say gm-practice-tip" role="status">
           {touch
             ? "Cammina col joystick, trascina per guardare, poi tocca il computer."
@@ -56,7 +81,10 @@ export default function PracticeRoom({ onExit }: { onExit: () => void }) {
       {open && (
         <PuzzlePanel
           puzzle={PUZZLE}
-          submit={async () => ({ correct: true, attempts: 1, puzzleSolved: true, solvedCount: 1, totalPuzzles: 1, roomSolved: false, nextRoomId: null })}
+          submit={async () => {
+            setSolved(true);
+            return { correct: true, attempts: 1, puzzleSolved: true, solvedCount: 1, totalPuzzles: 1, roomSolved: false, nextRoomId: null };
+          }}
           requestHint={async () => ({ hint: "", hintNumber: 0, hintsLeft: 0 })}
           track={noop}
           onClose={() => {

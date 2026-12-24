@@ -282,5 +282,8 @@ button.gm-music { position: fixed; top: 10px; right: 16px; z-index: 6; width: 44
 .gm-game.gm-practice { z-index: 10; } /* copre la barra delle fasi, che altrimenti nasconde l'uscita */
 .gm-practice .gm-practice-bar { z-index: 60; grid-template-columns: auto 1fr auto; min-height: 64px; }
 .gm-practice .gm-pause { display: none; }
-.gm-practice-tip { top: 76px; margin: 0; text-align: center; }
+.gm-practice-tip { top: 76px; z-index: 6; margin: 0; text-align: center; } /* sopra i comandi a tocco, o il pulsante non si preme */
+.gm-more summary { min-height: 44px; display: list-item; align-content: center; font-weight: 600; cursor: pointer; }
+/* il titolo riceve il fuoco solo per i lettori di schermo e lo scorrimento: non è un comando */
+.gm-doc h1:focus, .gm-doc h1:focus-visible { outline: none; }
 .gm-practice .pz-hints { display: none; } /* niente aiuti né valutazione nella prova */

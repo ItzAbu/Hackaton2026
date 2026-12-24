@@ -419,3 +419,7 @@ File: web/src/game/engine/impianti, web/src/game/engine, web/scripts/prova-xr.mj
 ## 2026-12-24 11:37 - cervello
 Impianto in tutta la stanza (componenti su pareti e soffitto, cavi lungo la stanza, leva del quadro che invia la risposta); gioco di rete: schema, configurazione, ping e consegna. Disegno 3D della rete in corso. Impianti accesi solo con NETWORK_ENABLED=1.
 File: web/src/game, web/src/candidate, web/src/services/mock/sistemista, server/src/rooms/network/enabled.ts
+
+## 2026-12-24 12:48 - cervello
+Il primo minuto del candidato: istruzioni che si aprono in cima, regole in quattro punti, prova dei comandi con la porta da attraversare, sintesi prima dell'informativa.
+File: web/src/candidate

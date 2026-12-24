@@ -70,11 +70,18 @@ export function IntroScreen({ api, token, info, onStarted }: {
   const [practice, setPractice] = useState(false);
   const practiceBtn = useRef<HTMLButtonElement>(null);
   const wasPractice = useRef(false);
-  // all'uscita dalla prova il focus torna al pulsante che l'ha aperta
+  // solo in memoria: non è un dato sul candidato
+  const [tried, setTried] = useState(false);
+  const startBtn = useRef<HTMLButtonElement>(null);
+  const langBox = useRef<HTMLDivElement>(null);
+  // prova completata: il focus va su Inizia (o sul linguaggio, se manca); altrimenti torna a chi l'ha aperta
   useEffect(() => {
-    if (!practice && wasPractice.current) practiceBtn.current?.focus();
+    if (!practice && wasPractice.current) {
+      const next = !tried ? practiceBtn.current : startBtn.current?.disabled ? langBox.current?.querySelector("input") : startBtn.current;
+      next?.focus();
+    }
     wasPractice.current = practice;
-  }, [practice]);
+  }, [practice, tried]);
   // senza schermo intero (iPhone) la regola è quella di uscita dall'app o cambio scheda
   const noFullscreen = !fullscreenSupported();
 
@@ -126,7 +133,7 @@ export function IntroScreen({ api, token, info, onStarted }: {
     return (
       <SceneErrorBoundary>
         <Suspense fallback={<div className="gm-alert"><p>Caricamento della prova...</p></div>}>
-          <PracticeRoom onExit={() => setPractice(false)} />
+          <PracticeRoom onExit={(done) => { if (done) setTried(true); setPractice(false); }} />
           <RotateHint />
         </Suspense>
       </SceneErrorBoundary>
@@ -140,23 +147,30 @@ export function IntroScreen({ api, token, info, onStarted }: {
       </p>
       <RoomList rooms={info.rooms} />
 
+      {touch && <p><strong>Gioca col telefono in orizzontale: ruotalo prima di iniziare.</strong></p>}
+
       <h2>Comandi</h2>
       {touch ? <ControlsTouch /> : <Controls />}
+
+      <h2>Regole</h2>
       <ul className="gm-list">
-        {touch ? (
-          <>
-            <li>Joystick in basso a sinistra per camminare, trascina sullo schermo per guardarti intorno.</li>
-            <li>Tocca un oggetto o il bottone Usa per interagire.</li>
-            <li>Il bottone Pausa in alto a destra apre la pausa: da lì puoi riprendere, rivedere i comandi o terminare la prova. In pausa il tempo continua a scorrere.</li>
-          </>
-        ) : (
-          <>
-            <li>Clicca sulla scena per guardarti intorno, WASD o frecce per camminare.</li>
-            <li>Punta un oggetto con il dito e clicca per usarlo.</li>
-            <li>Tab (o P) apre la pausa: da lì puoi riprendere, rivedere i comandi o terminare la prova. In pausa il tempo continua a scorrere. {noFullscreen ? "Anche Esc apre la pausa." : "Esc esce dallo schermo intero: hai 30 secondi per rientrare."}</li>
-          </>
-        )}
-        <li>Ogni stanza ha il suo tempo, che parte quando entri. Lo scadere non chiude la prova: passi alla stanza successiva.</li>
+        <li>Ogni stanza ha il suo tempo, che parte quando entri. Se scade, passi alla successiva.</li>
+        <li>I tentativi sono illimitati, ma errori e aiuti contano nella valutazione.</li>
+        <li>Se ricarichi la pagina la partita riprende, ma il tempo continua a scorrere.</li>
+      </ul>
+      <p role="note" className="gm-warn" style={{ marginTop: 14 }}>
+        {noFullscreen
+          ? "Se esci dall'app o cambi scheda hai 30 secondi per tornare, poi la prova termina."
+          : "Si gioca a schermo intero. Se esci hai 30 secondi per rientrare, poi la prova termina."}
+      </p>
+
+      <details className="gm-more">
+      <summary>Altre regole</summary>
+      <ul className="gm-list">
+        <li>
+          {touch ? "Il bottone Pausa" : "Tab (o P)"} apre la pausa: puoi riprendere, rivedere i comandi o terminare la prova. In pausa il tempo continua a scorrere.
+          {!touch && (noFullscreen ? " Anche Esc apre la pausa." : " Esc esce dallo schermo intero.")}
+        </li>
         {info.role?.id === "elettricista" && (
           <li>Trovi prove teoriche e prove pratiche: collegare fili, scegliere interruttori, usare il multimetro, ordinare le fasi di lavoro.</li>
         )}
@@ -184,20 +198,13 @@ export function IntroScreen({ api, token, info, onStarted }: {
         {info.role?.id === "personalizzato" && (
           <li>Le attività sono preparate dall'azienda: puoi trovare collegamenti da fare, scelte, calcoli e passaggi da ordinare. Se c'è una parete di montaggio, prendi il cavo o il tubo, poi {touch ? "tocca" : "clicca"} i due punti da unire. Nei numeri il punto separa le migliaia e la virgola i decimali.</li>
         )}
-        <li>I tentativi sono illimitati, ma errori e aiuti richiesti contano nella valutazione.</li>
-        <li>Se ricarichi la pagina, la partita riprende dalla stanza in cui eri, ma intanto il tempo continua a scorrere.</li>
       </ul>
-
-      <p role="note" className="gm-warn" style={{ marginTop: 22 }}>
-        {noFullscreen
-          ? "Se esci dall'app o cambi scheda hai 30 secondi per tornare, poi la prova termina."
-          : "La prova si svolge a schermo intero. Se esci dallo schermo intero hai 30 secondi per rientrare, poi la prova termina."}
-      </p>
+      </details>
 
       {needsLanguage && (<>
       <h2>Linguaggio</h2>
       <p id="lang-help">Scegli il linguaggio in cui vuoi gli esercizi con codice.</p>
-      <div role="radiogroup" aria-labelledby="lang-help" className="gm-langs">
+      <div ref={langBox} role="radiogroup" aria-labelledby="lang-help" className="gm-langs">
         {info.languages.map((l) => (
           <label key={l.id} className="gm-lang">
             <input type="radio" name="language" value={l.id} checked={language === l.id} onChange={() => setLanguage(l.id)} disabled={busy} />
@@ -208,10 +215,10 @@ export function IntroScreen({ api, token, info, onStarted }: {
       </>)}
 
       <div className="gm-actions">
-        <button className="gm-btn gm-primary" onClick={start} disabled={disabled}>
+        <button ref={practiceBtn} className={`gm-btn${tried ? "" : " gm-primary"}`} onClick={() => setPractice(true)} disabled={busy || !webgl}>Prova i comandi (il tempo non parte)</button>
+        <button ref={startBtn} className={`gm-btn${tried ? " gm-primary" : ""}`} onClick={start} disabled={disabled}>
           {busy ? "Avvio..." : "Inizia"}
         </button>
-        <button ref={practiceBtn} className="gm-btn" onClick={() => setPractice(true)} disabled={busy || !webgl}>Prova i comandi</button>
         {xr && <button className="gm-btn" onClick={startXr} disabled={disabled}>Entra in VR con il visore</button>}
       </div>
       {!webgl && <p role="alert" className="gm-err">{NO_WEBGL_TEXT}</p>}
