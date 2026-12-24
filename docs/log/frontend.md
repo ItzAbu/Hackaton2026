@@ -463,3 +463,7 @@ File: web/src/learn/electric.ts, web/src/learn/lessons/luce.ts
 ## 2026-12-24 23:47 - fe-ui
 Impara giocando: pagine /impara, esercizio sullo schema e nella stanza 3D, avanzamento solo nel browser
 File: web/src/learn/LearnPage.tsx, web/src/learn/LessonPage.tsx, web/src/learn/LessonRoom.tsx, web/src/learn/progress.ts, web/src/company/routes.tsx
+
+## 2026-12-24 23:53 - cervello
+Impara: il riquadro dei comandi sparisce al primo pezzo mirato (copriva l'armadio); stanza provata con tastiera e tocco veri
+File: web/src/learn/LessonRoom.tsx

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { TouchControls } from "../candidate/TouchControls";
 import type { NetworkTarget, NetworkWork } from "../game/contracts";
@@ -47,6 +47,10 @@ export default function LessonRoom({ room, t, system, solved, works, fresh, netw
   // si entra dal fondo (z positiva) guardando verso la porta
   const behind = room.scene.props.some((p) => p.type === "install-wall" && p.position[2] > 0);
 
+  // Arrivati al primo pezzo i comandi si sanno: il riquadro coprirebbe il lavoro
+  const [arrived, setArrived] = useState(false);
+  if (aim && !arrived) setArrived(true);
+
   useEffect(() => { if (!open) exit.current?.focus(); }, [open]);
   // la pagina resta sotto: fuori dal Tab e dai lettori di schermo
   useLayoutEffect(() => {
@@ -93,7 +97,7 @@ export default function LessonRoom({ room, t, system, solved, works, fresh, netw
         </div>
       )}
       {!open && <WallText aim={aim} held={held} />}
-      {!open && (note || solved || fresh) && <p className="gm-plate gm-say ln-tip" role="status">{note || (solved ? `${works} ${t.leaveRoom}` : t.tip(system, touch, behind))}</p>}
+      {!open && (note || solved || (fresh && !arrived)) && <p className="gm-plate gm-say ln-tip" role="status">{note || (solved ? `${works} ${t.leaveRoom}` : t.tip(system, touch, behind))}</p>}
       {open && (
         <Sheet title={room.puzzles[0].title} close={t.backToRoom} onOutcome={sheet === "outcome"} onClose={() => {
           if (!touch) lockPointer(); // nel gesto, come in gioco
