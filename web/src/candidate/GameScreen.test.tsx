@@ -7,8 +7,8 @@ import { ApiError, type GameEvent, type Puzzle, type Room, type RoomStatus, type
 import type { NetworkTarget, RoomSceneProps } from "../game/contracts";
 import { GameScreen } from "./GameScreen";
 
-const engine = vi.hoisted(() => ({ scene: null as unknown }));
-vi.mock("../game/engine", () => ({ RoomScene: (p: unknown) => { engine.scene = p; return null; }, XrBoard: () => null, getBinds: () => ({ forward: [], left: [], back: [], right: [], pause: [] }), onBindsChange: () => () => {}, actionForCode: (c: string) => (c === "Tab" || c === "KeyP" ? "pause" : null), keyLabel: (c: string) => c, lockPointer: () => {} }));
+const engine = vi.hoisted(() => ({ scene: null as unknown, trip: vi.fn() }));
+vi.mock("../game/engine", () => ({ RoomScene: (p: unknown) => { engine.scene = p; return null; }, XrBoard: () => null, getBinds: () => ({ forward: [], left: [], back: [], right: [], pause: [] }), onBindsChange: () => () => {}, actionForCode: (c: string) => (c === "Tab" || c === "KeyP" ? "pause" : null), keyLabel: (c: string) => c, lockPointer: () => {}, tripBreaker: engine.trip }));
 vi.mock("../game/puzzles/vr/VrPuzzlePanel", () => ({ VrPuzzlePanel: () => null }));
 
 vi.mock("./MusicControls", () => ({ SettingsSection: () => null }));
@@ -278,6 +278,10 @@ it("i cavi posati sulla parete e nel pannello sono gli stessi", async () => {
   const tap = (t: object) => act(async () => scene().network!.onTarget(aimAt(t)));
   const laid = () => scene().network!.links.p1;
 
+  // leva del quadro senza cavi: scatta giù e non si invia niente
+  await tap({ breaker: true });
+  expect(text()).toContain("Collega prima almeno un cavo"); expect(engine.trip).toHaveBeenCalledTimes(1); expect(sent).not.toHaveBeenCalled();
+
   await tap({ terminal: "q.L" }); expect(text()).toContain("Prendi prima un cavo da una bobina");
   await tap({ material: "blu" }); await tap({ terminal: "q.L" });
   expect(text()).toContain("In mano: Filo blu, fissato a Quadro L");
@@ -302,4 +306,17 @@ it("i cavi posati sulla parete e nel pannello sono gli stessi", async () => {
   expect(scene().network!.held?.material).toBe("blu");
   await tap({ link: 0 }); expect(laid()).toEqual([]);
   await tap({ material: "blu" }); expect(scene().network!.held).toBeNull();
+  // la leva invia gli stessi cavi del pannello: sbagliata scatta giù, giusta resta su
+  engine.trip.mockClear(); sent.mockClear();
+  await tap({ material: "blu" }); await tap({ terminal: "q.N" }); await tap({ terminal: "l.N" });
+  await tap({ breaker: true }); await wait();
+  expect(sent.mock.calls[0][3]).toEqual({ links: laid() });
+  expect(text()).toContain("Non è corretto"); expect(engine.trip).toHaveBeenCalledWith("p1");
+  sent.mockRejectedValueOnce(offline()); await tap({ breaker: true }); await wait();
+  expect(engine.trip).toHaveBeenCalledTimes(2);
+  sent.mockResolvedValueOnce({ correct: true, attempts: 3, puzzleSolved: false, solvedCount: 0, totalPuzzles: 2, roomSolved: false, nextRoomId: null });
+  await tap({ breaker: true }); await wait();
+  expect(text()).toContain("L'impianto funziona!"); expect(engine.trip).toHaveBeenCalledTimes(2);
+  // un apparato apre il pannello
+  await tap({ node: "q" }); expect(box.querySelector("[role=dialog]")).not.toBeNull();
 });

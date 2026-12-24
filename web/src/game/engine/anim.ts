@@ -52,6 +52,24 @@ export function releaseAnims() {
   for (const s of states.values()) if (s.end > n) s.end = n;
 }
 
+const breakerId = (puzzleId: string) => `breaker:${puzzleId}`;
+
+/** Leva del quadro: sale al clic e resta su in attesa dell'esito. false se è già su: un clic, una prova. */
+export function raiseBreaker(puzzleId: string): boolean {
+  const s = states.get(breakerId(puzzleId));
+  if (s && nowS() < s.end) return false;
+  startAnim(breakerId(puzzleId), reducedMotion() ? 1 : 140, 4000);
+  return true;
+}
+
+/** Prova sbagliata: la leva scatta giù. Senza questa chiamata scende da sola dopo 4 s, se l'impianto non è risolto. */
+export function tripBreaker(puzzleId: string) {
+  const s = states.get(breakerId(puzzleId));
+  if (s) s.end = Math.min(s.end, nowS());
+}
+
+export const readBreaker = (puzzleId: string, out: AnimVal) => readAnim(breakerId(puzzleId), out);
+
 export function clearAnims() {
   states.clear();
 }

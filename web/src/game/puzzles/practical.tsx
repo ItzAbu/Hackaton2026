@@ -1,12 +1,15 @@
-import { useState, type KeyboardEvent } from "react";
-import type { ChoiceData, MatchData, NetworkData, NumericData } from "../../types/api";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import type { ChoiceData, MatchData, NetworkConfig, NetworkData, NetworkLink, NumericData } from "../../types/api";
 import type { TypeProps } from "./types";
 import { ReadValue, Steps } from "./types-components";
 import { CALC_START, calcPress, OPS, type CalcState } from "./calculator";
 import { parseNumber } from "./number";
 import { CodeBlock, languageOf } from "./highlight";
 import { NetworkBoard } from "./network/NetworkBoard";
-import { PIECE } from "./network/links";
+import { badNodes, networkAnswer } from "./network/config";
+import { DeviceCard } from "./network/DeviceCard";
+import { nodeName, PIECE } from "./network/links";
+import { PingBench } from "./network/PingBench";
 
 /* Presentazioni delle prove pratiche (data.view). Il formato di answer è quello dei componenti base. */
 
@@ -23,16 +26,55 @@ function wireLook(text: string): { bg: string; label: string } {
   return { bg: "#6c727c", label: "" };
 }
 
+/** Rete informatica: si collega, si configura e si prova con il ping. */
+export function LanInput({ data, disabled, onAnswer, work }: TypeProps<NetworkData>) {
+  const [links, setLinks] = useState(work?.links ?? []);
+  const [config, setConfig] = useState(work?.config ?? {});
+  // jump: dallo schema si va alla scheda, dall'elenco ci si è già
+  const [open, setOpen] = useState({ device: work?.device ?? "", jump: !!work?.device });
+  const card = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open.jump) return;
+    card.current?.focus({ preventScroll: true });
+    card.current?.scrollIntoView({ block: "nearest" });
+  }, [open]);
+  const change = (l: NetworkLink[], c: NetworkConfig) => {
+    setLinks(l);
+    setConfig(c);
+    onAnswer(networkAnswer(data, l, c), true, { links: l, config: c });
+  };
+  const bad = badNodes(data, config);
+  return (
+    <div className="pz-tool">
+      <Steps items={[
+        "Scegli un cavo, tocca una porta e poi un'altra: il cavo resta collegato. Ogni porta tiene un cavo solo. Puoi farlo anche con i campi sotto lo schema.",
+        "Per togliere un cavo toccalo nello schema, oppure premi Togli nell'elenco.",
+        "Tocca il nome di un apparato, o sceglilo dall'elenco, per configurarlo.",
+        "Prova la rete con il ping quante volte vuoi, poi premi Consegna la rete.",
+      ]} />
+      <div className="pz-use">
+        <NetworkBoard data={data} links={links} disabled={disabled} onChange={(l) => change(l, config)}
+          config={config} device={open.device} onDevice={(device) => setOpen({ device, jump: true })}>
+          <DeviceCard ref={card} data={data} config={config} device={open.device} disabled={disabled}
+            onDevice={(device) => setOpen({ device, jump: false })} onChange={(c) => change(links, c)} />
+        </NetworkBoard>
+        <PingBench data={data} links={links} config={config} />
+        <p role="status">{bad.length > 0 && `Prima di consegnare correggi i campi segnati: ${bad.map((n) => nodeName(data, n)).join(", ")}.`}</p>
+      </div>
+    </div>
+  );
+}
+
 /** Impianto da costruire: gli stessi collegamenti della parete di montaggio. */
 export function NetworkInput({ data, disabled, onAnswer, work }: TypeProps<NetworkData>) {
   const [links, setLinks] = useState(work?.links ?? []);
-  const { one, end } = PIECE[data.system];
+  const { one, end, send } = PIECE[data.system];
   return (
     <div className="pz-tool">
       <Steps items={[
         `Scegli un ${one}, tocca un ${end} e poi un altro: il ${one} resta posato. Puoi farlo anche con i campi sotto lo schema.`,
         `Per togliere un ${one} toccalo nello schema, oppure premi Togli nell'elenco.`,
-        "Quando hai finito premi Prova l'impianto.",
+        `Quando hai finito premi ${send}.`,
       ]} />
       <div className="pz-use">
         <NetworkBoard data={data} links={links} disabled={disabled}

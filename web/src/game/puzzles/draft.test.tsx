@@ -27,6 +27,9 @@ const cases: [string, Omit<Puzzle, keyof typeof base>, Draft][] = [
   ["impianto", {
     type: "network", data: { system: "electric", materials: [{ id: "blu", label: "Filo blu", color: "#00f", size: 0.02 }], nodes: ["q", "l"].map((id, x) => ({ id, type: id, label: id, x, y: 1, w: 0.4, h: 0.4, terminals: [{ id: "N", label: "N", x: 0, y: 0 }] })) },
   }, { links: [{ from: "q.N", to: "l.N", material: "blu" }], answer: { links: [{ from: "q.N", to: "l.N", material: "blu" }] }, changes: 1 }],
+  ["rete", {
+    type: "network", data: { system: "lan", materials: [{ id: "cat6", label: "Cavo", color: "#00f", size: 0.02 }], nodes: ["a", "b"].map((id, x) => ({ id, type: "pc", label: id, x, y: 1, w: 0.4, h: 0.4, terminals: [{ id: "lan", label: "Rete", x: 0, y: 0 }], fields: [{ id: "ip", label: "Indirizzo", kind: "ip", value: "" }] })) },
+  }, { links: [{ from: "a.lan", to: "b.lan", material: "cat6" }], config: { a: { ip: "10.0.0.1" } }, answer: { links: [{ from: "a.lan", to: "b.lan", material: "cat6" }], config: { a: { ip: "10.0.0.1" } } }, changes: 1 }],
 ] as never;
 
 async function mount(puzzle: Puzzle, draft: Draft | undefined) {
@@ -37,7 +40,7 @@ async function mount(puzzle: Puzzle, draft: Draft | undefined) {
     <PuzzlePanel puzzle={puzzle} loadDraft={() => s.draft} saveDraft={(d) => { s.draft = d; }} onClose={() => {}} requestHint={() => Promise.reject(new Error())}
       track={(t) => { s.events.push(t); }} submit={async (a) => { s.sent.push(a); return { correct: false, attempts: 1, puzzleSolved: false, solvedCount: 0, totalPuzzles: 1, roomSolved: false, nextRoomId: null }; }} />,
   ));
-  return { s, box, close: () => act(async () => root.unmount()), send: () => act(async () => [...box.querySelectorAll("button")].find((b) => b.textContent === "Invia" || b.textContent === "Prova l'impianto")!.click()) };
+  return { s, box, close: () => act(async () => root.unmount()), send: () => act(async () => [...box.querySelectorAll("button")].find((b) => ["Invia", "Prova l'impianto", "Consegna la rete"].includes(b.textContent!))!.click()) };
 }
 
 it.each(cases)("%s: la bozza si ritrova nel pannello 2D e nel visore", async (_n, p, draft) => {

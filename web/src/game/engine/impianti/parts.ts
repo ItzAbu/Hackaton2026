@@ -1,17 +1,8 @@
 // Aspetto dei componenti, tutto qui: un elenco di pezzi per ogni tipo, in coordinate del componente (centro in x e y, z = 0 sulla superficie).
 import type { NetworkData, NetworkMaterial, NetworkNode, NetworkSystem } from "../../../types/api";
-import { PLATE_Z as P, REEL_Y, reelX, TERMINAL_Z, WALL } from "./wall";
-
-type V3 = [number, number, number];
-/** box, cilindro lungo x, y o z, sfera; s = ingombro */
-export interface Shape { k: "box" | "x" | "y" | "z" | "ball"; p: V3; s: V3; c: string }
-
-/** base = piano da cui sporge il pezzo */
-const box = (x: number, y: number, base: number, w: number, h: number, d: number, c: string): Shape => ({ k: "box", p: [x, y, base + d / 2], s: [w, h, d], c });
-const disc = (x: number, y: number, base: number, r: number, d: number, c: string): Shape => ({ k: "z", p: [x, y, base + d / 2], s: [r * 2, r * 2, d], c });
-/** tubi: z è l'asse */
-const rodX = (x: number, y: number, z: number, len: number, d: number, c: string): Shape => ({ k: "x", p: [x, y, z], s: [len, d, d], c });
-const rodY = (x: number, y: number, z: number, len: number, d: number, c: string): Shape => ({ k: "y", p: [x, y, z], s: [d, len, d], c });
+import { deviceShapes, hank, rackFrame } from "./rack";
+import { at, box, disc, rodX, rodY, type Shape, type V3 } from "./shapes";
+import { boardNodes, LAN, LAN_FACE, LAN_PORT, PLATE_Z as P, REEL_Y, reelX, TERMINAL_Z, WALL } from "./wall";
 
 const IVORY = "#f3f1ea", GREY = "#8e949a", STEEL = "#c3cace", DARK = "#26292d", BRASS = "#c9a043", WHITE = "#fbfcfc", GLASS = "#9fd0e6", RED = "#c0392b", BLUE = "#2f7fd1";
 
@@ -57,30 +48,36 @@ const BODY: Record<string, Shape[]> = {
   // il nome sta sotto il tubo: i tubi posati arrivano dall'alto
   colonna: [rodY(0, 0.06, 0.065, 0.46, 0.11, "#7d858d"), ...[-0.1, 0.22].map((y) => rodY(0, y, 0.065, 0.04, 0.125, "#636b73"))],
 };
-/** l'attacco della colonna sta davanti al tubo grosso */
-export const terminalZ = (type: string): number => (type === "colonna" ? 0.135 : TERMINAL_Z);
-
-const at = (x: number, y: number, shapes: Shape[]): Shape[] => shapes.map((s) => ({ ...s, p: [s.p[0] + x, s.p[1] + y, s.p[2]] }));
+/** l'attacco della colonna sta davanti al tubo grosso; un cavo di rete parte dal retro del connettore */
+export const terminalZ = (type: string): number => (type === "colonna" ? 0.135 : LAN.has(type) ? LAN_PORT + 0.02 : TERMINAL_Z);
 
 /** Morsetto: vite in ottone nel suo blocchetto, oppure attacco filettato. */
 const terminal = (system: NetworkSystem, front: number): Shape[] => system === "electric"
   ? [box(0, 0, P, 0.066, 0.066, front - P - 0.01, "#5c636a"), disc(0, 0, front - 0.01, 0.026, 0.01, BRASS), box(0, 0, front, 0.036, 0.008, 0.002, DARK)]
   : [disc(0, 0, P, 0.036, front - P - 0.012, "#a8812c"), disc(0, 0, front - 0.012, 0.031, 0.012, "#e0b95a"), disc(0, 0, front, 0.018, 0.002, DARK)];
 
+/** raggio della plafoniera */
+export const CEILING_R = 0.3;
+
 /** Un componente nelle sue coordinate: dove metterlo e come girarlo lo decide chi lo disegna. */
-export function componentShapes(system: NetworkSystem, n: Pick<NetworkNode, "type" | "w" | "h" | "terminals">): Shape[] {
+export function componentShapes(system: NetworkSystem, n: Pick<NetworkNode, "type" | "w" | "h" | "terminals" | "place">): Shape[] {
+  const ceiling = n.place?.surface === "ceiling", back = n.place ? "#98a1a8" : IVORY; // sul muro la placca bianca deve staccare
+  // a soffitto la base è un disco (plafoniera), sulle pareti la placca
+  const base = (color: string, front: number, edge: string): Shape[] => (ceiling
+    ? [disc(0, 0, 0, CEILING_R, front - 0.004, edge), disc(0, 0, 0, CEILING_R - 0.012, front, color)]
+    : [box(0, 0, 0, n.w + 0.014, n.h + 0.014, front - 0.004, edge), box(0, 0, 0, n.w, n.h, front, color)]);
+  if (system === "lan") return deviceShapes(n, (color) => base(color, LAN_FACE, "#98a2ab"));
   const body = Object.hasOwn(BODY, n.type) ? BODY[n.type] : [box(0, 0, P, n.w * 0.5, n.h * 0.35, 0.04, STEEL)];
   return [
-    box(0, 0, 0, n.w + 0.014, n.h + 0.014, P - 0.004, "#6f767c"), box(0, 0, 0, n.w, n.h, P, IVORY),
-    ...body, ...n.terminals.flatMap((t) => at(t.x, t.y, terminal(system, terminalZ(n.type)))),
+    ...base(ceiling ? WHITE : back, P, "#6f767c"), ...body, ...n.terminals.flatMap((t) => at(t.x, t.y, terminal(system, terminalZ(n.type)))),
   ];
 }
 
 /** Bobina di filo su un'asta, con le spire a vista. */
-function reel({ color, color2, size }: NetworkMaterial): Shape[] {
+function reel({ color, color2, size }: NetworkMaterial, flange = "#b98d56"): Shape[] {
   const turns = Math.max(5, Math.min(9, Math.round(0.2 / (size * 1.4)))), w = 0.21 / turns;
   return [
-    ...[-0.12, 0.12].map((x) => rodX(x, 0, 0.09, 0.018, 0.27, "#b98d56")),
+    ...[-0.12, 0.12].map((x) => rodX(x, 0, 0.09, 0.018, 0.27, flange)),
     rodX(0, 0, 0.09, 0.22, 0.17, DARK),
     ...Array.from({ length: turns }, (_, i) => rodX(-0.105 + w * (i + 0.5), 0, 0.09, w * 0.86, 0.22, color2 && i % 2 ? color2 : color)),
   ];
@@ -126,10 +123,10 @@ function frame(system: NetworkSystem): Shape[] {
 /** Tutta la parete ferma in un elenco solo: si fonde in una geometria. */
 export function wallShapes(data: NetworkData | undefined): Shape[] {
   if (!data) return [...frame("electric"), ...[0.95, 1.75].map((y) => box(0, y, 0, 2.7, 0.035, 0.012, STUD))]; // guide vuote
-  const stock = data.system === "electric" ? reel : bundle;
+  const stock = (m: NetworkMaterial) => (data.system === "water" ? bundle(m) : data.system === "electric" ? reel(m) : m.id === "fibra" ? reel(m, "#d9dfe2") : hank(m));
   return [
-    ...frame(data.system),
-    ...data.nodes.flatMap((n) => at(n.x, n.y, componentShapes(data.system, n))),
+    ...(data.system === "lan" ? rackFrame() : frame(data.system)),
+    ...boardNodes(data).flatMap((n) => at(n.x, n.y, componentShapes(data.system, n))),
     ...data.materials.flatMap((m, i) => at(reelX(i, data.materials.length), REEL_Y, stock(m))),
   ];
 }

@@ -32,7 +32,7 @@ export default function PreviewStage({ room: source, checkAnswer, hintsOf }: Omi
     () => ({ ...source, puzzles: source.puzzles.map((p) => ({ ...p, ...(progress[p.id] ?? NOT_STARTED) })) }),
     [source, progress],
   );
-  const { network, draftOf, aimText, heldText } = useNetwork(room.puzzles, setBubble);
+  const { network, draftOf, aimText, heldText } = useNetwork(room.puzzles, setBubble, setOpenId);
   const solvedCount = room.puzzles.filter((p) => p.solved).length;
   const allSolved = solvedCount === room.puzzles.length;
   const open = room.puzzles.find((p) => p.id === openId);

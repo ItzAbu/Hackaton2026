@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Quaternion, Raycaster, Vector2, Vector3, type Camera, type Group, type Intersection, type Object3D } from "three";
-import type { NetworkTarget } from "../contracts";
+import type { SceneTarget } from "./impianti/wall";
 import type { Box } from "./layouts";
 import { getBinds, onBindsChange } from "./keybinds";
 import { setActiveCanvas } from "./pointerLock";
@@ -35,9 +35,9 @@ export interface PlayerProps {
   resetKey: string;
   onPropClick: (id: string) => void;
   /** clic su una bobina, un morsetto o un cavo della parete di montaggio */
-  onTarget: (target: NetworkTarget) => void;
+  onTarget: (target: SceneTarget) => void;
   /** il mirino entra in un bersaglio della parete o lo lascia (null) */
-  onAim: (target: NetworkTarget | null) => void;
+  onAim: (target: SceneTarget | null) => void;
   /** porta aperta: posizione e rotazione della porta (altrimenti null) */
   portal: { x: number; z: number; rotY: number } | null;
   /** il giocatore entra nel portale (camminando o con il clic) */
@@ -66,10 +66,10 @@ function findPropId(o: Object3D | null): string | null {
   return null;
 }
 
-/** Bersaglio della parete di montaggio nel punto colpito: lo dice la parete (userData.pick). */
-function hitTarget(hit: Intersection | undefined): NetworkTarget | null {
+/** Bersaglio dell'impianto nel punto colpito: lo dicono la parete di montaggio e i componenti nella stanza (userData.pick). */
+function hitTarget(hit: Intersection | undefined): SceneTarget | null {
   for (let n: Object3D | null = hit?.object ?? null; n; n = n.parent) {
-    const { pick } = n.userData as { pick?: (p: Vector3) => NetworkTarget | null };
+    const { pick } = n.userData as { pick?: (p: Vector3) => SceneTarget | null };
     if (pick) return pick(n.worldToLocal(hit!.point.clone()));
   }
   return null;
@@ -121,14 +121,14 @@ export function Player(props: PlayerProps) {
     xrOn: false, xrCal: false, xrPaused: false, rig: { x: 0, z: 0, yaw: 0 }, tx: 0, tz: 0, headYaw: 0,
     xrIn: XR_INPUT_START, xrSpace: null as XRReferenceSpace | null,
 
-    hover: null as string | null, target: null as NetworkTarget | null, tPos: 0, tRay: 0, lastPos: 0,
+    hover: null as string | null, target: null as SceneTarget | null, tPos: 0, tRay: 0, lastPos: 0,
     keys: new Set<string>(),
     binds: getBinds(),
     sens: getSettings().sensitivity,
   });
 
   /** Clic su ciò che si è puntato: portale, bersaglio della parete di montaggio o prop. */
-  const click = (id: string | null, target: NetworkTarget | null) => {
+  const click = (id: string | null, target: SceneTarget | null) => {
     const p = latest.current;
     if (id === PORTAL_ID) p.onPortal();
     else if (target) p.onTarget(target);

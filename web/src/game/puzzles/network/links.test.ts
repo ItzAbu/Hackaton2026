@@ -13,25 +13,25 @@ const lamp: NetworkData = {
 const a = { from: "q.L", to: "i.1", material: "marrone" };
 
 it("due morsetti già collegati non si collegano due volte, neanche al contrario o con un altro cavo", () => {
-  const links = addLink([], a);
+  const links = addLink("electric", [], a);
   expect(links).toEqual([a]);
   for (const again of [a, { ...a, material: "nero" }, { from: a.to, to: a.from, material: "blu" }]) {
     expect(sameLink(a, again)).toBe(true);
-    expect(addLink(links, again)).toBe(links);
-    expect(linkError(links, again)).toMatch(/già collegati/);
+    expect(addLink("electric", links, again)).toBe(links);
+    expect(linkError("electric", links, again)).toMatch(/già collegati/);
   }
-  expect(addLink(links, { ...a, to: "i.2" })).toHaveLength(2);
+  expect(addLink("electric", links, { ...a, to: "i.2" })).toHaveLength(2);
 });
 
 it("un morsetto non si collega con sé stesso", () => {
-  expect(addLink([], { ...a, to: a.from })).toEqual([]);
+  expect(addLink("electric", [], { ...a, to: a.from })).toEqual([]);
 });
 
 it(`al massimo ${MAX_LINKS} collegamenti`, () => {
   let links = [a].slice(1);
-  for (let i = 0; i < MAX_LINKS + 3; i++) links = addLink(links, { ...a, to: `n${i}.1` });
+  for (let i = 0; i < MAX_LINKS + 3; i++) links = addLink("electric", links, { ...a, to: `n${i}.1` });
   expect(links).toHaveLength(MAX_LINKS);
-  expect(addLink(removeLink(links, 3), a)).toHaveLength(MAX_LINKS);
+  expect(addLink("electric", removeLink(links, 3), a)).toHaveLength(MAX_LINKS);
 });
 
 it("un collegamento si legge a parole", () => {

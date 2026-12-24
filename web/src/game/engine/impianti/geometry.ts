@@ -1,8 +1,8 @@
 // Dai dati della parete alle geometrie: pezzi fusi in una mesh sola, cavi da un elenco di punti 3D, targhette con una texture sola.
-import { BoxGeometry, BufferAttribute, type BufferGeometry, CanvasTexture, Color, Curve, CylinderGeometry, Matrix4, PlaneGeometry, SphereGeometry, TubeGeometry, Vector3 } from "three";
+import { BoxGeometry, BufferAttribute, type BufferGeometry, CanvasTexture, Color, Curve, CylinderGeometry, Matrix4, PlaneGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { crisp } from "../textures";
-import type { Shape } from "./parts";
+import type { Shape } from "./shapes";
 import { PLATE_Z, type Plate, type Route } from "./wall";
 
 /** Fonde i pezzi: una mesh sola con i colori nei vertici. */
@@ -11,6 +11,7 @@ export function mergeShapes(shapes: Shape[]): BufferGeometry {
   const unit: Record<Shape["k"], BufferGeometry> = {
     box: new BoxGeometry(), ball: new SphereGeometry(0.5, 10, 8),
     x: new CylinderGeometry(0.5, 0.5, 1, 14).rotateZ(H), y: new CylinderGeometry(0.5, 0.5, 1, 14), z: new CylinderGeometry(0.5, 0.5, 1, 18).rotateX(H),
+    ring: new TorusGeometry(0.465, 0.035, 6, 24).scale(1, 1, 1 / 0.07),
   };
   const color = new Color(), m = new Matrix4();
   const parts = shapes.map(({ k, p, s, c }) => {
@@ -51,9 +52,9 @@ export function rounded(points: Vector3[], radius: number): Vector3[] {
 
 /**
  * Punti 3D di un cavo della parete: i tratti verticali passano davanti a quelli orizzontali, gli scarichi grossi restano dietro a tutto.
- * thick = diametro dello scarico più grosso già posato. ends = altezza dei due morsetti dal pannello.
+ * thick = diametro dello scarico più grosso già posato. ends = altezza dei due morsetti dal pannello; un cavo che esce dalla parete ne ha uno solo.
  */
-export function wallCablePoints({ points, size }: Route, thick: number, ends: [number, number]): Vector3[] {
+export function wallCablePoints({ points, size }: Route, thick: number, ends: number[]): Vector3[] {
   const r = size / 2, drain = size > 0.04;
   const z = (i: number) => PLATE_Z + r + (drain ? 0 : thick + (points[i][0] === points[i - 1][0] ? 0.034 : 0.003));
   const out = [new Vector3(...points[0], ends[0])];
@@ -63,7 +64,7 @@ export function wallCablePoints({ points, size }: Route, thick: number, ends: [n
     const short = Math.min(0.03, a.distanceTo(b) * 0.3);
     out.push(i === 1 ? a.clone().lerp(b, short / a.distanceTo(b)) : a, i === points.length - 1 ? b.clone().lerp(a, short / a.distanceTo(b)) : b);
   }
-  return [...out, new Vector3(...points[points.length - 1], ends[1])];
+  return [...out, new Vector3(...points[points.length - 1], ends[1] ?? z(points.length - 1))];
 }
 
 /* ---------- targhette ---------- */

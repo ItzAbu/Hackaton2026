@@ -295,7 +295,7 @@ export interface BoardSpot {
   z: number;
 }
 
-export function Hands({ moving, aiming, boards, paused, role, held, low }: { moving: boolean; aiming: boolean; boards: BoardSpot[]; paused: boolean; role?: string; held?: NetworkMaterial; low: boolean }) {
+export function Hands({ moving, aiming, boards, paused, role, held, plug, low }: { moving: boolean; aiming: boolean; boards: BoardSpot[]; paused: boolean; role?: string; held?: NetworkMaterial; plug: boolean; low: boolean }) {
   // elettricista: forbici a destra e nastro isolante a sinistra, al posto di portablocco e pennarello
   const tools = role === "elettricista";
   const snap = useRef(0);
@@ -557,7 +557,7 @@ export function Hands({ moving, aiming, boards, paused, role, held, low }: { mov
       <directionalLight position={[0.5, 1, 1]} intensity={1.2} />
       <group ref={left}>
         {tools || held ? (
-          <TapeHand skin={mats.skin} sleeve={mats.sleeve} cuff={mats.cuff} held={held} />
+          <TapeHand skin={mats.skin} sleeve={mats.sleeve} cuff={mats.cuff} held={held} plug={plug} />
         ) : (
           <ClipboardModel state={clipState} groupRef={clip} skin={mats.skin} sleeve={mats.sleeve} cuff={mats.cuff} />
         )}

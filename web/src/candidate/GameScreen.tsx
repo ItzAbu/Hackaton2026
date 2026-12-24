@@ -6,7 +6,7 @@ import { TouchControls } from "./TouchControls";
 import { TouchDebug, touchDebugOn } from "./TouchDebug";
 import { useTouchMode } from "../game/input/device";
 import { ApiError, type Answer, type AnswerResult, type FinishResult, type HintResult, type Room, type RoomSummary } from "../types/api";
-import { RoomScene, XrBoard, actionForCode, keyLabel, lockPointer } from "../game/engine";
+import { RoomScene, XrBoard, actionForCode, keyLabel, lockPointer, tripBreaker } from "../game/engine";
 import { PuzzlePanel } from "../game/puzzles";
 import { useNetwork } from "../game/puzzles/network/useNetwork";
 import { WallText } from "../game/puzzles/network/WallText";
@@ -195,7 +195,7 @@ function GameView({
   const unsureRef = useRef(false);
   const lastSyncRef = useRef(0);
   // bozze e aiuti degli enigmi: solo in memoria, finché dura la stanza
-  const { network, draftOf, aimText, heldText } = useNetwork(room.puzzles, showBubble);
+  const { network, draftOf, aimText, heldText } = useNetwork(room.puzzles, showBubble, openPanel);
   const [hints, setHints] = useState<Record<string, HintResult[]>>({});
   const bubbleTimer = useRef<number | undefined>(undefined);
   const focusRef = useRef<{ id: string; since: number } | null>(null);
@@ -537,6 +537,22 @@ function GameView({
     return applyResult(puzzleId, res);
   }
 
+  /** Leva del quadro: invia la stessa risposta di "Prova l'impianto" del pannello. */
+  async function pullBreaker(puzzleId: string) {
+    const answer = draftOf(puzzleId).loadDraft()?.answer;
+    let text = "Collega prima almeno un cavo.";
+    if (answer) {
+      try {
+        if ((await submit(puzzleId, answer)).correct) return showBubble("L'impianto funziona!");
+        text = "Non è corretto";
+      } catch (e) {
+        text = errText(e, "La prova non è riuscita. Riprova.");
+      }
+    }
+    tripBreaker(puzzleId);
+    showBubble(text);
+  }
+
   // Ctrl+Q: solo per provare le stanze. Esiste solo se il server finto offre devSolve.
   const devSolveRef = useRef<() => void>(() => {});
   useEffect(() => {
@@ -593,11 +609,14 @@ function GameView({
   // Dall'elenco si apre lo stesso pannello dell'oggetto nella stanza; chiuso il pannello il fuoco torna alla voce.
   const openerRef = useRef<HTMLElement | null>(null);
   function openFromList(puzzleId: string, opener: HTMLElement) {
-    const prop = room.scene.props.find((p) => p.puzzleId === puzzleId);
-    if (!prop) return;
+    if (!room.scene.props.some((p) => p.puzzleId === puzzleId)) return;
     closePause();
     openerRef.current = opener;
-    onPropClick(prop.id);
+    openPanel(puzzleId);
+  }
+  function openPanel(puzzleId: string) {
+    const prop = room.scene.props.find((p) => p.puzzleId === puzzleId);
+    if (prop) onPropClick(prop.id);
   }
   useEffect(() => {
     if (openPuzzle || !openerRef.current) return;
@@ -666,7 +685,7 @@ function GameView({
           onFps={setFps}
           onLockChange={onLockChange}
           onPause={() => openPause()}
-          network={network}
+          network={{ ...network, onTarget: (t) => ("breaker" in t && !room.puzzles.find((p) => p.id === t.puzzleId)?.solved ? void pullBreaker(t.puzzleId) : network.onTarget(t)) }}
           overlay3d={xrActive && openPuzzle ? (
             <VrPuzzlePanel
               key={openPuzzle.id}

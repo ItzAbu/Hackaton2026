@@ -52,3 +52,45 @@
   .nb-form { grid-template-columns: 1fr 1fr; }
   .nb-form label:nth-of-type(3) { grid-column: 1; }
 }
+
+/* Rete informatica: apparati da toccare, scheda di configurazione, prove con il ping */
+.nb-node small { display: block; margin-top: 2px; font-size: .85rem; font-weight: 400; line-height: 16px; font-variant-numeric: tabular-nums; }
+button.nb-node { padding: 0; font: inherit; color: inherit; pointer-events: auto; cursor: pointer; }
+button.nb-node:hover { background: var(--se-cabinet); border-color: var(--se-ink); }
+button.nb-node.nb-on, button.nb-node.nb-on:hover { background: var(--se-lamp); border-color: var(--se-ink); box-shadow: 0 0 0 1.5px var(--se-ink); }
+/* "Porta 1" va a capo invece di toccare i bordi */
+.nb-lan .nb-end { padding: 2px 7px; }
+.nb-card { display: grid; gap: 10px; padding: 12px; background: var(--se-cabinet); border: 1px solid var(--se-seam); border-radius: var(--se-radius); }
+.nb-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px 8px; }
+/* etichette, campi e note allineati per riga anche quando un'etichetta va a capo */
+.nb-fields .nb-field { grid-row: span 3; grid-template-rows: subgrid; margin-bottom: 8px; }
+.nb-field label { align-self: end; }
+.nb-field { display: grid; gap: 2px; min-width: 0; font-weight: 600; }
+.nb-field p { font-size: .9rem; font-weight: 400; color: var(--se-ink-2); }
+.nb .nb-field :is(input, select) { width: 100%; min-width: 0; min-height: 44px; padding: 6px 8px; font: 400 1rem/1.3 var(--se-font-text); color: var(--se-ink); background-color: var(--se-sheet); border: 1.5px solid var(--se-edge); border-radius: var(--se-radius); }
+.nb .nb-field input:read-only { background-color: var(--se-plate); }
+.nb .nb-field input[aria-invalid="true"] { border-color: var(--se-err); border-width: 2px; }
+.nb-field .nb-err { font-weight: 600; color: var(--se-err); }
+.nb-bench { padding-top: 14px; border-top: 1px solid var(--se-seam); }
+.nb-bench :is(h3, h4) { margin: 0; font-size: 1.15rem; font-weight: 600; }
+.nb-bench h4 { font-size: 1rem; }
+.nb-bench > .gm-btn { justify-self: start; }
+.nb .nb-ping { grid-template-columns: 1fr 1fr auto; }
+.nb-term { min-height: calc(4.5em + 24px); padding: 10px 14px; font: 1rem/1.5 ui-monospace, Consolas, monospace; background: var(--se-cabinet); border: 1px solid var(--se-edge); border-radius: var(--se-radius); overflow-wrap: anywhere; }
+.nb-tests { display: grid; margin: 0; padding: 0; list-style: none; }
+.nb-tests li { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 0; border-top: 1px solid var(--se-seam); }
+.nb-tests span { flex: none; width: 24px; height: 24px; display: grid; place-items: center; font-weight: 600; line-height: 1; border: 2px solid var(--se-edge); border-radius: 50%; }
+.nb-tests small { display: block; font-size: 1rem; }
+.nb-good span { color: #fff; background: var(--se-ok); border-color: var(--se-ok); }
+.nb-bad span { color: #fff; background: var(--se-err); border-color: var(--se-err); }
+.nb-good small { color: var(--se-ok); }
+.nb-bad small { color: var(--se-err); }
+
+/* la maschera scritta per intero ha bisogno di posto: sta sempre nella seconda colonna */
+@container (max-width: 690px) {
+  .nb-fields:not(.nb-ports) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
+  .nb-wide { grid-column: 1 / -1; }
+}
+@container (max-width: 520px) {
+  .nb .nb-ping { grid-template-columns: 1fr 1fr; }
+}

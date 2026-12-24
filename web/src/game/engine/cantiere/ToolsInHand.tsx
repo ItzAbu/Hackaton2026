@@ -93,8 +93,8 @@ export function ScissorsModel({ snap }: { snap: MutableRefObject<number> }) {
 
 const SK = 0.0175;
 
-/** Materiale preso dalla parete di montaggio: matassa di filo con il capo libero, oppure un pezzo di tubo. */
-function HeldMaterial({ m }: { m: NetworkMaterial }) {
+/** Materiale preso dalla parete di montaggio: matassa di filo con il capo libero, oppure un pezzo di tubo. plug: cavo di rete, il capo ha il connettore. */
+function HeldMaterial({ m, plug }: { m: NetworkMaterial; plug?: boolean }) {
   const paint = (c: string) => <meshLambertMaterial color={c} />;
   if (m.size > 0.029) {
     const r = Math.min(m.size, 0.05) / 2;
@@ -125,8 +125,8 @@ function HeldMaterial({ m }: { m: NetworkMaterial }) {
         {paint(m.color)}
       </mesh>
       <mesh position={[0.05, 0.098, 0]} rotation={[0, 0, -0.5]}>
-        <cylinderGeometry args={[r * 0.6, r * 0.6, 0.022, 6]} />
-        {paint("#c87941")}
+        {plug ? <boxGeometry args={[0.018, 0.026, 0.014]} /> : <cylinderGeometry args={[r * 0.6, r * 0.6, 0.022, 6]} />}
+        {paint(plug ? "#dfe7eb" : "#c87941")}
       </mesh>
     </group>
   );
@@ -134,7 +134,7 @@ function HeldMaterial({ m }: { m: NetworkMaterial }) {
 
 /** Mano sinistra che regge un rotolo di nastro isolante, o il cavo in posa. Stesso riferimento del portablocco (y su, +z verso la camera,
  *  avambraccio che scende a sinistra dietro): le dita salgono dietro il rotolo e lo fermano da sopra. */
-export function TapeHand({ skin, sleeve, cuff, held }: { held?: NetworkMaterial; skin: MeshLambertMaterial; sleeve: MeshLambertMaterial; cuff: MeshLambertMaterial }) {
+export function TapeHand({ skin, sleeve, cuff, held, plug }: { held?: NetworkMaterial; plug?: boolean; skin: MeshLambertMaterial; sleeve: MeshLambertMaterial; cuff: MeshLambertMaterial }) {
   const mats = useToolMats();
   const PZ = -0.034;
   const fingers: [number, number, number, number][] = [
@@ -146,7 +146,7 @@ export function TapeHand({ skin, sleeve, cuff, held }: { held?: NetworkMaterial;
   return (
     <>
       {/* rotolo: asse verso la camera, anima di cartone */}
-      {held ? <HeldMaterial m={held} /> : (
+      {held ? <HeldMaterial m={held} plug={plug} /> : (
         <>
           <mesh position={[0, 0.03, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.tape}>
             <cylinderGeometry args={[0.036, 0.036, 0.026, 14]} />

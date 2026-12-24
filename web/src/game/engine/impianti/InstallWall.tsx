@@ -2,20 +2,21 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
-  AdditiveBlending, BackSide, CanvasTexture, Color, type Group, type InstancedMesh, type Material, MeshStandardMaterial,
-  NearestFilter, Object3D, RepeatWrapping, SphereGeometry, SRGBColorSpace, type Texture, Vector3,
+  AdditiveBlending, BackSide, Color, type Group, type InstancedMesh, type Material, Object3D, SphereGeometry, Vector3,
 } from "three";
 import type { NetworkData, NetworkLink, NetworkMaterial } from "../../../types/api";
-import type { NetworkTarget, NetworkWork } from "../../contracts";
-import { heldSpot, reducedMotion } from "../anim";
+import type { NetworkWork } from "../../contracts";
+import { heldSpot, newAnimVal, readBreaker, reducedMotion } from "../anim";
 import { noRay } from "../cantiere/parts";
 import { glowTexture } from "../cantiere/siteTextures";
 import { build } from "../textures";
 import { xrPointer } from "../xr/xrState";
 import { cableGeometry, mergeShapes, plateSheet, rounded, wallCablePoints } from "./geometry";
 import { BULB, terminalZ, WATER, wallShapes } from "./parts";
+import { LanLights } from "./LanLights";
+import { cableMaterials, useDisposable } from "./resources";
 import { cableRoutes } from "./route";
-import { PANEL_Z, plates, REEL_Y, reelX, targetPicker, terminalSpots, WALL } from "./wall";
+import { boardNodes, cableAimed, cableLift, controlPicker, inRoom, LEVER, PANEL_Z, PLATE_Z, plates, REEL_Y, reelX, type SceneTarget, targetPicker, terminalSpots, WALL } from "./wall";
 
 export interface WallWork {
   puzzleId: string;
@@ -23,43 +24,14 @@ export interface WallWork {
   solved: boolean;
   links: NetworkLink[];
   held: NetworkWork["held"];
-  aim: NetworkTarget | null;
+  aim: SceneTarget | null;
   /** si può lavorare: c'è chi riceve i clic e l'impianto non è finito */
   live: boolean;
+  /** a impianto finito l'interruttore ha spento la luce (solo effetto) */
+  dark: boolean;
 }
 
-const YELLOW = "#ffd93a";
-/** Libera una risorsa di three quando cambia o si smonta. */
-function useDisposable<T extends { dispose: () => void } | null>(value: T): T {
-  useEffect(() => () => value?.dispose(), [value]);
-  return value;
-}
-
-/** Due righe di colore lungo il cavo (giallo-verde). */
-function stripes(c1: string, c2: string): Texture {
-  const c = document.createElement("canvas");
-  c.width = 1;
-  c.height = 2;
-  const g = c.getContext("2d");
-  [c1, c2].forEach((color, y) => {
-    if (!g) return;
-    g.fillStyle = color;
-    g.fillRect(0, y, 1, 1);
-  });
-  const t = new CanvasTexture(c);
-  t.wrapT = RepeatWrapping;
-  t.repeat.set(1, 2);
-  t.magFilter = t.minFilter = NearestFilter;
-  t.generateMipmaps = false;
-  t.colorSpace = SRGBColorSpace;
-  return t;
-}
-
-/** Un materiale di three per ogni cavo o tubo offerto. */
-function cableMaterials(materials: NetworkMaterial[]) {
-  const byId = new Map(materials.map(({ id, color, color2 }) => [id, new MeshStandardMaterial({ roughness: 0.55, ...(color2 ? { map: stripes(color, color2) } : { color }) })]));
-  return { byId, dispose: () => byId.forEach((m) => { m.map?.dispose(); m.dispose(); }) };
-}
+export const YELLOW = "#ffd93a", AZURE = "#4db4ff";
 
 /** Cavo o tubo posato lungo punti 3D qualsiasi; i tubi hanno un gomito a ogni spigolo. */
 export function LaidCable({ corners, size, material, pipe, aimed }: { corners: Vector3[]; size: number; material: Material | undefined; pipe: boolean; aimed: boolean }) {
@@ -95,8 +67,10 @@ export function LaidCable({ corners, size, material, pipe, aimed }: { corners: V
 
 const SEGMENTS = 28;
 
-/** Cavo ancora libero: dal morsetto (se è già fissato) alla mano, a qualsiasi distanza. Il tratto in più pende e si appoggia a terra. */
-function HeldCable({ from, material, system }: { from: Vector3 | null; material: NetworkMaterial; system: NetworkData["system"] }) {
+const FORWARD = new Vector3(0, 0, 1);
+
+/** Cavo ancora libero: dal morsetto (se è già fissato) alla mano, a qualsiasi distanza. out = da che parte esce dal morsetto. Il tratto in più pende e si appoggia a terra. */
+export function HeldCable({ from, out: side = FORWARD, material, system }: { from: Vector3 | null; out?: Vector3; material: NetworkMaterial; system: NetworkData["system"] }) {
   const root = useRef<Group>(null);
   const cable = useRef<InstancedMesh>(null);
   const spare = useRef<Group>(null);
@@ -130,7 +104,7 @@ function HeldCable({ from, material, system }: { from: Vector3 | null; material:
     const point = (i: number, out: Vector3) => {
       const t = i / SEGMENTS;
       out.lerpVectors(from, end, t);
-      out.z += 0.12 * Math.sin(Math.PI * Math.min(1, t * 3)) * (1 - t); // esce dal morsetto verso chi guarda
+      out.addScaledVector(side, 0.12 * Math.sin(Math.PI * Math.min(1, t * 3)) * (1 - t)); // esce dal morsetto verso chi guarda
       out.y = Math.max(radius, out.y - sag * 4 * t * (1 - t));
       return out;
     };
@@ -158,7 +132,7 @@ function HeldCable({ from, material, system }: { from: Vector3 | null; material:
       {/* nel visore non ci sono mani disegnate: la matassa sta sul controller */}
       <group ref={spare} visible={false}>
         <mesh raycast={noRay}>
-          {system === "electric" ? <torusGeometry args={[0.05, 0.014, 6, 16]} /> : <cylinderGeometry args={[radius, radius, 0.26, 10]} />}
+          {system !== "water" ? <torusGeometry args={[0.05, 0.014, 6, 16]} /> : <cylinderGeometry args={[radius, radius, 0.26, 10]} />}
           <meshStandardMaterial color={material.color} roughness={0.6} />
         </mesh>
       </group>
@@ -166,22 +140,27 @@ function HeldCable({ from, material, system }: { from: Vector3 | null; material:
   );
 }
 
+/** Globo di una lampada, nelle coordinate del componente. dome: largo e basso, da plafoniera. */
+export function Bulb({ on, dome }: { on: boolean; dome?: boolean }) {
+  return (
+    <group position={dome ? [0, -0.1, 0.04] : BULB}>
+      <mesh scale={dome ? [2.4, 2.4, 1.1] : 1}>
+        <sphereGeometry args={[0.062, 14, 10]} />
+        <meshStandardMaterial color={on ? "#fff4cf" : "#b9c2c6"} emissive="#ffd98a" emissiveIntensity={on ? 1.1 : 0} roughness={0.3} />
+      </mesh>
+      {on && (
+        <sprite position={[0, 0, 0.07]} scale={dome ? 1.3 : 0.75} raycast={noRay}>
+          <spriteMaterial map={glowTexture()} color="#ffd98a" transparent opacity={0.4} blending={AdditiveBlending} depthWrite={false} fog={false} />
+        </sprite>
+      )}
+    </group>
+  );
+}
+
 /** Impianto elettrico finito: lampadine accese e spia verde sul quadro. */
-function Bulbs({ data, solved }: { data: NetworkData; solved: boolean }) {
+function Bulbs({ data, solved, dark }: { data: NetworkData; solved: boolean; dark: boolean }) {
   return data.nodes.map((n) => {
-    if (n.type === "lampada") return (
-      <group key={n.id} position={[n.x + BULB[0], n.y + BULB[1], BULB[2]]}>
-        <mesh>
-          <sphereGeometry args={[0.062, 14, 10]} />
-          <meshStandardMaterial color={solved ? "#fff4cf" : "#b9c2c6"} emissive="#ffd98a" emissiveIntensity={solved ? 1.1 : 0} roughness={0.3} />
-        </mesh>
-        {solved && (
-          <sprite position={[0, 0, 0.07]} scale={0.75} raycast={noRay}>
-            <spriteMaterial map={glowTexture()} color="#ffd98a" transparent opacity={0.4} blending={AdditiveBlending} depthWrite={false} fog={false} />
-          </sprite>
-        )}
-      </group>
-    );
+    if (n.type === "lampada") return <group key={n.id} position={[n.x, n.y, 0]}><Bulb on={solved && !dark} /></group>;
     if (n.type === "quadro") return (
       <mesh key={n.id} position={[n.x + 0.215, n.y + 0.255, 0.024]}>
         <boxGeometry args={[0.03, 0.03, 0.018]} />
@@ -230,8 +209,42 @@ function Flow({ data }: { data: NetworkData }) {
   });
 }
 
+/** Leva sul quadro: giù finché l'impianto non è provato, su mentre si aspetta l'esito e a impianto finito. */
+function Lever({ puzzleId, solved, aimed }: { puzzleId: string; solved: boolean; aimed: boolean }) {
+  const handle = useRef<Group>(null);
+  const anim = useRef(newAnimVal());
+  useFrame(() => {
+    readBreaker(puzzleId, anim.current);
+    if (handle.current) handle.current.rotation.x = 0.85 - 1.7 * (solved ? 1 : anim.current.open);
+  });
+  return (
+    <group position={[LEVER.x, LEVER.y, 0]}>
+      <mesh position={[0, 0, PLATE_Z + 0.036]}>
+        <boxGeometry args={[LEVER.w, LEVER.h, 0.072]} />
+        <meshStandardMaterial color="#dfe3e5" roughness={0.6} />
+      </mesh>
+      <mesh position={[0, 0, 0.088]}>
+        <boxGeometry args={[0.05, 0.19, 0.004]} />
+        <meshStandardMaterial color="#26292d" roughness={0.8} />
+      </mesh>
+      <group ref={handle} position={[0, 0, 0.085]}>
+        <mesh position={[0, 0, 0.055]}>
+          <boxGeometry args={[0.042, 0.03, 0.11]} />
+          <meshStandardMaterial color="#c0392b" emissive="#c0392b" emissiveIntensity={0.35} roughness={0.5} />
+        </mesh>
+      </group>
+      {aimed && (
+        <mesh position={[0, 0, 0.05]} raycast={noRay}>
+          <boxGeometry args={[LEVER.w + 0.025, LEVER.h + 0.025, 0.1]} />
+          <meshBasicMaterial color={YELLOW} side={BackSide} />
+        </mesh>
+      )}
+    </group>
+  );
+}
+
 /** Segno giallo sul bersaglio puntato, azzurro sul morsetto dove il cavo è già fissato. */
-function Mark({ x, y, z, color }: { x: number; y: number; z: number; color: string }) {
+export function Mark({ x, y, z, color }: { x: number; y: number; z: number; color: string }) {
   return (
     <mesh position={[x, y, z]} raycast={noRay}>
       <torusGeometry args={[0.046, 0.009, 6, 20]} />
@@ -240,33 +253,53 @@ function Mark({ x, y, z, color }: { x: number; y: number; z: number; color: stri
   );
 }
 
-function Work({ puzzleId, data, solved, links, held, aim, live }: WallWork) {
+/** Apparato puntato: cornice gialla e scocca più chiara. */
+export function DeviceGlow({ w, h }: { w: number; h: number }) {
+  return (
+    <>
+      <mesh position={[0, 0, 0.012]} raycast={noRay}>
+        <planeGeometry args={[w + 0.05, h + 0.05]} />
+        <meshBasicMaterial color={YELLOW} />
+      </mesh>
+      <mesh position={[0, 0, 0.13]} raycast={noRay}>
+        <planeGeometry args={[w, h]} />
+        <meshBasicMaterial color="#ffffff" transparent opacity={0.12} blending={AdditiveBlending} depthWrite={false} />
+      </mesh>
+    </>
+  );
+}
+
+function Work({ puzzleId, data: all, solved, links, held, aim, live, dark }: WallWork) {
   const root = useRef<Group>(null);
+  const wide = inRoom(all);
+  // qui solo i componenti sulla parete: gli altri li disegna RoomWork
+  const data = useMemo(() => (wide ? { ...all, nodes: boardNodes(all) } : all), [all, wide]);
   const spots = useMemo(() => terminalSpots(data), [data]);
-  const routes = useMemo(() => cableRoutes(data, links), [data, links]);
+  const routes = useMemo(() => cableRoutes(all, links), [all, links]);
   const cables = useMemo(() => {
-    const thick = Math.max(0, ...routes.map((r) => (r.size > 0.04 ? r.size : 0)));
-    const z = (ref: string) => terminalZ(spots.find((t) => t.ref === ref)?.node.type ?? "");
-    return routes.map((r) => ({ ...r, corners: wallCablePoints(r, thick, [z(links[r.index].from), z(links[r.index].to)]) }));
-  }, [routes, links, spots]);
+    const thick = Math.max(cableLift(all.system), ...routes.map((r) => (r.size > 0.04 ? r.size : 0)));
+    const ends = ({ from, to }: NetworkLink) => [from, to].flatMap((ref) => spots.filter((t) => t.ref === ref)).map((t) => terminalZ(t.node.type));
+    return routes.map((r) => ({ ...r, corners: wallCablePoints(r, thick, ends(links[r.index])) }));
+  }, [all.system, routes, links, spots]);
   const materials = useDisposable(useMemo(() => cableMaterials(data.materials), [data]));
-  const sheet = useDisposable(useMemo(() => plateSheet(plates(data)), [data]));
+  const sheet = useDisposable(useMemo(() => plateSheet(plates(all)), [all]));
 
   // il Player chiede qui che cosa c'è nel punto colpito dal raggio
   useEffect(() => {
     const g = root.current?.parent;
-    if (!g || !live) return;
-    const pick = targetPicker(puzzleId, data, routes);
-    g.userData.pick = (p: Vector3) => pick(p.x, p.y);
+    if (!g || !(live || (wide && solved))) return;
+    const pick = live ? targetPicker(puzzleId, data, routes) : () => null, control = wide ? controlPicker(puzzleId, data, solved) : () => null;
+    g.userData.pick = (p: Vector3) => control(p.x, p.y) ?? pick(p.x, p.y);
     return () => {
       delete g.userData.pick;
     };
-  }, [puzzleId, data, routes, live]);
+  }, [puzzleId, data, routes, live, wide, solved]);
 
   const spot = (ref: string | null | undefined) => spots.find((t) => t.ref === ref);
   const from = spot(held?.from), pointed = aim && "terminal" in aim ? spot(aim.terminal) : undefined;
   const start = useMemo(() => (from ? new Vector3(from.x, from.y, terminalZ(from.node.type)) : null), [from]);
   const heldMaterial = held && data.materials.find((m) => m.id === held.material);
+  const device = aim && "node" in aim ? data.nodes.find((n) => n.id === aim.node) : undefined;
   const reel = aim && "material" in aim ? data.materials.findIndex((m) => m.id === aim.material) : -1;
 
   return (
@@ -278,11 +311,18 @@ function Work({ puzzleId, data, solved, links, held, aim, live }: WallWork) {
       )}
       {cables.map((c) => (
         <LaidCable key={`${links[c.index].from} ${links[c.index].to} ${c.material}`} corners={c.corners} size={c.size} material={materials.byId.get(c.material)}
-          pipe={data.system === "water"} aimed={!!aim && "link" in aim && aim.link === c.index} />
+          pipe={data.system === "water"} aimed={cableAimed(all.system, aim, links[c.index], c.index)} />
       ))}
-      {data.system === "electric" ? <Bulbs data={data} solved={solved} /> : solved && <Flow data={data} />}
-      {heldMaterial && <HeldCable from={start} material={heldMaterial} system={data.system} />}
-      {from && <Mark x={from.x} y={from.y} z={terminalZ(from.node.type)} color="#4db4ff" />}
+      {data.system === "electric" && <Bulbs data={data} solved={solved} dark={dark} />}
+      {data.system === "water" && solved && <Flow data={data} />}
+      {data.system === "lan" && <LanLights nodes={data.nodes} links={links} materials={data.materials} held={held} solved={solved} />}
+      {device && <group position={[device.x, device.y, 0]}><DeviceGlow w={device.w} h={device.h} /></group>}
+      {wide && data.nodes.filter((n) => n.type === "quadro").map((n) => (
+        <group key={n.id} position={[n.x, n.y, 0]}><Lever puzzleId={puzzleId} solved={solved} aimed={!!aim && "breaker" in aim} /></group>
+      ))}
+      {/* fissato a un componente della stanza lo disegna RoomWork */}
+      {heldMaterial && (!held.from || from) && <HeldCable from={start} material={heldMaterial} system={data.system} />}
+      {from && <Mark x={from.x} y={from.y} z={terminalZ(from.node.type)} color={AZURE} />}
       {pointed && pointed !== from && <Mark x={pointed.x} y={pointed.y} z={terminalZ(pointed.node.type)} color={YELLOW} />}
       {reel >= 0 && (
         <mesh position={[reelX(reel, data.materials.length), REEL_Y - 0.03, 0.09]} raycast={noRay}>
@@ -297,9 +337,9 @@ function Work({ puzzleId, data, solved, links, held, aim, live }: WallWork) {
 export function InstallWall({ work }: { work: WallWork | undefined }) {
   const data = work?.data;
   const body = useDisposable(useMemo(() => mergeShapes(wallShapes(data)), [data]));
-  const lamps = data?.nodes.filter((n) => n.type === "lampada") ?? [];
+  const lamps = data ? boardNodes(data).filter((n) => n.type === "lampada") : [];
   // una luce sola: prima è quella da lavoro sopra la parete, a impianto finito quella delle lampade montate
-  const on = !!work?.solved && lamps.length > 0;
+  const on = !!work?.solved && !work.dark && lamps.length > 0;
   const x = on ? lamps.reduce((s, n) => s + n.x, 0) / lamps.length : 0;
   return (
     <group position={[0, 0, PANEL_Z]}>

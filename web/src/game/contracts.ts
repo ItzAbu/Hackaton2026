@@ -3,8 +3,8 @@
 import type { ReactNode } from "react";
 import type { Answer, AnswerResult, EventDataMap, GameEventType, HintResult, NetworkLink, Puzzle, Room } from "../types/api";
 
-/** Che cosa indica il mirino sulla parete di montaggio: una bobina, un morsetto ("<nodo>.<morsetto>") o un cavo posato. */
-export type NetworkTarget = { puzzleId: string } & ({ material: string } | { terminal: string } | { link: number });
+/** Che cosa indica il mirino: una bobina, un morsetto ("<nodo>.<morsetto>"), un cavo posato, la leva del quadro (prova dell'impianto) o un apparato da configurare (id del nodo). */
+export type NetworkTarget = { puzzleId: string } & ({ material: string } | { terminal: string } | { link: number } | { breaker: true } | { node: string });
 
 /** Lavoro sulle pareti di montaggio della stanza (docs/proposte/impianti.md). Il motore disegna e avvisa, lo stato è di chi usa la scena. */
 export interface NetworkWork {

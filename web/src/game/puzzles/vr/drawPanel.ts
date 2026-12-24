@@ -258,7 +258,7 @@ function drawList(ctx: CanvasRenderingContext2D, m: PanelModel, top: number): vo
     const at = i === nav.cursor;
     zone(x, yy, w, ROW_H, i);
     if (i === n) {
-      row(ctx, x, yy, w, ROW_H, m.solved ? "Fatto" : net ? "Prova l'impianto" : "Invia", at, { center: true, bold: true, color: m.solved ? C.dim : C.ink });
+      row(ctx, x, yy, w, ROW_H, m.solved ? "Fatto" : net ? PIECE[net.system].send : "Invia", at, { center: true, bold: true, color: m.solved ? C.dim : C.ink });
     } else if (i === n + 1) {
       row(ctx, x, yy, w, ROW_H, "Chiedi aiuto", at, { center: true });
     } else {

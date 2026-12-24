@@ -1,4 +1,5 @@
 export { RoomScene } from "./RoomScene";
+export { tripBreaker } from "./anim";
 export { LAYOUTS } from "./layouts";
 export { lockPointer } from "./pointerLock";
 export * as keybinds from "./keybinds";

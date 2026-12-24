@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { NetworkData, NetworkLink } from "../../../types/api";
 import { rounded, wallCablePoints } from "./geometry";
+import { pluggedShapes } from "./rack";
 import { cableRoutes } from "./route";
-import { reelX, REEL_Y, targetPicker, terminalSpots, type Route } from "./wall";
+import { cableAimed, reelX, REEL_Y, targetPicker, terminalSpots, type Route } from "./wall";
 
 const lnpe = (y: number) => [{ id: "L", label: "L", x: -0.15, y }, { id: "N", label: "N", x: 0, y }, { id: "PE", label: "PE", x: 0.15, y }];
 const poles = [["in-L", -0.08, 0.2], ["in-N", 0.08, 0.2], ["out-L", -0.08, -0.2], ["out-N", 0.08, -0.2]].map(([id, x, y]) => ({ id: `${id}`, label: `${id}`, x: +x, y: +y }));
@@ -84,5 +85,50 @@ describe("mirino sulla parete", () => {
   });
   it("stesso punto, stesso oggetto: il mirino fermo non avvisa di nuovo", () => {
     expect(pick(-1.29, 1.53)).toBe(pick(-1.3, 1.53));
+  });
+});
+
+describe("rete informatica", () => {
+  const ports = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `${i + 1}`, label: `Porta ${i + 1}`, x: -0.21 + (i % 4) * 0.14, y: i < 4 ? 0 : -0.15 }));
+  const field = { id: "vlan.1", label: "Porta 1: VLAN", kind: "vlan" as const, value: "1" };
+  const lan: NetworkData = {
+    system: "lan",
+    nodes: [
+      { id: "net", type: "internet", label: "Arrivo fibra", x: -1.15, y: 1.75, w: 0.34, h: 0.34, terminals: [{ id: "out", label: "Uscita fibra", x: 0, y: -0.08 }] },
+      { id: "s", type: "switch", label: "Switch", x: -0.38, y: 0.95, w: 0.58, h: 0.44, terminals: ports(8), fields: [field] },
+      { id: "t", type: "switch", label: "Switch 2", x: 0.38, y: 1.75, w: 0.58, h: 0.44, terminals: ports(8), fields: [field] },
+    ],
+    materials: [{ id: "cat6", label: "Cavo di rete", color: "#9aa3ab", size: 0.018 }],
+  };
+  const cords = Array.from({ length: 8 }, (_, i) => link(`s.${i + 1}`, `t.${i + 1}`, "cat6")), laid = cableRoutes(lan, cords);
+  const pick = targetPicker("e1", lan, laid);
+
+  it("clic sull'apparato: porte e cavi vengono prima, l'arrivo fibra non ha una scheda", () => {
+    expect(pick(-0.38, 0.95 + 0.18)).toEqual({ puzzleId: "e1", node: "s" });
+    expect(pick(-0.38, 0.95 + 0.18)).toBe(pick(-0.3, 0.95 + 0.18));
+    expect(pick(-0.38 - 0.21, 0.95)).toEqual({ puzzleId: "e1", terminal: "s.1" });
+    expect(pick(-1.15, 1.85)).toBeNull();
+    const through: Route = { index: 0, material: "cat6", size: 0.018, points: [[-1, 1.13], [1, 1.13]] };
+    expect(targetPicker("e1", lan, [through])(-0.38, 1.13)).toEqual({ puzzleId: "e1", link: 0 });
+  });
+  it("un impianto elettrico non ha apparati da configurare", () => {
+    expect(targetPicker("e1", { ...lan, system: "electric" }, [])(-0.38, 0.95 + 0.18)).toBeNull();
+  });
+  it("i cavi non coprono i nomi degli apparati", () => {
+    for (const { index, points } of laid) for (const n of lan.nodes) points.slice(1).forEach((p, k) => {
+      const q = points[k], y = n.y + n.h / 2 - 0.04, near = (a: number, b: number, v: number, half: number) => Math.max(a, b) > v - half && Math.min(a, b) < v + half;
+      expect(near(p[0], q[0], n.x, 0.25) && near(p[1], q[1], y, 0.02), `cavo ${index} su ${n.label}`).toBe(false);
+    });
+  });
+  it("spie accese solo dove c'è un cavo posato; il connettore anche sul cavo in mano", () => {
+    const none = pluggedShapes(lan.nodes, [], lan.materials, { from: "s.1", material: "cat6" });
+    expect([none.leds.length, none.plugs.length > 0]).toEqual([0, true]);
+    const { leds } = pluggedShapes(lan.nodes, cords.slice(0, 1), lan.materials);
+    expect(leds.map((l) => [l.p[0].toFixed(3), l.p[1].toFixed(3)])).toEqual([["-0.539", "0.970"], ["0.221", "1.770"]]);
+  });
+  it("la porta puntata accende il suo cavo, solo nelle reti", () => {
+    const aim = { puzzleId: "e1", terminal: "t.2" };
+    expect(cords.map((c, i) => cableAimed("lan", aim, c, i)).indexOf(true)).toBe(1);
+    expect(cableAimed("electric", aim, cords[1], 1)).toBe(false);
   });
 });

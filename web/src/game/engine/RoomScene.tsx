@@ -3,12 +3,14 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import type { Group } from "three";
 import type { NetworkLink, RoomProp } from "../../types/api";
 import type { NetworkTarget, RoomSceneProps } from "../contracts";
-import { clearAnims, devTime, genericSheetTitle, markerHeld, queueSheet, reducedMotion, releaseAnims, startAnim } from "./anim";
+import { clearAnims, devTime, genericSheetTitle, markerHeld, queueSheet, raiseBreaker, reducedMotion, releaseAnims, startAnim } from "./anim";
 import { Decor } from "./Decor";
 import { Hands, HandOverlay } from "./Hand";
 import { footprint, itemSize, NO_COLLIDE, PROP_SIZE, resolveLayout, type Box } from "./layouts";
 import { RoomLights } from "./cantiere/RoomLights";
 import type { WallWork } from "./impianti/InstallWall";
+import { RoomWork } from "./impianti/RoomWork";
+import { inRoom, type SceneTarget } from "./impianti/wall";
 import { isTouch } from "../input/device";
 import { Player } from "./Player";
 import { PropView } from "./PropView";
@@ -95,7 +97,9 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
   const occluders = useRef<Group>(null);
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [moving, setMoving] = useState(false);
-  const [aim, setAim] = useState<NetworkTarget | null>(null);
+  const [aim, setAim] = useState<SceneTarget | null>(null);
+  /** impianto finito con la luce spenta dall'interruttore: solo effetto, non esce da qui */
+  const [darkId, setDarkId] = useState<string | null>(null);
 
   // ingombri: mobili decorativi e prop interattive (la porta sta nel muro)
   const boxes = useMemo(() => {
@@ -118,7 +122,12 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
     const q = p.type === "install-wall" ? room.puzzles.find((x) => x.id === p.puzzleId) : undefined;
     if (q?.type !== "network") return undefined;
     const mine = <T extends { puzzleId: string }>(x: T | null | undefined) => (x?.puzzleId === q.id ? x : null);
-    return { puzzleId: q.id, data: q.data, solved: q.solved, links: network?.links[q.id] ?? NO_LINKS, held: mine(network?.held), aim: mine(aim), live: !!network && !q.solved };
+    return { puzzleId: q.id, data: q.data, solved: q.solved, links: network?.links[q.id] ?? NO_LINKS, held: mine(network?.held), aim: mine(aim), live: !!network && !q.solved, dark: darkId === q.id };
+  };
+  const handleTarget = (t: SceneTarget) => {
+    if ("toggle" in t) return setDarkId((id) => (id === t.puzzleId ? null : t.puzzleId));
+    if ("breaker" in t && !raiseBreaker(t.puzzleId)) return;
+    network?.onTarget(t);
   };
   const held = network?.held;
   const heldPuzzle = held && room.puzzles.find((q) => q.id === held.puzzleId);
@@ -263,6 +272,10 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
           {props.map((p) => (
             <PropView key={p.id} prop={p} doorState={doorState} pending={!!p.puzzleId && !solved.has(p.puzzleId)} work={workOf(p)} />
           ))}
+          {props.map((p) => {
+            const work = workOf(p);
+            return work && inRoom(work.data) && <RoomWork key={p.id} {...work} prop={p} room={def} />;
+          })}
         </group>
         <Player
           width={def.width}
@@ -277,17 +290,17 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
           onPosition={onPosition}
           onLockChange={handleLock}
           onHover={setHoverId}
-          onTarget={(t) => network?.onTarget(t)}
+          onTarget={handleTarget}
           onAim={(t) => {
             setAim(t);
-            network?.onAim?.(t);
+            network?.onAim?.(t && "toggle" in t ? null : t);
           }}
           onMoving={setMoving}
           onPause={onPause}
         />
         <XrBinder />
         <FlatOnly>
-          <Hands moving={moving && !paused} aiming={pointing && !paused} boards={boards} paused={paused} role={room.role} held={inHand} low={atWall} />
+          <Hands moving={moving && !paused} aiming={pointing && !paused} boards={boards} paused={paused} role={room.role} held={inHand} plug={heldPuzzle?.type === "network" && heldPuzzle.data.system === "lan"} low={atWall} />
         </FlatOnly>
         <FpsMeter onFps={onFps} />
         <AutoQuality onLevel={setLevel} />

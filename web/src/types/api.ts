@@ -112,17 +112,24 @@ export interface NumericData { code?: string[]; language?: LanguageId; unit?: st
 export interface MatchData { left: Option[]; right: Option[]; view?: PuzzleView }
 
 /* Impianto da costruire (docs/proposte/impianti.md): componenti e materiali, mai la rete giusta. */
-export type NetworkSystem = "electric" | "water";
+/** lan: rete informatica (docs/proposte/rete-informatica.md) */
+export type NetworkSystem = "electric" | "water" | "lan";
 /** x, y: metri dal centro del componente */
 export interface NetworkTerminal { id: string; label: string; x: number; y: number }
 /** x: da sinistra (-) a destra (+) della parete; y: altezza dal pavimento; w, h: misure. In metri. */
 /** Posto nella stanza. Pareti: x dal centro, da sinistra a destra guardandole da dentro, y altezza. Soffitto: x e y sono la x e la z della stanza. */
 export interface NetworkPlace { surface: "north" | "south" | "east" | "west" | "ceiling"; x: number; y: number }
 /** place assente: sulla parete di montaggio */
-export interface NetworkNode { id: string; type: string; label: string; x: number; y: number; w: number; h: number; terminals: NetworkTerminal[]; place?: NetworkPlace }
+export interface NetworkNode { id: string; type: string; label: string; x: number; y: number; w: number; h: number; terminals: NetworkTerminal[]; place?: NetworkPlace; fields?: NetworkField[] }
+/** Campo da configurare su un apparato di rete. vlan: 1-4094 oppure "trunk"; locked: già configurato */
+export interface NetworkField { id: string; label: string; kind: "ip" | "prefix" | "vlan" | "choice"; options?: { id: string; label: string }[]; value: string; locked?: true }
+/** Richiesta della prova: da un nodo a un altro il ping deve (ok) o non deve rispondere */
+export interface NetworkTest { id: string; label: string; from: string; to: string; ok: boolean }
+/** nodo -> campo -> valore, solo i campi cambiati */
+export type NetworkConfig = Record<string, Record<string, string>>;
 /** size: diametro disegnato, in metri; color2: seconda riga (giallo-verde) */
 export interface NetworkMaterial { id: string; label: string; color: string; color2?: string; size: number }
-export interface NetworkData { system: NetworkSystem; nodes: NetworkNode[]; materials: NetworkMaterial[] }
+export interface NetworkData { system: NetworkSystem; nodes: NetworkNode[]; materials: NetworkMaterial[]; tests?: NetworkTest[] }
 /** from, to: "<nodo>.<morsetto>" */
 export interface NetworkLink { from: string; to: string; material: string }
 
@@ -155,7 +162,7 @@ export type Answer =
   | { order: string[] }
   | { value: number }
   | { pairs: [string, string][] }
-  | { links: NetworkLink[] };
+  | { links: NetworkLink[]; config?: NetworkConfig };
 
 export type LayoutId = "reception" | "open-space" | "sala-riunioni" | "sala-server" | "ufficio-direzione"
   | "cantiere-ingresso" | "cantiere-openspace" | "cantiere-riunioni" | "cantiere-locale-tecnico" | "cantiere-direzione"

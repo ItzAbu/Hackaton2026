@@ -1,11 +1,13 @@
 // Posizioni dello schema 2D: componenti in griglia come sulla parete, morsetti grandi abbastanza per un dito, cavi ad angoli retti.
 // Misure in pixel alla grandezza minima: lo schema si può ingrandire, mai rimpicciolire.
 import type { NetworkData, NetworkLink, NetworkNode, NetworkTerminal } from "../../../types/api";
+import { addressFields } from "./config";
 
 const TOUCH = 46;
 const WIDE = 80; // morsetti con un nome lungo ("Attacco acqua fredda")
 const TALL = 60;
 const NAME = 30;
+const LINE = 18; // una riga di indirizzo sotto il nome
 const NODE_MIN = 116;
 const GUTTER = 34;
 const CHANNEL = 58;
@@ -27,19 +29,21 @@ export interface BoardLayout {
 export interface Wire { index: number; link: NetworkLink; d: string; at: { x: number; y: number } }
 
 const uniq = (xs: number[]) => [...new Set(xs)].sort((a, b) => a - b);
-const isLong = (t: NetworkTerminal) => t.label.length > 3;
+const isLong = (t: NetworkTerminal) => t.label.length > 7 || t.label.split(" ").some((word) => word.length > 5); // "Porta 1" sta in un morsetto corto
 const slot = (t: NetworkTerminal) => (isLong(t) ? WIDE : TOUCH);
 const rowWidth = (ts: NetworkTerminal[]) => ts.reduce((n, t) => n + slot(t), 0);
 const rowHeight = (ts: NetworkTerminal[]) => (ts.length === 0 ? 0 : ts.some(isLong) ? TALL : TOUCH);
 
-/** Morsetti sul bordo alto e sul bordo basso, da sinistra a destra come sulla parete. */
-const sides = ({ terminals }: NetworkNode) => {
-  const row = (up: boolean) => terminals.filter((t) => t.y > 0 === up).sort((a, b) => a.x - b.x);
+/** Morsetti sul bordo alto e sul bordo basso, da sinistra a destra come sulla parete. Le due file di porte di uno switch possono stare tutte sotto il centro. */
+const sides = ({ terminals, fields }: NetworkNode) => {
+  const ys = terminals.map((t) => t.y), low = Math.min(...ys), high = Math.max(...ys), middle = fields && low < high ? (low + high) / 2 : 0;
+  const row = (up: boolean) => terminals.filter((t) => t.y > middle === up).sort((a, b) => a.x - b.x);
   return { top: row(true), bottom: row(false) };
 };
 const nodeSize = (n: NetworkNode) => {
-  const { top, bottom } = sides(n);
-  return { w: Math.max(NODE_MIN, rowWidth(top) + 8, rowWidth(bottom) + 8), h: rowHeight(top) + NAME + rowHeight(bottom) };
+  const { top, bottom } = sides(n), ips = addressFields(n).length;
+  const min = ips > 1 ? 182 : ips ? 146 : NODE_MIN, name = n.fields?.length ? Math.max(TOUCH, NAME + LINE * ips) : NAME;
+  return { w: Math.max(min, rowWidth(top) + 8, rowWidth(bottom) + 8), h: rowHeight(top) + name + rowHeight(bottom) };
 };
 
 export function boardLayout({ nodes }: NetworkData): BoardLayout {

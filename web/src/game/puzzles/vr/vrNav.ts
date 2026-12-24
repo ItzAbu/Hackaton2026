@@ -2,10 +2,10 @@
  * Navigazione degli enigmi nel visore: pressioni (su, giù, sinistra, destra, Usa, Indietro) e puntatore.
  * Logica pura, senza React né three.js. La correttezza non si calcola qui: la decide solo il server.
  */
-import type { Answer, NetworkLink, Puzzle } from "../../../types/api";
+import type { Answer, NetworkConfig, NetworkLink, Puzzle } from "../../../types/api";
 import type { PadPress } from "../../engine/vr/vrState";
 import { parseNumber } from "../number";
-import type { Work } from "../types";
+import type { Draft } from "../types";
 
 export const NAV_PRESSES: readonly PadPress[] = ["up", "down", "left", "right", "use", "back"];
 
@@ -37,6 +37,9 @@ export interface NavState {
   held: string | null;
   /** network: cavi o tubi posati, solo da leggere: si posano e si tolgono sulla parete */
   links: NetworkLink[];
+  /** network: configurazione degli apparati e risposta già pronta, si preparano fuori da qui */
+  config?: NetworkConfig;
+  ready: Answer | null;
   /** codefix: cosa chiede il server */
   expects: "line" | "line+text" | "code";
   /** codefix: righe di codice (copia, aggiornata dalle modifiche); cursore: righe, poi Invia e Chiedi aiuto */
@@ -77,12 +80,14 @@ export function createNav(puzzle: Puzzle): NavState {
 }
 
 /** Riparte dalla bozza lasciata qui o nel pannello 2D. */
-export function resumeNav(nav: NavState, work: Work | undefined): NavState {
+export function resumeNav(nav: NavState, work: Draft | undefined): NavState {
   if (!work) return nav;
   return {
     ...nav,
     ids: nav.kind === "sequence" && work.order ? work.order : nav.kind === "network" ? (work.links ?? []).map((_, i) => String(i)) : nav.ids,
     links: work.links ?? nav.links,
+    config: work.config,
+    ready: work.answer,
     selected: work.selected ?? nav.selected,
     order: work.order ?? nav.order,
     // il testo di una riga da inserire (solo 2D) qui non ha un posto
@@ -97,7 +102,7 @@ export function resumeNav(nav: NavState, work: Work | undefined): NavState {
 function createNavBase(puzzle: Puzzle): NavState {
   const base: NavState = {
     kind: "flat", cursor: 0, col: 0, ids: [], rightIds: [], selected: null,
-    order: [], grabbed: false, text: "", pairs: {}, held: null, links: [],
+    order: [], grabbed: false, text: "", pairs: {}, held: null, links: [], ready: null,
     expects: "line", lines: [], marked: null, edited: [], hasMore: false, reading: false,
   };
   switch (puzzle.type) {
@@ -164,7 +169,7 @@ export function getAnswer(s: NavState): Answer | null {
       return s.edited.includes(s.marked) && text.trim() !== "" ? { line: s.marked + 1, text } : null;
     }
     case "network":
-      return s.links.length ? { links: s.links } : null;
+      return s.ready;
     default:
       return null;
   }

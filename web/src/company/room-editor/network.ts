@@ -2,7 +2,8 @@
 import type { NetworkData, NetworkSystem } from "../../types/api";
 import type { NetworkActivity, NetworkCatalog } from "./types";
 
-export const SYSTEMS: Record<NetworkSystem, string> = { electric: "Elettrico", water: "Idraulico" };
+/** senza "lan": le reti informatiche in "Crea stanza" non ci sono ancora */
+export const SYSTEMS: Partial<Record<NetworkSystem, string>> = { electric: "Elettrico", water: "Idraulico" };
 export const MAX_MATERIALS = 6;
 
 /** Nome di un posto della parete, es. "In alto, 2 da sinistra". */

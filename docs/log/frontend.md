@@ -415,3 +415,7 @@ File: web/src/candidate/CandidateFlow.tsx, web/src/candidate/CandidateFlow.test.
 ## 2026-12-24 11:02 - cervello
 Parete di montaggio in 3D: bobine, filo in mano che segue chi cammina, cavi e tubi posati, lampada accesa e acqua a impianto finito. Ancora spenta sul server. Prova VR riallineata alla scelta del linguaggio.
 File: web/src/game/engine/impianti, web/src/game/engine, web/scripts/prova-xr.mjs
+
+## 2026-12-24 11:37 - cervello
+Impianto in tutta la stanza (componenti su pareti e soffitto, cavi lungo la stanza, leva del quadro che invia la risposta); gioco di rete: schema, configurazione, ping e consegna. Disegno 3D della rete in corso. Impianti accesi solo con NETWORK_ENABLED=1.
+File: web/src/game, web/src/candidate, web/src/services/mock/sistemista, server/src/rooms/network/enabled.ts

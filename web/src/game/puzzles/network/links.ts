@@ -2,25 +2,33 @@
 import type { NetworkData, NetworkLink, NetworkNode, NetworkSystem } from "../../../types/api";
 
 export const MAX_LINKS = 24;
-/** come si chiamano quello che si posa e il punto dove si attacca */
-export const PIECE: Record<NetworkSystem, { one: string; many: string; end: string }> = {
-  electric: { one: "cavo", many: "cavi", end: "morsetto" }, water: { one: "tubo", many: "tubi", end: "attacco" },
+/** come si chiamano quello che si posa, il punto dove si attacca e il pulsante di invio */
+export const PIECE: Record<NetworkSystem, { one: string; many: string; end: string; first: string; other: string; send: string }> = {
+  electric: { one: "cavo", many: "cavi", end: "morsetto", first: "il primo morsetto", other: "l'altro morsetto", send: "Prova l'impianto" },
+  water: { one: "tubo", many: "tubi", end: "attacco", first: "il primo attacco", other: "l'altro attacco", send: "Prova l'impianto" },
+  lan: { one: "cavo", many: "cavi", end: "porta", first: "la prima porta", other: "l'altra porta", send: "Consegna la rete" },
 };
 
 /** Stessi due morsetti, in qualsiasi verso e con qualsiasi materiale. */
 export const sameLink = (a: Pick<NetworkLink, "from" | "to">, b: Pick<NetworkLink, "from" | "to">): boolean =>
   (a.from === b.from && a.to === b.to) || (a.from === b.to && a.to === b.from);
 
+export const PORT_TAKEN = "Questa porta è già occupata.";
+/** In rete una porta tiene un cavo solo; a un morsetto se ne attaccano quanti servono. */
+export const portTaken = (system: NetworkSystem, links: NetworkLink[], ref: string): boolean =>
+  system === "lan" && links.some((l) => l.from === ref || l.to === ref);
+
 /** Perché il collegamento non si può posare; null = si può. */
-export function linkError(links: NetworkLink[], link: NetworkLink): string | null {
+export function linkError(system: NetworkSystem, links: NetworkLink[], link: NetworkLink): string | null {
   if (link.from === link.to) return "Scegli due punti diversi.";
   if (links.some((l) => sameLink(l, link))) return "Questi due punti sono già collegati.";
+  if (portTaken(system, links, link.from) || portTaken(system, links, link.to)) return PORT_TAKEN;
   if (links.length >= MAX_LINKS) return `Hai già posato ${MAX_LINKS} collegamenti: è il massimo.`;
   return null;
 }
 
 /** Posa un collegamento. Se non si può restituisce lo stesso elenco. */
-export const addLink = (links: NetworkLink[], link: NetworkLink): NetworkLink[] => (linkError(links, link) ? links : [...links, link]);
+export const addLink = (system: NetworkSystem, links: NetworkLink[], link: NetworkLink): NetworkLink[] => (linkError(system, links, link) ? links : [...links, link]);
 
 export const removeLink = (links: NetworkLink[], index: number): NetworkLink[] => links.filter((_, i) => i !== index);
 

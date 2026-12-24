@@ -36,11 +36,11 @@ export function validateCode(code: unknown): asserts code is string[] {
   }
 }
 
-/** 400 se i collegamenti non sono al massimo 24 o usano morsetti e materiali che non ci sono */
+/** 400 se i collegamenti non sono al massimo 24, usano morsetti e materiali che non ci sono o, in rete, due cavi nella stessa porta */
 export function validateLinks(data: NetworkData, links: unknown): asserts links is NetworkLink[] {
   const ends = new Set(data.nodes.flatMap((n) => n.terminals.map((t) => `${n.id}.${t.id}`)));
   const ok = (l: NetworkLink | null) => !!l && l.from !== l.to && ends.has(l.from) && ends.has(l.to) && data.materials.some((m) => m.id === l.material);
-  if (!Array.isArray(links) || links.length > 24 || !links.every(ok)) throw new ApiError(400, "validation_error", "Collegamenti non validi.");
+  if (!Array.isArray(links) || links.length > 24 || !links.every(ok) || (data.system === "lan" && new Set(links.flatMap((l) => [l.from, l.to])).size < links.length * 2)) throw new ApiError(400, "validation_error", "Collegamenti non validi.");
 }
 
 /** swaps: coppie di morsetti scambiabili (i due di un interruttore) */

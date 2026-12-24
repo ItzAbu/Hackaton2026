@@ -51,3 +51,10 @@ it("ogni cavo va da morsetto a morsetto e non copre gli altri", () => {
 it("un collegamento verso un morsetto che non c'è non si disegna", () => {
   expect(wireRoutes(board, [link("q.L", "x.1")])).toEqual([]);
 });
+
+it("uno switch ha le porte su due file, anche se sulla parete stanno tutte sotto il centro", () => {
+  const ports = Array.from({ length: 8 }, (_, i) => t(String(i + 1), (i % 4) * 0.14 - 0.21, i < 4 ? 0 : -0.15, `Porta ${i + 1}`));
+  const { nodes: [box], terminals } = boardLayout({ system: "lan", materials: [], nodes: [{ id: "s", type: "switch", label: "Switch", x: 0, y: 1, w: 0.58, h: 0.44, terminals: ports, fields: [{ id: "vlan.1", label: "Porta 1", kind: "vlan", value: "1" }] }] });
+  expect(terminals.filter((x) => x.up).map((x) => x.terminal.id)).toEqual(["1", "2", "3", "4"]);
+  expect(box.w).toBeLessThan(220);
+});
