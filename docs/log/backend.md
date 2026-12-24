@@ -467,3 +467,7 @@ File: server/src/rooms, web/src/types/api.ts
 ## 2026-12-24 11:47 - cervello
 Gioco Sistemista di rete sul server: simulatore con ping, 5 stanze, 10 reti da costruire da zero, demo; spento. I test si fermano se puntano a un database vero.
 File: server/src/rooms, server/src/test-setup.ts
+
+## 2026-12-24 12:11 - cervello
+Home in inglese: tradotto anche il report di esempio (percorso, punteggio, domande).
+File: web/src/company/landing, web/src/company/DetailExtras.tsx

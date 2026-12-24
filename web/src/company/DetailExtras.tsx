@@ -7,11 +7,15 @@ import { buildLine } from "./line";
 import { detailRoomTitle } from "./rooms";
 import { mmss, mmssMs, shortDate } from "./format";
 import type { CandidateDetail } from "./types";
+import type { Lang } from "../lang";
 
 const cssVars = (v: Record<string, string | number>) => v as CSSProperties;
 
-// Percorso nelle stanze: la linea della partita. Nascosto se la risposta non ha stanze.
-export function RoomsPath({ data }: { data: CandidateDetail }) {
+const STATUS_EN: Record<string, string> = { solved: "solved", timeout: "time ran out" }; // gli stati dell'esempio
+
+// Percorso nelle stanze: la linea della partita. Nascosto se la risposta non ha stanze. L'inglese serve solo all'esempio della home.
+export function RoomsPath({ data, lang = "it" }: { data: CandidateDetail; lang?: Lang }) {
+  const t = (it: string, en: string) => (lang === "en" ? en : it);
   const { levelReached, session } = data;
   const line = useMemo(() => buildLine(data), [data]);
   const n = line.rooms.length;
@@ -20,16 +24,16 @@ export function RoomsPath({ data }: { data: CandidateDetail }) {
   return (
     <section className="co-card co-match" aria-labelledby="co-h-path">
       <header>
-        <h2 className="co-h2" id="co-h-path">Percorso nelle stanze</h2>
+        <h2 className="co-h2" id="co-h-path">{t("Percorso nelle stanze", "Path through the rooms")}</h2>
         {session?.durationSec != null && (
-          <p className="co-muted">{shortDate(session.startedAt)}, {mmss(session.durationSec)} su {mmss(session.timeLimitSec)}</p>
+          <p className="co-muted">{lang === "en" ? "" : `${shortDate(session.startedAt)}, `}{mmss(session.durationSec)} {t("su", "of")} {mmss(session.timeLimitSec)}</p>
         )}
       </header>
       {data.candidate.customGame ? (
         <p className="co-muted">Stanze risolte: {line.rooms.filter((r) => r.room.status === "solved").length} su {n}</p>
       ) : levelReached != null && (
         <p className="co-muted">
-          Livello raggiunto: {levelReached > 0 ? `${levelReached}/${n}, ${detailRoomTitle(data, levelReached)}` : "nessuna stanza risolta"}
+          {t("Livello raggiunto", "Level reached")}: {levelReached > 0 ? `${levelReached}/${n}, ${detailRoomTitle(data, levelReached)}` : t("nessuna stanza risolta", "no room solved")}
         </p>
       )}
       <ol className="co-line" style={cssVars({ "--levels": line.lanes, "--rooms": n })}>
@@ -43,22 +47,22 @@ export function RoomsPath({ data }: { data: CandidateDetail }) {
                   key={m.puzzleId}
                   className={`co-dot${m.solved ? "" : " co-dot-open"}`}
                   style={cssVars({ "--p": `${m.pos * 100}%`, "--lv": m.lane })}
-                  title={`${m.title}: ${m.solved ? "risolto" : "aperto e non risolto"}, ${mmssMs(m.t)}`}
+                  title={`${m.title}: ${m.solved ? t("risolto", "solved") : t("aperto e non risolto", "opened, not solved")}, ${mmssMs(m.t)}`}
                   aria-hidden="true"
                 />
               ))}
               <strong>{room.title}</strong>
               {room.status !== "locked" && (
                 <>
-                  <span>{room.score}/{room.maxScore} punti</span>
-                  <span>{room.solvedCount}/{room.totalPuzzles} enigmi</span>
+                  <span>{room.score}/{room.maxScore} {t("punti", "points")}</span>
+                  <span>{room.solvedCount}/{room.totalPuzzles} {t("enigmi", "puzzles")}</span>
                   <span>{room.durationSec == null ? "durata non disponibile" : mmss(room.durationSec)}</span>
                 </>
               )}
-              <span>{roomStatusText(room.status, !!session?.finishedAt)}</span>
+              <span>{t(roomStatusText(room.status, !!session?.finishedAt), STATUS_EN[room.status])}</span>
               {marks.length > 0 && (
                 <span className="co-sr">
-                  {marks.map((m) => `${m.title}: ${m.solved ? "risolto" : "aperto e non risolto"} al minuto ${mmssMs(m.t)}`).join("; ")}
+                  {marks.map((m) => `${m.title}: ${m.solved ? t("risolto", "solved") : t("aperto e non risolto", "opened, not solved")} ${t("al minuto", "at")} ${mmssMs(m.t)}`).join("; ")}
                 </span>
               )}
             </li>
@@ -66,9 +70,9 @@ export function RoomsPath({ data }: { data: CandidateDetail }) {
         })}
       </ol>
       <p className="co-key">
-        {dots.some((m) => m.solved) && <span><i className="co-dot" aria-hidden="true" />enigma risolto, nel momento in cui è successo</span>}
-        {dots.some((m) => !m.solved) && <span><i className="co-dot co-dot-open" aria-hidden="true" />enigma non risolto, nel momento in cui è stato aperto</span>}
-        {line.limits && <span>Ogni tratto è lungo quanto il tempo massimo della stanza.</span>}
+        {dots.some((m) => m.solved) && <span><i className="co-dot" aria-hidden="true" />{t("enigma risolto, nel momento in cui è successo", "puzzle solved, at the moment it happened")}</span>}
+        {dots.some((m) => !m.solved) && <span><i className="co-dot co-dot-open" aria-hidden="true" />{t("enigma non risolto, nel momento in cui è stato aperto", "puzzle not solved, at the moment it was opened")}</span>}
+        {line.limits && <span>{t("Ogni tratto è lungo quanto il tempo massimo della stanza.", "Each stretch is as long as the room's time limit.")}</span>}
       </p>
     </section>
   );

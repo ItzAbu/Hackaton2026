@@ -3,7 +3,9 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { buildLine } from "../line";
+import { buildInterviewQuestions } from "../interview";
 import { EXAMPLE } from "./example";
+import { EXAMPLE_EN, QUESTIONS_EN, SKILLS_EN, TITLES_EN } from "./exampleEn";
 import { FAQ_EN } from "./faq";
 import { LandingPage } from "./LandingPage";
 import { REGISTER } from "./parts";
@@ -42,6 +44,17 @@ it("la partita di esempio torna: 45 minuti, stanze in scala, punti uguali tra en
   const line = buildLine(EXAMPLE);
   expect(line.limits).toBe(true);
   expect(sum(line.rooms.map((r) => r.dots.length))).toBe(EXAMPLE.puzzles!.length);
+});
+
+it("il report di esempio in inglese: ogni titolo e competenza ha la traduzione, le domande sono ancora quelle", () => {
+  for (const p of EXAMPLE.puzzles!) {
+    expect(TITLES_EN[p.title], p.title).toBeTruthy();
+    expect(SKILLS_EN[p.skill], p.skill).toBeTruthy();
+  }
+  expect(EXAMPLE_EN.score).toEqual(EXAMPLE.score);
+  const [level, ...others] = buildInterviewQuestions(EXAMPLE).slice(0, 3).map((q) => q.link);
+  expect(level).toBe("Livello raggiunto");
+  others.forEach((link, i) => expect(QUESTIONS_EN[i + 1].link).toContain(TITLES_EN[/«(.*)»/.exec(link)![1]]));
 });
 
 it("un errore si conta, il filo giusto accende la stanza e gli interruttori restano fermi; la lingua cambia tutta la pagina", async () => {

@@ -113,7 +113,7 @@ const en: HomeTexts = {
 
   report: {
     h2: "The report on a game",
-    text: "This is the page you find in the company area, which is in Italian for now. Candidate and results are made up.",
+    text: "This is the page companies get, translated here: the company area is in Italian for now. Candidate and results are made up.",
     tag: "Sample",
     score: "The score is there to help: a person decides. Solved puzzles, mistakes and hints count. Finishing early earns no points.",
   },

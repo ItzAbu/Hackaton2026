@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import "./landing.css";
-import { usePageLang } from "../../lang";
+import { usePageLang, type Lang } from "../../lang";
 import { RoomsPath } from "../DetailExtras";
 import { skillName } from "../format";
 import { buildInterviewQuestions } from "../interview";
@@ -8,6 +8,7 @@ import { PLANS, type Plan } from "../plans";
 import { Link } from "../router";
 import { Progress } from "../ui";
 import { EXAMPLE } from "./example";
+import { EXAMPLE_EN, QUESTIONS_EN, SKILLS_EN } from "./exampleEn";
 import { FAQ, FAQ_EN } from "./faq";
 import { GAMES, SITE_IMAGE } from "./games";
 import { LandingFooter, LandingNav, REGISTER } from "./parts";
@@ -34,33 +35,36 @@ function Actions({ t }: { t: HomeTexts["cta"] }) {
   );
 }
 
-/** Componenti e calcoli dell'area aziende, che per ora è solo in italiano. */
-function SampleReport({ t, lang }: { t: HomeTexts["report"]; lang: string }) {
-  const score = EXAMPLE.score!;
+/** Componenti e calcoli dell'area aziende; in inglese cambiano solo le parole. */
+function SampleReport({ t, lang }: { t: HomeTexts["report"]; lang: Lang }) {
+  const en = lang === "en";
+  const example = en ? EXAMPLE_EN : EXAMPLE;
+  const score = example.score!;
+  const skill = (id: string) => (en ? SKILLS_EN[id] : skillName(id));
   return (
-    <div className="lp-sheet lp-report-page" lang="it">
-      <p className="lp-report-name">{EXAMPLE.candidate.name} <span className="lp-tag" lang={lang}>{t.tag}</span></p>
-      <RoomsPath data={EXAMPLE} />
+    <div className="lp-sheet lp-report-page">
+      <p className="lp-report-name">{example.candidate.name} <span className="lp-tag">{t.tag}</span></p>
+      <RoomsPath data={example} lang={lang} />
       <div className="co-cols">
         <section aria-labelledby="lp-h-score">
-          <h3 className="co-h2" id="lp-h-score">Punteggio</h3>
+          <h3 className="co-h2" id="lp-h-score">{en ? "Score" : "Punteggio"}</h3>
           <p className="co-score-big">{score.total}<span> / {score.max}</span></p>
-          <p lang={lang}>{t.score}</p>
+          <p>{t.score}</p>
           <div className="co-skillbars">
             {score.bySkill.map((s) => (
               <div key={s.skill} className="co-skillrow">
-                <span>{skillName(s.skill)}</span>
-                <Progress value={s.score} max={s.max} label={`Competenza ${skillName(s.skill)}`} />
+                <span>{skill(s.skill)}</span>
+                <Progress value={s.score} max={s.max} label={`${en ? "Skill" : "Competenza"} ${skill(s.skill)}`} />
                 <span>{s.score}/{s.max}</span>
               </div>
             ))}
           </div>
         </section>
         <section aria-labelledby="lp-h-q">
-          <h3 className="co-h2" id="lp-h-q">Domande suggerite per il colloquio</h3>
+          <h3 className="co-h2" id="lp-h-q">{en ? "Suggested interview questions" : "Domande suggerite per il colloquio"}</h3>
           <ol className="co-questions">
-            {buildInterviewQuestions(EXAMPLE).slice(0, 3).map((q) => (
-              <li key={q.text}><p>{q.text}</p><p className="co-caption">Collegata a: {q.link}</p></li>
+            {(en ? QUESTIONS_EN : buildInterviewQuestions(EXAMPLE).slice(0, 3)).map((q) => (
+              <li key={q.text}><p>{q.text}</p><p className="co-caption">{en ? "Linked to" : "Collegata a"}: {q.link}</p></li>
             ))}
           </ol>
         </section>
