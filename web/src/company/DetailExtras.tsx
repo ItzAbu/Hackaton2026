@@ -1,8 +1,12 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { buildFacts, roomStatusText, solvedRooms } from "./detail-facts";
 import { puzzlesCount } from "./customGames";
 import { buildInsights } from "./insights";
-import { buildInterviewQuestions } from "./interview";
+import { buildInterview, SCALE, type InterviewQuestion } from "./interview";
+import { buildReply, REPLY_SUBJECT, type ReplyKind } from "./reply";
+import { api } from "./api";
+import { copyText } from "./InviteCard";
+import { mailtoLink } from "./invite";
 import { clearNotes, loadNotes, saveNotes } from "./localstore";
 import { buildLine } from "./line";
 import { neverOpened } from "./rooms";
@@ -149,9 +153,75 @@ export function InsightsCard({ data }: { data: CandidateDetail }) {
   );
 }
 
+function Questions({ list, start }: { list: InterviewQuestion[]; start: number }) {
+  return (
+    <ol className="co-questions" start={start}>
+      {list.map((q) => (
+        <li key={q.text}>
+          <p>{q.text}</p>
+          <p><strong>Da ascoltare:</strong> {q.listen.join("; ")}.</p>
+          <p className="co-caption">Collegata a: {q.link}</p>
+          <p className="co-print-only">Voto: 1 &nbsp; 2 &nbsp; 3 &nbsp; 4 &nbsp; 5</p>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+// Il testo resta qui: niente viene salvato o spedito dal server.
+function ReplyCard({ data }: { data: CandidateDetail }) {
+  const [company, setCompany] = useState("la nostra azienda");
+  const [kind, setKind] = useState<ReplyKind | null>(null);
+  const [drafts, setDrafts] = useState<Partial<Record<ReplyKind, string>>>({});
+  const [status, setStatus] = useState("");
+
+  useEffect(() => {
+    let live = true;
+    api.me().then(
+      (r) => { if (live) setCompany(r.company.name); },
+      () => { /* resta il nome generico */ },
+    );
+    return () => { live = false; };
+  }, []);
+
+  const text = kind ? (drafts[kind] ?? buildReply(data, company, kind)) : "";
+  const choice = (value: ReplyKind, label: string) => (
+    <label className="co-choice">
+      <input type="radio" name="co-reply" checked={kind === value} onChange={() => { setKind(value); setStatus(""); }} />
+      {label}
+    </label>
+  );
+
+  return (
+    <section className="co-card co-noprint" aria-labelledby="co-h-reply">
+      <h2 className="co-h2" id="co-h-reply">Rispondi al candidato</h2>
+      <fieldset className="co-choices">
+        <legend>Scegli il testo</legend>
+        {choice("yes", "Andiamo avanti")}
+        {choice("no", "Questa volta no")}
+      </fieldset>
+      {kind && (
+        <>
+          <label className="co-field">
+            <span>Messaggio (puoi modificarlo)</span>
+            <textarea rows={12} value={text} onChange={(e) => setDrafts({ ...drafts, [kind]: e.target.value })} />
+          </label>
+          <div className="co-actions co-top">
+            <button type="button" className="co-btn co-btn-primary" onClick={() => void copyText(text).then((ok) => setStatus(ok ? "Messaggio copiato negli appunti." : "Copia non riuscita: seleziona il testo e copialo a mano."))}>
+              Copia messaggio
+            </button>
+            <a className="co-btn co-btn-secondary" href={mailtoLink(data.candidate.email, text, REPLY_SUBJECT)}>Apri nel programma di posta</a>
+          </div>
+          <p role="status">{status}</p>
+        </>
+      )}
+    </section>
+  );
+}
+
 export function InterviewPanel({ data }: { data: CandidateDetail }) {
   const id = data.candidate.id;
-  const questions = useMemo(() => buildInterviewQuestions(data), [data]);
+  const { common, personal, other } = useMemo(() => buildInterview(data), [data]);
   const [notes, setNotes] = useState(() => loadNotes(id));
 
   function change(v: string) {
@@ -170,17 +240,24 @@ export function InterviewPanel({ data }: { data: CandidateDetail }) {
   return (
     <>
       <section aria-labelledby="co-h-q">
-        <h2 className="co-h2" id="co-h-q">Domande suggerite</h2>
-        <p className="co-muted">Spunti per una conversazione, generati dai risultati della prova. Adattali liberamente.</p>
-        <ol className="co-questions">
-          {questions.map((q) => (
-            <li key={q.text}>
-              <p>{q.text}</p>
-              <p className="co-caption">Collegata a: {q.link}</p>
-            </li>
-          ))}
-        </ol>
+        <h2 className="co-h2" id="co-h-q">Scheda del colloquio</h2>
+        <p className="co-muted">Spunti per una conversazione. Il punteggio e queste domande sono un supporto: decide una persona.</p>
+        <p><strong>Voto da 1 a 5</strong>, da segnare sul foglio stampato:</p>
+        <ul className="co-bullets">
+          {SCALE.map((x) => <li key={x.vote}>{x.vote}: {x.text}</li>)}
+        </ul>
+        <h3 className="co-h3">Uguali per tutti</h3>
+        <Questions list={common} start={1} />
+        <h3 className="co-h3">Dai risultati di questa persona</h3>
+        <Questions list={personal} start={common.length + 1} />
+        {other.length > 0 && (
+          <details className="co-more">
+            <summary>Altre domande ({other.length})</summary>
+            <Questions list={other} start={common.length + personal.length + 1} />
+          </details>
+        )}
       </section>
+      <ReplyCard data={data} />
       <section className="co-card" aria-labelledby="co-h-notes">
         <h2 className="co-h2" id="co-h-notes">Note del colloquio</h2>
         <label className="co-field">

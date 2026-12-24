@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import "./landing.css";
 import { usePageLang, type Lang } from "../../lang";
 import { RoomsPath, SkillBars } from "../DetailExtras";
-import { buildInterviewQuestions } from "../interview";
+import { buildInterview } from "../interview";
 import { PLANS, type Plan } from "../plans";
 import { Link } from "../router";
 import { EXAMPLE } from "./example";
@@ -54,7 +54,7 @@ function SampleReport({ t, lang }: { t: HomeTexts["report"]; lang: Lang }) {
         <section aria-labelledby="lp-h-q">
           <h3 className="co-h2" id="lp-h-q">{en ? "Suggested interview questions" : "Domande suggerite per il colloquio"}</h3>
           <ol className="co-questions">
-            {(en ? QUESTIONS_EN : buildInterviewQuestions(EXAMPLE).slice(0, 3)).map((q) => (
+            {(en ? QUESTIONS_EN : buildInterview(EXAMPLE).personal).map((q) => (
               <li key={q.text}><p>{q.text}</p><p className="co-caption">{en ? "Linked to" : "Collegata a"}: {q.link}</p></li>
             ))}
           </ol>

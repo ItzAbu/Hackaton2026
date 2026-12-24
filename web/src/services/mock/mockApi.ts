@@ -327,7 +327,7 @@ export const mockApi: GameApi = {
     const roomsSolved = [...state.rooms.values()].filter((s) => s.status === "solved").length;
     return {
       roomsSolved, roomsTotal: rooms().length, solvedCount: n, totalPuzzles: total, durationSec,
-      message: `Grazie Giulia! Hai risolto ${n} enigmi su ${total} in ${roomsSolved} stanze su ${rooms().length}. L'azienda ti contatterà.`,
+      message: `Grazie Giulia! Hai risolto ${n} enigmi su ${total} in ${roomsSolved} stanze su ${rooms().length}. L'azienda riceve il risultato e decide una persona. Per spiegazioni, revisione o cancellazione scrivi a chi ti ha mandato l'invito.`,
     };
   },
   async feedback(t) {

@@ -160,6 +160,8 @@ describe("flusso candidato v2", () => {
     expect(res.json()).toMatchObject({ roomsSolved: 5, roomsTotal: 5, solvedCount: TOTAL, totalPuzzles: TOTAL });
     expect(JSON.stringify(res.json())).not.toContain("score");
     expect(res.json().message).toContain("Giulia");
+    expect(res.json().message).toContain("riceve il risultato e decide una persona.");
+    expect(res.json().message).not.toContain("contatter");
     expect((await post(app, `${play}/finish`)).statusCode).toBe(200);
   });
 

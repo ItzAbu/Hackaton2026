@@ -35,3 +35,8 @@ describe("InviteRow", () => {
     expect(row({ status: "expired" })).toContain(">Scaduto<");
   });
 });
+
+it("un invito concluso dice chi decide e a chi scrivere", () => {
+  const html = renderToStaticMarkup(<InviteRow invite={{ id: "1", companyName: "Alfa", roomTitle: "R", status: "completed", invitedAt: "2026-12-01", expiresAt: "2026-12-30", finishedAt: "2026-12-02", playUrl: null }} />);
+  expect(html).toContain("Alfa riceve il risultato e decide una persona.");
+});

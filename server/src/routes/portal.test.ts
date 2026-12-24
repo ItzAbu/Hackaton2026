@@ -164,6 +164,8 @@ describe("area aziende: recensione, QR, invio", () => {
     expect(outbox.length).toBe(before + 1);
     expect(mail.to).toBe(`send-${suffix}@example.com`);
     expect(mail.text).toContain(c.url);
+    expect(mail.text).toMatch(/Durata massima: \d+ minuti\. Stanze: \d+\./);
+    for (const line of ["in una volta sola", "provare i comandi", "non entra nel punteggio", "prima di iniziare.", "/privacy"]) expect(mail.text).toContain(line);
     expect(mail.text).toContain("/candidate");
     expect((await post(`/api/candidates/${c.id}/send`, undefined, otherCompanyAuth)).statusCode).toBe(404);
     for (let i = 0; i < 3; i++) expect((await post(`/api/candidates/${c.id}/send`, undefined, companyAuth)).statusCode).toBe(200);

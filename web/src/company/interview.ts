@@ -7,6 +7,8 @@ import type { CandidateDetail } from "./types";
 export interface InterviewQuestion {
   text: string;
   link: string;
+  /** segni di una risposta solida */
+  listen: string[];
 }
 
 const STRUGGLE: Record<string, string> = {
@@ -39,6 +41,10 @@ const SKILL_STRUGGLE: Record<string, string> = {
   concorrenza: "Due operazioni modificano lo stesso dato nello stesso momento: come riconosci il problema?",
   architettura: "Come decidi in quali parti dividere un servizio e quali responsabilità dare a ciascuna?",
   incidenti: "Un servizio in produzione smette di rispondere: quali sono i tuoi primi passi e chi avvisi?",
+  "strutture-dati": "Devi tenere molti elementi e cercarli spesso: come scegli la struttura dati?",
+  algoritmi: "Ti descrivo un problema su un elenco di dati: come costruisci i passi per risolverlo?",
+  ricorsione: "Ti mostro una funzione che richiama sé stessa: come segui che cosa succede?",
+  impianti: "Un punto dell'impianto ha poca pressione: come procedi per capire il motivo?",
 };
 const SKILL_DEEPER: Record<string, string> = {
   "lettura-codice": "Ripensando a uno dei frammenti letti, come verificheresti la tua risposta senza eseguire il codice?",
@@ -53,6 +59,10 @@ const SKILL_DEEPER: Record<string, string> = {
   concorrenza: "Quali strumenti useresti per evitare conflitti tra operazioni concorrenti, e con quali costi?",
   architettura: "Racconta una scelta di progettazione che oggi faresti diversamente: perché?",
   incidenti: "Dopo aver risolto un incidente, cosa fai perché non si ripeta?",
+  "strutture-dati": "Racconta un caso in cui hai cambiato struttura dati: che cosa è migliorato e che cosa no?",
+  algoritmi: "Come controlli che un algoritmo funzioni anche nei casi limite?",
+  ricorsione: "Quando preferisci un ciclo alla ricorsione, e perché?",
+  impianti: "Racconta un impianto che hai controllato o rifatto: quali prove hai fatto prima di consegnarlo?",
   circuiti: "Come spiegheresti a un apprendista lo schema di un circuito su cui hai lavorato?",
   calcolo: "Quali verifiche fai su un dimensionamento prima di considerarlo definitivo?",
   normativa: "Come ti tieni aggiornato sulle norme e come le applichi quando il cliente chiede altro?",
@@ -144,15 +154,56 @@ const ROLE_DEEPER: Record<string, Record<string, string>> = {
   },
 };
 
-const MAX = 6;
-const MIN = 4;
+// Che cosa ascoltare: segni di metodo, mai di carattere o stato d'animo.
+const LISTEN: Record<string, string[]> = {
+  "lettura-codice": ["segue il codice un passo alla volta", "tiene traccia dei valori", "controlla il risultato su un esempio"],
+  debug: ["riproduce il problema prima di cambiare il codice", "restringe la causa con una prova alla volta", "verifica che la correzione funzioni"],
+  logica: ["divide il problema in passi", "dice quali ipotesi esclude e perché", "controlla la conclusione"],
+  sicurezza: ["nomina il rischio concreto", "dice che cosa controlla prima di agire", "si ferma se non è sicuro"],
+  complessita: ["dice come cresce il lavoro quando crescono i dati", "propone di misurare", "spiega il compromesso scelto"],
+  "strutture-dati": ["parte dalle operazioni più frequenti", "confronta almeno due strutture", "dice i limiti della scelta"],
+  algoritmi: ["chiarisce dati in ingresso e risultato atteso", "descrive i passi in ordine", "prova i casi limite"],
+  ricorsione: ["indica quando la funzione si ferma", "segue le chiamate con un esempio piccolo", "dice quando userebbe un ciclo"],
+  git: ["guarda le differenze prima di unire", "parla con chi ha scritto l'altra modifica", "prova il codice dopo l'unione"],
+  asincrono: ["distingue ciò che parte subito da ciò che aspetta", "dice l'ordine e come lo controlla", "gestisce il caso di errore"],
+  sql: ["chiarisce quali righe servono", "costruisce la richiesta per passi", "controlla il risultato su pochi dati"],
+  http: ["guarda codice di stato e risposta", "separa problemi di chi chiama e di chi risponde", "riprova con una richiesta minima"],
+  concorrenza: ["indica il dato condiviso", "descrive l'ordine di eventi che crea il problema", "propone come evitarlo e a che costo"],
+  architettura: ["parte dalle esigenze", "assegna una responsabilità a ogni parte", "dice che cosa sacrifica"],
+  incidenti: ["limita prima il danno", "avvisa le persone giuste", "cerca la causa dopo il ripristino"],
+  circuiti: ["legge lo schema in ordine", "dice che cosa succede a ogni comando", "indica come lo verifica"],
+  calcolo: ["elenca i dati che servono", "spiega i passaggi", "controlla il risultato"],
+  normativa: ["dice quale regola si applica", "sa dove controllarla", "non inventa se non la ricorda"],
+  diagnosi: ["parte dai controlli più semplici", "dice che cosa misura e perché", "si ferma se non è sicuro"],
+  precisione: ["ha un controllo ripetibile", "segna ciò che ha già fatto", "rilegge prima di consegnare"],
+  controllo: ["confronta le fonti", "isola dove nasce la differenza", "corregge e lascia traccia"],
+  priorita: ["chiede scadenze ed effetti", "spiega l'ordine scelto", "avvisa chi deve aspettare"],
+  comprensione: ["riassume la richiesta", "fa domande su ciò che manca", "risponde a ogni punto"],
+  impianti: ["parte dai controlli più semplici", "chiude l'acqua quando serve prima di intervenire", "prova la tenuta alla fine"],
+  reti: ["prova un collegamento alla volta", "dice che cosa si aspetta da ogni prova", "controlla che il resto funzioni ancora"],
+};
+const LISTEN_ANY = ["spiega che cosa ha fatto, in ordine", "porta un esempio concreto", "dice come controllerebbe il risultato"];
+const LISTEN_EVENT = ["racconta che cosa è successo", "dice quali strumenti o appunti usa di solito", "spiega come si è organizzato"];
 
-export function buildInterviewQuestions(d: CandidateDetail): InterviewQuestion[] {
+export const SCALE = [
+  { vote: 1, text: "non sa da dove partire" },
+  { vote: 3, text: "arriva con qualche aiuto" },
+  { vote: 5, text: "spiega il metodo e come controlla il risultato" },
+];
+
+// Uguali per tutti i candidati: servono a confrontare le risposte.
+const COMMON: InterviewQuestion[] = [
+  { text: "Come hai scelto da quale enigma partire e come hai organizzato il tempo?", link: "Tutta la prova", listen: ["dice con quale criterio ha scelto", "sa quando ha cambiato piano", "spiega come ha usato il tempo"] },
+  { text: "Qual è stato l'enigma più impegnativo per te e come lo hai affrontato?", link: "Tutta la prova", listen: LISTEN_ANY },
+  { text: "C'è qualcosa della prova che vorresti spiegare o rifare con più calma?", link: "Tutta la prova", listen: ["indica un punto preciso", "dice che cosa farebbe di diverso", "spiega come lo controllerebbe"] },
+];
+
+/** Tre domande uguali per tutti, tre dai risultati di questa persona, le altre a parte. */
+export function buildInterview(d: CandidateDetail): { common: InterviewQuestion[]; personal: InterviewQuestion[]; other: InterviewQuestion[] } {
   const priority: InterviewQuestion[] = [];
   const deeper: InterviewQuestion[] = [];
   const puzzles = d.puzzles ?? [];
   const ownRooms = new Set([...(d.rooms ?? []), ...(d.candidate.customGame?.rooms ?? [])].flatMap((r) => (r.custom ? [r.id] : [])));
-  const skillOf = new Map<InterviewQuestion, string>();
 
   for (const p of puzzles) {
     const role = p.roomId && ownRooms.has(p.roomId) ? "personalizzato" : (d.candidate.role ?? "");
@@ -167,9 +218,7 @@ export function buildInterviewQuestions(d: CandidateDetail): InterviewQuestion[]
     const list = hard ? priority : deeper;
     const text = hard ? sNo : p.solved ? dNo : undefined;
     if (text && !list.some((q) => q.text === text)) {
-      const question = { text, link: lk };
-      list.push(question);
-      skillOf.set(question, p.skill);
+      list.push({ text, link: lk, listen: LISTEN[p.skill] ?? LISTEN_ANY });
     }
   }
 
@@ -182,9 +231,10 @@ export function buildInterviewQuestions(d: CandidateDetail): InterviewQuestion[]
         ? `Non hai risolto la stanza ${open.title}: cosa l'ha resa difficile e come l'avresti affrontata con più tempo?`
         : `La prova si è chiusa ${neverOpened(open.status) ? "prima della" : "nella"} stanza ${open.title}: che cosa è successo?`,
       link: "Stanze risolte",
+      listen: LISTEN_ANY,
     });
   } else if (rooms.length > 1) {
-    priority.unshift({ text: "Hai risolto tutte le stanze: quale ti ha richiesto più ragionamento e perché?", link: "Stanze risolte" });
+    priority.unshift({ text: "Hai risolto tutte le stanze: quale ti ha richiesto più ragionamento e perché?", link: "Stanze risolte", listen: LISTEN_ANY });
   }
 
   const a = d.metrics?.anomalies;
@@ -192,29 +242,17 @@ export function buildInterviewQuestions(d: CandidateDetail): InterviewQuestion[]
     priority.push({
       text: `Durante la prova la finestra è stata lasciata ${a.focusLostCount === 1 ? "una volta" : "alcune volte"}: c'è stato qualche problema tecnico o di contesto?`,
       link: "Anomalia: uscite dalla finestra",
+      listen: LISTEN_EVENT,
     });
   }
   if (a && a.pasteCount > 0) {
     priority.push({
       text: "Nella prova sono stati incollati dei testi: nel lavoro usi appunti o frammenti di riferimento? Come li gestisci?",
       link: "Anomalia: incolla",
+      listen: LISTEN_EVENT,
     });
   }
 
-  const general: InterviewQuestion[] = [
-    { text: "Come hai scelto da quale enigma partire e come hai organizzato il tempo?", link: "Tutti gli enigmi" },
-    { text: "Qual è stato l'enigma più impegnativo per te e come lo hai affrontato?", link: "Tutti gli enigmi" },
-    { text: "C'è qualcosa della prova che vorresti spiegare o rifare con più calma?", link: "Tutta la prova" },
-  ];
-
-  const out = [...priority, ...deeper, ...general];
-  // Oltre il massimo passa solo la prima domanda di una competenza ancora scoperta.
-  const covered = new Set<string>();
-  const sliced = out.filter((q, i) => {
-    const skill = skillOf.get(q);
-    const uncovered = skill != null && !covered.has(skill);
-    if (skill) covered.add(skill);
-    return i < MAX || uncovered;
-  });
-  return sliced.length >= MIN ? sliced : out.slice(0, MIN);
+  const own = [...priority, ...deeper];
+  return { common: COMMON, personal: own.slice(0, 3), other: own.slice(3) };
 }

@@ -43,6 +43,9 @@ export function InviteRow({ invite }: { invite: Invite }) {
           {status === "in_progress" && <> · Il tempo sta scorrendo: riprendi ora</>}
           {invite.finishedAt && <> · Concluso il {fmtDate(invite.finishedAt)}</>}
         </p>
+        {status === "completed" && (
+          <p className="cp-caption">{invite.companyName} riceve il risultato e decide una persona. Per spiegazioni, revisione o cancellazione scrivi a chi ti ha mandato l'invito.</p>
+        )}
       </div>
       <div className="cp-invite-side">
         <span className={`cp-badge ${st.cls}`}>{st.label}</span>

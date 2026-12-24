@@ -503,3 +503,7 @@ File: server/src/rooms
 ## 2026-12-24 17:14 - cervello
 La nostra IA per le aziende: stanze con il modello del sito entro il limite del piano, creazioni restituite se il modello non risponde. Admin, IA e API: stato, prova della connessione, interruttori con storico, consumo di oggi. Schema del database: solo aggiunte.
 File: server/src/routes/company-ai.ts, server/src/services/ai-creations.ts, server/src/admin/ai.ts, web/src/company/admin/AiPage.tsx
+
+## 2026-12-24 17:33 - cervello
+Invito con durata e stanze, risposta pronta da mandare al candidato (mai il punteggio, niente si spedisce da solo), scheda del colloquio con segni da ascoltare.
+File: web/src/company, server/src/routes

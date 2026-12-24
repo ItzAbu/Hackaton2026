@@ -4,7 +4,7 @@ import type { RoomSummary } from "../types/api";
 import { positions } from "./benchmark";
 import { gameOptions, ownRoomsNote, withLatest } from "./customGames";
 import { buildInsights } from "./insights";
-import { buildInterviewQuestions } from "./interview";
+import { buildInterview } from "./interview";
 import { buildInviteMessage } from "./invite";
 import { listTable } from "./listCsv";
 import { reportTable } from "./reports/csv";
@@ -47,14 +47,18 @@ describe("giochi composti", () => {
     }) as unknown as CandidateDetail;
     expect(buildInsights(d("timeout"))).toEqual({ strengths: [], toExplore: ["Ha risolto 1 stanza su 2. Non risolte: Stagista."] });
     expect(buildInsights(d("solved")).strengths).toEqual(["Ha risolto tutte le 2 stanze."]);
-    expect(buildInterviewQuestions(d("timeout"))[0]!.text).toContain("Non hai risolto la stanza Stagista");
-    expect(JSON.stringify(buildInterviewQuestions(d("solved")))).not.toContain("livello");
+    expect(buildInterview(d("timeout")).personal[0]!.text).toContain("Non hai risolto la stanza Stagista");
+    expect(JSON.stringify(buildInterview(d("solved")))).not.toContain("livello");
   });
 
   it("testi con il numero vero di stanze", () => {
-    const base = { name: "Ada", company: "Alfa", url: "u", expiresAt: "2026-12-30T10:00:00Z", role: "sviluppatore" };
-    expect(buildInviteMessage(base)).toContain("ha 5 stanze di difficoltà crescente (fino a 50 minuti in tutto) con");
-    expect(buildInviteMessage({ ...base, customGame: game([B]) })).toContain("ha 1 stanza (fino a 14 minuti in tutto) con");
+    const base = { name: "Ada", company: "Alfa", url: "u", expiresAt: "2026-12-30T10:00:00Z", role: "sviluppatore", roomsTotal: 5, timeSec: 3000 };
+    expect(buildInviteMessage(base)).toContain("Durata massima: 50 minuti. Stanze: 5.");
+    // 2 stanze: i suoi minuti, non 50; il link all'informativa resta
+    const two = buildInviteMessage({ ...base, url: "https://x.it/play/abc", roomsTotal: 2, timeSec: 960 });
+    expect(two).toContain("Durata massima: 16 minuti. Stanze: 2.");
+    for (const line of ["Si fa in una volta sola: il tempo non si ferma.", "browser aggiornato", "provare i comandi", "Il tempo non entra nel punteggio", "scrivi a chi ti ha invitato", "https://x.it/privacy"]) expect(two).toContain(line);
+    expect(two).not.toMatch(/breve|50 minuti/);
     const rooms = (...levels: number[]) => levels.map((level) => ({ level }) as RoomSummary);
     expect([roomsText(rooms(1, 2, 3)), roomsText(rooms(5, 1)), roomsText(rooms(3))]).toEqual(["3 stanze di difficoltà crescente", "2 stanze", "1 stanza"]);
   });
@@ -69,9 +73,10 @@ describe("stanze scritte dall'azienda", () => {
     const report = { role: "personalizzato", byRoom: [{ roomId: own.id, title: own.title, custom: true }], rows: [{ candidateId: "x", name: "X", status: "finished", score: 1, rooms: [] }] } as unknown as Report;
     expect(reportTable(report).headers).toContain("Il mio quadro (scritta dall'azienda) - stato");
     expect(reportTable(report).rows[0]![0]).toBe("Un altro mestiere");
-    const text = buildInviteMessage({ name: "Ada", company: "Alfa", url: "u", expiresAt: "2026-12-30T10:00:00Z", role: "personalizzato", customGame: game([own]) });
-    expect(text).toContain("una breve prova online.");
-    expect(text).toContain("ha 1 stanza (fino a 10 minuti in tutto) con attività interattive preparate");
+    const text = buildInviteMessage({ name: "Ada", company: "Alfa", url: "u", expiresAt: "2026-12-30T10:00:00Z", role: "personalizzato", roomsTotal: 1, timeSec: 600, customGame: game([own]) });
+    expect(text).toContain("una prova online.");
+    expect(text).toContain("con attività interattive preparate");
+    expect(text).toContain("Durata massima: 10 minuti. Stanze: 1.");
   });
 
   it("l'avviso nomina le stanze solo se il gioco ne ha anche di pronte", () => {
@@ -85,8 +90,8 @@ describe("stanze scritte dall'azienda", () => {
     const d = (roomId: string) => ({
       candidate: { id: "c", name: "C", role: "sviluppatore", customGame: game([A, own]) }, puzzles: [puzzle(roomId)], rooms: [],
     }) as unknown as CandidateDetail;
-    expect(JSON.stringify(buildInterviewQuestions(d(own.id)))).toContain("Prima di iniziare un lavoro");
-    expect(JSON.stringify(buildInterviewQuestions(d(A.id)))).toContain("una funzione che riceve dati");
+    expect(JSON.stringify(buildInterview(d(own.id)))).toContain("Prima di iniziare un lavoro");
+    expect(JSON.stringify(buildInterview(d(A.id)))).toContain("una funzione che riceve dati");
   });
 
   it("la linea usa i tempi veri delle stanze proprie", () => {

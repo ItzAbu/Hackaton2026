@@ -24,7 +24,7 @@ export const EXAMPLE_EN: CandidateDetail = {
   rooms: EXAMPLE.rooms!.map((r) => ({ ...r, title: title(r.title) })),
 };
 
-/** Le prime tre domande di buildInterviewQuestions(EXAMPLE), tradotte (il test controlla che siano ancora quelle). */
+/** Le prime tre domande di buildInterview(EXAMPLE).personal, tradotte (il test controlla che siano ancora quelle). */
 export const QUESTIONS_EN = [
   { text: "You did not solve the Mid Developer room: what made it hard, and how would you have tackled it with more time?", link: "Rooms solved" },
   { text: "Here is a request about some data: how do you build the query, and how do you check the result?", link: "Puzzle 'The sales report' (SQL)" },

@@ -455,7 +455,9 @@ export async function playRoutes(app: FastifyInstance) {
       durationSec: durationSec(session) ?? 0,
       message:
         `Grazie ${firstName}! Hai risolto ${solvedCount} ${solvedCount === 1 ? "enigma" : "enigmi"} su ${total} ` +
-        `in ${roomsSolved} ${roomsSolved === 1 ? "stanza" : "stanze"} su ${roomsTotal}. L'azienda ti contatterà.`,
+        `in ${roomsSolved} ${roomsSolved === 1 ? "stanza" : "stanze"} su ${roomsTotal}. ` +
+        `${ctx.candidate.email.endsWith(DEMO_DOMAIN) ? DEMO_COMPANY_NAME : ctx.candidate.company.name} riceve il risultato e decide una persona. ` +
+        "Per spiegazioni, revisione o cancellazione scrivi a chi ti ha mandato l'invito.",
     };
   });
 }

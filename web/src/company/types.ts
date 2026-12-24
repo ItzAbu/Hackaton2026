@@ -25,6 +25,9 @@ export interface CreatedCandidate {
   expiresAt: string;
   role?: RoleId;
   customGame?: CustomGameInfo;
+  /** stanze e durata massima del gioco invitato, per il messaggio */
+  roomsTotal: number;
+  timeSec: number;
 }
 
 /** Gioco composto usato per un invito, con le stanze copiate nell'invito. Assente nei giochi pronti. */

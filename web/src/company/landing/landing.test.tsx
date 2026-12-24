@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { buildLine } from "../line";
-import { buildInterviewQuestions } from "../interview";
+import { buildInterview } from "../interview";
 import { skillAreas } from "../scoreReasons";
 import { EXAMPLE } from "./example";
 import { AREAS_EN, EXAMPLE_EN, QUESTIONS_EN, TITLES_EN } from "./exampleEn";
@@ -53,7 +53,7 @@ it("il report di esempio in inglese: ogni titolo e competenza ha la traduzione, 
     ["Reading and fixing code", 6], ["Logic and algorithms", 2], ["Systems: data, services, security, design", 10],
   ]);
   expect(EXAMPLE_EN.score).toEqual(EXAMPLE.score);
-  const [first, ...others] = buildInterviewQuestions(EXAMPLE).slice(0, 3);
+  const [first, ...others] = buildInterview(EXAMPLE).personal;
   expect(first).toMatchObject({ link: "Stanze risolte", text: expect.stringContaining("la stanza Mid Developer") });
   expect(QUESTIONS_EN[0]).toMatchObject({ link: "Rooms solved", text: expect.stringContaining("the Mid Developer room") });
   others.forEach(({ link }, i) => expect(QUESTIONS_EN[i + 1].link).toContain(TITLES_EN[/«(.*)»/.exec(link)![1]]));

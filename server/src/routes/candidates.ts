@@ -13,7 +13,7 @@ import { customGameOf, findActiveGame } from "./custom-games.js";
 import { companyCreateLimit, companyLimit } from "../middleware/rate-limit.js";
 import { roleTotalPuzzles, gameResult } from "../services/results.js";
 import { withinPlan } from "../services/plans.js";
-import { pauseUsedMs, sessionTimeLimitSec } from "../services/game.js";
+import { pauseUsedMs, roleTimeSec, sessionTimeLimitSec } from "../services/game.js";
 import { buildMetrics, buildPuzzleStats, buildTimeline, deviceFromEvents, leftFullscreen, modeUsage, type EventLike } from "../telemetry/stats.js";
 import { candidateStatus, closeExpiredSessions, closeIfTimedOut, durationSec } from "../services/session.js";
 
@@ -76,6 +76,8 @@ export async function candidateRoutes(app: FastifyInstance) {
       email: candidate.email,
       role: candidate.role,
       ...customGameOf(candidate),
+      roomsTotal: roleRoomIds(candidate.gameId ?? candidate.role).length,
+      timeSec: roleTimeSec(candidate.gameId ?? candidate.role),
       status: "invited",
       inviteUrl: `${config.webUrl}/play/${candidate.inviteToken}`,
       expiresAt: candidate.inviteExpiresAt.toISOString(),
@@ -245,11 +247,19 @@ export async function candidateRoutes(app: FastifyInstance) {
     }
     const link = `${config.webUrl}/play/${c.inviteToken}`;
     const expires = new Intl.DateTimeFormat("it-IT", { dateStyle: "long", timeZone: "Europe/Rome" }).format(c.inviteExpiresAt);
+    const gameId = c.gameId ?? c.role;
     const emailSent = await sendMail({
       to: c.email,
       subject: `${c.company.name} ti invita a una prova di selezione`,
       text:
         `Ciao ${c.name},\n\n${c.company.name} ti invita a svolgere una prova di selezione sotto forma di escape room.\n\n` +
+        `Durata massima: ${Math.round(roleTimeSec(gameId) / 60)} minuti. Stanze: ${roleRoomIds(gameId).length}.\n` +
+        `Si fa in una volta sola: il tempo non si ferma.\n` +
+        `Serve un browser aggiornato, su computer o telefono.\n` +
+        `Prima di iniziare puoi provare i comandi.\n` +
+        `Il tempo non entra nel punteggio.\n` +
+        `Se ti serve un adattamento o qualcosa non funziona, scrivi a chi ti ha invitato prima di iniziare.\n\n` +
+        `Il punteggio è un supporto: la decisione la prende una persona.\n\n` +
         `Apri questo link per iniziare:\n${link}\n\nIl link è valido fino al ${expires}.\n\n` +
         `Se vuoi, puoi anche creare un account su ${config.webUrl}/candidate per vedere i tuoi inviti in un unico posto.\n\n` +
         `Quali dati raccoglie la prova e chi li vede: ${config.webUrl}/privacy\n`,

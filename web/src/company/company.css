@@ -150,6 +150,9 @@ h3.co-caption, h4.co-caption { margin: 0 0 6px; font-size: 1.125rem; line-height
 .co-questions { margin: 20px 0 0; padding-left: 1.5em; display: grid; gap: 18px; max-width: 80ch; }
 .co-questions li::marker { font-weight: 600; }
 .co-questions li > p:first-child { font-size: 1.125rem; line-height: 1.4; }
+.co-more > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; margin-top: 12px; }
+.co-choices { border: 0; padding: 0; margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.co-choice { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
 /* Coppie nome e valore: una riga per voce */
 .co-dl { display: grid; grid-template-columns: minmax(150px, max-content) minmax(0, 1fr); gap: 8px 28px; margin: 0; }
 .co-dl dt { color: var(--muted); }
@@ -465,6 +468,9 @@ p.co-banner { display: block; }
   .co-table { font-size: 10.5px; }
   .co-table th, .co-table td { padding: 5px 8px 5px 0; white-space: normal; }
   .co-detail > .co-panel[hidden] { display: flex; }
+  .co-questions { margin-top: 8px; gap: 8px; }
+  .co-questions li > p:first-child { font-size: 1rem; }
+  .co-more { display: none; }
   .co-print-title { display: block; margin: 16px 0 0; font-size: 1.75rem; }
   .co-print-only { display: block; margin: 16px 0 6px; }
   /* La linea, le barre e i segni sono dati: si stampano anche i fondi */
