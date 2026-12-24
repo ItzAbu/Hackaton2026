@@ -355,7 +355,9 @@ export async function candidateRoutes(app: FastifyInstance) {
       where: { id: c.id, companyId: request.companyId, inviteToken: c.inviteToken, OR: [{ session: { is: null } }, { session: { is: { startedAt: null } } }] },
       data,
     });
-    const results = await prisma.$transaction([...(position ? [keepOpen(position)] : []), renewed]).catch(positionClosed);
+    // La prima scrittura (a vuoto) aspetta un avvio in corso: su Postgres il controllo dopo lo vede solo in un'istruzione nuova
+    const lock = prisma.candidate.updateMany({ where: { id: c.id }, data: { id: c.id } });
+    const results = await prisma.$transaction([...(position ? [keepOpen(position)] : []), lock, renewed]).catch(positionClosed);
     if ((results.at(-1) as Prisma.BatchPayload).count === 0) throw new AppError(409, "conflict", "L'invito non si può rinnovare: la prova è già iniziata o il link è appena cambiato. Aggiorna la pagina.");
     await logAccess(request, c.id, "renew");
     return createdView({ ...c, ...data });
@@ -367,9 +369,10 @@ export async function candidateRoutes(app: FastifyInstance) {
     if (!candidate) throw new AppError(404, "not_found", "Candidato non trovato");
     if (candidate.companyId !== request.companyId) throw new AppError(403, "forbidden", "Candidato di un'altra azienda");
     const tokenHash = createHash("sha256").update(candidate.inviteToken).digest("hex");
+    // Prima il candidato: una seconda cancellazione insieme aspetta qui e poi trova la riga già scritta (su Postgres altrimenti dà 500)
     await prisma.$transaction([
-      prisma.deletedInvite.upsert({ where: { tokenHash }, create: { tokenHash }, update: {} }),
       prisma.candidate.deleteMany({ where: { id, companyId: request.companyId } }),
+      prisma.deletedInvite.upsert({ where: { tokenHash }, create: { tokenHash }, update: {} }),
     ]);
     return reply.status(204).send();
   });

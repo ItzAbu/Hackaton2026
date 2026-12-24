@@ -33,6 +33,32 @@ jobs:
       - run: npm run typecheck
         if: matrix.parte == 1
       - run: npx vitest run --shard=${{ matrix.parte }}/2
+  # Il sito su Netlify usa Postgres: maiuscole nella ricerca e richieste insieme si comportano in modo diverso da SQLite
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_HOST_AUTH_METHOD: trust, POSTGRES_DB: prova }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm, cache-dependency-path: server/package-lock.json }
+      - run: |
+          echo "DATABASE_URL=postgresql://postgres@localhost:5432/prova?connection_limit=10" >> "$GITHUB_ENV"
+          echo "JWT_SECRET=prova-$(openssl rand -hex 24)" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: node scripts/pg-schema.mjs
+      - run: npx prisma generate --schema prisma/pg/schema.prisma
+      - run: npx prisma db push --skip-generate --schema prisma/pg/schema.prisma
+      # Le stanze non usano il database: le prova già il lavoro "server"
+      - run: npx vitest run --exclude "src/rooms/**"
   web:
     runs-on: ubuntu-latest
     timeout-minutes: 20

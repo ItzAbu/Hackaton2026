@@ -12,3 +12,7 @@ export function oneWriter(url: string | undefined): string | undefined {
 
 export const prisma = new PrismaClient({ datasourceUrl: oneWriter(process.env.DATABASE_URL) });
 export type Db = typeof prisma;
+
+/** Ricerca senza badare alle maiuscole: SQLite lo fa già da solo e non accetta `mode`, Postgres lo vuole scritto. */
+export const containsText = (q: string): { contains: string } =>
+  ({ contains: q, ...(process.env.DATABASE_URL?.startsWith("postgres") && { mode: "insensitive" }) });

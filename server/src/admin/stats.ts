@@ -4,7 +4,7 @@
 import type { Prisma } from "@prisma/client";
 import { isClosed } from "../auth/password.js";
 import { config } from "../config.js";
-import { prisma } from "../db/client.js";
+import { containsText, prisma } from "../db/client.js";
 import { ROLES, getRoom, puzzleMeta, roleRoomIds } from "../rooms/catalog.js";
 import { isLegacySession } from "../services/game.js";
 import { planView, usageOf } from "../services/plans.js";
@@ -347,7 +347,7 @@ async function loadCompanies(where: Prisma.CompanyWhereInput): Promise<CompanyRo
 export type CompanySort = "createdAt" | "invites" | "lastActivity";
 
 export async function listCompanies(q: string | undefined, sort: CompanySort): Promise<CompanyRow[]> {
-  const where: Prisma.CompanyWhereInput = q ? { OR: [{ name: { contains: q } }, { email: { contains: q } }] } : {};
+  const where: Prisma.CompanyWhereInput = q ? { OR: [{ name: containsText(q) }, { email: containsText(q) }] } : {};
   const rows = await loadCompanies(where);
   if (sort === "invites") rows.sort((a, b) => b.invites - a.invites);
   else if (sort === "lastActivity") rows.sort((a, b) => (b.lastActivityAt ?? "").localeCompare(a.lastActivityAt ?? ""));

@@ -1,7 +1,7 @@
 // Elenco admin dei candidati di tutte le aziende (GET /api/admin/candidates).
 // Riusa candidateStatus/closeExpiredSessions/gameResult come /api/candidates dell'azienda.
 import type { Prisma } from "@prisma/client";
-import { prisma } from "../db/client.js";
+import { containsText, prisma } from "../db/client.js";
 import { roleRoomIds } from "../rooms/catalog.js";
 import { customGameOf } from "../routes/custom-games.js";
 import { gameOf } from "../routes/play.js";
@@ -40,7 +40,7 @@ function statusWhere(status: AdminCandidateStatus): Prisma.CandidateWhereInput {
   }
 }
 
-// Ricerca: `contains` di Prisma su SQLite diventa LIKE, che è case-insensitive per i caratteri ASCII
+// Ricerca: senza badare alle maiuscole (db/client.ts); su SQLite solo per i caratteri ASCII
 // (mode: "insensitive" non è supportato da SQLite). Le lettere accentate restano case-sensitive.
 function buildWhere(f: CandidatesFilter): Prisma.CandidateWhereInput {
   const and: Prisma.CandidateWhereInput[] = [];
@@ -48,7 +48,7 @@ function buildWhere(f: CandidatesFilter): Prisma.CandidateWhereInput {
   if (f.status) and.push(statusWhere(f.status));
   if (f.q) {
     and.push({
-      OR: [{ name: { contains: f.q } }, { email: { contains: f.q } }, { company: { name: { contains: f.q } } }],
+      OR: [{ name: containsText(f.q) }, { email: containsText(f.q) }, { company: { name: containsText(f.q) } }],
     });
   }
   return and.length ? { AND: and } : {};

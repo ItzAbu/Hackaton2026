@@ -523,3 +523,7 @@ File: web/src/company/DecisionPanel.tsx, web/src/company/ExtraTime.tsx, web/src/
 ## 2026-12-24 23:49 - be-auth, be-core
 Server: posizioni, team dell'azienda con permessi, report di fine demo, numeri per stanza
 File: server/src/auth/permissions.ts, server/src/routes/team.ts, server/src/routes/positions.ts, server/src/services/detail.ts
+
+## 2026-12-24 23:59 - cervello
+Server provato su Postgres: corretti rinnovo insieme all'avvio, doppia cancellazione e ricerca con le maiuscole; controllo automatico anche su Postgres
+File: server/src/routes/candidates.ts, server/src/db/client.ts, server/src/admin/candidates.ts, server/src/admin/stats.ts, .github/workflows/controlli.yml
