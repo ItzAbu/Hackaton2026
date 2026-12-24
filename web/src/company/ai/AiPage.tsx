@@ -33,6 +33,9 @@ function loadWork(): Work {
   }
 }
 
+/** Le stanze prendono il posto di un modulo lungo: si parte dal titolo, non da metà elenco */
+const focusTop = (el: HTMLElement | null): void => el?.focus();
+
 /** "Crea con l'IA": l'azienda descrive un ruolo, il modello che paga lei scrive le stanze, qui si salvano come bozze. */
 export function AiPage() {
   const [environments, setEnvironments] = useState<RoomEnvironment[] | null>(null);
@@ -74,7 +77,7 @@ function Creator({ environments }: { environments: RoomEnvironment[] }) {
   const busy = written !== null;
   const pending = rooms?.filter((r, i) => r.draft && !work.saved[i]).length ?? 0;
   // Cambiando pagina il lavoro resta nella scheda; chiudendola no, e allora chiede il browser
-  const canLeave = useCallback(() => done.current || !busy || !getToken() || window.confirm("L'IA sta ancora scrivendo. Se esci la risposta va persa, ma il fornitore può contarla lo stesso. Vuoi uscire?"), [busy]);
+  const canLeave = useCallback(() => done.current || !busy || !getToken() || window.confirm("L'IA sta ancora scrivendo. Se esci perdi anche le stanze già pronte: per tenerle premi Interrompi. Vuoi uscire?"), [busy]);
   useLeaveGuard(busy || pending > 0, canLeave);
 
   async function write(e: FormEvent) {
@@ -84,7 +87,7 @@ function Creator({ environments }: { environments: RoomEnvironment[] }) {
     if (typeof settings === "string") return setProblem(settings);
     const stop = (running.current = new AbortController());
     setProblem(null);
-    setWritten({ again: false, text: "" });
+    setWritten({ n: 1, again: false, ready: 0 });
     try {
       const next = await generateRooms(request, environments, settings, stop.signal, (p) => { if (!stop.signal.aborted) setWritten(p); });
       setWork((w) => ({ ...w, rooms: next, saved: {}, tried: false }));
@@ -130,7 +133,7 @@ function Creator({ environments }: { environments: RoomEnvironment[] }) {
     return (
       <div className="co-stack">
         <header>
-          <h2 className="co-h2" tabIndex={-1} ref={focusOnMount}>Controlla prima di salvare</h2>
+          <h2 className="co-h2" tabIndex={-1} ref={focusTop}>Controlla prima di salvare</h2>
           <p className="co-lead">{roomsCount(rooms.filter((r) => r.draft).length)} per: {request.role}</p>
         </header>
         <p className="co-alert">
@@ -157,7 +160,6 @@ function Creator({ environments }: { environments: RoomEnvironment[] }) {
     );
   }
 
-  const started = Math.min(request.count, written?.text.match(/"environment"\s*:/g)?.length ?? 0);
   return (
     <form className="co-stack" onSubmit={(e) => void write(e)}>
       <p className="co-lead">Descrivi il ruolo: un'IA scrive una prima versione delle stanze. Tu la controlli, la correggi e decidi se pubblicarla.</p>
@@ -202,7 +204,7 @@ function Creator({ environments }: { environments: RoomEnvironment[] }) {
           <h2 className="co-h2" id="ai-h-key">La tua IA</h2>
           <AiKey state={byok} />
           <p className="co-notice">
-            Ciò che scrivi qui sopra va al fornitore che hai scelto. I consumi li paghi tu, sul tuo conto presso di lui. Di solito basta un invio; se la prima risposta ha errori ne parte un secondo, mai di più.
+            Ciò che scrivi qui sopra va al fornitore che hai scelto. I consumi li paghi tu, sul tuo conto presso di lui. Parte un invio per ogni stanza; se una stanza ha errori ne parte un secondo per quella, mai di più.
           </p>
           <p>
             <strong>Non hai una chiave?</strong> Si crea nel tuo conto presso il fornitore, di solito nella pagina delle chiavi API. Oppure <Link to="/company/rooms/new">parti da un modello pronto</Link>: è gratis e non serve nessuna chiave.
@@ -211,8 +213,9 @@ function Creator({ environments }: { environments: RoomEnvironment[] }) {
       </fieldset>
       {problem && <p className="co-alert co-alert-err" role="alert">{problem} {!busy && "Quello che hai scritto è ancora qui."}</p>}
       {written ? (
-        <Waiting key={String(written.again)} text={written.again ? "La prima risposta aveva qualche errore: chiedo di correggerla. È l'ultimo invio." : "L'IA sta scrivendo le stanze."} onStop={() => running.current?.abort()}>
-          {!written.again && <p className="ai-progress">Stanze iniziate: {started} di {request.count} <Progress value={started} max={request.count} label="Stanze iniziate" /></p>}
+        <Waiting text={written.again ? `La stanza ${written.n} aveva qualche errore: chiedo di correggerla.` : `L'IA sta scrivendo la stanza ${written.n} di ${request.count}.`} onStop={() => running.current?.abort()}>
+          <p className="ai-progress">Pronte: {written.ready} di {request.count} <Progress value={written.ready} max={request.count} label="Stanze pronte" /></p>
+          <p className="co-caption">Può volerci circa un minuto per stanza. {written.ready > 0 && "Se interrompi, quelle pronte restano."}</p>
         </Waiting>
       ) : (
         <div className="co-actions">

@@ -12,7 +12,7 @@ export function Waiting({ text, onStop, children }: { text: string; onStop: () =
       <div>
         <p role="status">{text}</p>
         {children}
-        <p className="co-caption" aria-hidden="true">{sec} {sec === 1 ? "secondo" : "secondi"}. Può volerci circa un minuto.</p>
+        <p className="co-caption" aria-hidden="true">{sec} {sec === 1 ? "secondo" : "secondi"}</p>
       </div>
       {/* chi ha premuto il pulsante ritrova qui il fuoco */}
       <button type="button" className="co-btn co-btn-secondary" autoFocus onClick={onStop}>Interrompi</button>

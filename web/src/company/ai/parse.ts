@@ -1,12 +1,25 @@
 // Dalla risposta del modello a bozze che il server accetta. Il testo non è fidato: si tengono solo i campi noti, come testo semplice.
 import { parseNumber } from "../../game/puzzles/number";
 import { SKILL_LABEL } from "../format";
-import { KINDS, MAX_ACTIVITIES, MAX_HINTS, METER_UNITS, TEXT, setActivity, toKind } from "../room-editor/draft";
+import { KINDS, MAX_ACTIVITIES, MAX_HINTS, METER_UNITS, TEXT, toKind } from "../room-editor/draft";
 import type { Activity, ActivityKind, RoomDraft, RoomEnvironment, RoomItem } from "../room-editor/types";
+
+/** Perché la risposta è giusta, secondo il modello. Lo vede solo l'azienda: non entra nella bozza. */
+export interface Check {
+  text: string;
+  /** in un calcolo: il risultato scritto qui non è quello segnato come giusto */
+  differs: boolean;
+}
+
+export const DIFFERS = "il risultato nella spiegazione dell'IA non è quello segnato come giusto. Rifai il conto.";
+
+export const HALF_ROOM = "La risposta si è fermata prima della fine di questa stanza.";
 
 /** Una stanza chiesta al modello. draft null: non se n'è salvato niente. */
 export interface AiRoom {
   draft: RoomDraft | null;
+  /** per punto dell'arredo */
+  checks?: Record<string, Check>;
   /** Cose corrette dal codice, da rileggere */
   fixed: string[];
   /** Cose scartate: sono anche i problemi da rimandare al modello */
@@ -22,6 +35,7 @@ const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const MAX_TEXT = 200_000;
 const MAX_DEPTH = 20; // una stanza ne usa 7
 const MAX_FIELD = 5_000; // ben oltre ogni campo ammesso
+const MAX_CHECK = 300;
 
 /** Primo valore JSON da `from`, anche con virgole in più, a capo nelle stringhe o fermo a metà: in quel caso si chiude dopo l'ultima parte intera. */
 function readJson(text: string, from: number): { value: unknown; half: boolean } | undefined {
@@ -212,12 +226,25 @@ const reason = (e: unknown): string => {
   throw e;
 };
 
+const near = (a: number, b: number, tolerance: number) => Math.abs(a - b) <= Math.max(tolerance, 1e-9);
+
+function checkOf(raw: Raw, a: Activity): Check | undefined {
+  const text = clean(raw.check);
+  if (!text) return undefined;
+  const { value, tolerance } = "value" in a ? a : { value: null, tolerance: 0 };
+  // Il risultato sta dopo l'ultimo "="; senza "=" basta che il numero ci sia
+  const numbers = [...text.slice(text.lastIndexOf("=") + 1).matchAll(/[-+−]?\d(?:[\d.,]*\d)?/g)].map((m) => parseNumber(m[0]) ?? NaN);
+  const results = text.includes("=") ? numbers.slice(0, 1) : numbers;
+  return { text: cut(text, MAX_CHECK), differs: value !== null && !results.some((n) => near(n, value, tolerance)) };
+}
+
 /** Attività riscritta dal modello, dello stesso tipo. Stringa: perché non si può usare. */
-export function parseActivity(text: string, from: Activity): Activity | string {
+export function parseActivity(text: string, from: Activity): { activity: Activity; check?: Check } | string {
   const raw = findJson(text, (v) => (isRaw(v) && isRaw(v.activity) ? v.activity : isRaw(v) && "prompt" in v ? v : undefined));
   if (!raw) return "la risposta non è nel formato richiesto";
   try {
-    return toActivity(raw, from.kind, from.level, () => {});
+    const activity = toActivity(raw, from.kind, from.level, () => {});
+    return { activity, check: checkOf(raw, activity) };
   } catch (e) {
     return reason(e);
   }
@@ -228,11 +255,27 @@ export const parseHints = (text: string): string[] =>
 
 /* ---------- Stanze ---------- */
 
-/** Posto libero per questo tipo di attività, il più vicino a quello chiesto: stesso arredo, poi stesso punto, poi il primo che va bene. */
-function placeFor(env: RoomEnvironment, used: RoomItem[], kind: ActivityKind, point: string, prop: string): RoomItem | undefined {
-  const free = env.points.filter((p) => !used.some((u) => u.point === p.id))
-    .flatMap((p) => p.props.filter((x) => x.kinds.includes(kind)).map((x) => ({ point: p.id, prop: x.type })));
-  return free.find((f) => f.point === point && f.prop === prop) ?? free.find((f) => f.prop === prop) ?? free.find((f) => f.point === point) ?? free[0];
+interface Place { point: string; prop: string; kind: ActivityKind }
+
+/** Un posto per ogni attività. Prima i tipi con meno punti adatti, e per ognuno il punto che serve meno agli altri: così ci stanno tutte. */
+function placesFor(env: RoomEnvironment, kinds: ActivityKind[]): (Place | undefined)[] {
+  const offers = env.points.map(({ id, props }) => ({ id, props, variety: new Set(props.flatMap((x) => x.kinds)).size }));
+  const pointsFor = (kind: ActivityKind) => offers.filter((p) => p.props.some((x) => x.kinds.includes(kind)));
+  const points = new Set<string>(), props = new Set<string>();
+  const free = (kind: ActivityKind | undefined): Place | undefined => {
+    if (!kind) return undefined;
+    const point = pointsFor(kind).filter((p) => !points.has(p.id)).sort((a, b) => a.variety - b.variety)[0];
+    // Tra gli arredi del punto: uno non ancora usato, poi quello più adatto al tipo (è tra i primi del suo elenco)
+    const prop = point?.props.filter((x) => x.kinds.includes(kind))
+      .sort((a, b) => Number(props.has(a.type)) - Number(props.has(b.type)) || a.kinds.indexOf(kind) - b.kinds.indexOf(kind))[0];
+    return prop && { point: point.id, prop: prop.type, kind };
+  };
+  const places: (Place | undefined)[] = [];
+  for (const i of kinds.map((_, at) => at).sort((a, b) => pointsFor(kinds[a]).length - pointsFor(kinds[b]).length)) {
+    const place = (places[i] = free(kinds[i]) ?? free(FALLBACK[kinds[i]]));
+    if (place) { points.add(place.point); props.add(place.prop); }
+  }
+  return places;
 }
 
 function environmentFor(raw: Raw, activities: Raw[], environments: RoomEnvironment[]): RoomEnvironment {
@@ -251,49 +294,41 @@ function toRoom(raw: Raw, n: number, { environments, minutes, level }: ParseCont
   if (!same(clean(raw.environment), env.id)) fixed.push(`Ambiente cambiato in "${env.name}".`);
   const title = cut(clean(raw.title), TEXT.room[1]);
   if (title !== clean(raw.title)) fixed.push("Nome della stanza accorciato.");
-  let draft: RoomDraft = { title: title.length < TEXT.room[0] ? `Stanza ${n}` : title, environment: env.id, timeLimitMin: minutes, items: [] };
   if (all.length > MAX_ACTIVITIES) fixed.push(`Le attività erano ${all.length}: tenute le prime ${MAX_ACTIVITIES}.`);
-  all.slice(0, MAX_ACTIVITIES).forEach((a, i) => {
+
+  const good = all.slice(0, MAX_ACTIVITIES).flatMap((a, i) => {
     const name = `Attività ${i + 1}${clean(a.title) ? `, "${cut(clean(a.title), TEXT.title[1])}"` : ""}`;
     const notes: string[] = [];
     try {
-      let kind = kindOf(a);
-      const [point, prop] = [clean(a.point), clean(a.prop)];
-      let place = placeFor(env, draft.items, kind, point, prop);
-      if (!place && FALLBACK[kind]) {
-        kind = FALLBACK[kind]!;
-        place = placeFor(env, draft.items, kind, point, prop);
-        notes.push(`tipo cambiato in "${KINDS[kind].name}"`);
-      }
-      if (!place) throw new Lost(`nell'ambiente "${env.name}" non c'è un arredo libero per "${KINDS[kind].name}"`);
-      const activity = toActivity(a, kind, level, (what) => notes.push(what));
-      if (place.point !== point || place.prop !== prop) {
-        notes.push(`arredo messo: ${env.points.find((p) => p.id === place.point)!.props.find((x) => x.type === place.prop)!.name.toLowerCase()}`);
-      }
-      draft = setActivity({ ...draft, items: [...draft.items, place] }, place.point, activity);
-      if (notes.length) fixed.push(`${name}: ${notes.join("; ")}.`);
+      const activity = toActivity(a, kindOf(a), level, (what) => notes.push(what));
+      return [{ name, notes, activity, check: checkOf(a, activity) }];
     } catch (e) {
       lost.push(`${name}: ${reason(e)}.`);
+      return [];
     }
   });
-  if (draft.items.length) return { draft, fixed, lost };
-  return { draft: null, fixed: [], lost: lost.length ? lost : ["Nessuna attività."] };
+  const places = placesFor(env, good.map((g) => g.activity.kind));
+  const items: RoomItem[] = [], checks: Record<string, Check> = {};
+  good.forEach(({ name, notes, activity, check }, i) => {
+    const place = places[i];
+    if (!place) return lost.push(`${name}: nell'ambiente "${env.name}" non c'è un arredo libero per "${KINDS[activity.kind].name}".`);
+    if (place.kind !== activity.kind) notes.push(`tipo cambiato in "${KINDS[place.kind].name}"`);
+    items.push({ point: place.point, prop: place.prop, activity: place.kind === activity.kind ? activity : toKind(place.kind, activity) });
+    if (check) checks[place.point] = check;
+    if (notes.length) fixed.push(`${name}: ${notes.join("; ")}.`);
+  });
+  if (!items.length) return { draft: null, fixed: [], lost: lost.length ? lost : ["Nessuna attività."] };
+  return { draft: { title: title.length < TEXT.room[0] ? `Stanza ${n}` : title, environment: env.id, timeLimitMin: minutes, items }, checks, fixed, lost };
 }
 
-/** Le stanze `wanted` (numeri da 1), nello stesso ordine. Quelle che mancano hanno draft null e il motivo in `lost`. */
-export function parseRooms(text: string, wanted: number[], context: ParseContext): AiRoom[] {
-  let last: Raw | undefined;
-  const raws = findJson(text, (v, half) => {
+/** La stanza numero n scritta in questa risposta. Senza schema può arrivare anche dentro un elenco. */
+export function parseRoom(text: string, n: number, context: ParseContext): AiRoom {
+  const found = findJson(text, (v, half) => {
     const rooms = Array.isArray(v) ? v : isRaw(v) && Array.isArray(v.rooms) ? v.rooms : [v];
-    const found = rooms.filter((r): r is Raw => isRaw(r) && (Array.isArray(r.activities) || Array.isArray(r.items)));
-    if (half) last = found.at(-1);
-    return found.length ? found : undefined;
-  }) ?? [];
-  const numbered = raws.some((r) => wanted.includes(Number(r.n)));
-  return wanted.map((n, i) => {
-    const raw = numbered ? raws.find((r) => Number(r.n) === n) : raws[i];
-    if (!raw) return { draft: null, fixed: [], lost: ["La stanza manca nella risposta."] };
-    const room = toRoom(raw, n, context);
-    return raw === last ? { ...room, lost: [...room.lost, "La risposta si è fermata prima della fine di questa stanza."] } : room;
+    const raw = rooms.filter(isRaw).find((r) => Array.isArray(r.activities) || Array.isArray(r.items));
+    return raw && { raw, half };
   });
+  if (!found) return { draft: null, fixed: [], lost: ["La risposta non è nel formato richiesto."] };
+  const room = toRoom(found.raw, n, context);
+  return found.half ? { ...room, lost: [...room.lost, HALF_ROOM] } : room;
 }

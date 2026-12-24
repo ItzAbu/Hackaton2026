@@ -5,13 +5,13 @@ import { api } from "../api";
 import { skillName } from "../format";
 import { KINDS, estimatedMin, propName } from "../room-editor/draft";
 import type { Activity, DraftProblem, RoomEnvironment } from "../room-editor/types";
-import type { AiRoom } from "./parse";
+import { DIFFERS, type AiRoom, type Check } from "./parse";
 
 export function AiReview({ rooms, environments, saved }: { rooms: AiRoom[]; environments: RoomEnvironment[]; saved: Record<number, string> }) {
   return rooms.map((room, i) => <RoomCard key={i} n={i + 1} room={room} env={environments.find((e) => e.id === room.draft?.environment)} saved={!!saved[i]} />);
 }
 
-function RoomCard({ n, room: { draft, fixed, lost }, env, saved }: { n: number; room: AiRoom; env?: RoomEnvironment; saved: boolean }) {
+function RoomCard({ n, room: { draft, checks, fixed, lost }, env, saved }: { n: number; room: AiRoom; env?: RoomEnvironment; saved: boolean }) {
   const [problems, setProblems] = useState<DraftProblem[]>([]);
   useEffect(() => {
     let alive = true;
@@ -24,11 +24,11 @@ function RoomCard({ n, room: { draft, fixed, lost }, env, saved }: { n: number; 
     return (
       <section className="co-card" aria-label={`Stanza ${n}`}>
         <h3 className="co-h2">Stanza {n}</h3>
-        <p className="co-alert co-alert-err">Questa stanza non si può usare e non verrà salvata. {lost.join(" ")}</p>
+        <p className="co-alert co-alert-err">Questa stanza manca e non verrà salvata. {lost.join(" ")}</p>
       </section>
     );
   }
-  const notes = [...new Set([...lost.map((l) => `Scartata. ${l}`), ...problems.map((p) => p.message)])];
+  const notes = [...new Set([...lost.map((l) => (l.startsWith("Attività ") ? `Scartata. ${l}` : l)), ...problems.map((p) => p.message)])];
   return (
     <section className="co-card" aria-labelledby={`ai-room-${n}`}>
       <h3 className="co-h2" id={`ai-room-${n}`}>{n}. {draft.title}</h3>
@@ -43,6 +43,7 @@ function RoomCard({ n, room: { draft, fixed, lost }, env, saved }: { n: number; 
             <p className="co-caption">{KINDS[item.activity.kind].name}. Arredo: {propName(env, item).toLowerCase()}. {skillName(item.activity.skill)}, livello {item.activity.level}.</p>
             <p>{item.activity.prompt}</p>
             <Solution activity={item.activity} />
+            <CheckNote check={checks?.[item.point]} />
             {item.activity.hints.length > 0 && <p className="co-caption">Aiuti: {item.activity.hints.join(" / ")}</p>}
           </li>
         ))}
@@ -54,6 +55,16 @@ function RoomCard({ n, room: { draft, fixed, lost }, env, saved }: { n: number; 
         </details>
       )}
     </section>
+  );
+}
+
+function CheckNote({ check }: { check?: Check }) {
+  if (!check) return null;
+  return (
+    <>
+      <p className="co-caption">Perché è giusta, secondo l'IA: {check.text}</p>
+      {check.differs && <p className="co-alert"><strong>Da rileggere:</strong> {DIFFERS}</p>}
+    </>
   );
 }
 

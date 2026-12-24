@@ -23,6 +23,7 @@ Limiti su Azure ([documentazione](https://learn.microsoft.com/en-us/azure/foundr
 | `AGENTIC_LLM_API_KEY` | la chiave della risorsa, solo nell'ambiente del server |
 | `AGENTIC_LLM_MODEL` | il **nome del deployment**, non del modello |
 | `AGENTIC_LLM_REASONING` | nuova: `minimal`, `low`, `medium` o `high`; vuota per i modelli senza ragionamento |
+| `AGENTIC_LLM_REASONING_ROOMS` | come sopra, solo per le stanze; vuota = `low`. Per la guida si consiglia `minimal` |
 
 - Host Azure (`*.openai.azure.com`, `*.services.ai.azure.com`): la chiave va nell'header `api-key`; per gli altri resta `Authorization: Bearer`.
 - Con `AGENTIC_LLM_REASONING` impostata: `max_completion_tokens` al posto di `max_tokens`, `reasoning_effort`, e niente `temperature` (e simili), che il modello rifiuta. Il limite di token comprende il ragionamento: va alzato.

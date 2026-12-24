@@ -1,10 +1,12 @@
-// Chiamate al modello con la chiave dell'azienda, dal proxy BYOK. Ogni invio costa a lei: dopo il primo se ne fa al massimo un altro.
+// Chiamate al modello con la chiave dell'azienda, dal proxy BYOK. Ogni invio costa a lei: uno per stanza, e al massimo un altro se quella stanza ha errori.
 import type { ByokSettings } from "../../agentic/byok";
 import { createLlmClient } from "../../agentic/llm";
 import type { ChatMessage } from "../../agentic/types";
+import { activitiesOf } from "../room-editor/draft";
 import type { Activity, RoomEnvironment } from "../room-editor/types";
-import { parseActivity, parseHints, parseRooms, type AiRoom } from "./parse";
-import { LEVELS, activityMessages, redoMessages, roomsMessages, type AiRequest, type How } from "./prompt";
+import { HALF_ROOM, parseActivity, parseHints, parseRoom, type AiRoom, type Check } from "./parse";
+import { LEVELS, activityMessages, redoMessages, roomMessages, type AiRequest, type How } from "./prompt";
+import { HINTS_FORMAT, activityFormat, roomFormat } from "./schema";
 
 /** Errore con un testo già pronto da mostrare: mai il messaggio originale, che può contenere altro. */
 export class AiError extends Error {}
@@ -16,8 +18,11 @@ const BY_STATUS: Record<number, string> = {
   404: "Il fornitore non conosce questo modello. Controlla il nome, lettera per lettera.",
   429: "Credito finito o troppe richieste. Controlla il tuo conto presso il fornitore, oppure riprova tra qualche minuto.",
 };
-const HALF = "La risposta si è interrotta a metà. Riprova con meno stanze o con un modello più veloce.";
-const UNUSABLE = "La risposta del modello non è utilizzabile. Riprova, con meno stanze o con un altro modello.";
+const HALF = "La risposta si è interrotta a metà. Riprova.";
+const UNUSABLE = "La risposta del modello non è utilizzabile. Riprova, oppure scegli un altro modello.";
+const REFUSED = "Il modello si è rifiutato di scrivere questo contenuto. Cambia la descrizione, oppure scegli un altro modello.";
+const TOO_LONG = "La risposta era troppo lunga e il modello si è fermato a metà. Riprova, oppure scegli un altro modello.";
+const STOPPED = "Non è stata scritta: hai interrotto.";
 
 export function explain(error: unknown, received: boolean): string {
   const message = error instanceof Error ? error.message : "";
@@ -25,51 +30,84 @@ export function explain(error: unknown, received: boolean): string {
   if (status) return BY_STATUS[status === 403 ? 401 : status === 422 ? 400 : status] ?? "Il fornitore ha un problema in questo momento. Riprova tra qualche minuto.";
   if (message.startsWith("Troppe richieste")) return "Troppe richieste in un minuto. Aspetta un minuto e riprova.";
   if (message.startsWith("Router non ammesso")) return "SkillEscape non accetta questo fornitore. Scegline uno dall'elenco.";
-  if (message.includes("in tempo")) return "Il modello ci ha messo troppo. Riprova con meno stanze o con un modello più veloce.";
+  if (message.includes("in tempo")) return "Il modello ci ha messo troppo. Riprova, oppure scegli un modello più veloce.";
   if (received || /interrott|non valida$/.test(message) && !message.startsWith("Modello non raggiungibile")) return HALF;
   return "Non riusciamo a raggiungere il modello. Controlla la connessione e riprova.";
 }
 
-/** Il testo arrivato fin lì vale anche se poi la risposta si interrompe: l'azienda l'ha già pagato. */
-async function ask(byok: ByokSettings, messages: ChatMessage[], signal: AbortSignal, onText?: (text: string) => void): Promise<{ text: string; error?: string }> {
-  let text = "";
+interface Answer { text: string; /** rifiuto o risposta a metà: un altro invio non servirebbe */ error?: string }
+
+/** Chi risponde 400 (o 422) allo schema si riprova senza, e senza si resta: allora vale la lettura tollerante. */
+function createAsk(byok: ByokSettings, signal: AbortSignal, format?: object) {
+  return async function ask(messages: ChatMessage[]): Promise<Answer> {
+    let text = "", end = "";
+    const send = (responseFormat?: object) =>
+      createLlmClient({ kind: "byok", ...byok }, { responseFormat, onEnd: (reason) => { end = reason; } }).complete({ messages, signal, onDelta: (d) => { text += d; } });
+    try {
+      await send(format).catch((e: unknown) => {
+        if (!format || signal.aborted || !(e instanceof Error) || !/ha risposto 4(00|22)$/.test(e.message)) throw e;
+        format = undefined;
+        return send();
+      });
+      signal.throwIfAborted(); // premuto Interrompi mentre finiva: niente altri invii
+    } catch (e) {
+      if (signal.aborted) throw e;
+      // Il testo arrivato fin lì vale anche se poi la risposta si interrompe: l'azienda l'ha già pagato
+      if (text) return { text, error: explain(e, true) };
+      throw new AiError(explain(e, false));
+    }
+    if (end === "refusal" || end === "content_filter") return { text: "", error: REFUSED };
+    return end === "length" ? { text, error: TOO_LONG } : { text };
+  };
+}
+type Ask = ReturnType<typeof createAsk>;
+
+/** Stanza in scrittura (da 1), se è il secondo invio, e quante sono già pronte */
+export interface Progress { n: number; again: boolean; ready: number }
+
+async function writeRoom(ask: Ask, messages: ChatMessage[], parse: (text: string) => AiRoom, onAgain: () => void): Promise<AiRoom> {
+  const first = await ask(messages);
+  const room = parse(first.text);
+  if (first.error) return { ...room, lost: [...(room.draft ? room.lost.filter((l) => l !== HALF_ROOM) : []), first.error] };
+  if (!room.lost.length) return room;
+  onAgain();
   try {
-    await createLlmClient({ kind: "byok", ...byok }).complete({ messages, signal, onDelta: (d) => { text += d; onText?.(text); } });
-    signal.throwIfAborted(); // premuto Interrompi mentre finiva: niente secondo invio
-    return { text };
+    const second = await ask(redoMessages(messages, first.text, room.lost));
+    const next = parse(second.text);
+    if (!room.draft && !next.draft && second.error) return { ...next, lost: [second.error] };
+    return (next.draft?.items.length ?? 0) > (room.draft?.items.length ?? 0) ? next : room;
   } catch (e) {
-    if (signal.aborted) throw e;
-    return { text, error: explain(e, text !== "") };
+    if (!room.draft) throw e;
+    return room; // interrotto o rifiutato durante la correzione: ciò che era già buono resta
   }
 }
 
-export interface Progress { again: boolean; text: string }
-
+/** Una stanza alla volta. Fermandosi, o a un errore del fornitore, restano quelle pronte; le altre hanno draft null e il motivo. */
 export async function generateRooms(request: AiRequest, environments: RoomEnvironment[], byok: ByokSettings, signal: AbortSignal, onProgress: (p: Progress) => void): Promise<AiRoom[]> {
   const context = { environments, minutes: request.minutes, level: LEVELS[request.level].middle };
-  const messages = roomsMessages(request, environments);
-  const first = await ask(byok, messages, signal, (text) => onProgress({ again: false, text }));
-  const rooms = parseRooms(first.text, Array.from({ length: request.count }, (_, i) => i + 1), context);
-  const some = () => rooms.some((r) => r.draft);
-  if (first.error && !some()) throw new AiError(first.error);
-
-  const redo = rooms.flatMap((r, i) => (r.lost.length ? { n: i + 1, lost: r.lost } : []));
-  if (redo.length) {
-    onProgress({ again: true, text: "" });
+  const ask = createAsk(byok, signal, roomFormat(environments));
+  const rooms: AiRoom[] = [];
+  let blocked = "";
+  for (let n = 1; n <= request.count; n++) {
+    const drafts = rooms.flatMap((r) => r.draft ?? []);
+    const tell = (again: boolean) => onProgress({ n, again, ready: drafts.length });
+    const used = drafts.flatMap((d) => activitiesOf(d).map((a) => a.title));
     try {
-      const second = await ask(byok, redoMessages(messages, first.text, redo), signal, (text) => onProgress({ again: true, text }));
-      parseRooms(second.text, redo.map((p) => p.n), context).forEach((r, i) => {
-        const at = redo[i].n - 1;
-        if ((r.draft?.items.length ?? 0) > (rooms[at].draft?.items.length ?? 0)) rooms[at] = r;
-      });
-      if (second.error && !some()) throw new AiError(second.error);
+      if (signal.aborted) blocked = STOPPED;
+      if (!blocked) {
+        tell(false);
+        rooms.push(await writeRoom(ask, roomMessages(request, environments, n, used), (text) => parseRoom(text, n, context), () => tell(true)));
+        continue;
+      }
     } catch (e) {
-      // Interrotto durante la correzione: ciò che era già buono resta
-      if (!signal.aborted || !some()) throw e;
+      if (!signal.aborted && !(e instanceof AiError)) throw e;
+      blocked = e instanceof AiError ? e.message : STOPPED;
     }
+    rooms.push({ draft: null, fixed: [], lost: [blocked] });
   }
-  if (!some()) throw new AiError(UNUSABLE);
-  return distinctTitles(rooms);
+  if (rooms.some((r) => r.draft)) return distinctTitles(rooms);
+  signal.throwIfAborted();
+  throw new AiError(blocked || (rooms.flatMap((r) => r.lost).find((l) => l === REFUSED || l === TOO_LONG || l === HALF) ?? UNUSABLE));
 }
 
 function distinctTitles(rooms: AiRoom[]): AiRoom[] {
@@ -82,17 +120,17 @@ function distinctTitles(rooms: AiRoom[]): AiRoom[] {
   });
 }
 
-/** Campi nuovi dell'attività. Tipo, competenza e livello li decide il codice; un invio solo. */
-export async function rewriteActivity(a: Activity, how: How, byok: ByokSettings, signal: AbortSignal): Promise<Partial<Activity>> {
-  const { text, error } = await ask(byok, activityMessages(a, how), signal);
+/** change: i campi nuovi dell'attività. Tipo, competenza e livello li decide il codice; un invio solo. */
+export async function rewriteActivity(a: Activity, how: How, byok: ByokSettings, signal: AbortSignal): Promise<{ change: Partial<Activity>; check?: Check }> {
+  const { text, error } = await createAsk(byok, signal, how === "hints" ? HINTS_FORMAT : activityFormat(a))(activityMessages(a, how));
   if (how === "hints") {
     const hints = parseHints(text);
     if (!hints.length) throw new AiError(error ?? UNUSABLE);
-    return { hints };
+    return { change: { hints } };
   }
   const next = parseActivity(text, a);
   if (typeof next === "string") throw new AiError(error ?? `La risposta non si può usare: ${next}. L'attività è rimasta com'era.`);
   const step = how === "easier" ? -1 : how === "harder" ? 1 : 0;
-  return { ...next, skill: a.skill || next.skill, level: Math.min(5, Math.max(1, a.level + step)) };
+  return { change: { ...next.activity, skill: a.skill || next.activity.skill, level: Math.min(5, Math.max(1, a.level + step)) }, check: next.check };
 }
 export type Rewrite = typeof rewriteActivity;

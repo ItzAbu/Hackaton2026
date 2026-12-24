@@ -4,12 +4,13 @@ import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from "fastify";
 import { config } from "../config.js";
 import { AppError, parse } from "../middleware/errors.js";
 import { clientIp, ipLimit } from "../middleware/rate-limit.js";
-import { BODY_LIMIT, callUpstream, chatSchema, readJson } from "./upstream.js";
+import { BODY_LIMIT, callUpstream, chatSchema, forReasoning, readJson } from "./upstream.js";
 
 const DAY = 86_400_000;
-/** Una bozza di stanza con 6 attività non entra nel limite normale di risposta */
-const DRAFT_TOOL = "create_room_draft";
-const DRAFT_MAX_TOKENS = 4096;
+/** Una stanza intera, chiesta con lo schema, non entra nel limite normale di risposta */
+const ROOM_MAX_TOKENS = 4096;
+/** Il ragionamento si paga e conta nel limite della risposta: senza questo margine la risposta arriva vuota o a metà */
+const REASONING_TOKENS = { minimal: 1024, low: 4096, medium: 8192, high: 16384 };
 
 const newDay = (day: number) => ({ day, requests: 0, tokens: 0, byIp: new Map<string, number>() });
 
@@ -27,11 +28,11 @@ export const llmRoutes: FastifyPluginAsync = async (app) => {
   };
 
   /** Prenota i token stimati prima di chiamare. Si correggono con quelli veri; se non si sanno resta la stima */
-  const reserve = (req: FastifyRequest, body: { max_tokens: number }) => {
+  const reserve = (req: FastifyRequest, body: object, maxTokens: number) => {
     const used = today();
     const ip = clientIp(req);
     const perIp = Number(process.env.AGENTIC_LLM_DAILY_TOKENS_PER_IP) || 200_000;
-    const estimate = Math.ceil(Buffer.byteLength(JSON.stringify(body)) / 4) + body.max_tokens;
+    const estimate = Math.ceil(Buffer.byteLength(JSON.stringify(body)) / 4) + maxTokens;
     const add = (tokens: number) => {
       used.tokens += tokens;
       used.byIp.set(ip, (used.byIp.get(ip) ?? 0) + tokens);
@@ -88,7 +89,7 @@ export const llmRoutes: FastifyPluginAsync = async (app) => {
       },
     },
     async (req, reply) => {
-      const { llmBaseUrl, llmApiKey, llmModel, llmMaxTokens } = config.agentic;
+      const { llmBaseUrl, llmApiKey, llmModel, llmMaxTokens, llmReasoning, llmReasoningRooms } = config.agentic;
       const mock = llmBaseUrl === "mock";
       if (!mock && !(llmBaseUrl && llmApiKey && llmModel)) {
         throw new AppError(503, "llm_not_configured", "Il modello della guida non è configurato");
@@ -101,16 +102,19 @@ export const llmRoutes: FastifyPluginAsync = async (app) => {
         return sseHeaders(reply).send(mockStream(answer));
       }
 
-      // Chiunque può nominare lo strumento: per questo la stima e i tetti al giorno contano anche questi token
-      const limit = input.tools?.some((t) => t.function.name === DRAFT_TOOL) ? Math.max(llmMaxTokens, DRAFT_MAX_TOKENS) : llmMaxTokens;
-      const body = {
+      // Chiunque può mandare uno schema: per questo la stima e i tetti al giorno contano anche questi token
+      const limit = input.response_format ? Math.max(llmMaxTokens, ROOM_MAX_TOKENS) : llmMaxTokens;
+      const effort = llmReasoning && input.response_format ? llmReasoningRooms : llmReasoning;
+      const maxTokens = Math.min(input.max_tokens ?? limit, limit) + (effort ? REASONING_TOKENS[effort] : 0);
+      const plain = {
         ...input,
         model: llmModel,
-        max_tokens: Math.min(input.max_tokens ?? limit, limit),
+        max_tokens: maxTokens,
         ...(input.stream && { stream_options: { include_usage: true } }),
       };
-      const settle = reserve(req, body);
-      const res = await callUpstream(llmBaseUrl, `Bearer ${llmApiKey}`, body).catch((err) => {
+      const body = effort ? { ...forReasoning(plain), reasoning_effort: effort } : plain;
+      const settle = reserve(req, body, maxTokens);
+      const res = await callUpstream(llmBaseUrl, llmApiKey, body).catch((err) => {
         // Rifiutata: nessun token. A tempo scaduto il fornitore può averli già spesi: resta la stima
         if (err.code !== "upstream_timeout") settle(0);
         throw err;

@@ -32,6 +32,15 @@ export function parseTrustProxy(value: string | undefined): string | false {
 // Guida agentica (docs/agentic-web.md): tutte facoltative, stringa vuota = assente
 const envList = (v: string | undefined) => (v ?? "").split(",").map((s) => s.trim().replace(/\/+$/, "")).filter(Boolean);
 const envNum = (v: string | undefined, d: number) => (Number(v) > 0 ? Number(v) : d);
+const REASONING = ["minimal", "low", "medium", "high"] as const;
+type Reasoning = (typeof REASONING)[number];
+export function parseReasoning(v: string | undefined, fallback?: Reasoning): Reasoning | undefined {
+  const value = v?.trim().toLowerCase();
+  if (!value) return fallback;
+  const found = REASONING.find((r) => r === value);
+  if (!found) throw new Error(`AGENTIC_LLM_REASONING: valori ammessi ${REASONING.join(", ")}, oppure vuota (anche per AGENTIC_LLM_REASONING_ROOMS)`);
+  return found;
+}
 const BYOK_ROUTERS = [
   "https://eu.api.otari.ai/api/v1",
   "https://api.otari.ai/api/v1",
@@ -60,6 +69,10 @@ export const config = {
     llmBaseUrl: (process.env.AGENTIC_LLM_BASE_URL ?? "").trim().replace(/\/+$/, ""), // "mock" = modello finto
     llmApiKey: (process.env.AGENTIC_LLM_API_KEY ?? "").trim(),
     llmModel: (process.env.AGENTIC_LLM_MODEL ?? "").trim(),
+    // Solo per i modelli che ragionano: cambia i campi della richiesta (upstream.ts, forReasoning)
+    llmReasoning: parseReasoning(process.env.AGENTIC_LLM_REASONING),
+    // Le stanze hanno conti e risposte giuste da non sbagliare: vale solo se il modello ragiona
+    llmReasoningRooms: parseReasoning(process.env.AGENTIC_LLM_REASONING_ROOMS, "low"),
     llmMaxTokens: envNum(process.env.AGENTIC_LLM_MAX_TOKENS, 1024),
     dailyRequests: envNum(process.env.AGENTIC_LLM_DAILY_REQUESTS, 1000),
     dailyTokens: envNum(process.env.AGENTIC_LLM_DAILY_TOKENS, 1_000_000),
@@ -67,6 +80,6 @@ export const config = {
     peerTrainingUrl: (process.env.AGENTIC_PEER_TRAINING_URL ?? "").trim(),
     denyOrigins: envList(process.env.AGENTIC_DENY_ORIGINS),
     timeoutMs: 60_000, // non da env: i test lo abbassano
-    byokTimeoutMs: 180_000, // fino all'ultimo carattere: "Crea con l'IA" riceve più stanze in una risposta sola
+    byokTimeoutMs: 180_000, // fino all'ultimo carattere: un modello che ragiona ci mette di più
   },
 };

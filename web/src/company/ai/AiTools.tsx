@@ -4,6 +4,7 @@ import type { Activity } from "../room-editor/types";
 import { focusOnMount } from "../ui";
 import { AiKey, useKey } from "./AiKey";
 import { AiError, type Rewrite } from "./generate";
+import { DIFFERS } from "./parse";
 import type { How } from "./prompt";
 import { Waiting } from "./Waiting";
 import "./ai.css";
@@ -36,10 +37,10 @@ export function AiTools({ activity, point, name, rewrite, onResult }: {
     setLast(how);
     setRun({ name, label });
     try {
-      const change = await rewrite(activity, how, settings, now.signal);
+      const { change, check } = await rewrite(activity, how, settings, now.signal);
       if (now.signal.aborted) return;
       setNote(deliver.current(point, change)
-        ? { ok: true, text: `${name}: fatto. L'ha scritto un'IA, che può sbagliare: controlla la risposta giusta. Con Annulla torna com'era.` }
+        ? { ok: true, text: `${name}: fatto. L'ha scritto un'IA, che può sbagliare: controlla la risposta giusta.${check ? ` Perché è giusta, secondo l'IA: ${check.text}` : ""}${check?.differs ? ` Attenzione: ${DIFFERS}` : ""} Con Annulla torna com'era.` }
         : { ok: false, text: `${name}: nel frattempo l'attività è cambiata e il risultato non è stato usato.` });
     } catch (e) {
       setNote({ ok: false, text: now.signal.aborted ? "Interrotto. L'attività è rimasta com'era." : e instanceof AiError ? e.message : "Qualcosa non ha funzionato. Riprova." });
@@ -53,7 +54,7 @@ export function AiTools({ activity, point, name, rewrite, onResult }: {
     <details className="co-card re-more ai-tools">
       <summary>Fatti aiutare dall'IA</summary>
       <p className="co-muted">Il testo di questa attività va al fornitore che hai scelto e i consumi li paghi tu, sul tuo conto. Non lasciarci nomi o dati di persone.</p>
-      {run ? <Waiting text={`${run.name}: ${run.label.toLowerCase()}. L'IA sta scrivendo.`} onStop={() => stop.current?.abort()} /> : (
+      {run ? <Waiting text={`${run.name}: ${run.label.toLowerCase()}. L'IA sta scrivendo, può volerci un minuto.`} onStop={() => stop.current?.abort()} /> : (
         <div className="co-actions" role="group" aria-label={`IA per: ${name}`}>
           {ACTIONS.map(([how, label]) => <button key={how} ref={how === last ? focusOnMount : undefined} type="button" className="co-btn co-btn-secondary" onClick={() => void start(how, label)}>{label}</button>)}
         </div>

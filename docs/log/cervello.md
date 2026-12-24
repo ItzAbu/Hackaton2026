@@ -278,3 +278,7 @@ File: web/src/agentic, web/src/guide, server/src/agentic, tools/controllo-gara.m
 ## 2026-12-24 12:48 - cervello
 Guida: da un annuncio di lavoro a un piano di stanze modificabile, poi la prova giocabile senza account. Le stanze le sceglie il codice (plan_assessment), non il modello.
 File: server/src/agentic, web/src/guide, web/src/agentic
+
+## 2026-12-24 13:29 - cervello
+IA pronta per GPT-5 mini su Azure: chiave e parametri giusti, stanze con schema JSON obbligatorio, una richiesta per stanza, arredi scelti dal codice, spiegazione della risposta giusta in revisione. Prova della chiave: tools/prova-ia.mjs.
+File: server/src/agentic, web/src/company/ai, tools/prova-ia.mjs

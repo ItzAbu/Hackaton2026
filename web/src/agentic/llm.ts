@@ -13,7 +13,16 @@ interface CallPart {
   function?: { name?: string; arguments?: string };
 }
 
-export function createLlmClient(choice: RouterChoice, opts: { fetch?: typeof fetch; model?: string | null } = {}): LlmClient {
+interface LlmOptions {
+  fetch?: typeof fetch;
+  model?: string | null;
+  /** Schema JSON della risposta (Structured Outputs) */
+  responseFormat?: object;
+  /** Perché la risposta è finita: finish_reason del fornitore, oppure "refusal" se il modello si è rifiutato */
+  onEnd?: (reason: string) => void;
+}
+
+export function createLlmClient(choice: RouterChoice, opts: LlmOptions = {}): LlmClient {
   const doFetch = opts.fetch ?? ((input, init) => fetch(input, init));
   const byok = choice.kind === "byok" ? choice : null;
   const url = `/api/agentic/${byok ? "byok" : "llm"}/chat/completions`;
@@ -26,6 +35,11 @@ export function createLlmClient(choice: RouterChoice, opts: { fetch?: typeof fet
     async complete({ messages, tools, signal, onDelta }) {
       let content = "";
       const calls: ToolCall[] = [];
+      let end = "";
+      const readEnd = (reason: unknown, refusal: unknown) => {
+        if (typeof reason === "string" && !end) end = reason;
+        if (refusal) end = "refusal";
+      };
       const addText = (text: unknown) => {
         if (typeof text !== "string" || !text) return;
         content += text;
@@ -51,6 +65,7 @@ export function createLlmClient(choice: RouterChoice, opts: { fetch?: typeof fet
             ...(byok && { model: byok.model }),
             messages,
             ...(tools?.length && { tools, tool_choice: "auto" }),
+            ...(opts.responseFormat && { response_format: opts.responseFormat }),
             stream: true,
           }),
           credentials: "omit",
@@ -77,12 +92,15 @@ export function createLlmClient(choice: RouterChoice, opts: { fetch?: typeof fet
             const first = event.choices?.[0];
             addText(first?.delta?.content);
             first?.delta?.tool_calls?.forEach(addCall);
+            readEnd(first?.finish_reason, first?.delta?.refusal);
             if (first?.finish_reason) finished = true;
           }
           if (!finished) throw failed("Risposta del modello interrotta");
         } else {
-          const message = JSON.parse(await readText(res, MAX_BYTES)).choices?.[0]?.message;
+          const first = JSON.parse(await readText(res, MAX_BYTES)).choices?.[0];
+          const message = first?.message;
           if (!message) throw failed("Risposta del modello non valida");
+          readEnd(first.finish_reason, message.refusal);
           addText(message.content);
           message.tool_calls?.forEach((part: CallPart, index: number) => addCall({ ...part, index }));
         }
@@ -93,6 +111,7 @@ export function createLlmClient(choice: RouterChoice, opts: { fetch?: typeof fet
         throw failed("Modello non raggiungibile o risposta non valida");
       }
 
+      opts.onEnd?.(end);
       const toolCalls = calls.filter(Boolean).map((call, i) => ({ ...call, id: call.id || `call_${messages.length}_${i}` }));
       const message: ChatMessage = { role: "assistant", content: content || (toolCalls.length ? null : "") };
       if (toolCalls.length) message.tool_calls = toolCalls;

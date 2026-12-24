@@ -30,8 +30,8 @@ beforeEach(() => {
 afterEach(async () => { await act(async () => root.unmount()); box.remove(); localStorage.clear(); });
 
 it("Più facile entra come modifica normale e Annulla la toglie, anche se intanto si guarda un altro arredo", async () => {
-  let answer: (change: object) => void = () => {};
-  rewrite = vi.fn(() => new Promise<object>((r) => { answer = r; })) as unknown as Rewrite;
+  let answer: (result: Awaited<ReturnType<Rewrite>>) => void = () => {};
+  rewrite = vi.fn(() => new Promise<Awaited<ReturnType<Rewrite>>>((r) => { answer = r; }));
   await act(async () => root.render(<Harness />));
   await click(button("4 Controlli"));
   await click(box.querySelector('.re-confirm input')!);
@@ -39,9 +39,10 @@ it("Più facile entra come modifica normale e Annulla la toglie, anche se intant
   await click(button("Più facile"));
   expect(rewrite).toHaveBeenCalledWith(DRAFT.items[0].activity, "easier", expect.objectContaining({ key: KEY }), expect.any(AbortSignal));
   await click(button("2. Scatola"));
-  await act(async () => answer({ title: "Prese, più facile" }));
+  await act(async () => answer({ change: { title: "Prese, più facile" }, check: { text: "2 + 2 = 5", differs: true } }));
   expect(now.items[0].activity).toEqual({ ...DRAFT.items[0].activity, title: "Prese, più facile" });
   expect(box.textContent).toContain("controlla la risposta giusta");
+  expect(box.textContent).toMatch(/2 \+ 2 = 5[^]*Rifai il conto/);
   await click(button("4 Controlli"));
   expect(box.querySelector<HTMLInputElement>(".re-confirm input")!.checked).toBe(false);
   await click(button("Annulla"));

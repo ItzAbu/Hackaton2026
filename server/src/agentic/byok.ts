@@ -5,7 +5,7 @@ import { z } from "zod";
 import { config } from "../config.js";
 import { AppError, parse } from "../middleware/errors.js";
 import { ipLimit } from "../middleware/rate-limit.js";
-import { BODY_LIMIT, callUpstream, chatSchema, readJson } from "./upstream.js";
+import { BODY_LIMIT, callUpstream, chatSchema, forReasoning, readJson } from "./upstream.js";
 
 const byokSchema = chatSchema.extend({ model: z.string().min(1) });
 
@@ -22,7 +22,12 @@ export const byokRoutes: FastifyPluginAsync = async (app) => {
     if (!config.agentic.byokRouters.includes(router)) throw new AppError(400, "validation_error", "Router non ammesso");
     const input = parse(byokSchema, req.body);
 
-    const res = await callUpstream(router, authorization, input, config.agentic.byokTimeoutMs, VISITOR_ERRORS);
+    const send = (body: object) => callUpstream(router, authorization.slice(7), body, config.agentic.byokTimeoutMs, VISITOR_ERRORS);
+    const res = await send(input).catch((err) => {
+      // Non sappiamo se il modello ragiona: a un 400 si riprova una volta senza i campi che quei modelli rifiutano. Un 400 non si paga
+      if (err.status !== 400 || (input.max_tokens === undefined && input.temperature === undefined)) throw err;
+      return send(forReasoning(input));
+    });
     if (!input.stream) return readJson(res);
     return reply
       .header("Content-Type", "text/event-stream; charset=utf-8")

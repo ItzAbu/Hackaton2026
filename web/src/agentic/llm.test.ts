@@ -43,6 +43,20 @@ describe("llm", () => {
     expect(await client({ kind: "default" }, fetch).complete({ messages })).toEqual({ role: "assistant", content: "ok" });
   });
 
+  it("schema e motivo della fine: rifiuto e risposta troncata si riconoscono", async () => {
+    const end = async (res: () => Response) => {
+      const onEnd = vi.fn();
+      const fetch = fake(res);
+      await createLlmClient(byok, { fetch, responseFormat: { type: "json_schema" }, onEnd }).complete({ messages });
+      expect(JSON.parse(fetch.mock.calls[0]![1]!.body as string).response_format).toEqual({ type: "json_schema" });
+      return onEnd.mock.calls;
+    };
+    expect(await end(() => sse(delta({ refusal: "I" }), { choices: [{ delta: { refusal: " can't" }, finish_reason: "stop" }] }, "[DONE]"))).toEqual([["refusal"]]);
+    // Azure apre e chiude il flusso con eventi senza choices
+    expect(await end(() => sse({ choices: [] }, delta({ content: "a" }), { choices: [{ delta: {}, finish_reason: "length" }] }, { choices: [], usage: {} }, "[DONE]"))).toEqual([["length"]]);
+    expect(await end(() => Response.json({ choices: [{ finish_reason: "stop", message: { content: null, refusal: "no" } }] }))).toEqual([["refusal"]]);
+  });
+
   it("BYOK: chiave solo verso il nostro server, mai nella label", async () => {
     const fetch = fake(() => sse(delta({ content: "ok" }), "[DONE]"));
     const c = client(byok, fetch);

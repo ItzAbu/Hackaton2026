@@ -40,16 +40,35 @@ Tutte facoltative. Senza le prime tre la guida dice che il modello non è config
 | `AGENTIC_LLM_BASE_URL` | l'indirizzo del fornitore, per esempio `https://eu.api.otari.ai/api/v1` | dove il server manda le domande. Mai `mock` online: è un modello finto |
 | `AGENTIC_LLM_API_KEY` | la chiave del fornitore, scritta solo in Railway | la paga il sito: metti un tetto di spesa anche nel conto del fornitore |
 | `AGENTIC_LLM_MODEL` | per esempio `alibaba/qwen3.8-flash` | il modello che risponde |
-| `AGENTIC_LLM_MAX_TOKENS` | vuota (1024) | lunghezza massima di una risposta |
-| `AGENTIC_LLM_DAILY_REQUESTS` | `5000` (senza: 1000) | richieste al modello al giorno, in tutto |
-| `AGENTIC_LLM_DAILY_TOKENS` | `5000000` (senza: 1000000) | token al giorno, in tutto: è il vero tetto di spesa |
-| `AGENTIC_LLM_DAILY_TOKENS_PER_IP` | `400000` (senza: 200000) | token al giorno per visitatore |
+| `AGENTIC_LLM_REASONING` | vuota; `minimal` con GPT-5 mini | solo per i modelli che ragionano: `minimal`, `low`, `medium` o `high` |
+| `AGENTIC_LLM_REASONING_ROOMS` | vuota (`low`) | lo stesso per le stanze scritte con lo schema JSON; conta solo se quella sopra è impostata |
+| `AGENTIC_LLM_MAX_TOKENS` | vuota (1024) | lunghezza massima di una risposta; il ragionamento ha un margine a parte |
+| `AGENTIC_LLM_DAILY_REQUESTS` | vuota (1000) | richieste al modello al giorno, in tutto |
+| `AGENTIC_LLM_DAILY_TOKENS` | vuota (1000000) | token al giorno, in tutto: è il vero tetto di spesa. Alzala solo se il credito del fornitore basta: quando finisce, la guida si ferma |
+| `AGENTIC_LLM_DAILY_TOKENS_PER_IP` | vuota (200000) | token al giorno per visitatore |
 | `AGENTIC_BYOK_ROUTERS` | vuota | servizi ammessi per chi usa la propria chiave; vuota = elenco già pronto |
 | `AGENTIC_PEER_TRAINING_URL` | vuota, se non c'è un partner vero | rete di un altro sito collegata come `training_advisor` |
 | `AGENTIC_DENY_ORIGINS` | vuota | siti che la guida non deve mai contattare |
 | `CLIENT_IP_HEADER` | `x-real-ip` su Railway, dopo la prova qui sotto | l'header con l'IP del visitatore. Senza, su Railway tutti contano come una persona sola e le domande finiscono presto |
 
 I conteggi ripartono a mezzanotte UTC e a ogni riavvio. A budget finito la guida lo dice e apre il campo per usare una propria chiave.
+
+### GPT-5 mini su Azure OpenAI
+
+| Variabile | Valore |
+| --- | --- |
+| `AGENTIC_LLM_BASE_URL` | `https://<risorsa>.openai.azure.com/openai/v1` |
+| `AGENTIC_LLM_API_KEY` | una delle due chiavi della risorsa, dalla pagina "Chiavi ed endpoint" |
+| `AGENTIC_LLM_MODEL` | il **nome del deployment**, non del modello |
+| `AGENTIC_LLM_REASONING` | `minimal`: basta alla guida ed è la più veloce. Con `minimal` il modello chiama uno strumento alla volta, e alla guida va bene. Le stanze usano `low` da sole |
+
+**Dati nella UE.** Conta il tipo di deployment, non solo la regione della risorsa: con "Global Standard" Azure può elaborare i dati in qualsiasi regione del mondo. Per restare nella UE serve un deployment "Data Zone Standard" o regionale ([tipi di deployment](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/deployment-types)). Per `gpt-5-mini` in Italy North è confermato solo Global Standard: gli altri tipi vanno controllati nel portale.
+
+**Credito.** Se il credito dell'abbonamento finisce, Azure disattiva la risorsa e la guida smette di rispondere. Per questo vanno lasciati i limiti giornalieri predefiniti.
+
+Prova, dalla cartella `server/`: `npx tsx ../tools/prova-ia.mjs`. Manda una richiesta sola, dice che cosa non va e non mostra mai la chiave.
+
+I token di ragionamento si pagano e contano nel budget: ogni richiesta ne prenota da 1024 (`minimal`) a 16384 (`high`) in più, poi restano solo quelli usati davvero. GPT-5 mini su Azure si ritira il 13/07/2027.
 
 ### Quando NON usare `CLIENT_IP_HEADER`
 
