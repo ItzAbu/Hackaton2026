@@ -306,3 +306,7 @@ File: docs/agentic-web/cosa-resta.md, .gitignore
 ## 2026-12-24 20:50 - cervello
 Passaggio di consegne per lavorare in cloud e proposta "Impara giocando"
 File: docs/ripresa.md, docs/proposte/impara-giocando.md, CLAUDE.md
+
+## 2026-12-24 23:02 - cervello (cloud)
+Ricontrollo completo in cloud sul commit ed100e3, tutto verde; note su JWT_SECRET e script di setup in ripresa.md e cosa-resta.md
+File: docs/ripresa.md, docs/agentic-web/cosa-resta.md

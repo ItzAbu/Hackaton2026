@@ -5,6 +5,7 @@ Aggiornato il 24/12/2026, sera. Qui c'è lo stato; i dettagli sono nei file coll
 ## Stato
 - Tutto il lavoro è su `main`. Funzioni previste per la gara finite; restano la consegna e una parte facoltativa ("qualsiasi mestiere", si decide il 4 gennaio).
 - Ultimo controllo completo sul commit 762f5ce: server 2168 test su 2168, web 782 su 782, prova nel browser 7 su 7, controllo ufficiale della gara PASS in locale con un modello finto.
+- Ricontrollo in cloud il 24/12 (notte) sul commit ed100e3: server 2168 su 2168, web 782 su 782, tipi, lint e build ok, prova nel browser 7 su 7 (solo in locale nel container).
 - Mai provati: modello vero, sito in HTTPS, telefono, Quest, Safari.
 - Il sito è spento.
 
@@ -20,7 +21,8 @@ Hosting (consigliato Railway, [deploy.md](deploy.md)); chiave del modello, solo 
 Mettere online il sito o collegare un hosting, inviare su Devpost, raccogliere dati nuovi ([dati.md](dati.md)), spendere per servizi esterni, invitare candidati veri.
 
 ## Ambiente
-- Node 24 come nel Dockerfile. `npm ci` in `server/` e `web/`, poi `npx prisma generate` in `server/`.
+- Node 24 come nel Dockerfile (in cloud c'è Node 22: va bene). Lo script di setup dell'ambiente cloud funziona: dipendenze e client Prisma sono già pronti all'avvio.
+- In cloud non c'è `server/.env`: per test e prove serve `JWT_SECRET` (una stringa casuale qualsiasi, mai una chiave vera), per esempio `export JWT_SECRET=prova-$(openssl rand -hex 24)`; vale anche per `web/scripts/prova-agentic.mjs`. `npm ci` in `server/` e `web/`, poi `npx prisma generate` in `server/`.
 - Test del server, sempre su un database temporaneo: `export DATABASE_URL=file:/tmp/prova.db; npx prisma db push --skip-generate; npx vitest run`. Più veloce in due parti insieme, `--shard=1/2` e `--shard=2/2`, ognuna con il suo database.
 - Web: `npx tsc -p tsconfig.json --noEmit`, `npx eslint src`, `npx vitest run`, `npm run build`.
 - Browser e controllo ufficiale: [agentic-web/prove.md](agentic-web/prove.md).

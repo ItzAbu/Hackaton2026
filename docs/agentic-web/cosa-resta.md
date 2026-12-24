@@ -38,7 +38,7 @@ Consegna su Devpost entro l'**11 gennaio 2027 alle 17:00** (ora italiana); megli
 ## Migliorie facoltative, se avanza tempo
 
 ## Note per chi riprende il lavoro
-- Ambiente cloud "Hackaton2026" (creato il 23/12): consente `cognizant-agenticweb.devpost.com` per leggere il regolamento e ha uno script di setup (`npm ci` in server e web, `prisma generate`). Lo script non è ancora provato: controllarlo al primo avvio di una nuova sessione.
+- Ambiente cloud "Hackaton2026" (creato il 23/12): consente `cognizant-agenticweb.devpost.com` per leggere il regolamento e ha uno script di setup (`npm ci` in server e web, `prisma generate`). Script provato il 24/12 (notte): all'avvio dipendenze e client Prisma sono pronti. Per i test serve `JWT_SECRET` ([ripresa.md](../ripresa.md)).
 - Comandi:
   - prova nel browser: `cd web && npm run build && node scripts/prova-agentic.mjs` (su Windows usa Edge; se playwright non è installato in globale, `PLAYWRIGHT_PATH=<cartella di playwright-core>`);
   - test del server: `cd server && npx vitest run`, sempre con `DATABASE_URL` su un database temporaneo, perché purgeExpired cancella dati;
