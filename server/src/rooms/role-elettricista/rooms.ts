@@ -1,12 +1,12 @@
 // Le 5 stanze del ruolo "elettricista" (prove pratiche = data.view, teoriche = senza view).
 // Riferimenti: CEI 64-8, DM 37/08, CEI EN 50110. I contenuti vanno ricontrollati da un elettricista prima dell'uso con candidati veri.
 // Le soluzioni e gli aiuti stanno SOLO qui: toPublicRoom (catalog.ts) non li copia mai nella vista del candidato.
-import type { Puzzle, Room, SceneProp } from "../types.js";
+import type { NetworkNode, Puzzle, Room, SceneProp } from "../types.js";
 import { E, H, W, choice, door, match, network, numeric, sequence, slot } from "../build.js";
 import { NETWORK_ENABLED } from "../network/enabled.js";
 
 type CatalogPuzzle = Puzzle;
-type CatalogRoom = { id: string; level: number; title: string; layout: string; role: string; timeLimitSec: number; pick: number; skills: string[]; pool: Puzzle[]; props: SceneProp[] };
+type CatalogRoom = { id: string; level: number; title: string; layout: string; role: string; timeLimitSec: number; pick: number; skills: string[]; pool: Puzzle[]; props: SceneProp[]; places?: Room["places"] };
 
 // Impianti da costruire (CEI 64-8): i comandi interrompono la fase, blu solo per il neutro, giallo-verde solo per la terra.
 // Per la fase vanno bene marrone, nero e grigio: contano solo quelli offerti dall'enigma.
@@ -226,6 +226,12 @@ const DEFS: CatalogRoom[] = [
   {
     id: "el-apprendista", level: 1, title: "Apprendista", layout: "cantiere-ingresso", role: "elettricista", timeLimitSec: 360, pick: 3,
     skills: ["sicurezza", "circuiti", "logica"], pool: apprendista,
+    // Componenti fuori dalla parete di montaggio (muro sud), a 3-4 m da lì
+    places: {
+      interruttore: [{ surface: "east", x: 2.2, y: 1.1 }],
+      presa: [{ surface: "south", x: 2, y: 0.45 }],
+      lampada: [{ surface: "ceiling", x: 0.9, y: 0.2 }],
+    },
     props: [
       slot({ id: "quadro-provvisorio", type: "electrical-panel", position: [-4.85, 0, -1], rotationY: W, label: "Quadro provvisorio di cantiere" }),
       slot({ id: "scatola-derivazione", type: "junction-box", position: [-4.85, 0, 1.8], rotationY: W, label: "Scatola di derivazione" }),
@@ -297,17 +303,28 @@ const DEFS: CatalogRoom[] = [
   },
 ];
 
-export const ROLE_ELETTRICISTA_ROOMS: Room[] = DEFS.map((d) => ({
-  id: d.id,
-  role: "elettricista",
-  title: d.title,
-  level: d.level,
-  pick: d.pick,
-  timeLimitSec: d.timeLimitSec,
-  skills: d.skills,
-  scene: { layout: d.layout, props: d.props },
-  puzzles: NETWORK_ENABLED ? d.pool : d.pool.filter((p) => p.type !== "network"),
-}));
+/** Secondi in più per ogni componente da raggiungere a piedi. */
+const WALK_SEC = 20;
+const walkSec = (p: Puzzle, places: Room["places"]) =>
+  p.type === "network" ? WALK_SEC * (p.data.nodes as NetworkNode[]).filter((n) => places?.[n.type]).length : 0;
+
+export const ROLE_ELETTRICISTA_ROOMS: Room[] = DEFS.map((d) => {
+  const puzzles = (NETWORK_ENABLED ? d.pool : d.pool.filter((p) => p.type !== "network"))
+    .map((p) => ({ ...p, expectedSec: p.expectedSec + walkSec(p, d.places) }));
+  return {
+    id: d.id,
+    role: "elettricista",
+    title: d.title,
+    level: d.level,
+    pick: d.pick,
+    // si estrae un solo impianto: basta il più lungo da percorrere (0 a impianti spenti)
+    timeLimitSec: d.timeLimitSec + Math.max(0, ...puzzles.map((p) => walkSec(p, d.places))),
+    skills: d.skills,
+    scene: { layout: d.layout, props: d.props },
+    puzzles,
+    ...(d.places && { places: d.places }),
+  };
+});
 
 /** Tutti gli impianti, anche quando sono spenti: network.test.ts li controlla sempre. */
 export const ELECTRICIAN_NETWORK_PUZZLES: Puzzle[] = DEFS.flatMap((d) => d.pool.filter((p) => p.type === "network"));

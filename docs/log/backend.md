@@ -459,3 +459,7 @@ File: server/src/rooms/role-idraulico, server/src/rooms/registry.ts
 ## 2026-12-24 10:53 - cervello
 Informativa e consenso (versione 2026-12-24-v4) dicono che l'azienda vede anche la cronologia della partita; pagina privacy con destinatari, provenienza e diritti; link all'informativa nell'email d'invito.
 File: server/src/agentic/public.ts, server/src/routes/bugfix.test.ts, server/src/routes/candidates.ts, server/src/services/consent.ts, server/src/telemetry/telemetry.test.ts, web/src/candidate/ConsentScreen.tsx, web/src/company/PrivacyPage.tsx, web/src/company/landing/faq.ts, web/src/company/publicTexts.ts, web/src/services/mock/mockApi.ts
+
+## 2026-12-24 11:02 - cervello
+Impianti in tutta la stanza: posti dei componenti su pareti e soffitto in el-apprendista, tempo in più per camminare. Ancora spenti.
+File: server/src/rooms, web/src/types/api.ts

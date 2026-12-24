@@ -16,7 +16,10 @@ export interface Language {
 /* Impianto da costruire (docs/proposte/impianti.md). Le forme pubbliche sono le stesse di web/src/types/api.ts. */
 export type NetworkSystem = "electric" | "water";
 export interface NetworkTerminal { id: string; label: string; x: number; y: number }
-export interface NetworkNode { id: string; type: string; label: string; x: number; y: number; w: number; h: number; terminals: NetworkTerminal[] }
+/** Posto nella stanza. Pareti: x dal centro, da sinistra a destra guardandole da dentro, y altezza. Soffitto: x e y sono la x e la z della stanza. */
+export interface NetworkPlace { surface: "north" | "south" | "east" | "west" | "ceiling"; x: number; y: number }
+/** place assente: sulla parete di montaggio */
+export interface NetworkNode { id: string; type: string; label: string; x: number; y: number; w: number; h: number; terminals: NetworkTerminal[]; place?: NetworkPlace }
 export interface NetworkMaterial { id: string; label: string; color: string; color2?: string; size: number }
 export interface NetworkData { system: NetworkSystem; nodes: NetworkNode[]; materials: NetworkMaterial[] }
 /** from, to: "<nodo>.<morsetto>" */
@@ -82,6 +85,8 @@ export interface Room {
   timeLimitSec: number;
   skills: string[];
   scene: { layout: string; props: SceneProp[] };
+  /** posti su pareti e soffitto per i componenti degli impianti, per tipo; al client arrivano solo come `place` dei nodi */
+  places?: Record<string, NetworkPlace[]>;
   /** per le stanze del ruolo è l'intero pool; per dev-1 sono gli enigmi fissi */
   puzzles: Puzzle[];
   /** livello 1-5 (assente in dev-1) */

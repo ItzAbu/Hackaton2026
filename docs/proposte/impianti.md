@@ -63,6 +63,20 @@ network(H("el-1-20", 1, "circuiti", "Il punto luce", "...", "aiuto 1", "aiuto 2"
 
 Materiali electric: `marrone`, `nero`, `grigio`, `blu`, `giallo-verde` (1,5 mm²) e gli stessi con `-2.5` (2,5 mm², più grossi). Materiali water: `fredda`, `calda`, `scarico-40`, `scarico-110`. L'etichetta dice colore o misura, non a che cosa serve.
 
+## Impianto in tutta la stanza (M-B, 24/12/2026)
+Alcuni componenti stanno sulle pareti e sul soffitto della stanza, non sulla parete di montaggio. Il candidato fissa il cavo a un morsetto, cammina e lo fissa all'altro. Prima solo in `el-apprendista`, poi nelle altre.
+```ts
+// campo facoltativo di NetworkNode; assente = sulla parete di montaggio, come prima
+place?: { surface: "north" | "south" | "east" | "west" | "ceiling"; x: number; y: number }
+```
+- Pareti: `x` in metri dal centro della parete, da sinistra a destra **guardandola da dentro la stanza**; `y` altezza dal pavimento. Soffitto: `x` e `y` sono la x e la z della stanza.
+- `x`, `y`, `w`, `h` e i morsetti del nodo restano quelli di sempre: servono allo schema 2D, che non cambia. Anche la risposta e il controllo non cambiano.
+- I posti li dà la stanza, non l'enigma: nel catalogo `places: Record<tipo, place[]>`, assegnati in ordine ai nodi di quel tipo. I nodi in più, e i tipi senza posto (quadro, protezioni, scatole), restano sulla parete di montaggio con le bobine.
+- Un posto non copre porta, finestre, arredi o altre prop, e si raggiunge a piedi. Interruttori a 1,1 m, prese a 0,45 m, lampade a soffitto.
+- **Cavi posati:** dal morsetto in verticale fino a una fascia sotto il soffitto, lungo le pareti dalla parte più corta, poi giù (o sul soffitto, ad angoli retti) fino all'altro morsetto. Una corsia per cavo. Tra due componenti della parete di montaggio resta il tracciato di sempre.
+- **Prova:** clic sulla leva del quadro, bersaglio `{ puzzleId, breaker: true }`. Invia la stessa risposta di "Prova l'impianto" e conta come un tentativo. Se è giusta la luce si accende e l'interruttore la spegne e la riaccende (solo effetto, non si registra). Se è sbagliata la leva scatta giù e si legge solo "Non è corretto". Il pulsante nel pannello resta, per chi non usa il 3D.
+- Il tempo previsto dell'enigma cresce in base ai metri da percorrere.
+
 ## Parti del web
 - `web/src/types/api.ts`: tipi qui sopra. `web/src/game/contracts.ts`: `NetworkWork`, passato a `<RoomScene network={...}>`. Il motore disegna e avvisa; i collegamenti li tiene chi usa la scena.
 - `web/src/game/puzzles/network/`: `NetworkBoard` (schema 2D, `{ data, links, onChange, disabled }`), `useNetwork` (collegamenti e materiale in mano, uniti alla bozza del pannello).

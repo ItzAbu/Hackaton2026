@@ -5,7 +5,7 @@ import { checkAnswer, evaluateAnswer, isAnswerValid } from "./answer.js";
 import { CUSTOM_ROLE } from "./custom/compile.js";
 import { LANGUAGES, isLanguage } from "./languages.js";
 import { ALL_ROOMS, ROLE_DEFS, ROOMS_BY_ID, ROOM_OF_PUZZLE, findPuzzle } from "./registry.js";
-import type { LanguageId, Puzzle, Room, SceneProp } from "./types.js";
+import type { LanguageId, NetworkNode, Puzzle, Room, SceneProp } from "./types.js";
 
 export { LANGUAGES, isLanguage, checkAnswer, evaluateAnswer, isAnswerValid };
 export type { LanguageId, Room };
@@ -151,8 +151,19 @@ export function toPublicRoom(room: Room, o: PublicRoomOptions) {
   const chosen = o.puzzleIds
     .map((id) => room.puzzles.find((p) => p.id === id))
     .filter((p): p is Puzzle => p !== undefined);
+  // I posti della stanza vanno ai nodi in ordine per tipo; quelli in più restano sulla parete di montaggio
+  const withPlaces = (data: Record<string, unknown>) => {
+    const used: Record<string, number> = {};
+    for (const n of data.nodes as NetworkNode[]) {
+      const place = room.places?.[n.type]?.[(used[n.type] = (used[n.type] ?? -1) + 1)];
+      if (place) n.place = { ...place };
+    }
+    return data;
+  };
   const puzzles = chosen.map((p) => {
     const s = byId.get(p.id);
+    // copia profonda dei soli dati pubblici della variante
+    const data = structuredClone(p.variants ? (p.variants[lang] ?? p.variants.python).data : p.data);
     return {
       id: p.id,
       level: p.level,
@@ -160,8 +171,7 @@ export function toPublicRoom(room: Room, o: PublicRoomOptions) {
       skill: p.skill,
       title: p.title,
       prompt: p.prompt,
-      // copia profonda dei soli dati pubblici della variante
-      data: structuredClone(p.variants ? (p.variants[lang] ?? p.variants.python).data : p.data),
+      data: isNetwork(p) ? withPlaces(data) : data,
       hintsAvailable: p.hints.length,
       hintsUsed: s?.hintsUsed ?? 0,
       solved: s?.solvedAt != null,
