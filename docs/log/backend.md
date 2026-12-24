@@ -511,3 +511,7 @@ File: web/src/company, server/src/routes
 ## 2026-12-24 23:36 - esperto
 Versione 4: decisione, richieste del candidato, registro accessi, tempo in più, informativa v5
 File: server/prisma/schema.prisma, server/src/routes/candidates.ts, server/src/services/requests.ts, server/src/services/access-log.ts
+
+## 2026-12-24 23:46 - be-scoring
+Gioco Project manager, spento finché non lo rilegge una persona del mestiere
+File: server/src/rooms/role-project-manager, server/src/rooms/registry.ts, web/src/company/interview.ts

@@ -233,6 +233,17 @@ Assistenza clienti. Stesse regole del contabile: `usesLanguages: false`, `availa
 
 Competenze (`skill`): `precisione`, `calcolo`, `controllo`, `normativa`, `logica`, `priorita`.
 
+### Stanze del ruolo "project-manager" (25/12/2026, non ancora disponibile)
+Project manager. Stesse regole del contabile: `usesLanguages: false`, `available: false`, quindi non compare e si rifiuta ovunque. Competenza nuova: `pianificazione` (Pianificazione). Si accende dopo la rilettura di una persona del mestiere.
+
+| Livello | id | Titolo | layout | Tempo | Enigmi |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `pm-assistente` | Assistente di progetto | `reception` | 6 min | 3 |
+| 2 | `pm-coordinatore` | Coordinatore di progetto | `open-space` | 8 min | 3 |
+| 3 | `pm-manager` | Project manager | `sala-riunioni` | 10 min | 4 |
+| 4 | `pm-senior` | Project manager senior | `contabile-ufficio` | 12 min | 4 |
+| 5 | `pm-responsabile` | Responsabile dei progetti | `ufficio-direzione` | 14 min | 4 |
+
 Stato di una stanza (`RoomStatus`): `locked` | `available` | `playing` | `solved` | `timeout`.
 
 ### GET `/play/:token`

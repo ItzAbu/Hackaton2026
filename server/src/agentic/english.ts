@@ -7,6 +7,11 @@ const TITLES: Record<string, string> = {
   Elettricista: "Electrician",
   "Sistemista di rete": "Network technician",
   Stagista: "Intern",
+  "Project manager": "Project Manager",
+  "Assistente di progetto": "Project Assistant",
+  "Coordinatore di progetto": "Project Coordinator",
+  "Project manager senior": "Senior Project Manager",
+  "Responsabile dei progetti": "Head of Projects",
   "Junior Developer": "Junior Developer",
   "Mid Developer": "Mid Developer",
   "Senior Developer": "Senior Developer",
@@ -41,6 +46,10 @@ const SKILLS: Record<string, string> = {
   calcolo: "Calculation",
   reti: "Networks",
   priorita: "Priorities",
+  pianificazione: "Planning",
+  comprensione: "Understanding requests",
+  controllo: "Checking",
+  precisione: "Accuracy",
 };
 
 /** Per il test: un nome nuovo del catalogo deve avere la sua traduzione */

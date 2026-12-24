@@ -7,6 +7,7 @@ import { ROLE_ASSISTENZA_ROOMS } from "./role-assistenza/rooms.js";
 import { ROLE_CONTABILE_ROOMS } from "./role-contabile/rooms.js";
 import { ROLE_ELETTRICISTA_ROOMS } from "./role-elettricista/rooms.js";
 import { ROLE_IDRAULICO_ROOMS } from "./role-idraulico/rooms.js";
+import { ROLE_PROJECT_MANAGER_ROOMS } from "./role-project-manager/rooms.js";
 import { ROLE_SISTEMISTA_ROOMS } from "./role-sistemista/rooms.js";
 import type { Puzzle, Room } from "./types.js";
 
@@ -26,6 +27,8 @@ export const ROLE_DEFS = {
   idraulico: { title: "Idraulico", usesLanguages: false, available: false, rooms: ROLE_IDRAULICO_ROOMS },
   // con gli impianti accesi si può provare; per i candidati veri solo quando un sistemista ha controllato i contenuti
   sistemista: { title: "Sistemista di rete", usesLanguages: false, available: NETWORK_ENABLED, rooms: ROLE_SISTEMISTA_ROOMS },
+  // available: true solo quando una persona del mestiere ha controllato i contenuti (le scene ci sono già)
+  "project-manager": { title: "Project manager", usesLanguages: false, available: false, rooms: ROLE_PROJECT_MANAGER_ROOMS },
   // giochi di sole stanze scritte dall'azienda (company-rooms.ts): nessuna stanza nostra, mai un gioco standard
   personalizzato: { title: "Personalizzato", usesLanguages: false, available: false, rooms: [] },
   // demo pubblica: stesso gioco per il candidato, stanze ed enigmi a parte; mai sceglibile (available: false)

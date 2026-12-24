@@ -5,6 +5,7 @@ const OWN_TEXT = "attività interattive preparate dalla nostra azienda.";
 const ROLE_TEXT: Record<string, { title: string; what: string }> = {
   sviluppatore: { title: "Sviluppatore software", what: "enigmi sulla lettura del codice, sul debug e sulla logica. Scegli tu il linguaggio di programmazione tra 15." },
   elettricista: { title: "Elettricista", what: "prove pratiche e teoriche su sicurezza, circuiti, normativa e diagnosi." },
+  "project-manager": { title: "Project manager", what: "prove pratiche e teoriche su pianificazione, costi, rischi, priorità, controllo dell'avanzamento e comunicazione." },
   contabile: { title: "Contabile", what: "prove pratiche e teoriche su precisione, calcolo, controllo dei documenti, normativa e priorità." },
   assistenza: { title: "Addetto all'assistenza clienti", what: "prove pratiche e teoriche su comprensione delle richieste, controllo dei dati, calcolo, regole del servizio e priorità." },
   sistemista: { title: "Sistemista di rete", what: "reti da collegare, configurare e provare, e domande su indirizzi, sicurezza e diagnosi." },

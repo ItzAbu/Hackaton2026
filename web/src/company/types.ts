@@ -1,9 +1,26 @@
 // Tipi della dashboard aziende, dal contratto docs/api-contract.md.
+import type { CandidateRequest } from "../types/api";
 import type { DraftProblem, RoomDraft } from "./room-editor/types";
 
 export type CandidateStatus = "invited" | "consented" | "playing" | "finished" | "expired";
 /** Stato mostrato: una partita conclusa prima della fine è "interrotta". */
 export type ShownStatus = CandidateStatus | "interrupted";
+
+/** Versione 4. Esito scelto da una persona: il server non ne propone mai uno. */
+export type DecisionOutcome = "advance" | "hold" | "stop";
+export interface Decision {
+  outcome: DecisionOutcome;
+  reason: string;
+  decidedBy: string;
+  decidedAt: string;
+}
+/** Tempo in più dell'invito, in percentuale. Il motivo non si chiede mai. */
+export type ExtraTime = 0 | 25 | 50;
+export interface AccessEntry {
+  actor: string;
+  action: string;
+  at: string;
+}
 
 export interface Company {
   id: string;
@@ -64,6 +81,10 @@ export interface CandidateListItem {
   /** Link d'invito, solo finché il candidato non ha iniziato. */
   inviteUrl?: string | null;
   inviteExpiresAt?: string | null;
+  /** Versione 4: assenti se il server è precedente. */
+  decision?: DecisionOutcome | null;
+  requests?: CandidateRequest[];
+  extraTimePct?: ExtraTime;
 }
 
 export type RoomStatus = "locked" | "available" | "playing" | "solved" | "timeout";
@@ -155,7 +176,13 @@ export interface TimelineEntry {
 }
 
 export interface CandidateDetail {
-  candidate: { id: string; name: string; email: string; status: CandidateStatus; createdAt: string; role?: RoleId; customGame?: CustomGameInfo; inviteUrl?: string | null };
+  candidate: {
+    id: string; name: string; email: string; status: CandidateStatus; createdAt: string; role?: RoleId; customGame?: CustomGameInfo; inviteUrl?: string | null;
+    /** Versione 4: assenti se il server è precedente. */
+    decision?: Decision | null;
+    requests?: CandidateRequest[];
+    extraTimePct?: ExtraTime;
+  };
   session: SessionInfo | null;
   score: { total: number; max: number; bySkill: SkillScore[] } | null;
   puzzles: PuzzleResult[] | null;
@@ -171,7 +198,7 @@ export interface CandidateDetail {
 
 // Giochi e report aggregati (GET /api/company/games e /api/company/reports).
 /** "personalizzato": solo giochi composti da stanze dell'azienda. */
-export type RoleId = "sviluppatore" | "elettricista" | "contabile" | "assistenza" | "sistemista" | "personalizzato";
+export type RoleId = "sviluppatore" | "elettricista" | "contabile" | "assistenza" | "sistemista" | "project-manager" | "personalizzato";
 
 export interface GameRoom {
   id: string;

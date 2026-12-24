@@ -69,6 +69,7 @@ const SKILL_DEEPER: Record<string, string> = {
   diagnosi: "Racconta un guasto difficile da trovare: quali misure hai fatto e in che ordine?",
   precisione: "Quali abitudini ti aiutano a tenere in ordine documenti e registrazioni?",
   controllo: "Racconta un errore trovato durante un controllo: che cosa ti ha insospettito e come l'hai corretto?",
+  pianificazione: "Racconta un piano che hai dovuto rifare a metà lavoro: che cosa hai cambiato e come hai scelto?",
   priorita: "Racconta una chiusura o una scadenza difficile: come hai diviso il lavoro?",
   comprensione: "Racconta una richiesta che all'inizio sembrava chiedere altro: quali domande hai fatto per chiarirla?",
   reti: "Racconta una rete che hai progettato o rimesso in ordine: quali scelte rifaresti e quali no?",
@@ -82,6 +83,7 @@ Object.assign(SKILL_STRUGGLE, {
   diagnosi: "Un impianto si guasta in modo intermittente: come procedi per trovare la causa?",
   precisione: "Devi registrare molti documenti simili in poco tempo: come eviti errori e doppioni?",
   controllo: "Due saldi che dovrebbero coincidere non tornano: da dove parti per trovare la differenza?",
+  pianificazione: "Devi preparare il calendario di un lavoro con attività che dipendono una dall'altra: da dove parti?",
   priorita: "Arrivano insieme più scadenze e una richiesta urgente: come decidi da cosa partire e chi avvisi?",
   reti: "Un computer non raggiunge il server ma va su internet: quali prove fai, e in che ordine?",
   comprensione: "Un cliente scrive un messaggio lungo con più domande: come ti assicuri di aver capito e di rispondere a tutte?",
@@ -103,6 +105,12 @@ const ROLE_STRUGGLE: Record<string, Record<string, string>> = {
     logica: "Hai più indizi su una registrazione sbagliata: come ragioni per escludere le ipotesi una alla volta?",
     calcolo: "Devi calcolare un'imposta o un saldo: di quali dati hai bisogno e come verifichi il risultato?",
     normativa: "Hai un dubbio su un termine o su un obbligo fiscale: dove controlli prima di procedere?",
+  },
+  "project-manager": {
+    calcolo: "A metà progetto hai speso più del previsto: di quali dati hai bisogno per stimare il costo finale?",
+    controllo: "Il rapporto dice che va tutto bene, ma due consegne sono in ritardo: da dove parti per capire?",
+    precisione: "Come tieni aggiornati piano, rischi e decisioni senza versioni diverse in giro?",
+    logica: "Due attività vogliono la stessa persona negli stessi giorni: come ragioni per decidere?",
   },
   personalizzato: {
     sicurezza: "Prima di iniziare un lavoro che può essere pericoloso, quali controlli fai e perché?",
@@ -137,6 +145,11 @@ const ROLE_DEEPER: Record<string, Record<string, string>> = {
     logica: "Come spiegheresti a un collega il ragionamento con cui hai trovato la registrazione sbagliata?",
     calcolo: "Quali controlli fai su un conteggio prima di consegnarlo o di pagare?",
     normativa: "Come ti tieni aggiornato sulle regole fiscali e come le spieghi a chi non è del mestiere?",
+  },
+  "project-manager": {
+    calcolo: "Racconta una stima che si è rivelata sbagliata: come l'hai corretta e che cosa hai cambiato dopo?",
+    controllo: "Racconta un ritardo che hai visto prima degli altri: quale segnale hai seguito?",
+    priorita: "Racconta una richiesta di modifica che hai rifiutato o rimandato: come l'hai spiegata al cliente?",
   },
   personalizzato: {
     sicurezza: "Ricordi una situazione in cui hai fermato un lavoro per sicurezza? Come l'hai gestita?",
@@ -177,6 +190,7 @@ const LISTEN: Record<string, string[]> = {
   diagnosi: ["parte dai controlli più semplici", "dice che cosa misura e perché", "si ferma se non è sicuro"],
   precisione: ["ha un controllo ripetibile", "segna ciò che ha già fatto", "rilegge prima di consegnare"],
   controllo: ["confronta le fonti", "isola dove nasce la differenza", "corregge e lascia traccia"],
+  pianificazione: ["elenca attività e dipendenze", "distingue ciò che sposta la fine da ciò che ha margine", "controlla chi è disponibile"],
   priorita: ["chiede scadenze ed effetti", "spiega l'ordine scelto", "avvisa chi deve aspettare"],
   comprensione: ["riassume la richiesta", "fa domande su ciò che manca", "risponde a ogni punto"],
   impianti: ["parte dai controlli più semplici", "chiude l'acqua quando serve prima di intervenire", "prova la tenuta alla fine"],
