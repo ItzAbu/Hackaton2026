@@ -5,6 +5,7 @@ import {
   insertTab, normalizeForSubmit, toLines,
   type Edit,
 } from "./editing";
+import { tr } from "../text";
 
 export { MAX_BYTES, MAX_LINES, toLines };
 
@@ -172,7 +173,7 @@ export function CodeEditor({ original, initial, language, disabled, onChange, on
               ))}
             </pre>
             <textarea ref={taRef} className="pz-ed-ta" value={value} readOnly={disabled}
-              aria-label="Editor del codice: modifica il codice direttamente. Tab inserisce spazi, Esc esce dall'editor, Ctrl+Invio invia."
+              aria-label={tr("Editor del codice: modifica il codice direttamente. Tab inserisce spazi, Esc esce dall'editor, Ctrl+Invio invia.")}
               spellCheck={false} autoComplete="off" autoCorrect="off" autoCapitalize="off" wrap="off"
               rows={lines.length}
               onChange={(e) => update(e.target.value)}
@@ -186,24 +187,24 @@ export function CodeEditor({ original, initial, language, disabled, onChange, on
       </div>
       <div className="pz-ed-bar">
         <span className="pz-ed-info">
-          {lines.length} righe, {nChanged} {nChanged === 1 ? "modificata" : "modificate"}
-          <span className="pz-ed-legend" aria-hidden="true"> (segnate in blu)</span>
+          {tr("{0} righe, {1} {2}", lines.length, nChanged, nChanged === 1 ? tr("modificata") : tr("modificate"))}
+          <span className="pz-ed-legend" aria-hidden="true"> {tr("(segnate in blu)")}</span>
         </span>
         {confirmReset ? (
           <span className="pz-ed-confirm" role="alert">
-            Perdi le tue modifiche. Sicuro?
-            <button type="button" className="gm-btn gm-small gm-primary" onClick={reset}>Sì, ripristina</button>
+            {tr("Perdi le tue modifiche. Sicuro?")}
+            <button type="button" className="gm-btn gm-small gm-primary" onClick={reset}>{tr("Sì, ripristina")}</button>
             <button type="button" className="gm-btn gm-small" onClick={() => setConfirmReset(false)}>No</button>
           </span>
         ) : (
           <button type="button" className="gm-btn gm-small" disabled={disabled || identical}
-            onClick={() => setConfirmReset(true)}>Ripristina codice originale</button>
+            onClick={() => setConfirmReset(true)}>{tr("Ripristina codice originale")}</button>
         )}
       </div>
       {tooLong && (
         <div className="pz-banner pz-err" role="alert">
           <span className="pz-icon" aria-hidden="true">!</span>
-          <span>Codice troppo lungo (max {MAX_LINES} righe e 10 KB): accorcialo per poter inviare.</span>
+          <span>{tr("Codice troppo lungo (max {0} righe e 10 KB): accorcialo per poter inviare.", MAX_LINES)}</span>
         </div>
       )}
     </div>

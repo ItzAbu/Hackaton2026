@@ -1,13 +1,15 @@
 import "./game.css";
 import { useEffect, useState } from "react";
 import { loadApi, type GameApi } from "../services";
+import { englishApi, englishPlay } from "../services/englishApi";
+import { detectLang } from "../lang";
 import { ApiError, type FinishResult, type LanguageId, type PlayInfo, type RoomSummary } from "../types/api";
 import { Loader } from "../company/Loader";
 import { ConsentScreen } from "./ConsentScreen";
 import { IntroScreen } from "./IntroScreen";
 import { GameScreen } from "./GameScreen";
 import { RoomResultScreen, type RoomOutcome } from "./RoomResultScreen";
-import { EndScreen } from "./EndScreen";
+import { EndScreen, isDemo } from "./EndScreen";
 import { Steps } from "./Steps";
 import { MusicToggle } from "./MusicControls";
 import { ExpiredAlert, fullscreenSupported, requestFullscreenNow, useFullscreenGuard } from "./fullscreen";
@@ -16,6 +18,7 @@ import { isTouch } from "../game/input/device";
 import { OfficeShell } from "./OfficeShell";
 import { startMusic } from "../game/audio";
 import { hasWebGL, NO_WEBGL_TEXT } from "./webgl";
+import { setEnglish, tr } from "../game/text";
 
 type State =
   | { name: "loading" }
@@ -29,14 +32,14 @@ type State =
 
 function errorState(e: unknown): State {
   if (e instanceof ApiError) {
-    if (e.status === 404) return { name: "error", title: "Link non valido", text: "Questo link non esiste. Controlla di averlo copiato per intero." };
+    if (e.status === 404) return { name: "error", title: tr("Link non valido"), text: tr("Questo link non esiste. Controlla di averlo copiato per intero.") };
     if (e.status === 410 && e.code === "invite_expired")
-      return { name: "error", title: "Invito scaduto", text: "Questo invito non è più valido. Contatta l'azienda per riceverne uno nuovo." };
-    if (e.status === 410) return { name: "error", title: "Partita già conclusa", text: "La partita per questo invito è già terminata." };
-    if (e.code === "company_closed") return { name: "error", title: "Prova non più disponibile", text: e.message };
-    return { name: "error", title: "Errore", text: e.message, retry: true };
+      return { name: "error", title: tr("Invito scaduto"), text: tr("Questo invito non è più valido. Contatta l'azienda per riceverne uno nuovo.") };
+    if (e.status === 410) return { name: "error", title: tr("Partita già conclusa"), text: tr("La partita per questo invito è già terminata.") };
+    if (e.code === "company_closed") return { name: "error", title: tr("Prova non più disponibile"), text: e.message };
+    return { name: "error", title: tr("Errore"), text: e.message, retry: true };
   }
-  return { name: "error", title: "Errore", text: "Qualcosa è andato storto. Riprova tra poco.", retry: true };
+  return { name: "error", title: tr("Errore"), text: tr("Qualcosa è andato storto. Riprova tra poco."), retry: true };
 }
 
 interface Session {
@@ -71,9 +74,15 @@ export function CandidateFlow({ token }: { token: string }) {
     let alive = true;
     (async () => {
       try {
-        const a = await loadApi();
-        const i = await a.getPlay(token);
+        const server = await loadApi();
+        const sent = await server.getPlay(token);
         if (!alive) return;
+        // l'inglese c'è solo se il server lo manda (demo pubblica) e la pagina è in inglese
+        const english = !!sent.en && detectLang() === "en";
+        setEnglish(english);
+        if (english) document.title = "SkillEscape: demo"; // il titolo di index.html è in italiano
+        const a = english ? englishApi(server) : server;
+        const i = english ? englishPlay(sent) : sent;
         setApi(a);
         setInfo(i);
         setRooms(i.rooms);
@@ -83,7 +92,7 @@ export function CandidateFlow({ token }: { token: string }) {
           if (!alive) return;
           setState(result
             ? { name: "end", result }
-            : { name: "error", title: "Partita già conclusa", text: "La partita per questo invito è già terminata. Grazie per aver partecipato." });
+            : { name: "error", title: tr("Partita già conclusa"), text: tr("La partita per questo invito è già terminata. Grazie per aver partecipato.") });
         } else if (i.status === "playing" && i.session) {
           setSession({ sessionId: i.session.sessionId, startMs: Date.now(), language: i.session.language });
           // telefoni senza schermo intero (iPhone): la regola vale lo stesso (uscita dall'app)
@@ -101,14 +110,19 @@ export function CandidateFlow({ token }: { token: string }) {
     })();
     return () => {
       alive = false;
+      setEnglish(false);
     };
   }, [token]);
+
+  // nella demo si può uscire dallo schermo intero o cambiare scheda: niente conto dei 30 secondi
+  const demo = !!info && isDemo(info);
+  const rule = fsRule && !demo;
 
   if (state.name === "error") return (
     <div className="gm-alert">
       <h1>{state.title}</h1>
       <p>{state.text}</p>
-      {state.retry && <button className="gm-btn gm-primary" onClick={() => window.location.reload()}>Riprova</button>}
+      {state.retry && <button className="gm-btn gm-primary" onClick={() => window.location.reload()}>{tr("Riprova")}</button>}
     </div>
   );
   if (state.name === "loading" || !api || !info) return <Loader variant="screen" />;
@@ -144,7 +158,7 @@ export function CandidateFlow({ token }: { token: string }) {
           onFinished={(result) => setState({ name: "end", result, fullscreenClosed: true })}
           role={info.role?.id}
           roomTitle={rooms.find((r) => r.id === state.roomId)?.title}
-          fullscreenRule={fsRule && playedHere(session?.sessionId)}
+          fullscreenRule={rule && playedHere(session?.sessionId)}
           onResume={(fullscreen) => {
             if (session) markPlaying(session.sessionId);
             // come all'avvio: se il browser rifiuta lo schermo intero la regola non vale, o il conto partirebbe senza rimedio
@@ -167,7 +181,8 @@ export function CandidateFlow({ token }: { token: string }) {
             roomId={state.roomId}
             languageName={langName}
             rooms={rooms}
-            fullscreenRule={fsRule}
+            demo={demo}
+            fullscreenRule={rule}
             onRoomDone={(outcome) => setState({ name: "roomResult", outcome })}
             onFinished={(result, fullscreenClosed) => setState({ name: "end", result, fullscreenClosed })}
           />
@@ -182,7 +197,7 @@ export function CandidateFlow({ token }: { token: string }) {
           token={token}
           role={info.role?.id}
           outcome={state.outcome}
-          fullscreenRule={fsRule}
+          fullscreenRule={rule}
           onEnter={(roomId, r) => {
             setRooms(r);
             setState({ name: "room", roomId });
@@ -226,23 +241,23 @@ function ResumeScreen({ api, token, role, roomTitle, fullscreenRule, onResume, o
     onResume(await requestFullscreenNow()); // la richiesta parte SINCRONA nel gesto
   }
   return (
-    <OfficeShell title="Riprendi la prova" role={role}>
-      <p className="gm-lead">La partita è già iniziata: il tempo ha continuato a scorrere anche con la pagina chiusa.</p>
-      {roomTitle && <p>Riprendi dalla stanza <strong>{roomTitle}</strong>.</p>}
+    <OfficeShell title={tr("Riprendi la prova")} role={role}>
+      <p className="gm-lead">{tr("La partita è già iniziata: il tempo ha continuato a scorrere anche con la pagina chiusa.")}</p>
+      {roomTitle && <p>{tr("Riprendi dalla stanza")} <strong>{roomTitle}</strong>.</p>}
       {fullscreenRule && (
         <p role="note" className="gm-warn">
           {fullscreenSupported()
-            ? "Si gioca a schermo intero. Hai 30 secondi per rientrare, poi la prova termina."
-            : "Se esci dall'app o cambi scheda hai 30 secondi per tornare, poi la prova termina."}
+            ? tr("Si gioca a schermo intero. Hai 30 secondi per rientrare, poi la prova termina.")
+            : tr("Se esci dall'app o cambi scheda hai 30 secondi per tornare, poi la prova termina.")}
         </p>
       )}
       {fs.outside && !expiry && (
-        <div role="timer" aria-label={`Secondi rimasti: ${fs.secondsLeft}`} className={`gm-count${fs.secondsLeft <= 10 ? " is-low" : ""}`}>{fs.secondsLeft}</div>
+        <div role="timer" aria-label={tr("Secondi rimasti: {0}", fs.secondsLeft)} className={`gm-count${fs.secondsLeft <= 10 ? " is-low" : ""}`}>{fs.secondsLeft}</div>
       )}
       {expiry && <ExpiredAlert failed={expiry === "failed"} onRetry={expire} />}
-      {!webgl && <p role="alert" className="gm-err">{NO_WEBGL_TEXT}</p>}
+      {!webgl && <p role="alert" className="gm-err">{tr(NO_WEBGL_TEXT)}</p>}
       <div className="gm-actions">
-        <button className="gm-btn gm-primary" onClick={() => void resume()} disabled={!webgl || resuming || !!expiry}>Riprendi la prova</button>
+        <button className="gm-btn gm-primary" onClick={() => void resume()} disabled={!webgl || resuming || !!expiry}>{tr("Riprendi la prova")}</button>
       </div>
     </OfficeShell>
   );

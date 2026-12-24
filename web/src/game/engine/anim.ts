@@ -1,3 +1,4 @@
+import { tr, trKey } from "../text";
 // Stato condiviso delle animazioni di interazione (fuori da React: si legge dentro useFrame).
 
 const CLOSE_S = 0.25;
@@ -154,9 +155,9 @@ export function nowSeconds() {
   return nowS();
 }
 
-const GENERIC_TITLES = ["Promemoria", "Verbale", "Fattura"];
+const GENERIC_TITLES = [trKey("Promemoria"), trKey("Verbale"), trKey("Fattura")];
 export function genericSheetTitle() {
-  return GENERIC_TITLES[Math.floor(Math.random() * GENERIC_TITLES.length)];
+  return tr(GENERIC_TITLES[Math.floor(Math.random() * GENERIC_TITLES.length)]);
 }
 
 /** Dove sta la matassa in mano, nella camera delle mani: la scrive Hands, la legge il cavo della parete. */

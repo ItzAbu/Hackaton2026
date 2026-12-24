@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { onXrChange, xrState } from "../game/engine/xr/xrState";
+import { tr } from "../game/text";
 
 export const FULLSCREEN_GRACE_SEC = 30;
 
@@ -129,11 +130,11 @@ export function useFullscreenGuard(enabled: boolean, onExpire: () => void) {
 export function ExpiredAlert({ failed, onRetry }: { failed: boolean; onRetry: () => void }) {
   return (
     <div role="alertdialog" aria-modal="true" aria-labelledby="exp-title" className="gm-alert">
-      <h1 id="exp-title">Il tempo per rientrare è finito</h1>
-      {!failed ? <p>Chiusura in corso...</p> : (
+      <h1 id="exp-title">{tr("Il tempo per rientrare è finito")}</h1>
+      {!failed ? <p>{tr("Chiusura in corso...")}</p> : (
         <>
-          <p>La chiusura della prova non è arrivata al server. Controlla la connessione.</p>
-          <button className="gm-btn gm-primary" onClick={onRetry} autoFocus>Riprova</button>
+          <p>{tr("La chiusura della prova non è arrivata al server. Controlla la connessione.")}</p>
+          <button className="gm-btn gm-primary" onClick={onRetry} autoFocus>{tr("Riprova")}</button>
         </>
       )}
     </div>
@@ -150,19 +151,19 @@ export function FullscreenOverlay({
   const visibility = mode === "visibility";
   return (
     <div role="alertdialog" aria-modal="true" aria-labelledby="fs-title" className="gm-alert">
-      <h1 id="fs-title">{visibility ? "Sei uscito dalla prova" : "Sei uscito dallo schermo intero"}</h1>
+      <h1 id="fs-title">{visibility ? tr("Sei uscito dalla prova") : tr("Sei uscito dallo schermo intero")}</h1>
       <p>
         {visibility
-          ? "Torna nella pagina entro il tempo indicato, altrimenti la prova termina."
-          : "Rientra entro il tempo indicato, altrimenti la prova termina."}
+          ? tr("Torna nella pagina entro il tempo indicato, altrimenti la prova termina.")
+          : tr("Rientra entro il tempo indicato, altrimenti la prova termina.")}
       </p>
-      <div role="timer" aria-label={`Secondi rimasti: ${secondsLeft}`} className={`gm-count${secondsLeft <= 10 ? " is-low" : ""}`}>
+      <div role="timer" aria-label={tr("Secondi rimasti: {0}", secondsLeft)} className={`gm-count${secondsLeft <= 10 ? " is-low" : ""}`}>
         {secondsLeft}
       </div>
       <button className="gm-btn gm-primary" onClick={onReturn} autoFocus>
-        {visibility ? "Riprendi" : "Torna a schermo intero"}
+        {visibility ? tr("Riprendi") : tr("Torna a schermo intero")}
       </button>
-      {onVr && <button className="gm-btn" onClick={onVr}>Rientra in VR con il visore</button>}
+      {onVr && <button className="gm-btn" onClick={onVr}>{tr("Rientra in VR con il visore")}</button>}
     </div>
   );
 }

@@ -4,18 +4,20 @@ import { useBinds } from "./useBinds";
 import { SettingsSection } from "./MusicControls";
 import { useTouchMode } from "../game/input/device";
 import { useXrSupported } from "../game/engine/xr/xrState";
-import { XR_HELP } from "./xrText";
+import { XR_HELP, XR_RULE } from "./xrText";
 import { fullscreenSupported } from "./fullscreen";
+import { tr, trKey } from "../game/text";
 
 const ACTION_NAMES: Record<Action, string> = {
-  forward: "Avanti",
-  back: "Indietro",
-  left: "Sinistra",
-  right: "Destra",
-  pause: "Pausa",
+  forward: trKey("Avanti"),
+  back: trKey("Indietro"),
+  left: trKey("Sinistra"),
+  right: trKey("Destra"),
+  pause: trKey("Pausa"),
 };
 
 export interface PauseMenuProps {
+  demo?: boolean;
   confirmExit: boolean;
   ending: boolean;
   notice: string | null;
@@ -71,23 +73,23 @@ export function PauseMenu(p: PauseMenuProps) {
   if (p.confirmExit) {
     body = (
       <>
-        <h2 tabIndex={-1} data-focus>Terminare la prova?</h2>
-        <p>Le stanze che non hai superato restano incomplete.</p>
+        <h2 tabIndex={-1} data-focus>{tr("Terminare la prova?")}</h2>
+        <p>{tr("Le stanze che non hai superato restano incomplete.")}</p>
       </>
     );
     foot = (
       <>
-        <button className="gm-btn gm-primary" onClick={p.onConfirmExit}>Sì, termina</button>
-        <button className="gm-btn" onClick={p.onCancelExit}>Annulla</button>
+        <button className="gm-btn gm-primary" onClick={p.onConfirmExit}>{tr("Sì, termina")}</button>
+        <button className="gm-btn" onClick={p.onCancelExit}>{tr("Annulla")}</button>
       </>
     );
   } else if (page === "binds") {
     body = (
       <>
-        <h2 tabIndex={-1} data-focus>Tasti</h2>
+        <h2 tabIndex={-1} data-focus>{tr("Tasti")}</h2>
         <div className="gm-binds">
           {ACTIONS.map((a) => (
-            <Row key={a} label={ACTION_NAMES[a]}>
+            <Row key={a} label={tr(ACTION_NAMES[a])}>
               {[0, 1].map((i) => {
                 const on = capture?.action === a && capture.index === i;
                 return (
@@ -95,58 +97,58 @@ export function PauseMenu(p: PauseMenuProps) {
                     key={i}
                     className="gm-btn gm-small"
                     onClick={() => setCapture({ action: a, index: i })}
-                    aria-label={`${ACTION_NAMES[a]}, tasto ${i + 1}`}
+                    aria-label={tr("{0}, tasto {1}", tr(ACTION_NAMES[a]), i + 1)}
                   >
-                    {on ? "Premi un tasto…" : keyLabel(binds[a][i] ?? "")}
+                    {on ? tr("Premi un tasto…") : keyLabel(binds[a][i] ?? "")}
                   </button>
                 );
               })}
             </Row>
           ))}
         </div>
-        {capture && <p>Premi il nuovo tasto, oppure Esc per annullare{fullscreenSupported() ? " (Esc esce anche dallo schermo intero)" : ""}.</p>}
-        <p className="gm-soft">I tasti restano solo su questo computer.</p>
+        {capture && <p>{tr("Premi il nuovo tasto, oppure Esc per annullare{0}.", fullscreenSupported() ? tr(" (Esc esce anche dallo schermo intero)") : "")}</p>}
+        <p className="gm-soft">{tr("I tasti restano solo su questo computer.")}</p>
       </>
     );
     foot = (
       <>
-        <button className="gm-btn gm-primary" onClick={() => { setCapture(null); setPage("main"); }}>Indietro</button>
-        <button className="gm-btn" onClick={() => { setCapture(null); resetBinds(); }}>Ripristina predefiniti</button>
+        <button className="gm-btn gm-primary" onClick={() => { setCapture(null); setPage("main"); }}>{tr("Indietro")}</button>
+        <button className="gm-btn" onClick={() => { setCapture(null); resetBinds(); }}>{tr("Ripristina predefiniti")}</button>
       </>
     );
   } else if (page === "commands") {
     body = (
       <>
-        <h2 tabIndex={-1} data-focus>Comandi</h2>
+        <h2 tabIndex={-1} data-focus>{tr("Comandi")}</h2>
         <ul className="gm-list" style={{ marginTop: 16 }}>
-          <li>{legend(binds.forward)}, {legend(binds.left)}, {legend(binds.back)}, {legend(binds.right)}: muoviti</li>
-          <li>Mouse: guarda intorno</li>
-          <li>Clic con il dito puntato: interagisci</li>
+          <li>{tr("{0}, {1}, {2}, {3}: muoviti", legend(binds.forward), legend(binds.left), legend(binds.back), legend(binds.right))}</li>
+          <li>{tr("Mouse: guarda intorno")}</li>
+          <li>{tr("Clic con il dito puntato: interagisci")}</li>
           {fullscreenSupported() ? (
             <>
-              <li>{legend(binds.pause)}: apre la pausa</li>
-              <li>Esc: esce dallo schermo intero. Hai 30 secondi per rientrare.</li>
+              <li>{tr("{0}: apre la pausa", legend(binds.pause))}</li>
+              <li>{tr("Esc: esce dallo schermo intero.")}{!p.demo && ` ${tr("Hai 30 secondi per rientrare.")}`}</li>
             </>
-          ) : <li>{legend(binds.pause)} o Esc: apre la pausa</li>}
-          <li>Se il mouse non si aggancia, clicca sulla scena</li>
-          {xr && <li>{XR_HELP}</li>}
+          ) : <li>{tr("{0} o Esc: apre la pausa", legend(binds.pause))}</li>}
+          <li>{tr("Se il mouse non si aggancia, clicca sulla scena")}</li>
+          {xr && <li>{tr(XR_HELP)}{!p.demo && ` ${tr(XR_RULE)}`}</li>}
         </ul>
       </>
     );
-    foot = <button className="gm-btn gm-primary" onClick={() => setPage("main")}>Indietro</button>;
+    foot = <button className="gm-btn gm-primary" onClick={() => setPage("main")}>{tr("Indietro")}</button>;
   } else {
     body = (
       <>
         <div>
-          <h2>Pausa</h2>
-          <p className="gm-soft" style={{ margin: "6px 0 0" }}>Il tempo continua a scorrere.</p>
+          <h2>{tr("Pausa")}</h2>
+          <p className="gm-soft" style={{ margin: "6px 0 0" }}>{tr("Il tempo continua a scorrere.")}</p>
           {p.notice && <p role="alert" className="gm-err">{p.notice}</p>}
           <div className="gm-pause-menu">
-            <button className="gm-btn gm-primary" data-focus onClick={p.onContinue}>Continua</button>
-            {xr && p.onXr && <button className="gm-btn" onClick={p.onXr}>Entra in VR con il visore</button>}
-            {!touch && <button className="gm-btn" onClick={() => setPage("binds")}>Tasti</button>}
-            <button className="gm-btn" onClick={() => setPage("commands")}>Comandi</button>
-            <button className="gm-btn" onClick={p.onAskExit} disabled={p.ending}>Termina prova</button>
+            <button className="gm-btn gm-primary" data-focus onClick={p.onContinue}>{tr("Continua")}</button>
+            {xr && p.onXr && <button className="gm-btn" onClick={p.onXr}>{tr("Entra in VR con il visore")}</button>}
+            {!touch && <button className="gm-btn" onClick={() => setPage("binds")}>{tr("Tasti")}</button>}
+            <button className="gm-btn" onClick={() => setPage("commands")}>{tr("Comandi")}</button>
+            <button className="gm-btn" onClick={p.onAskExit} disabled={p.ending}>{tr("Termina prova")}</button>
           </div>
         </div>
         <SettingsSection />
@@ -156,7 +158,7 @@ export function PauseMenu(p: PauseMenuProps) {
 
   return (
     <div className="gm-dock">
-      <div ref={sheet} className="gm-sheet gm-pause" role="dialog" aria-label="Pausa">
+      <div ref={sheet} className="gm-sheet gm-pause" role="dialog" aria-label={tr("Pausa")}>
         <div className={`gm-sheet-body${foot ? " is-one" : ""}`}>{body}</div>
         {foot && <div className="gm-sheet-foot">{foot}</div>}
       </div>

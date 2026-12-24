@@ -18,6 +18,7 @@ import { PauseMenu } from "./PauseMenu";
 import { useBinds } from "./useBinds";
 import { duckMusic } from "../game/audio";
 import { fmtTime } from "./fmtTime";
+import { tr } from "../game/text";
 
 export interface GameScreenProps {
   api: GameApi;
@@ -30,6 +31,8 @@ export interface GameScreenProps {
   rooms: RoomSummary[];
   /** nome del linguaggio scelto, mostrato nell'HUD. */
   languageName?: string;
+  /** demo pubblica: la pausa non parla dei 30 secondi */
+  demo?: boolean;
   /** regola dello schermo intero attiva (concesso all'avvio). */
   fullscreenRule: boolean;
   onRoomDone: (outcome: RoomOutcome) => void;
@@ -55,7 +58,7 @@ function rejected(e: unknown): boolean {
   return e instanceof ApiError && (e.status === 400 || e.status === 429);
 }
 
-const noReply = () => new ApiError(0, "network_error", "Risposta del server non arrivata.");
+const noReply = () => new ApiError(0, "network_error", tr("Risposta del server non arrivata."));
 
 /** Ogni quanto si rilegge lo stato finché l'esito di una richiesta resta sconosciuto. */
 const RECHECK_MS = 4000;
@@ -89,7 +92,7 @@ export function GameScreen(props: GameScreenProps) {
     try {
       cb.current.onFinished(await api.finish(token));
     } catch (e) {
-      setCloseError(errText(e, "Impossibile terminare la partita. Riprova."));
+      setCloseError(errText(e, tr("Impossibile terminare la partita. Riprova.")));
     }
   }, [api, token]);
 
@@ -113,7 +116,7 @@ export function GameScreen(props: GameScreenProps) {
             solved: s?.status === "solved" ? s.puzzleCount : 0, total: s?.puzzleCount ?? 0, nextRoomId: null,
           });
         } else {
-          setLoad({ key: attempt, error: errText(e, "Impossibile caricare la stanza. Controlla la connessione.") });
+          setLoad({ key: attempt, error: errText(e, tr("Impossibile caricare la stanza. Controlla la connessione.")) });
         }
       });
     return () => {
@@ -132,14 +135,14 @@ export function GameScreen(props: GameScreenProps) {
   if (closing) {
     return (
       <div className="gm-alert">
-        <h1>Partita conclusa</h1>
+        <h1>{tr("Partita conclusa")}</h1>
         {closeError ? (
           <>
             <p role="alert" className="gm-err">{closeError}</p>
-            <button className="gm-btn gm-primary" onClick={runFinish}>Riprova</button>
+            <button className="gm-btn gm-primary" onClick={runFinish}>{tr("Riprova")}</button>
           </>
         ) : (
-          <p>Chiusura in corso...</p>
+          <p>{tr("Chiusura in corso...")}</p>
         )}
       </div>
     );
@@ -147,18 +150,18 @@ export function GameScreen(props: GameScreenProps) {
   if (current?.error) {
     return (
       <div className="gm-alert">
-        <h1>La stanza non si è aperta</h1>
+        <h1>{tr("La stanza non si è aperta")}</h1>
         <p role="alert" className="gm-err">{current.error}</p>
-        <button className="gm-btn gm-primary" onClick={() => setAttempt((n) => n + 1)}>Riprova</button>
+        <button className="gm-btn gm-primary" onClick={() => setAttempt((n) => n + 1)}>{tr("Riprova")}</button>
       </div>
     );
   }
-  if (!current?.room) return <div className="gm-alert"><p>Caricamento della stanza...</p></div>;
+  if (!current?.room) return <div className="gm-alert"><p>{tr("Caricamento della stanza...")}</p></div>;
   return <GameView {...props} initialRoom={current.room} />;
 }
 
 function GameView({
-  api, token, sessionId, sessionStartMs, roomId, rooms, languageName, fullscreenRule, onRoomDone, onFinished, initialRoom,
+  api, token, sessionId, sessionStartMs, roomId, rooms, languageName, demo, fullscreenRule, onRoomDone, onFinished, initialRoom,
 }: GameScreenProps & { initialRoom: Room }) {
   const fsExpiredRef = useRef(false);
   const [room, setRoom] = useState<Room>(initialRoom);
@@ -255,7 +258,7 @@ function GameView({
     try {
       onFinished(await api.finish(token), fsExpiredRef.current || undefined);
     } catch (e) {
-      setEndError(errText(e, "Impossibile terminare la partita. Riprova."));
+      setEndError(errText(e, tr("Impossibile terminare la partita. Riprova.")));
     }
   }, [api, token, onFinished]);
 
@@ -265,7 +268,7 @@ function GameView({
     relock();
     changeFocus(null);
     // nel visore l'avviso della porta compare quando il pannello si chiude
-    if (xrState.active && roomSolvedRef.current && !doorOpened) showBubble("Porta sbloccata! Raggiungila e usala per aprirla");
+    if (xrState.active && roomSolvedRef.current && !doorOpened) showBubble(tr("Porta sbloccata! Raggiungila e usala per aprirla"));
   }
 
   /** In VR immersiva il mouse non va agganciato, e nemmeno per chi gioca senza. */
@@ -407,9 +410,9 @@ function GameView({
     const prop = room.scene.props.find((p) => p.id === propId);
     if (!prop) return;
     if (prop.type === "door") {
-      if (!doorOpen) showBubble("Risolvi tutti gli enigmi per aprirla");
+      if (!doorOpen) showBubble(tr("Risolvi tutti gli enigmi per aprirla"));
       else if (!doorOpened) setDoorOpened(true);
-      else showBubble("Attraversa il portale per entrare nella stanza successiva");
+      else showBubble(tr("Attraversa il portale per entrare nella stanza successiva"));
       return;
     }
     if (prop.puzzleId && room.puzzles.some((p) => p.id === prop.puzzleId)) {
@@ -417,7 +420,7 @@ function GameView({
       changeFocus(propId);
       return;
     }
-    showBubble(prop.label ?? "Niente di utile qui.");
+    showBubble(prop.label ?? tr("Niente di utile qui."));
     track("object_interact", { objectId: prop.id, durationMs: BUBBLE_MS });
   }
 
@@ -480,7 +483,7 @@ function GameView({
   async function enterXr() {
     const session = requestXr(); // SINCRONO nel clic
     if (await session) closePause();
-    else setPauseNotice("Il visore non ha aperto la sessione VR.");
+    else setPauseNotice(tr("Il visore non ha aperto la sessione VR."));
   }
 
   function confirmExitNow() {
@@ -540,13 +543,13 @@ function GameView({
   /** Leva del quadro: invia la stessa risposta di "Prova l'impianto" del pannello. */
   async function pullBreaker(puzzleId: string) {
     const answer = draftOf(puzzleId).loadDraft()?.answer;
-    let text = "Collega prima almeno un cavo.";
+    let text = tr("Collega prima almeno un cavo.");
     if (answer) {
       try {
-        if ((await submit(puzzleId, answer)).correct) return showBubble("L'impianto funziona!");
-        text = "Non è corretto";
+        if ((await submit(puzzleId, answer)).correct) return showBubble(tr("L'impianto funziona!"));
+        text = tr("Non è corretto");
       } catch (e) {
-        text = errText(e, "La prova non è riuscita. Riprova.");
+        text = errText(e, tr("La prova non è riuscita. Riprova."));
       }
     }
     tripBreaker(puzzleId);
@@ -592,7 +595,7 @@ function GameView({
       unsureRef.current = true;
       const used = room.puzzles.find((p) => p.id === puzzleId)?.hintsUsed ?? 0;
       const now = (await sync())?.puzzles.find((p) => p.id === puzzleId);
-      if (now && now.hintsUsed > used) throw new ApiError(409, "conflict", "L'aiuto è stato contato, ma il testo non è arrivato e non si può recuperare.");
+      if (now && now.hintsUsed > used) throw new ApiError(409, "conflict", tr("L'aiuto è stato contato, ma il testo non è arrivato e non si può recuperare."));
       throw e;
     }
     setHints((h) => ({ ...h, [puzzleId]: [...(h[puzzleId] ?? []), res] }));
@@ -641,19 +644,19 @@ function GameView({
   if (xrActive && menuOpen) {
     xrBoard = confirmExit ? (
       <XrBoard
-        title="Terminare la prova?"
-        lines={["Le stanze che non hai superato restano incomplete."]}
-        buttons={[{ label: "Sì, termina", onPress: confirmExitNow }, { label: "Annulla", onPress: () => setConfirmExit(false) }]}
+        title={tr("Terminare la prova?")}
+        lines={[tr("Le stanze che non hai superato restano incomplete.")]}
+        buttons={[{ label: tr("Sì, termina"), onPress: confirmExitNow }, { label: tr("Annulla"), onPress: () => setConfirmExit(false) }]}
         onBack={() => setConfirmExit(false)}
       />
     ) : (
       <XrBoard
-        title="Pausa"
-        lines={[`Tempo rimasto: ${fmtTime(left)}`, `Enigmi risolti ${solvedCount} di ${room.puzzles.length}`, ...(pauseNotice ? [pauseNotice] : [])]}
+        title={tr("Pausa")}
+        lines={[tr("Tempo rimasto: {0}", fmtTime(left)), tr("Enigmi risolti {0} di {1}", solvedCount, room.puzzles.length), ...(pauseNotice ? [pauseNotice] : [])]}
         buttons={[
-          { label: "Continua", onPress: continueGame },
-          { label: "Esci dalla VR", onPress: () => endXr() },
-          { label: "Termina prova", onPress: () => setConfirmExit(true) },
+          { label: tr("Continua"), onPress: continueGame },
+          { label: tr("Esci dalla VR"), onPress: () => endXr() },
+          { label: tr("Termina prova"), onPress: () => setConfirmExit(true) },
         ]}
         onBack={continueGame}
       />
@@ -704,13 +707,13 @@ function GameView({
 
       {/* sotto l'avviso dello schermo intero nulla deve prendere il fuoco */}
       <div className="gm-layer" inert={fs.outside}>
-        <header className={`gm-hud${touch ? " is-touch" : ""}`} aria-label="Stato della stanza">
+        <header className={`gm-hud${touch ? " is-touch" : ""}`} aria-label={tr("Stato della stanza")}>
           <div>
             <h1>{room.title}</h1>
-            <p>Stanza {roomNo + 1} di {rooms.length}{languageName ? `, ${languageName}` : ""}</p>
+            <p>{tr("Stanza {0} di {1}{2}", roomNo + 1, rooms.length, languageName ? `, ${languageName}` : "")}</p>
           </div>
           {/* ogni tratto è lungo quanto il tempo massimo della stanza */}
-          <ol className="gm-line" role="img" aria-label={`Stanza ${roomNo + 1} di ${rooms.length}`}>
+          <ol className="gm-line" role="img" aria-label={tr("Stanza {0} di {1}", roomNo + 1, rooms.length)}>
             {rooms.map((r, i) => (
               <li key={r.id} style={{ flexGrow: r.timeLimitSec, flexBasis: 0 }}>
                 {i <= roomNo && <i style={{ width: `calc((100% - 18px) * ${i < roomNo ? 1 : 1 - Math.min(1, left / room.timeLimitSec)})` }} />}
@@ -719,19 +722,19 @@ function GameView({
             ))}
           </ol>
           <div className={`gm-time${low ? " is-low" : ""}`}>
-            <span aria-label="Tempo rimasto nella stanza">{fmtTime(left)}</span>
-            {low && <small>Ultimo minuto</small>}
+            <span aria-label={tr("Tempo rimasto nella stanza")}>{fmtTime(left)}</span>
+            {low && <small>{tr("Ultimo minuto")}</small>}
           </div>
         </header>
 
-        <ul className="gm-todo" aria-label={`Enigmi risolti ${solvedCount} di ${room.puzzles.length}`} inert={!!openPuzzle || ending}>
+        <ul className="gm-todo" aria-label={tr("Enigmi risolti {0} di {1}", solvedCount, room.puzzles.length)} inert={!!openPuzzle || ending}>
           {room.puzzles.map((p) => {
             const state = p.solved ? "is-done" : p.id === openPuzzle?.id ? "is-now" : "";
             return (
               <li key={p.id} className={state}>
                 <button type="button" onClick={(e) => openFromList(p.id, e.currentTarget)}>
                   <span className={`gm-node ${state}`} aria-hidden />
-                  <span>{p.title}{p.solved ? " (risolto)" : <span className="gm-sr"> (da risolvere)</span>}</span>
+                  <span>{p.title}{p.solved ? tr(" (risolto)") : <span className="gm-sr"> {tr("(da risolvere)")}</span>}</span>
                 </button>
               </li>
             );
@@ -741,35 +744,36 @@ function GameView({
         {doorOpen && !openPuzzle && (
           <div className="gm-plate gm-say at-door">
             <span className="gm-node is-now" aria-hidden />
-            <span role="status">{doorOpened ? "Attraversa il portale per entrare nella stanza successiva" : "Porta sbloccata! Raggiungila e usala per aprirla"}</span>
+            <span role="status">{doorOpened ? tr("Attraversa il portale per entrare nella stanza successiva") : tr("Porta sbloccata! Raggiungila e usala per aprirla")}</span>
             {/* senza mouse la porta non si può cliccare */}
-            <button type="button" className="gm-btn gm-small" onClick={leaveByButton}>{doorOpened ? "Vai avanti" : "Apri la porta"}</button>
+            <button type="button" className="gm-btn gm-small" onClick={leaveByButton}>{doorOpened ? tr("Vai avanti") : tr("Apri la porta")}</button>
           </div>
         )}
         {left <= 0 && !doorOpen && !ending && (
-          <div className="gm-plate gm-say at-door" role="status">Tempo finito. Aspetto dal server l'esito dell'ultima risposta.</div>
+          <div className="gm-plate gm-say at-door" role="status">{tr("Tempo finito. Aspetto dal server l'esito dell'ultima risposta.")}</div>
         )}
         {bubble && <div className="gm-plate gm-say at-bubble" role="status">{bubble}</div>}
 
         {!openPuzzle && !menuOpen && !ending && <WallText aim={aimText} held={heldText} />}
 
         {openPuzzle || menuOpen ? null : touch ? (
-          <div className="gm-plate gm-help is-touch">Joystick: cammina. Trascina: guarda. Usa: interagisci.</div>
+          <div className="gm-plate gm-help is-touch">{tr("Joystick: cammina. Trascina: guarda. Usa: interagisci.")}</div>
         ) : (
           <div className="gm-plate gm-help">
-            <span>{[binds.forward, binds.left, binds.back, binds.right].map((k, i) => <kbd key={i}>{legend(k)}</kbd>)} muoviti</span>
-            <span>Mouse: guarda</span>
-            <span>Clic: interagisci</span>
-            <span><kbd>{legend(binds.pause)}</kbd> pausa</span>
-            <span><kbd>Esc</kbd> esce dallo schermo intero</span>
+            <span>{[binds.forward, binds.left, binds.back, binds.right].map((k, i) => <kbd key={i}>{legend(k)}</kbd>)} {tr("muoviti")}</span>
+            <span>{tr("Mouse: guarda")}</span>
+            <span>{tr("Clic: interagisci")}</span>
+            <span><kbd>{legend(binds.pause)}</kbd> {tr("pausa")}</span>
+            <span><kbd>Esc</kbd> {tr("esce dallo schermo intero")}</span>
           </div>
         )}
 
-        {showInvite && !touch && <div className="gm-plate gm-say at-invite" role="status">Clicca sulla scena per guardarti intorno{!doorOpen && ", oppure apri un enigma dall'elenco"}</div>}
+        {showInvite && !touch && <div className="gm-plate gm-say at-invite" role="status">{tr("Clicca sulla scena per guardarti intorno")}{!doorOpen && tr(", oppure apri un enigma dall'elenco")}</div>}
 
         {menuOpen && (
           <PauseMenu
             onXr={() => void enterXr()}
+            demo={demo}
             confirmExit={confirmExit}
             ending={ending}
             notice={pauseNotice}
@@ -811,10 +815,10 @@ function GameView({
           {endError ? (
             <>
               <p role="alert" className="gm-err">{endError}</p>
-              <button className="gm-btn gm-primary" onClick={runFinish}>Riprova</button>
+              <button className="gm-btn gm-primary" onClick={runFinish}>{tr("Riprova")}</button>
             </>
           ) : (
-            <p>Salvataggio in corso...</p>
+            <p>{tr("Salvataggio in corso...")}</p>
           )}
         </div>
       )}

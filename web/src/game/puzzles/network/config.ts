@@ -1,6 +1,7 @@
 // Configurazione degli apparati di rete: valori, formato e risposta. Se un valore è quello giusto lo sa solo il server.
 import type { Answer, NetworkConfig, NetworkData, NetworkField, NetworkLink, NetworkNode } from "../../../types/api";
 import { isFieldValue } from "./lan";
+import { tr } from "../../text";
 
 export const valueOf = (config: NetworkConfig, node: NetworkNode, field: NetworkField): string => config[node.id]?.[field.id] ?? field.value;
 
@@ -24,7 +25,7 @@ export function shownFields(node: NetworkNode, config: NetworkConfig): NetworkFi
 /** Che cosa non va nel modo di scrivere il valore; null = scritto bene, oppure vuoto. */
 export function fieldError({ kind }: NetworkField, value: string): string | null {
   if (kind === "choice" || isFieldValue(kind, value)) return null;
-  return kind === "vlan" ? "Un numero da 1 a 4094, o trunk" : "Scrivi un indirizzo come 192.168.1.10";
+  return kind === "vlan" ? tr("Un numero da 1 a 4094, o trunk") : tr("Scrivi un indirizzo come 192.168.1.10");
 }
 
 /** "255.255.255.0" per 24 */
@@ -37,7 +38,7 @@ export const badNodes = (data: NetworkData, config: NetworkConfig): NetworkNode[
 
 /** Indirizzi da leggere sullo schema, uno per interfaccia: solo quelli configurati. */
 export function addressLines(node: NetworkNode, config: NetworkConfig): string[] {
-  if (isDhcp(node, config)) return ["Da DHCP"];
+  if (isDhcp(node, config)) return [tr("Da DHCP")];
   const ips = addressFields(node);
   return ips.flatMap((f) => {
     const ip = valueOf(config, node, f), port = f.id.slice(3); // "ip" oppure "ip.lan1"

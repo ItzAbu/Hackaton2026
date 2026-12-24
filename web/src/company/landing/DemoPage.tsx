@@ -45,8 +45,9 @@ export function DemoPage() {
       {trial && (
         <section className="lp-door">
           <div className="lp-door-in">
-            <h2>Sistemista di rete</h2>
-            <p>Costruisci una rete da zero: colleghi gli apparati, li configuri e provi con il ping. Gioco in prova, solo in italiano.</p>
+            <h2>{lang === "it" ? "Sistemista di rete" : "Network engineer"}</h2>
+            <p>{lang === "it" ? "Costruisci una rete da zero: colleghi gli apparati, li configuri e provi con il ping. Gioco in prova."
+              : "Build a network from scratch: connect the devices, configure them and test with ping. This game is still on trial."}</p>
             <button type="button" className="co-btn co-btn-primary lp-btn-lg" disabled={busy !== null} onClick={() => start("sistemista")}>{busy === "sistemista" ? t.preparing : t.play}</button>
             {error?.role === "sistemista" && <p className="co-alert co-alert-err" role="alert">{errorText}</p>}
           </div>

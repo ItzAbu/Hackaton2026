@@ -4,18 +4,19 @@ import type { PuzzlePanelProps } from "../contracts";
 import { isTouch } from "../input/device";
 import { ChoiceInput, CodeFixInput, MatchInput, NumericInput, SequenceInput } from "./types-components";
 import { CalculatorInput, LanInput, MultimeterInput, NetworkInput, PanelInput, WiringInput } from "./practical";
-import { PIECE } from "./network/links";
+import { pieceOf } from "./network/links";
 import type { Draft, PanelMemory, Work } from "./types";
 import "./puzzles.css";
+import { tr } from "../text";
 
 function errorMessage(e: unknown): string {
   if (e instanceof ApiError) {
-    if (e.status === 429 || e.code === "rate_limited") return "Attendi un attimo";
-    if (e.code === "network_error") return "Problema di rete, riprova.";
-    if (e.code === "session_closed") return "La sessione è chiusa.";
-    return e.message || "Si è verificato un errore.";
+    if (e.status === 429 || e.code === "rate_limited") return tr("Attendi un attimo");
+    if (e.code === "network_error") return tr("Problema di rete, riprova.");
+    if (e.code === "session_closed") return tr("La sessione è chiusa.");
+    return e.message || tr("Si è verificato un errore.");
   }
-  return "Si è verificato un errore, riprova.";
+  return tr("Si è verificato un errore, riprova.");
 }
 
 /** clock: tempo rimasto, mostrato nel pannello solo dove copre la barra di gioco (telefono in orizzontale). */
@@ -44,7 +45,7 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track, clock
   // puzzle.solved può arrivare anche dopo, riletto dal server: la conferma della risposta si era persa
   const solved = answered || puzzle.solved;
   const [message, setStatus] = useState<{ kind: "ok" | "err"; text: string; wrong: boolean } | null>(null);
-  const status = solved && message?.kind === "err" ? { kind: "ok" as const, text: "Corretto!", wrong: false } : message;
+  const status = solved && message?.kind === "err" ? { kind: "ok" as const, text: tr("Corretto!"), wrong: false } : message;
   const [lastHint, setHintsUsed] = useState(puzzle.hintsUsed);
   const hintsUsed = Math.max(lastHint, puzzle.hintsUsed);
   const [received, setHints] = useState<HintResult[]>([]);
@@ -133,9 +134,9 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track, clock
       setAttempts(r.attempts);
       if (r.correct) {
         setSolved(true);
-        setStatus({ kind: "ok", text: "Corretto!", wrong: false });
+        setStatus({ kind: "ok", text: tr("Corretto!"), wrong: false });
       } else {
-        setStatus({ kind: "err", text: "Non è corretto, riprova", wrong: true });
+        setStatus({ kind: "err", text: tr("Non è corretto, riprova"), wrong: true });
       }
     } catch (e) {
       setStatus({ kind: "err", text: errorMessage(e), wrong: false });
@@ -187,7 +188,7 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track, clock
       : puzzle.data.view === "calculator" ? <CalculatorInput data={puzzle.data} {...common} /> : <NumericInput data={puzzle.data} {...common} />; break;
     case "match": body = puzzle.data.view === "wiring" ? <WiringInput data={puzzle.data} {...common} /> : <MatchInput data={puzzle.data} ledger={puzzle.data.view === "ledger"} {...common} />; break;
     case "network": body = puzzle.data.system === "lan" ? <LanInput data={puzzle.data} {...common} /> : <NetworkInput data={puzzle.data} {...common} />; break;
-    default: body = <p>Enigma non disponibile</p>;
+    default: body = <p>{tr("Enigma non disponibile")}</p>;
   }
   const available = puzzle.type !== "priority";
   const noHintsLeft = hintsUsed >= puzzle.hintsAvailable;
@@ -198,17 +199,17 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track, clock
         onKeyDown={onKeyDown} onFocus={(e) => { lastFocus.current = e.target; }}>
         <header className="pz-head">
           <h2>{puzzle.title}</h2>
-          {puzzle.solved && <span className="pz-tag">Già risolto</span>}
-          {clock && <span className="pz-clock gm-num" aria-label="Tempo rimasto nella stanza">{clock}</span>}
+          {puzzle.solved && <span className="pz-tag">{tr("Già risolto")}</span>}
+          {clock && <span className="pz-clock gm-num" aria-label={tr("Tempo rimasto nella stanza")}>{clock}</span>}
         </header>
         <div className="gm-sheet-body pz-body">
           <p className="pz-prompt">{puzzle.prompt}</p>
           {body}
           <div className="pz-hints" ref={hintsRef}>
-            <p>Aiuti usati: {hintsUsed} di {puzzle.hintsAvailable}. Ogni aiuto conta nella valutazione.</p>
+            <p>{tr("Aiuti usati: {0} di {1}. Ogni aiuto conta nella valutazione.", hintsUsed, puzzle.hintsAvailable)}</p>
             <div role="status">
-              {hints.map((h) => <p className="pz-hint-item" key={h.hintNumber}><strong>Aiuto {h.hintNumber}:</strong> {h.hint}</p>)}
-              {lostHints > 0 && <p>{lostHints === 1 ? "Il testo di un aiuto già usato non è più disponibile." : `Il testo di ${lostHints} aiuti già usati non è più disponibile.`}</p>}
+              {hints.map((h) => <p className="pz-hint-item" key={h.hintNumber}><strong>{tr("Aiuto {0}:", h.hintNumber)}</strong> {h.hint}</p>)}
+              {lostHints > 0 && <p>{lostHints === 1 ? tr("Il testo di un aiuto già usato non è più disponibile.") : tr("Il testo di {0} aiuti già usati non è più disponibile.", lostHints)}</p>}
             </div>
             {hintError && !solved && <p role="alert" className="gm-err">{hintError}</p>}
           </div>
@@ -220,18 +221,18 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track, clock
               <div key={`${status.kind}-${attempts}-${status.text}`} className={`pz-banner ${status.kind === "ok" ? "pz-ok" : "pz-err"}`}>
                 <span className="pz-icon" aria-hidden="true">{status.kind === "ok" ? "✓" : "!"}</span>
                 <span>{status.text}</span>
-                {attempts > 0 && <small>Tentativi: {attempts}</small>}
+                {attempts > 0 && <small>{tr("Tentativi: {0}", attempts)}</small>}
               </div>
             )}
           </div>
           {solved
-            ? <button type="button" className="gm-btn gm-primary" onClick={close}>Chiudi e continua</button>
+            ? <button type="button" className="gm-btn gm-primary" onClick={close}>{tr("Chiudi e continua")}</button>
             : (
               <>
-                <button type="button" className="gm-btn gm-primary" onClick={doSubmit} disabled={!available || !complete || busy}>{puzzle.type === "network" ? PIECE[puzzle.data.system].send : "Invia"}</button>
+                <button type="button" className="gm-btn gm-primary" onClick={doSubmit} disabled={!available || !complete || busy}>{puzzle.type === "network" ? pieceOf(puzzle.data.system).send : tr("Invia")}</button>
                 <button type="button" className="gm-btn" onClick={doHint}
-                  disabled={!available || hintBusy || busy || noHintsLeft}>Chiedi aiuto</button>
-                <button type="button" className="gm-btn" onClick={close}>Chiudi</button>
+                  disabled={!available || hintBusy || busy || noHintsLeft}>{tr("Chiedi aiuto")}</button>
+                <button type="button" className="gm-btn" onClick={close}>{tr("Chiudi")}</button>
               </>
             )}
         </footer>

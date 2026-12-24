@@ -1,3 +1,4 @@
+import { trKey } from "../text";
 // Teoria musicale pura (nessuna dipendenza dal browser): scale, accordi,
 // progressioni, melodie, scelta del brano successivo, volume.
 
@@ -66,35 +67,35 @@ export type TrackDef = {
 
 export const TRACKS: TrackDef[] = [
   {
-    name: 'Piano 3, ufficio contabilità',
+    name: trKey("Piano 3, ufficio contabilità"),
     root: 48, scale: 'major', bpm: 76,
     degrees: [0, 5, 1, 4], ninths: [false, false, true, true], seed: 11,
     comp: [0, 3],
     timbre: { tine: 0.35, tineRatio: 4, attack: 0.008, decay: 1.6, sustain: 0.18, release: 0.5, tremRate: 4.5, tremDepth: 0.18, cutoff: 3200 },
   },
   {
-    name: 'Sala d\'attesa, scala B',
+    name: trKey("Sala d'attesa, scala B"),
     root: 51, scale: 'major', bpm: 88, // Mib
     degrees: [0, 2, 5, 4], ninths: [true, false, false, true], seed: 23,
     comp: [0, 4],
     timbre: { tine: 0.2, tineRatio: 3, attack: 0.012, decay: 1.2, sustain: 0.25, release: 0.6, tremRate: 5.5, tremDepth: 0.12, cutoff: 2600 },
   },
   {
-    name: 'Ascensore panoramico',
+    name: trKey("Ascensore panoramico"),
     root: 57, scale: 'minor', bpm: 70, // La minore
     degrees: [0, 3, 6, 2], ninths: [true, false, false, true], seed: 37,
     comp: [0, 5],
     timbre: { tine: 0.5, tineRatio: 6, attack: 0.006, decay: 2.2, sustain: 0.12, release: 0.8, tremRate: 3.8, tremDepth: 0.25, cutoff: 3800 },
   },
   {
-    name: 'Atrio, ore di punta',
+    name: trKey("Atrio, ore di punta"),
     root: 55, scale: 'dorian', bpm: 96, // Sol dorico
     degrees: [0, 3, 1, 0], ninths: [false, true, false, true], seed: 41,
     comp: [0, 3, 6],
     timbre: { tine: 0.28, tineRatio: 4, attack: 0.007, decay: 1.0, sustain: 0.2, release: 0.4, tremRate: 6, tremDepth: 0.1, cutoff: 3000 },
   },
   {
-    name: 'Pausa caffè al quarto piano',
+    name: trKey("Pausa caffè al quarto piano"),
     root: 50, scale: 'major', bpm: 82, // Re
     degrees: [1, 4, 0, 5], ninths: [false, true, false, false], seed: 59,
     comp: [0, 2, 5],

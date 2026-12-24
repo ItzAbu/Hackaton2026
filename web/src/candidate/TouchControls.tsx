@@ -1,6 +1,7 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
 import { resetTouchInput, touchInput } from "../game/engine/touchInput";
 import { Joystick } from "./Joystick";
+import { tr } from "../game/text";
 
 /** Tocco breve: meno di questi millisecondi e di questi pixel di spostamento. */
 const TAP_MS = 250;
@@ -81,7 +82,7 @@ export function TouchControls({ onPause }: { onPause: () => void }) {
         onClick={onPause}
         className="gm-btn gm-pause"
       >
-        Pausa
+        {tr("Pausa")}
       </button>
 
       {/* Usa a destra in basso */}
@@ -91,10 +92,10 @@ export function TouchControls({ onPause }: { onPause: () => void }) {
           e.stopPropagation();
           touchInput.use = true;
         }}
-        aria-label="Usa"
+        aria-label={tr("Usa")}
         className="gm-btn gm-primary gm-use"
       >
-        Usa
+        {tr("Usa")}
       </button>
     </div>
   );

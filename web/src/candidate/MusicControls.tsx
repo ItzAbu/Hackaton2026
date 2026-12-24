@@ -3,6 +3,7 @@ import {
   currentTrackName, getMusicVolume, isMusicMuted, nextTrack, onMusicChange, setMusicMuted, setMusicVolume, startMusic,
 } from "../game/audio";
 import { SENSITIVITY_MAX, SENSITIVITY_MIN, getSettings, onSettingsChange, setSensitivity } from "../game/engine";
+import { tr } from "../game/text";
 
 /** Stato della musica, riletto quando cambia il brano. Muto e volume si rileggono dopo ogni azione locale. */
 function useMusicState() {
@@ -51,8 +52,8 @@ export function MusicToggle() {
     <button
       onClick={m.toggleMute}
       aria-pressed={!m.muted}
-      aria-label={m.muted ? "Musica spenta: attiva la musica" : "Musica accesa: disattiva la musica"}
-      title={m.muted ? "Attiva la musica" : "Disattiva la musica"}
+      aria-label={m.muted ? tr("Musica spenta: attiva la musica") : tr("Musica accesa: disattiva la musica")}
+      title={m.muted ? tr("Attiva la musica") : tr("Disattiva la musica")}
       className="gm-btn gm-music"
     >
       <NoteIcon muted={m.muted} />
@@ -81,8 +82,8 @@ export function SettingsSection() {
 
   return (
     <section aria-labelledby="settings-title" className="gm-settings">
-      <h3 id="settings-title">Impostazioni</h3>
-        <SliderRow id="set-sens" label="Sensibilità del mouse" valueText={sens.toFixed(1)}>
+      <h3 id="settings-title">{tr("Impostazioni")}</h3>
+        <SliderRow id="set-sens" label={tr("Sensibilità del mouse")} valueText={sens.toFixed(1)}>
           <input
             id="set-sens"
             type="range"
@@ -95,7 +96,7 @@ export function SettingsSection() {
             className="gm-range"
           />
         </SliderRow>
-        <SliderRow id="set-vol" label="Volume musica" valueText={`${pct}%`}>
+        <SliderRow id="set-vol" label={tr("Volume musica")} valueText={`${pct}%`}>
           <input
             id="set-vol"
             type="range"
@@ -116,11 +117,11 @@ export function SettingsSection() {
             onChange={m.toggleMute}
             className="gm-check"
           />
-          <span>Musica {m.muted ? "spenta" : "accesa"}</span>
+          <span>{tr("Musica {0}", m.muted ? tr("spenta") : tr("accesa"))}</span>
         </label>
         <div className="gm-row">
-          <button className="gm-btn gm-small" onClick={m.next}>Brano successivo</button>
-          <span className="gm-soft" aria-live="polite">{m.track ? `In riproduzione: ${m.track}` : "Nessun brano in riproduzione"}</span>
+          <button className="gm-btn gm-small" onClick={m.next}>{tr("Brano successivo")}</button>
+          <span className="gm-soft" aria-live="polite">{m.track ? tr("In riproduzione: {0}", tr(m.track)) : tr("Nessun brano in riproduzione")}</span>
         </div>
     </section>
   );

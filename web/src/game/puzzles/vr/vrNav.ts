@@ -4,7 +4,7 @@
  */
 import type { Answer, NetworkConfig, NetworkLink, Puzzle } from "../../../types/api";
 import type { PadPress } from "../../engine/vr/vrState";
-import { parseNumber } from "../number";
+import { decimalMark, parseNumber } from "../number";
 import type { Draft } from "../types";
 
 export const NAV_PRESSES: readonly PadPress[] = ["up", "down", "left", "right", "use", "back"];
@@ -266,8 +266,8 @@ function pressNumeric(s: NavState, p: PadPress): NavResult {
   if (key === "del") text = text.slice(0, -1);
   else if (key === "neg") text = text.startsWith("-") ? text.slice(1) : "-" + text;
   else if (key === "dot") {
-    if (text.includes(",")) return none(s);
-    text = text === "" || text === "-" ? text + "0," : text + ",";
+    if (/[.,]/.test(text)) return none(s);
+    text = (text === "" || text === "-" ? text + "0" : text) + decimalMark();
   } else {
     if (text.replace("-", "").length >= MAX_DIGITS) return none(s);
     if (text === "0") text = key;

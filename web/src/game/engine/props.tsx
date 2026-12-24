@@ -1,3 +1,4 @@
+import { tr } from "../text";
 import { useEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import { CanvasTexture, type Group, type Mesh, type MeshBasicMaterial } from "three";
@@ -181,7 +182,7 @@ function consoleTexture() {
     g.fillStyle = "#4dff88";
     g.font = "bold 15px 'Courier New', Courier, monospace";
     g.textBaseline = "top";
-    ["SRV-01  menu", "1 stato   2 log   3 rete", "> scegli: _"].forEach((l, i) => g.fillText(l, 8, 6 + i * 22));
+    ["SRV-01  menu", tr("1 stato   2 log   3 rete"), tr("> scegli: _")].forEach((l, i) => g.fillText(l, 8, 6 + i * 22));
     g.fillStyle = "rgba(0,0,0,0.25)";
     for (let y = 0; y < 72; y += 4) g.fillRect(0, y, 256, 1);
   }

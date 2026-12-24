@@ -13,6 +13,7 @@ import { drawPanel, H, PANEL_H, PANEL_W, W, type PanelStatus, type Zone } from "
 import type { PanelMemory } from "../types";
 import { createKb, kbPress, type KbState } from "./vrKeyboard";
 import { applyEdit, createNav, getAnswer, NAV_PRESSES, navPress, pointTo, resumeNav, type NavResult, type NavState } from "./vrNav";
+import { tr } from "../../text";
 
 const PLANE_W = 1.3;
 const PLANE_H = 0.867;
@@ -80,12 +81,12 @@ type VrPanelProps = PuzzlePanelProps & PanelMemory & { clock?: string };
 
 function errorText(e: unknown): string {
   if (e instanceof ApiError) {
-    if (e.status === 429 || e.code === "rate_limited") return "Attendi un attimo";
-    if (e.code === "network_error") return "Problema di rete, riprova.";
-    if (e.code === "session_closed") return "La sessione è chiusa.";
-    return e.message || "Si è verificato un errore.";
+    if (e.status === 429 || e.code === "rate_limited") return tr("Attendi un attimo");
+    if (e.code === "network_error") return tr("Problema di rete, riprova.");
+    if (e.code === "session_closed") return tr("La sessione è chiusa.");
+    return e.message || tr("Si è verificato un errore.");
   }
-  return "Si è verificato un errore, riprova.";
+  return tr("Si è verificato un errore, riprova.");
 }
 
 function makeSession({ puzzle, loadDraft, hints, clock }: VrPanelProps): Session {
@@ -157,7 +158,7 @@ export function VrPuzzlePanel(props: VrPanelProps) {
   const doSubmit = async (s: Session, a: Answer) => {
     const p = propsRef.current;
     s.busy = true;
-    s.status = { kind: "info", text: "Invio..." };
+    s.status = { kind: "info", text: tr("Invio...") };
     s.dirty = true;
     if (s.changes > 0) {
       p.track("answer_change", { changes: s.changes }, { puzzleId: pid });
@@ -173,9 +174,9 @@ export function VrPuzzlePanel(props: VrPanelProps) {
       }, { puzzleId: pid });
       if (r.correct) {
         s.solved = true;
-        s.status = { kind: "ok", text: "Giusto!" };
+        s.status = { kind: "ok", text: tr("Giusto!") };
       } else {
-        s.status = { kind: "err", text: "Non è giusto, riprova" };
+        s.status = { kind: "err", text: tr("Non è giusto, riprova") };
       }
     } catch (e) {
       s.status = { kind: "err", text: errorText(e) };
@@ -241,7 +242,7 @@ export function VrPuzzlePanel(props: VrPanelProps) {
     input.spellcheck = false;
     input.setAttribute("autocapitalize", "off");
     input.setAttribute("autocorrect", "off");
-    input.setAttribute("aria-label", `Riga ${line}`);
+    input.setAttribute("aria-label", tr("Riga {0}", line));
     // nascosto ma non display:none, altrimenti non prende il focus
     input.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none";
     const sync = () => {
@@ -287,7 +288,7 @@ export function VrPuzzlePanel(props: VrPanelProps) {
     else if (r.effect === "submit" && !s.busy) {
       const a = getAnswer(s.nav);
       if (a) void doSubmit(s, a);
-      else { s.status = { kind: "err", text: s.nav.kind === "network" ? "Prima posa qualcosa sulla parete" : "Completa la risposta prima di inviare" }; }
+      else { s.status = { kind: "err", text: s.nav.kind === "network" ? tr("Prima posa qualcosa sulla parete") : tr("Completa la risposta prima di inviare") }; }
     }
     return false;
   };
@@ -369,7 +370,7 @@ export function VrPuzzlePanel(props: VrPanelProps) {
     // riletto dal server: la conferma della risposta si era persa
     if (puzzle.solved && (!s.solved || s.status?.kind === "err")) {
       s.solved = true;
-      s.status = { kind: "ok", text: "Giusto!" };
+      s.status = { kind: "ok", text: tr("Giusto!") };
       s.dirty = true;
     }
     const { clock } = propsRef.current;

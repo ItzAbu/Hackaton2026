@@ -109,3 +109,33 @@ it("a partita iniziata la stanza si monta solo dopo il clic su Riprendi", async 
   // schermo intero rifiutato: nessun conto alla rovescia
   expect(text()).not.toContain("con regola");
 });
+
+it("pagina in inglese: la demo è in inglese e senza i 30 secondi, l'invito resta in italiano", async () => {
+  Object.defineProperty(document, "fullscreenEnabled", { value: true, configurable: true });
+  document.documentElement.requestFullscreen = async () => {};
+  localStorage.setItem("skillescape.lang", "en");
+  sessionStorage.setItem("playing:s", "1");
+  const play = {
+    status: "playing", candidateName: "Candidato demo", companyName: "SkillEscape", languages: [], role: { id: "sviluppatore" }, consent: {},
+    rooms: [{ id: "r1", title: "Stagista (prova)" }], session: { sessionId: "s", currentRoomId: "r1" },
+  };
+  try {
+    api.getPlay.mockResolvedValue({ ...play, en: { consentText: "", roleTitle: "Developer", rooms: { r1: "Intern (demo)" } } });
+    await act(async () => root.render(<CandidateFlow token="t" />));
+    expect(text()).toContain("Resume the test");
+    expect(text()).toContain("Intern (demo)");
+    expect(text()).not.toContain("30");
+    expect(box.querySelector("[role=timer]")).toBeNull();
+    expect(document.documentElement.lang).toBe("en");
+
+    api.getPlay.mockResolvedValue({ ...play, candidateName: "Giulia Rossi", companyName: "Acme" });
+    await act(async () => root.render(<CandidateFlow key="invito" token="t" />));
+    expect(text()).toContain("Riprendi la prova");
+    expect(text()).toContain("30 secondi");
+    expect(document.documentElement.lang).toBe("it");
+  } finally {
+    localStorage.removeItem("skillescape.lang");
+    Reflect.deleteProperty(document, "fullscreenEnabled");
+    Reflect.deleteProperty(document.documentElement, "requestFullscreen");
+  }
+});

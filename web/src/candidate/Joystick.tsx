@@ -1,5 +1,6 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { joystickVector } from "../game/engine/touchInput";
+import { tr } from "../game/text";
 
 /** Raggio della base del joystick (px): la levetta non esce da qui. */
 export const JOY_BASE = 120;
@@ -12,7 +13,7 @@ const TRAVEL = (JOY_BASE - KNOB) / 2 + 6;
  */
 export function Joystick({
   onChange,
-  label = "Joystick: cammina",
+  label = tr("Joystick: cammina"),
 }: {
   onChange: (x: number, y: number) => void;
   label?: string;

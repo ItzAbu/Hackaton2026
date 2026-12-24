@@ -1,4 +1,5 @@
-import { parseNumber, plainNumber } from "./number";
+import { decimalMark, parseNumber, plainNumber } from "./number";
+import { tr } from "../text";
 
 /** Calcolatrice da tavolo: conti in sequenza (senza precedenze), come quelle vere. */
 export interface CalcState {
@@ -23,11 +24,11 @@ export function calcPress(s: CalcState, k: string): CalcState {
     if (n === null || (k === "=" && !s.pending)) return s;
     // 12 cifre significative: via gli scarti binari (0,1 + 0,2)
     const v = s.pending ? Number(apply(s.pending.value, s.pending.op, n).toPrecision(12)) : n;
-    const tape = [...s.tape, `${plainNumber(n)} ${k}`, ...(k === "=" ? [Number.isFinite(v) ? plainNumber(v) : "errore"] : [])];
+    const tape = [...s.tape, `${plainNumber(n)} ${k}`, ...(k === "=" ? [Number.isFinite(v) ? plainNumber(v) : tr("errore")] : [])];
     if (!Number.isFinite(v)) return { ...CALC_START, tape };
     return { text: plainNumber(v), pending: k === "=" ? null : { value: v, op: k }, fresh: true, tape };
   }
   const cur = s.fresh ? "" : s.text;
-  if (k === "," && /[.,]/.test(cur)) return s;
+  if (k === decimalMark() && /[.,]/.test(cur)) return s;
   return { ...s, text: cur + k, fresh: false };
 }

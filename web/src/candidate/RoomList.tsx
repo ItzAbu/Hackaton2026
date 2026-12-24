@@ -1,5 +1,6 @@
 import type { RoomSummary } from "../types/api";
 import { gameMinutes, puzzlesText } from "./roomsText";
+import { tr } from "../game/text";
 
 /** Le stanze come fermate di una linea: nome, tempo massimo e numero di enigmi. */
 export function RoomList({ rooms }: { rooms: RoomSummary[] }) {
@@ -17,8 +18,8 @@ export function RoomList({ rooms }: { rooms: RoomSummary[] }) {
           </li>
         ))}
       </ol>
-      <p className="gm-soft">Totale: {rooms.length} {rooms.length === 1 ? "stanza" : "stanze"}, {puzzlesText(total)}.</p>
-      <p><strong>Si fa in una volta sola: al massimo {play} minuti di gioco.</strong> La partita si chiude comunque {max} minuti dopo l'avvio, anche a pagina chiusa.</p>
+      <p className="gm-soft">{tr("Totale: {0} {1}, {2}.", rooms.length, rooms.length === 1 ? tr("stanza") : tr("stanze"), puzzlesText(total))}</p>
+      <p><strong>{tr("Si fa in una volta sola: al massimo {0} minuti di gioco.", play)}</strong> {tr("La partita si chiude comunque {0} minuti dopo l'avvio, anche a pagina chiusa.", max)}</p>
     </>
   );
 }

@@ -3,17 +3,18 @@ import type { NetworkData, NetworkLink, Puzzle } from "../../../types/api";
 import type { NetworkTarget, NetworkWork } from "../../contracts";
 import type { Draft } from "../types";
 import { networkAnswer } from "./config";
-import { findTerminal, linkError, linkName, materialName, nodeName, PIECE, PORT_TAKEN, portTaken, removeLink, terminalName } from "./links";
+import { findTerminal, linkError, linkName, materialName, nodeName, pieceOf, PORT_TAKEN, portTaken, removeLink, terminalName } from "./links";
+import { tr } from "../../text";
 
 const NONE: NetworkLink[] = [];
 
 /** Bersaglio del mirino a parole: "Quadro, morsetto L". */
 function aimName(data: NetworkData, links: NetworkLink[], t: NetworkTarget): string {
-  const { one, end } = PIECE[data.system];
-  if ("breaker" in t) return "Leva del quadro: prova l'impianto";
-  if ("node" in t) { const n = data.nodes.find((x) => x.id === t.node); return n ? `Configura: ${nodeName(data, n)}` : ""; }
+  const { one, end } = pieceOf(data.system);
+  if ("breaker" in t) return tr("Leva del quadro: prova l'impianto");
+  if ("node" in t) { const n = data.nodes.find((x) => x.id === t.node); return n ? tr("Configura: {0}", nodeName(data, n)) : ""; }
   if ("material" in t) return materialName(data, t.material);
-  if ("link" in t) return links[t.link] ? `Togli il ${one}: ${linkName(data, links[t.link])}` : "";
+  if ("link" in t) return links[t.link] ? tr("Togli il {0}: {1}", one, linkName(data, links[t.link])) : "";
   const f = findTerminal(data, t.terminal);
   if (!f) return "";
   const { label } = f.terminal;
@@ -46,7 +47,7 @@ export function useNetwork(puzzles: Puzzle[], notify: (text: string) => void, op
   function onTarget(t: NetworkTarget) {
     const puzzle = dataOf(t.puzzleId);
     if (!puzzle) return;
-    if (puzzle.solved) return notify("Questo impianto è già finito.");
+    if (puzzle.solved) return notify(tr("Questo impianto è già finito."));
     if ("breaker" in t) return; // la prova la invia chi usa la scena
     if ("node" in t) {
       // la scheda dell'apparato sta nel pannello: si apre già su quella
@@ -59,16 +60,16 @@ export function useNetwork(puzzles: Puzzle[], notify: (text: string) => void, op
     if ("link" in t) {
       if (!now[t.link]) return;
       lay(t.puzzleId, data, removeLink(now, t.link));
-      return notify(`Tolto: ${linkName(data, now[t.link])}`);
+      return notify(tr("Tolto: {0}", linkName(data, now[t.link])));
     }
-    if (!mine) return notify(data.system === "electric" ? "Prendi prima un cavo da una bobina" : `Prendi prima un ${PIECE[data.system].one}`);
-    if (!mine.from && portTaken(data.system, now, t.terminal)) return notify(PORT_TAKEN);
+    if (!mine) return notify(data.system === "electric" ? tr("Prendi prima un cavo da una bobina") : tr("Prendi prima un {0}", pieceOf(data.system).one));
+    if (!mine.from && portTaken(data.system, now, t.terminal)) return notify(tr(PORT_TAKEN));
     if (!mine.from || mine.from === t.terminal) return setHeld({ ...mine, from: mine.from ? null : t.terminal });
     const link = { from: mine.from, to: t.terminal, material: mine.material }, error = linkError(data.system, now, link);
     if (error) return notify(error);
     lay(t.puzzleId, data, [...now, link]);
     setHeld({ ...mine, from: null });
-    notify(`Collegato: ${linkName(data, link)}`);
+    notify(tr("Collegato: {0}", linkName(data, link)));
   }
 
   // un elenco per ogni parete, anche vuoto
@@ -80,6 +81,6 @@ export function useNetwork(puzzles: Puzzle[], notify: (text: string) => void, op
     /** bozza di un enigma qualsiasi, per il pannello 2D e per quello del visore */
     draftOf: (id: string) => ({ loadDraft: () => drafts.current.get(id), saveDraft: (d: Draft) => saveDraft(id, d) }),
     aimText: aim && aimData ? aimName(aimData, laid[aim.puzzleId], aim) : "",
-    heldText: held && heldData ? `In mano: ${materialName(heldData, held.material)}${held.from ? `, fissato a ${terminalName(heldData, held.from)}` : ""}` : "",
+    heldText: held && heldData ? tr("In mano: {0}{1}", materialName(heldData, held.material), held.from ? tr(", fissato a {0}", terminalName(heldData, held.from)) : "") : "",
   };
 }

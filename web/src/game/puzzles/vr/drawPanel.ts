@@ -6,8 +6,9 @@
 import type { Puzzle } from "../../../types/api";
 import { KB_CHARS, KB_SPECIAL, type KbState } from "./vrKeyboard";
 import { CODE_ROWS, codeOf, KEYPAD, KEYPAD_COLS, listRows, type NavState } from "./vrNav";
-import { linkName, PIECE } from "../network/links";
-import { parseNumber } from "../number";
+import { linkName, pieceOf } from "../network/links";
+import { decimalMark, parseNumber } from "../number";
+import { tr, trKey } from "../../text";
 
 export const SCALE = 2;
 export const W = 1024;
@@ -140,7 +141,7 @@ function row(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: 
   ctx.textAlign = "left";
 }
 
-const MORE = "Leggi tutto";
+const MORE = trKey("Leggi tutto");
 /** Righe visibili: "Leggi tutto" (se c'è) conta come riga 0 e ha cursore -1. */
 function offset(nav: NavState): number { return nav.hasMore ? 1 : 0; }
 
@@ -190,7 +191,7 @@ export function drawPanel(ctx: CanvasRenderingContext2D, m: PanelModel): PanelLa
       ctx.fillText(shrink(ctx, l, innerW, mono ? 40 : 44, mono ? "normal" : "600", mono), PAD, 118 + i * 52);
     });
     scrollMarks(ctx, start, all.length, READ_ROWS, 92);
-    drawBar(ctx, "Grilletto o B/Y: torna all'enigma. Levetta destra scorri", 32);
+    drawBar(ctx, tr("Grilletto o B/Y: torna all'enigma. Levetta destra scorri"), 32);
     return layout;
   }
 
@@ -204,7 +205,7 @@ export function drawPanel(ctx: CanvasRenderingContext2D, m: PanelModel): PanelLa
   if (nav.kind === "flat") {
     font(ctx, 44, "bold");
     ctx.fillStyle = C.err;
-    wrap(ctx, "Questo enigma non si risolve nel visore: esci dalla VR per rispondere", innerW, 4).forEach((l, i) => ctx.fillText(l, PAD, y + 30 + i * 52));
+    wrap(ctx, tr("Questo enigma non si risolve nel visore: esci dalla VR per rispondere"), innerW, 4).forEach((l, i) => ctx.fillText(l, PAD, y + 30 + i * 52));
     drawBottom(ctx, m);
     return layout;
   }
@@ -233,7 +234,7 @@ export function drawPanel(ctx: CanvasRenderingContext2D, m: PanelModel): PanelLa
 /** Riga "Leggi tutto" in cima alla lista (cursore -1). */
 function moreRow(ctx: CanvasRenderingContext2D, nav: NavState, yy: number): void {
   zone(PAD, yy, W - PAD * 2, ROW_H, -1);
-  row(ctx, PAD, yy, W - PAD * 2, ROW_H, MORE, nav.cursor === -1, { center: true, bold: true });
+  row(ctx, PAD, yy, W - PAD * 2, ROW_H, tr(MORE), nav.cursor === -1, { center: true, bold: true });
 }
 
 function drawList(ctx: CanvasRenderingContext2D, m: PanelModel, top: number): void {
@@ -241,9 +242,9 @@ function drawList(ctx: CanvasRenderingContext2D, m: PanelModel, top: number): vo
   const n = nav.ids.length;
   const net = puzzle.type === "network" ? puzzle.data : null;
   if (net && n === 0) {
-    const { one } = PIECE[net.system];
+    const { one } = pieceOf(net.system);
     ctx.fillStyle = C.ink;
-    ctx.fillText(shrink(ctx, `Nessun ${one} posato. Chiudi e posa i ${PIECE[net.system].many} sulla parete.`, W - PAD * 2, 44, "normal"), PAD, top + ROW_H / 2);
+    ctx.fillText(shrink(ctx, tr("Nessun {0} posato. Chiudi e posa i {1} sulla parete.", one, pieceOf(net.system).many), W - PAD * 2, 44, "normal"), PAD, top + ROW_H / 2);
     top += ROW_STEP;
   }
   const off = offset(nav);
@@ -258,9 +259,9 @@ function drawList(ctx: CanvasRenderingContext2D, m: PanelModel, top: number): vo
     const at = i === nav.cursor;
     zone(x, yy, w, ROW_H, i);
     if (i === n) {
-      row(ctx, x, yy, w, ROW_H, m.solved ? "Fatto" : net ? PIECE[net.system].send : "Invia", at, { center: true, bold: true, color: m.solved ? C.dim : C.ink });
+      row(ctx, x, yy, w, ROW_H, m.solved ? tr("Fatto") : net ? pieceOf(net.system).send : tr("Invia"), at, { center: true, bold: true, color: m.solved ? C.dim : C.ink });
     } else if (i === n + 1) {
-      row(ctx, x, yy, w, ROW_H, "Chiedi aiuto", at, { center: true });
+      row(ctx, x, yy, w, ROW_H, tr("Chiedi aiuto"), at, { center: true });
     } else {
       if (net) { row(ctx, x, yy, w, ROW_H, `${i + 1}. ${linkName(net, nav.links[i])}`, at); continue; }
       const id = nav.ids[i];
@@ -292,8 +293,8 @@ function drawCodeFix(ctx: CanvasRenderingContext2D, m: PanelModel, top: number):
     const i = j - off;
     const at = i === nav.cursor;
     zone(x, yy, w, ROW_H, i);
-    if (i === n) { row(ctx, x, yy, w, ROW_H, m.solved ? "Fatto" : "Invia", at, { center: true, bold: true, color: m.solved ? C.dim : C.ink }); continue; }
-    if (i === n + 1) { row(ctx, x, yy, w, ROW_H, "Chiedi aiuto", at, { center: true }); continue; }
+    if (i === n) { row(ctx, x, yy, w, ROW_H, m.solved ? tr("Fatto") : tr("Invia"), at, { center: true, bold: true, color: m.solved ? C.dim : C.ink }); continue; }
+    if (i === n + 1) { row(ctx, x, yy, w, ROW_H, tr("Chiedi aiuto"), at, { center: true }); continue; }
     const marked = nav.marked === i;
     ctx.fillStyle = at ? C.cursor : marked ? C.selected : C.btn;
     ctx.fillRect(x, yy, w, ROW_H);
@@ -337,7 +338,7 @@ function drawMatch(ctx: CanvasRenderingContext2D, m: PanelModel, top: number): v
     const i = j - off;
     const at = i === nav.cursor;
     if (i >= rows) {
-      const label = i === rows ? (m.solved ? "Fatto" : "Invia") : "Chiedi aiuto";
+      const label = i === rows ? (m.solved ? tr("Fatto") : tr("Invia")) : tr("Chiedi aiuto");
       zone(PAD, yy, W - PAD * 2, ROW_H, i);
       row(ctx, PAD, yy, W - PAD * 2, ROW_H, label, at, { center: true, bold: i === rows });
       continue;
@@ -363,7 +364,7 @@ function drawMatch(ctx: CanvasRenderingContext2D, m: PanelModel, top: number): v
   scrollMarks(ctx, start, total, visible, top);
 }
 
-const KEY_LABEL: Record<string, string> = { del: "Canc", neg: "±", dot: ",", submit: "Invia", hint: "Aiuto" };
+const KEY_LABEL: Record<string, string> = { del: trKey("Canc"), neg: "±", submit: trKey("Invia"), hint: trKey("Aiuto") };
 
 function drawNumeric(ctx: CanvasRenderingContext2D, m: PanelModel, top: number, code: string[] | undefined): void {
   const { nav, puzzle } = m;
@@ -394,7 +395,7 @@ function drawNumeric(ctx: CanvasRenderingContext2D, m: PanelModel, top: number, 
   const kh = off ? 48 : ROW_H;
   KEYPAD.forEach((key, i) => {
     const r = Math.floor(i / KEYPAD_COLS), c = i % KEYPAD_COLS;
-    const label = KEY_LABEL[key] ?? key;
+    const label = key === "dot" ? decimalMark() : KEY_LABEL[key] ? tr(KEY_LABEL[key]) : key;
     zone(kx + c * (kw + gap), top + r * (kh + gap), kw, kh, i);
     row(ctx, kx + c * (kw + gap), top + r * (kh + gap), kw, kh, label, i === nav.cursor, {
       center: true, bold: true, color: key === "submit" && m.solved ? C.dim : C.ink,
@@ -415,7 +416,7 @@ function drawBottom(ctx: CanvasRenderingContext2D, m: PanelModel): void {
   if (m.hint) {
     font(ctx, 44, "normal");
     const room = 2 - lines.length;
-    wrap(ctx, "Aiuto: " + m.hint, innerW, room).forEach((t) => lines.push({ text: t, color: C.ink, bold: false }));
+    wrap(ctx, tr("Aiuto: ") + m.hint, innerW, room).forEach((t) => lines.push({ text: t, color: C.ink, bold: false }));
   }
   lines.slice(0, 2).forEach((l, i) => {
     font(ctx, 44, l.bold ? "bold" : "normal");
@@ -424,7 +425,7 @@ function drawBottom(ctx: CanvasRenderingContext2D, m: PanelModel): void {
     ctx.fillText(fit(ctx, l.text, innerW), PAD, LIST_BOTTOM + 20 + i * 42);
   });
   // riga istruzione in basso, su fondo scuro
-  drawBar(ctx, "Grilletto: scegli. B o Y: chiudi. Levetta destra: scorri", 32);
+  drawBar(ctx, tr("Grilletto: scegli. B o Y: chiudi. Levetta destra: scorri"), 32);
 }
 
 function drawBar(ctx: CanvasRenderingContext2D, footer: string, px: number): void {
@@ -457,8 +458,8 @@ function drawKeyboard(ctx: CanvasRenderingContext2D, kb: NonNullable<PanelModel[
   if (kb.system) {
     font(ctx, 44, "600");
     ctx.fillStyle = C.ink;
-    wrap(ctx, "Scrivi con la tastiera del visore. Invio conferma. Se non compare, premi il grilletto.", innerW, 3).forEach((l, i) => ctx.fillText(l, PAD, 260 + i * 52));
-    drawBar(ctx, "Invio: conferma. B o Y: annulla", 32);
+    wrap(ctx, tr("Scrivi con la tastiera del visore. Invio conferma. Se non compare, premi il grilletto."), innerW, 3).forEach((l, i) => ctx.fillText(l, PAD, 260 + i * 52));
+    drawBar(ctx, tr("Invio: conferma. B o Y: annulla"), 32);
     return;
   }
 
@@ -474,6 +475,6 @@ function drawKeyboard(ctx: CanvasRenderingContext2D, kb: NonNullable<PanelModel[
     [...chars].forEach((c, i) => key(x0 + i * (kw + gap), 220 + r * ROW_STEP, kw, c, c));
   });
   const sw = (innerW - gap * (KB_SPECIAL.length - 1)) / KB_SPECIAL.length;
-  KB_SPECIAL.forEach(([id, label], i) => key(PAD + i * (sw + gap), 220 + KB_CHARS.length * ROW_STEP + 8, sw, id, label, id === "shift" && kb.shift));
-  drawBar(ctx, "Grilletto: premi il tasto. B o Y: annulla", 32);
+  KB_SPECIAL.forEach(([id, label], i) => key(PAD + i * (sw + gap), 220 + KB_CHARS.length * ROW_STEP + 8, sw, id, tr(label), id === "shift" && kb.shift));
+  drawBar(ctx, tr("Grilletto: premi il tasto. B o Y: annulla"), 32);
 }

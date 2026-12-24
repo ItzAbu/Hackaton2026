@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import type { NetworkConfig, NetworkData, NetworkLink, NetworkMaterial } from "../../../types/api";
 import { addressLines } from "./config";
 import { boardLayout, wireRoutes } from "./layout";
-import { findTerminal, linkError, linkName, materialName, nodeName, PIECE, PORT_TAKEN, portTaken, removeLink, terminalName } from "./links";
+import { findTerminal, linkError, linkName, materialName, nodeName, pieceOf, PORT_TAKEN, portTaken, removeLink, terminalName } from "./links";
 import "../../../candidate/game.css"; // pulsanti gm-*: l'editor delle aziende non carica il gioco
 import "./network.css";
+import { tr } from "../../text";
 
 const swatch = ({ color, color2 }: NetworkMaterial): CSSProperties =>
   ({ background: color2 ? `repeating-linear-gradient(90deg, ${color} 0 7px, ${color2} 7px 14px)` : color });
@@ -24,7 +25,7 @@ export function NetworkBoard({ data, links, onChange, disabled = false, config =
   // nell'editor delle aziende componenti e materiali possono sparire mentre lo schema è aperto
   const material = data.materials.some((m) => m.id === picked) ? picked : "";
   const from = findTerminal(data, fixed) ? fixed : "";
-  const { one, many, first, other } = PIECE[data.system];
+  const { one, many, first, other } = pieceOf(data.system);
 
   const layout = useMemo(() => boardLayout(data), [data]);
   const wires = useMemo(() => wireRoutes(layout, links), [layout, links]);
@@ -44,31 +45,31 @@ export function NetworkBoard({ data, links, onChange, disabled = false, config =
   }, [links]);
 
   function connect(a: string, b: string): boolean {
-    if (!material) { setNote(`Prendi prima un ${one}.`); return false; }
+    if (!material) { setNote(tr("Prendi prima un {0}.", one)); return false; }
     const link = { from: a, to: b, material }, error = linkError(data.system, links, link);
-    setNote(error ?? `Collegato: ${linkName(data, link)}.`);
+    setNote(error ?? tr("Collegato: {0}.", linkName(data, link)));
     if (error) return false;
     setFrom(""); setTo("");
     onChange([...links, link]);
     return true;
   }
   function tapTerminal(ref: string) {
-    if (!material) return setNote(`Prendi prima un ${one}.`);
+    if (!material) return setNote(tr("Prendi prima un {0}.", one));
     if (from && from !== ref) return void connect(from, ref);
-    if (portTaken(data.system, links, ref)) return setNote(PORT_TAKEN);
+    if (portTaken(data.system, links, ref)) return setNote(tr(PORT_TAKEN));
     setFrom(from ? "" : ref);
     setNote("");
   }
   function remove(index: number) {
     if (disabled) return;
     setHot(null);
-    setNote(`Tolto: ${linkName(data, links[index])}.`);
+    setNote(tr("Tolto: {0}.", linkName(data, links[index])));
     onChange(removeLink(links, index));
   }
 
-  const guide = !material ? `Prendi un ${one}, poi tocca i due punti da unire.`
-    : `In mano: ${materialName(data, material)}. ${from ? `Fissato a ${terminalName(data, from)}: scegli ${other}.` : `Scegli ${first}.`}`;
-  const options = <><option value="">- scegli -</option>{layout.terminals.map((t) => <option key={t.ref} value={t.ref}>{terminalName(data, t.ref)}</option>)}</>;
+  const guide = !material ? tr("Prendi un {0}, poi tocca i due punti da unire.", one)
+    : tr("In mano: {0}. {1}", materialName(data, material), from ? tr("Fissato a {0}: scegli {1}.", terminalName(data, from), other) : tr("Scegli {0}.", first));
+  const options = <><option value="">{tr("- scegli -")}</option>{layout.terminals.map((t) => <option key={t.ref} value={t.ref}>{terminalName(data, t.ref)}</option>)}</>;
   const grip = (index: number) => ({
     className: `nb-wire${hot === index ? " nb-hot" : ""}`, onClick: () => remove(index),
     onPointerEnter: () => setHot(index), onPointerLeave: () => setHot(null),
@@ -77,7 +78,7 @@ export function NetworkBoard({ data, links, onChange, disabled = false, config =
 
   return (
     <div className="nb">
-      <div className="nb-materials" role="group" aria-label={`Prendi un ${one}`}>
+      <div className="nb-materials" role="group" aria-label={tr("Prendi un {0}", one)}>
         {data.materials.map((m) => (
           <button key={m.id} type="button" className={m.id === material ? "nb-on" : ""} disabled={disabled} aria-pressed={m.id === material}
             onClick={() => { setMaterial(m.id === material ? "" : m.id); setNote(""); }}>
@@ -87,9 +88,9 @@ export function NetworkBoard({ data, links, onChange, disabled = false, config =
       </div>
       <p ref={says} tabIndex={-1} className="nb-says" role="status">{!disabled && [note, guide].filter(Boolean).join(" ")}</p>
 
-      <p className="nb-more" aria-hidden="true" style={{ "--w": `${width}px` } as CSSProperties}>Lo schema è più largo: scorrilo di lato.</p>
+      <p className="nb-more" aria-hidden="true" style={{ "--w": `${width}px` } as CSSProperties}>{tr("Lo schema è più largo: scorrilo di lato.")}</p>
       <div className="nb-scroll">
-        <div className={`nb-board${data.system === "lan" ? " nb-lan" : ""}`} role="group" aria-label="Schema della parete" style={{ minWidth: width, maxWidth: `min(${width * 1.4}px, ${(48 * width) / height}dvh)`, aspectRatio: `${width} / ${height}` }}>
+        <div className={`nb-board${data.system === "lan" ? " nb-lan" : ""}`} role="group" aria-label={tr("Schema della parete")} style={{ minWidth: width, maxWidth: `min(${width * 1.4}px, ${(48 * width) / height}dvh)`, aspectRatio: `${width} / ${height}` }}>
           {/* per chi non vede lo schema i cavi sono nell'elenco sotto */}
           <svg viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
             {wires.map(({ index, link, d }) => {
@@ -110,7 +111,7 @@ export function NetworkBoard({ data, links, onChange, disabled = false, config =
             const name = nodeName(data, node), lines = addressLines(node, config), on = device === node.id;
             const text = <span style={{ top: `${(n.nameY / n.h) * 100}%` }}>{name}{lines.map((l) => <small key={l}>{l}</small>)}</span>;
             return onDevice && node.fields?.length
-              ? <button key={node.id} type="button" className={`nb-node${on ? " nb-on" : ""}`} style={place(n)} aria-pressed={on} aria-label={`Configura ${[name, ...lines].join(", ")}`} onClick={() => onDevice(node.id)}>{text}</button>
+              ? <button key={node.id} type="button" className={`nb-node${on ? " nb-on" : ""}`} style={place(n)} aria-pressed={on} aria-label={tr("Configura {0}", [name, ...lines].join(", "))} onClick={() => onDevice(node.id)}>{text}</button>
               : <div key={node.id} className="nb-node" style={place(n)}>{text}</div>;
           })}
           {layout.terminals.map((t) => {
@@ -118,7 +119,7 @@ export function NetworkBoard({ data, links, onChange, disabled = false, config =
             const on = from === t.ref;
             return (
               <button key={t.ref} type="button" className={`nb-end${on ? " nb-on" : ""}${joined.length ? " nb-joined" : ""}${t.up ? " nb-up" : ""}`} style={place(t)} disabled={disabled} aria-pressed={on}
-                aria-label={`${terminalName(data, t.ref)}${joined.length ? `, collegato a ${joined.map((x) => terminalName(data, x)).join(" e ")}` : ""}`}
+                aria-label={`${terminalName(data, t.ref)}${joined.length ? tr(", collegato a {0}", joined.map((x) => terminalName(data, x)).join(tr(" e "))) : ""}`}
                 onClick={() => tapTerminal(t.ref)}>
                 {t.terminal.label}
               </button>
@@ -129,23 +130,23 @@ export function NetworkBoard({ data, links, onChange, disabled = false, config =
 
       {children}
 
-      <div className="nb-form" role="group" aria-label={`Posa un ${one} senza usare lo schema`}>
-        <label>Da<select value={from} disabled={disabled} onChange={(e) => { setFrom(e.target.value); setNote(""); }}>{options}</select></label>
-        <label>A<select value={to} disabled={disabled} onChange={(e) => { setTo(e.target.value); setNote(""); }}>{options}</select></label>
-        <label>{one === "cavo" ? "Cavo" : "Tubo"}
+      <div className="nb-form" role="group" aria-label={tr("Posa un {0} senza usare lo schema", one)}>
+        <label>{tr("Da")}<select value={from} disabled={disabled} onChange={(e) => { setFrom(e.target.value); setNote(""); }}>{options}</select></label>
+        <label>{tr("A")}<select value={to} disabled={disabled} onChange={(e) => { setTo(e.target.value); setNote(""); }}>{options}</select></label>
+        <label>{data.system === "water" ? tr("Tubo") : tr("Cavo")}
           <select value={material} disabled={disabled} onChange={(e) => { setMaterial(e.target.value); setNote(""); }}>
-            <option value="">- scegli -</option>
+            <option value="">{tr("- scegli -")}</option>
             {data.materials.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
           </select>
         </label>
         <button type="button" className="gm-btn" disabled={disabled || !from || !to || !material} onClick={(e) => {
           // il pulsante si spegne: il fuoco riparte dal primo campo
           if (connect(from, to)) e.currentTarget.parentElement?.querySelector("select")?.focus();
-        }}>Collega</button>
+        }}>{tr("Collega")}</button>
       </div>
 
-      <p className="nb-count">{links.length === 0 ? `Nessun ${one} posato.` : `${many[0].toUpperCase()}${many.slice(1)} posati: ${links.length}`}</p>
-      <ul ref={list} className="nb-list" aria-label={`${many} posati`}>
+      <p className="nb-count">{links.length === 0 ? tr("Nessun {0} posato.", one) : tr("{0} posati: {1}", many[0].toUpperCase() + many.slice(1), links.length)}</p>
+      <ul ref={list} className="nb-list" aria-label={tr("{0} posati", many)}>
         {links.map((l, i) => {
           const m = look(l.material);
           return (
@@ -153,8 +154,8 @@ export function NetworkBoard({ data, links, onChange, disabled = false, config =
               <b>{i + 1}</b>
               {m && <i style={swatch(m)} aria-hidden="true" />}
               <span>{linkName(data, l)}</span>
-              {!disabled && <button type="button" className="gm-btn gm-small" aria-label={`Togli ${i + 1}: ${linkName(data, l)}`}
-                onFocus={() => setHot(i)} onBlur={() => setHot(null)} onClick={() => { refocus.current = i; remove(i); }}>Togli</button>}
+              {!disabled && <button type="button" className="gm-btn gm-small" aria-label={tr("Togli {0}: {1}", i + 1, linkName(data, l))}
+                onFocus={() => setHot(i)} onBlur={() => setHot(null)} onClick={() => { refocus.current = i; remove(i); }}>{tr("Togli")}</button>}
             </li>
           );
         })}

@@ -1,3 +1,4 @@
+import { tr, trKey } from "../text";
 // Tasti personalizzabili. Restano solo nel browser (localStorage): non vengono mai inviati né registrati.
 
 export type Action = "forward" | "back" | "left" | "right" | "pause";
@@ -95,17 +96,17 @@ const NAMES: Record<string, string> = {
   ArrowDown: "↓",
   ArrowLeft: "←",
   ArrowRight: "→",
-  Space: "Spazio",
+  Space: trKey("Spazio"),
   Tab: "Tab",
-  Enter: "Invio",
+  Enter: trKey("Invio"),
   Escape: "Esc",
   Backspace: "Backspace",
-  ShiftLeft: "Maiusc sx",
-  ShiftRight: "Maiusc dx",
-  ControlLeft: "Ctrl sx",
-  ControlRight: "Ctrl dx",
-  AltLeft: "Alt sx",
-  AltRight: "Alt dx",
+  ShiftLeft: trKey("Maiusc sx"),
+  ShiftRight: trKey("Maiusc dx"),
+  ControlLeft: trKey("Ctrl sx"),
+  ControlRight: trKey("Ctrl dx"),
+  AltLeft: trKey("Alt sx"),
+  AltRight: trKey("Alt dx"),
   Minus: "-",
   Equal: "=",
   Comma: ",",
@@ -115,7 +116,7 @@ const NAMES: Record<string, string> = {
 
 export function keyLabel(code: string): string {
   if (!code) return "-";
-  if (NAMES[code]) return NAMES[code];
+  if (NAMES[code]) return tr(NAMES[code]);
   if (/^Key[A-Z]$/.test(code)) return code.slice(3);
   if (/^Digit\d$/.test(code)) return code.slice(5);
   if (/^Numpad\d$/.test(code)) return "Num " + code.slice(6);

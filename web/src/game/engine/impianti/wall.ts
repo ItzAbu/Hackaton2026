@@ -1,6 +1,7 @@
 // Misure della parete di montaggio (docs/proposte/impianti.md). Metri, dal centro della parete: x verso destra, y dal pavimento, z = 0 sul pannello.
 import type { NetworkData, NetworkLink, NetworkNode, NetworkSystem } from "../../../types/api";
 import type { NetworkTarget } from "../../contracts";
+import { tr } from "../../text";
 
 export const WALL = { w: 3.2, h: 2.3 };
 /** faccia del pannello nel sistema della prop (il retro sta a -0.15) */
@@ -70,9 +71,9 @@ export const componentPlates = (n: NetworkNode): Plate[] => [namePlate(n), ...te
 
 /** Al posto dei componenti che stanno nella stanza, un cartellino dice dove cercarli. */
 export const notePlates = ({ nodes }: Pick<NetworkData, "nodes">): Plate[] => nodes.flatMap((n) => (n.place
-  ? [{ text: `${n.label}: ${n.place.surface === "ceiling" ? "sul soffitto" : "su una parete"}`, x: n.x, y: n.y, z: 0.004, w: 0.46, h: 0.13 }] : []));
+  ? [{ text: `${n.label}: ${n.place.surface === "ceiling" ? tr("sul soffitto") : tr("su una parete")}`, x: n.x, y: n.y, z: 0.004, w: 0.46, h: 0.13 }] : []));
 
-const leverPlates = (n: NetworkNode): Plate[] => [["ACCESO", 0.122], ["SPENTO", -0.122]].map(([text, y]) => (
+const leverPlates = (n: NetworkNode): Plate[] => [[tr("ACCESO"), 0.122], [tr("SPENTO"), -0.122]].map(([text, y]) => (
   { text: `${text}`, x: n.x + LEVER.x, y: n.y + LEVER.y + Number(y), z: 0.09, w: 0.11, h: 0.03, dark: true }));
 
 export const plates = (data: NetworkData): Plate[] => [

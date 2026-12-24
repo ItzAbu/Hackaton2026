@@ -1,3 +1,4 @@
+import { tr } from "../game/text";
 /** Telefono in verticale: il gioco va in orizzontale. Visibile solo con CSS (media query in game.css), niente JS. */
 export function RotateHint() {
   return (
@@ -6,7 +7,7 @@ export function RotateHint() {
         <rect x="22" y="6" width="28" height="48" rx="4" stroke="var(--se-ink)" />
         <path d="M10 60 A 30 30 0 0 0 62 60 M58 52 L62 62 L52 62" stroke="var(--se-blue)" />
       </svg>
-      <h1>Ruota il telefono in orizzontale</h1>
+      <h1>{tr("Ruota il telefono in orizzontale")}</h1>
     </div>
   );
 }

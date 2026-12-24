@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { tr } from "../text";
 
 // Evidenziazione sintassi minimale, fatta a mano, valida per i linguaggi comuni:
 // commenti, stringhe, numeri, parole chiave. Regex lineari (nessun backtracking annidato),
@@ -95,7 +96,7 @@ export function LangLabel({ language }: { language: string | null }) {
 }
 
 /** Blocco di codice a sola lettura con numeri di riga. */
-export function CodeBlock({ code, label = "Codice", language = null }: { code: string[]; label?: string; language?: string | null }) {
+export function CodeBlock({ code, label = tr("Codice"), language = null }: { code: string[]; label?: string; language?: string | null }) {
   return (
     <div>
       <LangLabel language={language} />

@@ -423,3 +423,7 @@ File: web/src/game, web/src/candidate, web/src/services/mock/sistemista, server/
 ## 2026-12-24 12:48 - cervello
 Il primo minuto del candidato: istruzioni che si aprono in cima, regole in quattro punti, prova dei comandi con la porta da attraversare, sintesi prima dell'informativa.
 File: web/src/candidate
+
+## 2026-12-24 13:52 - cervello
+Demo pubblica tutta in inglese quando la pagina è in inglese: gioco, istruzioni, impianti, rete, pausa, questionario. Nella demo niente regola dei 30 secondi.
+File: web/src/game/text.ts, web/src/game/en.ts, web/src/candidate

@@ -2,6 +2,7 @@ import { useId, useState, type KeyboardEvent, type Ref } from "react";
 import type { NetworkConfig, NetworkData, NetworkField } from "../../../types/api";
 import { fieldError, maskOf, setField, shownFields, valueOf } from "./config";
 import { nodeName } from "./links";
+import { tr } from "../../text";
 
 const prefixLabel = (p: string) => `/${p} ${maskOf(+p)}`;
 const PREFIXES = Array.from({ length: 23 }, (_, i) => String(i + 8));
@@ -11,7 +12,7 @@ function choices({ kind, options, value }: NetworkField): { id: string; label: s
   if (kind === "choice") return options ?? [];
   if (kind !== "prefix") return undefined;
   const all = value && !PREFIXES.includes(value) ? [value, ...PREFIXES] : PREFIXES;
-  return [...(value ? [] : [{ id: "", label: "- scegli -" }]), ...all.map((id) => ({ id, label: prefixLabel(id) }))];
+  return [...(value ? [] : [{ id: "", label: tr("- scegli -") }]), ...all.map((id) => ({ id, label: prefixLabel(id) }))];
 }
 
 /** Scheda di un apparato: si sceglie dall'elenco o toccandolo nello schema. */
@@ -37,14 +38,14 @@ export function DeviceCard({ data, config, device, onDevice, onChange, disabled,
   };
 
   return (
-    <div ref={ref} tabIndex={-1} role="group" aria-label={node ? `Configurazione di ${nodeName(data, node)}` : "Configurazione"} className="nb-card" onKeyDown={onKeyDown}>
-      <label className="nb-field">Apparato da configurare
+    <div ref={ref} tabIndex={-1} role="group" aria-label={node ? tr("Configurazione di {0}", nodeName(data, node)) : tr("Configurazione")} className="nb-card" onKeyDown={onKeyDown}>
+      <label className="nb-field">{tr("Apparato da configurare")}
         <select value={node?.id ?? ""} onChange={(e) => onDevice(e.target.value)}>
-          <option value="">- scegli -</option>
+          <option value="">{tr("- scegli -")}</option>
           {nodes.map((n) => <option key={n.id} value={n.id}>{nodeName(data, n)}</option>)}
         </select>
       </label>
-      {fixed && <p>Già configurato: puoi leggerlo, non cambiarlo.</p>}
+      {fixed && <p>{tr("Già configurato: puoi leggerlo, non cambiarlo.")}</p>}
       {node && (
         <div className={`nb-fields${fields.every((f) => f.kind === "vlan") ? " nb-ports" : ""}`}>
           {fields.map((f) => (
@@ -77,7 +78,7 @@ function Field({ id, field: f, value, disabled, typing, onTyping, alone, onChang
               // le tastiere numeriche italiane del telefono hanno la virgola al posto del punto
               onChange={(e) => { onTyping(true); onChange(e.target.value.replace(/\s/g, "").replace(/,/g, ".").toLowerCase()); }} />
           )}
-      {error ? <p id={note} role="alert" className="nb-err">{error}</p> : note && <p id={note}>Già configurato</p>}
+      {error ? <p id={note} role="alert" className="nb-err">{error}</p> : note && <p id={note}>{tr("Già configurato")}</p>}
     </div>
   );
 }

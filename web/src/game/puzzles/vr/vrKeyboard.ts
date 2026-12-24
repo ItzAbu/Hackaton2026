@@ -1,3 +1,4 @@
+import { trKey } from "../../text";
 /** Tastiera 3D minima per scrivere codice nel visore. Logica pura, senza DOM né three.js. */
 
 export interface KbState { text: string; caret: number; shift: boolean }
@@ -12,8 +13,8 @@ export const KB_CHARS: readonly (readonly [string, string])[] = [
 
 /** Tasti speciali (ultima riga): nome e scritta. */
 export const KB_SPECIAL = [
-  ["shift", "Maiusc"], ["space", "Spazio"], ["left", "←"], ["right", "→"],
-  ["del", "Canc"], ["done", "Fine"], ["cancel", "Annulla"],
+  ["shift", trKey("Maiusc")], ["space", trKey("Spazio")], ["left", "←"], ["right", "→"],
+  ["del", trKey("Canc")], ["done", trKey("Fine")], ["cancel", trKey("Annulla")],
 ] as const;
 
 export const createKb = (text: string): KbState => ({ text, caret: text.length, shift: false });
