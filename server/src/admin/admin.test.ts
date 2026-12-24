@@ -1,11 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../app.js";
 import { signToken } from "../auth/plugin.js";
+import { config } from "../config.js";
 import { prisma } from "../db/client.js";
-import { roleRoomIds } from "../rooms/catalog.js";
+import { getRoom, roleRoomIds } from "../rooms/catalog.js";
 import { adminRoutes } from "./routes.js";
 
 const suffix = `${Date.now()}adm`;
+// Due enigmi di una stanza del catalogo che nessun altro test di questo file usa
+const puzzleMetaIds = getRoom(roleRoomIds("sviluppatore")[0]!)!.puzzles.map((p) => p.id);
 const SECRET_NAME = "Zeffirino Segretissimo";
 const SECRET_EMAIL = `zeffirino-${suffix}@example.com`;
 let app: Awaited<ReturnType<typeof buildApp>>;
@@ -138,6 +141,63 @@ describe("amministrazione", () => {
     const all = (await get("/api/admin/reviews?rating=4", adminAuth)).json();
     expect(all.reviews.some((r: any) => r.authorLabel === `Azienda ${suffix}`)).toBe(true);
     expect(all.summary.distribution["4"]).toBe(all.summary.count);
+  });
+
+  // Crea `n` partite chiuse dell'azienda `owner` con lo stesso enigma visto e non risolto
+  const play = async (owner: string, tag: string, n: number, puzzleId: string) => {
+    for (let i = 0; i < n; i++) {
+      const at = new Date();
+      await prisma.candidate.create({
+        data: {
+          companyId: owner, name: "P", email: `${tag}${i}-${suffix}@example.com`, inviteToken: `${tag}-${suffix}-${i}`, inviteExpiresAt: at,
+          session: {
+            create: {
+              roomId: "dev-1", consentVersion: "v", consentedAt: at, startedAt: at, finishedAt: at, endReason: "finished",
+              puzzles: { create: { puzzleId, wrongAttempts: 2, hintsUsed: 1 } },
+            },
+          },
+        },
+      });
+    }
+  };
+  const overview = async () => (await get("/api/admin/overview", adminAuth)).json();
+
+  it("la demo pubblica non entra nei numeri e si conta a parte", async () => {
+    const original = config.demoCompanyEmail;
+    config.demoCompanyEmail = `adm-${suffix}-demo@example.com`;
+    try {
+      const start = await overview(); // l'azienda della demo non esiste ancora
+      expect(start.demo).toEqual({ started24h: 0 });
+      const demo = await prisma.company.create({ data: { name: "Demo", email: config.demoCompanyEmail, passwordHash: "x" } });
+      await play(demo.id, "demo", 5, puzzleMetaIds[1]!);
+      const end = await overview();
+      expect(end.demo).toEqual({ started24h: 5 });
+      for (const k of ["totals", "series", "devices", "rooms", "avgScorePct", "avgDurationSec", "puzzlesToReview"]) {
+        expect(end[k]).toEqual(start[k]);
+      }
+    } finally {
+      await prisma.company.deleteMany({ where: { email: config.demoCompanyEmail } });
+      config.demoCompanyEmail = original;
+    }
+  });
+
+  it("prove interrotte contate a parte; enigma da rivedere solo da 5 partite", async () => {
+    const id = puzzleMetaIds[0]!;
+    const find = (o: any) => o.puzzlesToReview.find((p: any) => p.puzzleId === id);
+    const start = await overview();
+    await play(companyId, "few", 4, id);
+    const four = await overview();
+    // Stanza dev-1 lasciata a metà: interrotte, non concluse
+    expect(four.totals.interrupted - start.totals.interrupted).toBe(4);
+    expect(four.totals.completed).toBe(start.totals.completed);
+    if (!find(start)) expect(find(four)).toBeUndefined();
+    await play(companyId, "fifth", 1, id);
+    const five = await overview();
+    expect(find(five)).toMatchObject({ seen: expect.any(Number), solvedRate: expect.any(Number), title: expect.any(String), room: expect.any(String) });
+    expect(five.puzzlesToReview.length).toBeLessThanOrEqual(15);
+    expect(Object.keys(find(five)).sort()).toEqual(["avgHints", "avgWrong", "puzzleId", "room", "seen", "solvedRate", "title"]);
+    expect(JSON.stringify(five.puzzlesToReview)).not.toContain(suffix);
+    await prisma.candidate.deleteMany({ where: { companyId, name: "P" } });
   });
 
   it("nessun dato personale dei candidati nelle risposte", async () => {

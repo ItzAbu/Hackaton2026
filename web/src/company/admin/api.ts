@@ -32,7 +32,7 @@ export interface RoomStat {
   avgScorePct: number | null;
 }
 export interface Overview {
-  totals: { pendingCompanyRequests?: number; companies: number; candidateAccounts: number; invites: number; started: number; completed: number; reviews: number };
+  totals: { pendingCompanyRequests?: number; companies: number; candidateAccounts: number; invites: number; started: number; completed: number; interrupted: number; reviews: number };
   rates: { startRate: number | null; completionRate: number | null };
   avgDurationSec: number | null;
   avgScorePct: number | null;
@@ -42,6 +42,17 @@ export interface Overview {
   ratings: { company: { count: number; avg: number | null }; candidate: { count: number; avg: number | null } };
   /** Medie 1-5 del questionario finale; null sotto le 5 risposte. */
   feedback: { count: number; clarity: number; difficulty: number; controls: number } | null;
+  demo: { started24h: number };
+  puzzlesToReview: PuzzleStat[];
+}
+export interface PuzzleStat {
+  puzzleId: string;
+  title: string;
+  room: string;
+  seen: number;
+  solvedRate: number;
+  avgWrong: number;
+  avgHints: number;
 }
 export type RequestStatus = "pending" | "approved" | "rejected";
 export interface AdminCompanyRequest {

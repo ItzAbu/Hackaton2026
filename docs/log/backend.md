@@ -479,3 +479,7 @@ File: server/src/rooms/demo/en.ts, server/src/routes/play.ts, server/src/service
 ## 2026-12-24 12:28 - cervello
 Punteggio sul totale di tutte le stanze del gioco, anche mai aperte: chi esce prima non arriva più al 100%. Nuovo stato 'interrotta' in elenco, confronto, report, panoramica, CSV e admin.
 File: server/src/services/results.ts, server/src/routes, web/src/company
+
+## 2026-12-24 12:38 - cervello
+Admin: numeri senza la demo pubblica, prove interrotte a parte, elenco degli enigmi da rivedere da 5 partite in su.
+File: server/src/admin, web/src/company/admin

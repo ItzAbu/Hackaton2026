@@ -80,7 +80,7 @@ Proposta del team backend del 17/12/2026: **da confermare con il frontend** (reg
 | Inviti cancellati (`DeletedInvite`): hash SHA-256 del token d'invito e data di cancellazione | calcolati dal server quando l'azienda cancella un candidato | dire a chi apre il vecchio link che i suoi dati sono stati cancellati | 180 giorni |
 
 - Il candidato nel portale vede lo stato dei suoi inviti, **non** punteggi né metriche.
-- L'amministratore (gestore della piattaforma) vede numeri aggregati, l'anagrafica delle aziende clienti e l'elenco dei candidati di tutte le aziende (nome, email, azienda, stato, livello, punteggio in percentuale), per gestire il servizio e rispondere alle richieste di cancellazione. Decisione dell'utente del 17/12/2026. Non vede gli eventi né il dettaglio delle metriche. Le recensioni dei candidati restano senza nome.
+- L'amministratore (gestore della piattaforma) vede numeri aggregati, l'anagrafica delle aziende clienti e l'elenco dei candidati di tutte le aziende (nome, email, azienda, stato, livello, punteggio in percentuale), per gestire il servizio e rispondere alle richieste di cancellazione. Decisione dell'utente del 17/12/2026. Non vede gli eventi né il dettaglio delle metriche. Vede anche medie per enigma, senza candidati, da 5 partite in su, per correggere gli enigmi. Le recensioni dei candidati restano senza nome.
 - Il testo delle recensioni non si usa per valutare nessuno.
 
 ## Guida agentica "Guida" (23/12/2026, decisione dell'utente: via libera al piano della gara)

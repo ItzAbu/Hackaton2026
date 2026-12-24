@@ -5,7 +5,7 @@ import type { Prisma } from "@prisma/client";
 import { isClosed } from "../auth/password.js";
 import { config } from "../config.js";
 import { prisma } from "../db/client.js";
-import { ROLES, getRoom, roleRoomIds } from "../rooms/catalog.js";
+import { ROLES, getRoom, puzzleMeta, roleRoomIds } from "../rooms/catalog.js";
 import { isLegacySession } from "../services/game.js";
 import { endedEarlyWhere, gameResult } from "../services/results.js";
 
@@ -13,6 +13,9 @@ const DAY = 24 * 60 * 60 * 1000;
 // Il punteggio medio si calcola al massimo sulle ultime 2000 sessioni concluse (costo limitato).
 export const SCORE_SAMPLE_LIMIT = 2000;
 const MAX_COMPANIES = 500;
+// Enigmi da rivedere: sotto le 5 partite la media non dice nulla e può far riconoscere qualcuno
+const MIN_PUZZLE_PLAYS = 5;
+const PUZZLES_TO_REVIEW = 15;
 
 export interface SeriesPoint {
   date: string;
@@ -76,7 +79,7 @@ async function seriesFor(days: number, scope: Scope, withCompanies: boolean): Pr
   const series = emptySeries(days);
   const candidateScope = scope.candidate ?? {};
   const [companies, invites, started, completed] = await Promise.all([
-    withCompanies ? prisma.company.findMany({ where: { createdAt: { gte: from } }, select: { createdAt: true } }) : [],
+    withCompanies ? prisma.company.findMany({ where: { email: notDemo(), createdAt: { gte: from } }, select: { createdAt: true } }) : [],
     prisma.candidate.findMany({ where: { ...candidateScope, createdAt: { gte: from } }, select: { createdAt: true } }),
     prisma.session.findMany({ where: { ...scope, startedAt: { gte: from } }, select: { startedAt: true } }),
     prisma.session.findMany({
@@ -162,9 +165,9 @@ async function roomsFor(scope: Scope, roomScore: (id: string) => number | null):
 }
 
 /** Dispositivi dalle sole sessioni avviate nel periodo, usando l'ultimo evento session_meta di ciascuna. */
-async function deviceCounts(days: number) {
+async function deviceCounts(days: number, scope: Scope) {
   const events = await prisma.event.findMany({
-    where: { type: "session_meta", session: { startedAt: { gte: periodStart(days) } } },
+    where: { type: "session_meta", session: { ...scope, startedAt: { gte: periodStart(days) } } },
     orderBy: { t: "asc" },
     select: { sessionId: true, data: true },
   });
@@ -179,7 +182,7 @@ async function deviceCounts(days: number) {
     }
     last.set(e.sessionId, device);
   }
-  const startedCount = await prisma.session.count({ where: { startedAt: { gte: periodStart(days) } } });
+  const startedCount = await prisma.session.count({ where: { ...scope, startedAt: { gte: periodStart(days) } } });
   const out = { desktop: 0, mobile: 0, tablet: 0, unknown: 0 };
   for (const d of last.values()) {
     if (d === "desktop" || d === "mobile" || d === "tablet") out[d]++;
@@ -191,30 +194,74 @@ async function deviceCounts(days: number) {
 
 /** Medie del questionario finale: sotto le 5 risposte non si mostra nulla, nemmeno quante sono (docs/dati.md). */
 const MIN_FEEDBACK = 5;
-async function feedbackAverages() {
-  const { _count, _avg } = await prisma.feedback.aggregate({ _count: { _all: true }, _avg: { clarity: true, difficulty: true, controls: true } });
+async function feedbackAverages(scope: Scope) {
+  const { _count, _avg } = await prisma.feedback.aggregate({ where: { session: scope }, _count: { _all: true }, _avg: { clarity: true, difficulty: true, controls: true } });
   if (_count._all < MIN_FEEDBACK) return null;
   return { count: _count._all, clarity: r2(_avg.clarity!), difficulty: r2(_avg.difficulty!), controls: r2(_avg.controls!) };
 }
 
+/**
+ * Enigmi meno risolti, su tutte le partite chiuse: solo medie, senza candidati né aziende.
+ * Le stanze scritte dalle aziende restano fuori: i titoli sono loro.
+ */
+async function puzzlesToReview(scope: Scope) {
+  const groups = await prisma.puzzleState.groupBy({
+    by: ["puzzleId"],
+    where: { session: { ...scope, finishedAt: { not: null } } },
+    _count: { _all: true, solvedAt: true },
+    _avg: { wrongAttempts: true, hintsUsed: true },
+  });
+  return groups
+    .flatMap((g) => {
+      const meta = puzzleMeta(g.puzzleId);
+      const room = meta && getRoom(meta.roomId);
+      if (!meta || !room || room.companyId || g._count._all < MIN_PUZZLE_PLAYS) return [];
+      return [{
+        puzzleId: g.puzzleId,
+        title: meta.title,
+        room: room.title,
+        seen: g._count._all,
+        solvedRate: ratio(g._count.solvedAt, g._count._all),
+        avgWrong: r2(g._avg.wrongAttempts ?? 0),
+        avgHints: r2(g._avg.hintsUsed ?? 0),
+      }];
+    })
+    .sort((a, b) => a.solvedRate - b.solvedRate || b.seen - a.seen)
+    .slice(0, PUZZLES_TO_REVIEW);
+}
+
+// Filtro per email: vale anche quando l'azienda della demo non esiste ancora
+const notDemo = () => ({ not: config.demoCompanyEmail });
+
 export async function getOverview(days: number) {
-  const [companies, accounts, invites, started, completed, reviewGroups, pendingCompanyRequests] = await Promise.all([
-    prisma.company.count(),
+  const scope: Scope = { candidate: { company: { email: notDemo() } } };
+  const demoScope: Scope = { candidate: { company: { email: config.demoCompanyEmail } } };
+  const [companies, accounts, invites, started, completed, interrupted, demoStarted, reviewGroups, pendingCompanyRequests] = await Promise.all([
+    prisma.company.count({ where: { email: notDemo() } }),
     prisma.candidateAccount.count(),
-    prisma.candidate.count(),
-    prisma.session.count({ where: { startedAt: { not: null } } }),
-    prisma.session.count({ where: completedWhere({}) }),
+    prisma.candidate.count({ where: scope.candidate }),
+    prisma.session.count({ where: { ...scope, startedAt: { not: null } } }),
+    prisma.session.count({ where: completedWhere(scope) }),
+    prisma.session.count({ where: { ...closedWhere(scope), ...endedEarlyWhere } }),
+    // La pulizia della demo cancella le partite vecchie: ha senso solo il conto delle ultime 24 ore
+    prisma.session.count({ where: { ...demoScope, startedAt: { gte: new Date(Date.now() - DAY) } } }),
     prisma.review.groupBy({ by: ["authorType"], _count: { _all: true }, _avg: { rating: true } }),
     prisma.companyRequest.count({ where: { status: "pending" } }),
   ]);
-  const [series, averages, devices, feedback] = await Promise.all([seriesFor(days, {}, true), completedAverages({}), deviceCounts(days), feedbackAverages()]);
-  const rooms = await roomsFor({}, averages.roomScore);
+  const [series, averages, devices, feedback, puzzles] = await Promise.all([
+    seriesFor(days, scope, true),
+    completedAverages(scope),
+    deviceCounts(days, scope),
+    feedbackAverages(scope),
+    puzzlesToReview(scope),
+  ]);
+  const rooms = await roomsFor(scope, averages.roomScore);
   const rating = (type: string) => {
     const g = reviewGroups.find((x) => x.authorType === type);
     return { count: g?._count._all ?? 0, avg: g?._avg.rating != null ? r2(g._avg.rating) : null };
   };
   return {
-    totals: { companies, candidateAccounts: accounts, invites, started, completed, reviews: reviewGroups.reduce((s, g) => s + g._count._all, 0), pendingCompanyRequests },
+    totals: { companies, candidateAccounts: accounts, invites, started, completed, interrupted, reviews: reviewGroups.reduce((s, g) => s + g._count._all, 0), pendingCompanyRequests },
     rates: { startRate: ratio(started, invites), completionRate: ratio(completed, started) },
     avgDurationSec: averages.avgDurationSec,
     avgScorePct: averages.avgScorePct,
@@ -223,6 +270,8 @@ export async function getOverview(days: number) {
     rooms,
     ratings: { company: rating("company"), candidate: rating("candidate") },
     feedback,
+    demo: { started24h: demoStarted },
+    puzzlesToReview: puzzles,
   };
 }
 

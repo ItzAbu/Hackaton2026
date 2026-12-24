@@ -121,7 +121,7 @@ mai dalla pagina. L'amministratore vede **dati aggregati e anagrafica delle azie
 ### GET /api/admin/overview?days=30 (days 7-365, default 30)
 ```json
 {
-  "totals": { "companies": 12, "candidateAccounts": 40, "invites": 310, "started": 250, "completed": 201, "reviews": 18 },
+  "totals": { "companies": 12, "candidateAccounts": 40, "invites": 310, "started": 250, "completed": 201, "interrupted": 12, "reviews": 18 },
   "rates": { "startRate": 0.81, "completionRate": 0.8 },
   "avgDurationSec": 845,
   "avgScorePct": 0.62,
@@ -129,9 +129,13 @@ mai dalla pagina. L'amministratore vede **dati aggregati e anagrafica delle azie
   "devices": { "desktop": 180, "mobile": 15, "tablet": 6, "unknown": 49 },
   "rooms": [ { "roomId": "dev-1", "title": "...", "started": 250, "completed": 201, "avgScorePct": 0.62 } ],
   "ratings": { "company": { "count": 8, "avg": 4.4 }, "candidate": { "count": 10, "avg": 4.1 } },
-  "feedback": { "count": 12, "clarity": 4.2, "difficulty": 3.1, "controls": 4.4 }
+  "feedback": { "count": 12, "clarity": 4.2, "difficulty": 3.1, "controls": 4.4 },
+  "demo": { "started24h": 7 },
+  "puzzlesToReview": [ { "puzzleId": "...", "title": "...", "room": "...", "seen": 24, "solvedRate": 0.25, "avgWrong": 2.1, "avgHints": 1.3 } ]
 }
 ```
+Tutti i numeri escludono l'azienda della demo pubblica (`DEMO_COMPANY_EMAIL`), contata solo in `demo.started24h`. `interrupted`: prove chiuse dal candidato prima della fine, fuori da `completed`. Totali, stanze ed enigmi sono di sempre; `days` cambia solo `series` e `devices`.
+`puzzlesToReview`: i 15 enigmi meno risolti tra quelli visti in almeno 5 partite chiuse, senza le stanze scritte dalle aziende.
 `feedback`: medie del questionario finale su tutte le partite, voti 1-5; `null` con meno di 5 risposte.
 `series` ha un elemento per ogni giorno del periodo (anche a zero). `avgScorePct` è la media di punti/massimo sulle sessioni concluse (`null` se nessuna).
 

@@ -21,6 +21,8 @@ a.ad-kpi-link { color: inherit; text-decoration: none; }
 .ad-flush { padding: 14px 32px; }
 .ad-flush .co-table tbody tr:hover { background: var(--se-cabinet); }
 .ad-chart { width: 100%; max-width: none; }
+.ad-puzzles tbody th { min-width: 150px; white-space: normal; text-align: left; font-weight: 600; }
+.ad-puzzles tbody th .co-caption { font-weight: 400; }
 
 .ad-hbars { list-style: none; margin: 0; padding: 0; }
 .ad-hbars li { display: grid; grid-template-columns: 96px minmax(0, 1fr) 96px; align-items: center; gap: 12px; padding: 10px 0; }
@@ -72,6 +74,10 @@ a.ad-kpi-link { color: inherit; text-decoration: none; }
   .ad-hbars li { grid-template-columns: 84px minmax(0, 1fr) auto; }
   .ad-review-head time { margin-left: 0; }
   .ad-index a { padding: 11px 0; }
+  /* Enigmi: le 5 colonne stanno nello schermo, senza scorrere */
+  .ad-puzzles { min-width: 0; font-size: .875rem; }
+  .ad-puzzles th, .ad-puzzles td { padding-left: 3px; padding-right: 3px; white-space: normal; }
+  .ad-puzzles tbody th { min-width: 0; padding-left: 0; }
   #ad-main { min-width: 0; }
   #ad-main .co-scroll { contain: inline-size; }
   #ad-main select, #ad-main input:not([type="checkbox"]):not([type="radio"]) { min-height: 44px; }
