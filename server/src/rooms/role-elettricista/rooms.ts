@@ -14,6 +14,9 @@ const F = "marrone|nero|grigio";
 // Punti di fissaggio di el-apprendista: dicono dove, mai che cosa ci va
 const NEAR_BENCH = "Sul muro vicino al banco con il tester, a 1,1 m da terra";
 const LOW = "Sul muro della parete di montaggio, a 0,45 m da terra";
+const BY_DOOR = "Accanto alla porta, a 1,1 m da terra";
+const FAR_END = "In fondo alla stanza, sul muro di fronte alla porta, a 1,1 m da terra";
+const LEFT_LOW = "In basso sul muro della porta, a 0,45 m da terra";
 
 // ---------------------------------------------------------------- Livello 1: Apprendista
 const apprendista: CatalogPuzzle[] = [
@@ -98,10 +101,17 @@ const aiuto: CatalogPuzzle[] = [
     ["Anna", "Bruno", "Carla"], 2),
   // IMPIANTI
   // el-2-20: parallelo: le due L sullo stesso ritorno dell'interruttore, le due N sul neutro, quindi 230 V su ognuna.
-  network(H("el-2-20", 2, "circuiti", "Due lampade, un interruttore", "Un solo interruttore accende insieme due lampade da 230 V. Se una si brucia, l'altra deve restare accesa. Collega a terra tutte e due.", "Le lampade vanno in parallelo: ognuna riceve tutta la tensione.", "Il filo che esce dall'interruttore arriva alla L di entrambe le lampade."), "electric",
-    { q: ["quadro", 0], i: ["interruttore", 5], a: ["lampada", 2, "Lampada A"], b: ["lampada", 3, "Lampada B"] },
-    [["q.L", "i.1", F], ["i.2", "a.L", F], ["a.L", "b.L", F], ["q.N", "a.N", "blu"], ["a.N", "b.N", "blu"], ["q.PE", "a.PE", "giallo-verde"], ["a.PE", "b.PE", "giallo-verde"]],
-    ["marrone", "nero", "blu", "giallo-verde"]),
+  network(H("el-2-20", 2, "circuiti", "Due lampade, un interruttore", "Prima monta i pezzi, poi collegali. Il quadro è già montato. Un solo comando accanto alla porta accende insieme due lampade da 230 V sul soffitto, che restano accese anche quando togli il dito. Se una si brucia, l'altra deve restare accesa. Collega a terra tutte e due. Non servono tutti i pezzi né tutti i punti.", "Le lampade vanno in parallelo: ognuna riceve tutta la tensione.", "Il filo che esce dall'interruttore arriva alla L di entrambe le lampade."), "electric",
+    { q: ["quadro", 0] },
+    [["q.L", "porta.1", F], ["porta.2", "soffitto-a.L", F], ["soffitto-a.L", "soffitto-b.L", F], ["q.N", "soffitto-a.N", "blu"], ["soffitto-a.N", "soffitto-b.N", "blu"], ["q.PE", "soffitto-a.PE", "giallo-verde"], ["soffitto-a.PE", "soffitto-b.PE", "giallo-verde"]],
+    ["marrone", "nero", "blu", "giallo-verde"],
+    {
+      points: {
+        "soffitto-a": ["lampada", 2, "Sul soffitto, dal lato della parete di montaggio"], "soffitto-b": ["lampada", 3, "Sul soffitto, dal lato opposto alla parete di montaggio"],
+        porta: ["interruttore", 5, BY_DOOR], basso: ["", 6, "In basso sul muro di fronte alla porta, a 0,45 m da terra"],
+      },
+      extra: ["pulsante", "presa"],
+    }),
   // el-2-21: fase del quadro su interruttore e presa (sempre in tensione), ritorno solo alla lampada, neutro e terra comuni. La scatola è facoltativa.
   network(H("el-2-21", 2, "circuiti", "La scatola di derivazione", "Una sola linea da 1,5 mm² alimenta una presa da 10 A e una lampada. L'interruttore comanda solo la lampada: la presa resta sempre in tensione. Usa la scatola per unire i fili.", "Dalla scatola la fase va in due posti: alla presa e all'interruttore.", "Neutro e terra arrivano sia alla presa sia alla lampada."), "electric",
     { q: ["quadro", 0], s: ["scatola", 1], l: ["lampada", 3], i: ["interruttore", 5], p: ["presa", 7] },
@@ -137,10 +147,17 @@ const qualificato: CatalogPuzzle[] = [
   // IMPIANTI
   // el-3-20: fase sul comune del deviatore vicino al quadro, due fili tra i morsetti deviati, comune dell'altro verso la lampada.
   // Lampada accesa solo se i due deviatori sono sullo stesso filo: ogni manovra, da una parte o dall'altra, cambia lo stato.
-  network(H("el-3-20", 3, "circuiti", "Luce da due punti", "La lampada del corridoio si comanda da due punti. La fase arriva dal quadro al deviatore dell'ingresso; la lampada è alimentata dal deviatore in fondo. Collega la lampada a terra.", "Il morsetto comune di ogni deviatore guarda verso il quadro o verso la lampada.", "Tra un deviatore e l'altro passano due fili."), "electric",
-    { q: ["quadro", 0], l: ["lampada", 2], a: ["deviatore", 5, "Deviatore ingresso"], b: ["deviatore", 7, "Deviatore in fondo"] },
-    [["q.L", "a.C", F], ["a.1", "b.1", F], ["a.2", "b.2", F], ["b.C", "l.L", F], ["q.N", "l.N", "blu"], ["q.PE", "l.PE", "giallo-verde"]],
-    ["marrone", "nero", "grigio", "blu", "giallo-verde"]),
+  network(H("el-3-20", 3, "circuiti", "Luce da due punti", "Prima monta i pezzi, poi collegali. Il quadro è già montato. La lampada del corridoio va sul soffitto e si comanda da due punti: accanto alla porta e in fondo alla stanza, di fronte. La fase arriva dal quadro al comando accanto alla porta; la lampada è alimentata da quello in fondo. Ogni manovra, da una parte o dall'altra, deve accenderla o spegnerla. Collegala a terra. Non servono tutti i pezzi né tutti i punti.", "Il morsetto comune di ogni deviatore guarda verso il quadro o verso la lampada.", "Tra un deviatore e l'altro passano due fili."), "electric",
+    { q: ["quadro", 0] },
+    [["q.L", "porta.C", F], ["porta.1", "fondo.1", F], ["porta.2", "fondo.2", F], ["fondo.C", "soffitto.L", F], ["q.N", "soffitto.N", "blu"], ["q.PE", "soffitto.PE", "giallo-verde"]],
+    ["marrone", "nero", "grigio", "blu", "giallo-verde"],
+    {
+      points: {
+        soffitto: ["lampada", 2, "Sul soffitto, verso il centro della stanza"], porta: ["deviatore", 5, BY_DOOR],
+        fondo: ["deviatore", 7, FAR_END], basso: ["", 6, LEFT_LOW],
+      },
+      extra: ["interruttore", "pulsante"],
+    }),
   // el-3-21: i due magnetotermici in parallelo sul quadro; a valle le due linee non si toccano (neutri separati). Terra comune in 2,5 mm².
   network(H("el-3-21", 3, "normativa", "Luci e prese separate", "Fai due linee separate, ognuna con il suo magnetotermico: una per la lampada con il suo interruttore, una per la presa. Usa 1,5 mm² solo per la fase e il neutro a valle del magnetotermico luci: tutto il resto, terra compresa, è da 2,5 mm².", "Fase e neutro del quadro arrivano all'ingresso di entrambi i magnetotermici.", "A valle dei magnetotermici i neutri delle due linee non si uniscono."), "electric",
     { q: ["quadro", 0], a: ["magnetotermico", 1, "Magnetotermico luci"], l: ["lampada", 3], i: ["interruttore", 6], b: ["magnetotermico", 5, "Magnetotermico prese"], p: ["presa", 7] },
@@ -180,10 +197,17 @@ const specializzato: CatalogPuzzle[] = [
   // IMPIANTI
   // el-4-20: deviatore → invertitore → deviatore, due fili per tratto. L'invertitore scambia i due fili (1-3 e 2-4, oppure 1-4 e 2-3),
   // quindi anche lui cambia lo stato a ogni manovra. Il lato dei morsetti è scritto nel testo: girato al contrario funzionerebbe lo stesso.
-  network(H("el-4-20", 4, "circuiti", "Luce da tre punti", "La luce del corridoio si comanda da tre punti: deviatore all'ingresso, invertitore a metà, deviatore in fondo. La fase arriva dal quadro all'ingresso, la lampada è alimentata dal fondo. Sull'invertitore, 1 e 2 sono il lato dell'ingresso, 3 e 4 il lato del fondo.", "Tra un comando e il successivo passano sempre due fili.", "I comuni dei deviatori vanno solo al quadro e alla lampada."), "electric",
-    { q: ["quadro", 0], l: ["lampada", 3], a: ["deviatore", 4, "Deviatore ingresso"], x: ["invertitore", 5], b: ["deviatore", 7, "Deviatore in fondo"] },
-    [["q.L", "a.C", F], ["a.1", "x.1", F], ["a.2", "x.2", F], ["x.3", "b.1", F], ["x.4", "b.2", F], ["b.C", "l.L", F], ["q.N", "l.N", "blu"], ["q.PE", "l.PE", "giallo-verde"]],
-    ["marrone", "nero", "grigio", "blu", "giallo-verde"]),
+  network(H("el-4-20", 4, "circuiti", "Luce da tre punti", "Prima monta i pezzi, poi collegali. Il quadro è già montato. La lampada del corridoio va sul soffitto e si comanda da tre punti: accanto alla porta, a metà stanza e in fondo, di fronte alla porta. La fase arriva dal quadro al comando accanto alla porta, la lampada è alimentata da quello in fondo. Sul comando a metà, 1 e 2 sono il lato della porta, 3 e 4 il lato del fondo. Collega la lampada a terra. Non servono tutti i pezzi né tutti i punti.", "Tra un comando e il successivo passano sempre due fili.", "I comuni dei deviatori vanno solo al quadro e alla lampada."), "electric",
+    { q: ["quadro", 0] },
+    [["q.L", "porta.C", F], ["porta.1", "meta.1", F], ["porta.2", "meta.2", F], ["meta.3", "fondo.1", F], ["meta.4", "fondo.2", F], ["fondo.C", "soffitto.L", F], ["q.N", "soffitto.N", "blu"], ["q.PE", "soffitto.PE", "giallo-verde"]],
+    ["marrone", "nero", "grigio", "blu", "giallo-verde"],
+    {
+      points: {
+        soffitto: ["lampada", 3, "Sul soffitto, verso il centro della stanza"], porta: ["deviatore", 4, BY_DOOR],
+        meta: ["invertitore", 5, "A metà stanza, sul muro alla destra di chi guarda la porta, a 1,1 m da terra"], fondo: ["deviatore", 7, FAR_END], basso: ["", 6, LEFT_LOW],
+      },
+      extra: ["interruttore"],
+    }),
   // el-4-21: pulsanti in parallelo tra fase e bobina, altro capo della bobina al neutro; contatto tra fase e lampada.
   network(H("el-4-21", 4, "circuiti", "La luce delle scale", "La luce delle scale si comanda con due pulsanti e un relè passo-passo con bobina a 230 V: ogni pressione, da un pulsante o dall'altro, la accende o la spegne. Pulsanti e contatto del relè interrompono la fase. Collega la lampada a terra.", "I due pulsanti sono in parallelo: basta premerne uno per alimentare la bobina.", "La bobina sta tra i pulsanti e il neutro, il contatto tra la fase e la lampada."), "electric",
     { q: ["quadro", 0], k: ["rele", 1, "Relè passo-passo"], l: ["lampada", 3], a: ["pulsante", 5, "Pulsante piano terra"], b: ["pulsante", 6, "Pulsante primo piano"] },
@@ -267,6 +291,16 @@ const DEFS: CatalogRoom[] = [
   {
     id: "el-aiuto", level: 2, title: "Aiuto elettricista", layout: "cantiere-openspace", role: "elettricista", timeLimitSec: 480, pick: 3,
     skills: ["circuiti", "calcolo", "sicurezza", "logica"], pool: aiuto,
+    // porta a nord, parete di montaggio a est: comandi e prese a qualche passo, lampade ai due lati della stanza
+    places: {
+      lampada: [{ surface: "ceiling", x: 2.5, y: 0 }],
+      interruttore: [{ surface: "north", x: 1.2, y: 1.1 }],
+      presa: [{ surface: "south", x: -3, y: 0.45 }],
+      "soffitto-a": [{ surface: "ceiling", x: 2.5, y: 0 }],
+      "soffitto-b": [{ surface: "ceiling", x: -2.5, y: 0 }],
+      porta: [{ surface: "north", x: 1.2, y: 1.1 }],
+      basso: [{ surface: "south", x: -3, y: 0.45 }],
+    },
     props: [
       slot({ id: "quadro-piano", type: "electrical-panel", position: [-6.85, 0, -1.5], rotationY: W, label: "Quadro di piano" }),
       slot({ id: "banco-multimetro", type: "workbench", position: [6.4, 0, -2], rotationY: E, label: "Banco con il multimetro" }),
@@ -274,13 +308,22 @@ const DEFS: CatalogRoom[] = [
       ...installWall(6.85, 0.55, E),
       { id: "bobina", type: "cable-reel", position: [-4.5, 0, -4.4], label: "Bobina di cavo" },
       { id: "scala", type: "ladder", position: [5, 0, -4.3], label: "Scala" },
-      { id: "scrivania-cantiere", type: "desk", position: [5.5, 0, 3], rotationY: E, label: "Scrivania del capocantiere" },
+      { id: "scrivania-cantiere", type: "desk", position: [-2.5, 0, 4.45], rotationY: Math.PI, label: "Scrivania del capocantiere" },
       door(10),
     ],
   },
   {
     id: "el-qualificato", level: 3, title: "Elettricista qualificato", layout: "cantiere-riunioni", role: "elettricista", timeLimitSec: 600, pick: 4,
     skills: ["normativa", "sicurezza", "circuiti", "calcolo", "logica"], pool: qualificato,
+    places: {
+      lampada: [{ surface: "ceiling", x: 1, y: 0.4 }],
+      interruttore: [{ surface: "north", x: 1.2, y: 1.1 }],
+      presa: [{ surface: "north", x: -1.5, y: 0.45 }],
+      soffitto: [{ surface: "ceiling", x: 1, y: 0.4 }],
+      porta: [{ surface: "north", x: 1.2, y: 1.1 }],
+      fondo: [{ surface: "south", x: 3, y: 1.1 }],
+      basso: [{ surface: "north", x: -1.5, y: 0.45 }],
+    },
     props: [
       slot({ id: "quadro-sala", type: "electrical-panel", position: [-4.85, 0, -1.5], rotationY: W, label: "Quadro della sala" }),
       slot({ id: "tavolo-progetti", type: "blueprint-table", position: [4.4, 0, -1.6], rotationY: E, label: "Tavolo con i progetti" }),
@@ -295,6 +338,15 @@ const DEFS: CatalogRoom[] = [
   {
     id: "el-specializzato", level: 4, title: "Elettricista specializzato", layout: "cantiere-locale-tecnico", role: "elettricista", timeLimitSec: 720, pick: 4,
     skills: ["sicurezza", "diagnosi", "calcolo", "circuiti", "normativa", "logica"], pool: specializzato,
+    places: {
+      lampada: [{ surface: "ceiling", x: 0.8, y: 0 }],
+      pulsante: [{ surface: "north", x: 1.2, y: 1.1 }, { surface: "south", x: 3, y: 1.1 }],
+      soffitto: [{ surface: "ceiling", x: 0.8, y: 0 }],
+      porta: [{ surface: "north", x: 1.2, y: 1.1 }],
+      meta: [{ surface: "east", x: -0.3, y: 1.1 }],
+      fondo: [{ surface: "south", x: 3, y: 1.1 }],
+      basso: [{ surface: "north", x: -1.8, y: 0.45 }],
+    },
     props: [
       slot({ id: "quadro-a", type: "electrical-panel", position: [-5.85, 0, -2.5], rotationY: W, label: "Quadro generale A" }),
       slot({ id: "quadro-b", type: "electrical-panel", position: [-5.85, 0, 1.5], rotationY: W, label: "Quadro di distribuzione B" }),

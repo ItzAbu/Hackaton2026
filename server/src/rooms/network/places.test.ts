@@ -1,8 +1,8 @@
-// Posti dei componenti su pareti e soffitto (stanza el-apprendista). Il layout del web è solo letto: se manca, la geometria si salta.
+// Posti dei componenti su pareti e soffitto (stanze dell'elettricista). Il layout del web è solo letto: se manca, la geometria si salta.
 import { existsSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { evaluatePuzzle } from "../answer.js";
-import { getRoom, toPublicRoom } from "../catalog.js";
+import { getRoom, roleRoomIds, toPublicRoom } from "../catalog.js";
 import type { NetworkMount, NetworkNode, NetworkPiece, NetworkPlace, Room } from "../types.js";
 import { PARTS } from "./parts.js";
 
@@ -12,36 +12,46 @@ const url = new URL("../../../../web/src/game/engine/layouts.ts", import.meta.ur
 const L_ENGINE: any = existsSync(url) ? await import(/* @vite-ignore */ url.href) : null;
 
 const room = getRoom("el-apprendista")!;
-// a un punto di fissaggio si può mettere qualsiasi pezzo offerto: conta l'ingombro del più grande
-const stock = room.puzzles.flatMap((p) => (p.data.stock ?? []) as NetworkPiece[]);
-const largest = { w: Math.max(...stock.map((s) => s.w)), h: Math.max(...stock.map((s) => s.h)) };
-const places = Object.entries(room.places!).flatMap(([key, list]) => list.map((place) => ({ key, place, size: PARTS[key] ?? largest })));
+const rooms = roleRoomIds("elettricista").map((id) => getRoom(id)!).filter((r) => r.places);
 const view = (r: Room, ids: string[]) =>
   toPublicRoom(r, { puzzleIds: ids, states: [], remainingSec: 1, paused: false, pauseLeftSec: 0 });
 const mounts = (ids: string[]) => view(room, ids).puzzles[0].data.mounts as NetworkMount[];
 const nodes = (ids: string[]) => view(room, ids).puzzles[0].data.nodes as NetworkNode[];
 
-describe.skipIf(!L_ENGINE)("posti liberi e raggiungibili", () => {
-  const L = L_ENGINE?.LAYOUT_DEFS[room.scene.layout];
+// Ingombri della stanza con il loro intervallo di altezza; teli, cartoni e nastro stanno a terra e non contano
+function thingsOf(r: Room) {
+  const L = L_ENGINE.LAYOUT_DEFS[r.scene.layout];
+  return [
+    // il faretto a luci spente di RoomLights.tsx sta al centro del soffitto
+    { id: "faretto", box: L_ENGINE.footprint(0, 0, 0.16, 0.16, 0), low: L.height - 0.1, top: L.height },
+    ...L.items.filter((it: any) => !["tarp", "cardboard", "tape"].includes(it.k)).map((it: any) => {
+      const [w, d, h] = L_ENGINE.itemSize(it);
+      // le prop appese hanno y al centro
+      const low = it.y === undefined ? 0 : it.y - h / 2;
+      const top = ["lamp", "hangcables", "vduct"].includes(it.k) ? L.height : it.y === undefined ? h : it.y + h / 2;
+      return { id: it.k, box: L_ENGINE.footprint(it.x, it.z, w, d, it.ry ?? 0), low, top };
+    }),
+    ...r.scene.props.map((p) => {
+      const [w, d] = L_ENGINE.PROP_SIZE[p.type] ?? [1.4, 0.2]; // la porta non ha ingombro
+      return { id: p.id, box: L_ENGINE.footprint(p.position[0], p.position[2], w, d, p.rotationY ?? 0), low: 0, top: 2.3 };
+    }),
+  ];
+}
+const blocking = (r: Room, zone: any, low: number, high: number) => thingsOf(r)
+  .filter(({ box, low: from, top }) => top > low && from < high && box.minX < zone.maxX && box.maxX > zone.minX && box.minZ < zone.maxZ && box.maxZ > zone.minZ)
+  .map((b) => b.id);
+const stockOf = (r: Room) => r.puzzles.flatMap((p) => (p.data.stock ?? []) as NetworkPiece[]);
+
+describe.skipIf(!L_ENGINE).each(rooms)("posti liberi e raggiungibili: $id", (r) => {
+  const L = L_ENGINE?.LAYOUT_DEFS[r.scene.layout];
   const [W, D, H] = [L?.width, L?.depth, L?.height];
+  // a un punto di fissaggio si può mettere qualsiasi pezzo offerto: conta l'ingombro del più grande
+  const largest = { w: Math.max(...stockOf(r).map((s) => s.w)), h: Math.max(...stockOf(r).map((s) => s.h)) };
+  const places = Object.entries(r.places!).flatMap(([key, list]) => list.map((place) => ({ key, place, size: PARTS[key] ?? largest })));
   /** punto della stanza [x, z] di un posto */
   const at = ({ surface, x, y }: NetworkPlace): [number, number] =>
     surface === "ceiling" ? [x, y] : surface === "north" ? [x, -D / 2] : surface === "south" ? [-x, D / 2]
       : surface === "west" ? [-W / 2, -x] : [W / 2, x];
-  // il faretto a luci spente di RoomLights.tsx sta al centro del soffitto
-  const things = () => [
-    { id: "faretto", box: L_ENGINE.footprint(0, 0, 0.16, 0.16, 0), top: H },
-    ...L.items.map((it: any) => {
-      const [w, d, h] = L_ENGINE.itemSize(it);
-      // le prop appese hanno y al centro o in basso; i teli e il nastro stanno a terra
-      const top = ["tarp", "cardboard", "tape"].includes(it.k) ? 0 : it.y !== undefined ? it.y + h / 2 : h;
-      return { id: it.k, box: L_ENGINE.footprint(it.x, it.z, w, d, it.ry ?? 0), top: ["lamp", "hangcables", "vduct"].includes(it.k) ? H : top };
-    }),
-    ...room.scene.props.map((p) => {
-      const [w, d] = L_ENGINE.PROP_SIZE[p.type] ?? [1.4, 0.2]; // la porta non ha ingombro
-      return { id: p.id, box: L_ENGINE.footprint(p.position[0], p.position[2], w, d, p.rotationY ?? 0), top: 2.3 };
-    }),
-  ];
 
   it.each(places)("$key", ({ place, size: { w, h } }) => {
     const [x, z] = at(place);
@@ -53,15 +63,12 @@ describe.skipIf(!L_ENGINE)("posti liberi e raggiungibili", () => {
     // ingombro del componente: sul soffitto il suo quadrato, sulla parete una fascia di 60 cm davanti
     const zone = ceiling ? L_ENGINE.footprint(x, z, w, h, 0)
       : L_ENGINE.footprint(x - (side ? Math.sign(x) * 0.3 : 0), z - (side ? 0 : Math.sign(z) * 0.3), w, 0.6, side ? Math.PI / 2 : 0);
-    const low = ceiling ? H - 0.3 : place.y - h / 2;
-    const blocking = things().filter(({ box, top }) =>
-      top > low && box.minX < zone.maxX && box.maxX > zone.minX && box.minZ < zone.maxZ && box.maxZ > zone.minZ);
-    expect(blocking.map((b) => b.id)).toEqual([]);
+    expect(blocking(r, zone, ceiling ? H - 0.3 : place.y - h / 2, ceiling ? H : place.y + h / 2)).toEqual([]);
     // qualche passo dalla parete di montaggio
-    const wall = room.scene.props.find((p) => p.type === "install-wall")!.position;
+    const wall = r.scene.props.find((p) => p.type === "install-wall")!.position;
     const steps = Math.hypot(x - wall[0], z - wall[2]);
     expect(steps).toBeGreaterThanOrEqual(3);
-    expect(steps).toBeLessThanOrEqual(6);
+    expect(steps).toBeLessThanOrEqual(11);
   });
 
   it("posti distanti tra loro almeno quanto i componenti", () => {
@@ -72,6 +79,24 @@ describe.skipIf(!L_ENGINE)("posti liberi e raggiungibili", () => {
         expect(gap).toBeGreaterThanOrEqual(Math.max(a.size.w, b.size.w));
       }
   });
+});
+
+// Il banco dei pezzi è appeso di fianco alla parete di montaggio: davanti ci si deve poter stare
+const wallUrl = new URL("../../../../web/src/game/engine/impianti/wall.ts", import.meta.url);
+const WALL_ENGINE: any = existsSync(wallUrl) ? await import(/* @vite-ignore */ wallUrl.href) : null;
+const benches = rooms.flatMap((r) => r.puzzles.filter((p) => p.data.stock).map((p) => ({ id: p.id, r, count: (p.data.stock as NetworkPiece[]).length })));
+
+it.skipIf(!L_ENGINE || !WALL_ENGINE).each(benches)("banco di $id: dentro la stanza e con 90 cm liberi davanti", ({ r, count }) => {
+  const L = L_ENGINE.LAYOUT_DEFS[r.scene.layout];
+  const { position: [px, , pz], rotationY = 0 } = r.scene.props.find((p) => p.type === "install-wall")!;
+  const { x, y, w, h } = WALL_ENGINE.benchArea(count);
+  // centro della fascia: la parete (dietro, a z -0.15) più 90 cm, nelle coordinate della parete
+  const depth = 0.9, lz = -0.15 + depth / 2;
+  const cx = px + x * Math.cos(rotationY) + lz * Math.sin(rotationY), cz = pz - x * Math.sin(rotationY) + lz * Math.cos(rotationY);
+  const zone = L_ENGINE.footprint(cx, cz, w, depth, rotationY);
+  expect(zone.minX >= -L.width / 2 - 0.01 && zone.maxX <= L.width / 2 + 0.01).toBe(true);
+  expect(zone.minZ >= -L.depth / 2 - 0.01 && zone.maxZ <= L.depth / 2 + 0.01).toBe(true);
+  expect(blocking({ ...r, scene: { ...r.scene, props: r.scene.props.filter((p) => p.type !== "install-wall") } }, zone, 0.05, y + h / 2)).toEqual([]);
 });
 
 it("solo i nodi dei tipi con un posto hanno place, e il catalogo non cambia", () => {

@@ -106,8 +106,8 @@ describe("scrivere un impianto da montare", () => {
 describe("prove del catalogo", () => {
   const all = ELECTRICIAN_NETWORK_PUZZLES.filter((p) => p.data.mounts);
 
-  it("el-1-20 ed el-1-22: ogni pezzo diverso da quello giusto, in ogni punto, è un errore", () => {
-    expect(all.map((p) => p.id)).toEqual(["el-1-20", "el-1-22"]);
+  it("ogni pezzo diverso da quello giusto, in ogni punto, è un errore", () => {
+    expect(all.map((p) => p.id)).toEqual(["el-1-20", "el-1-22", "el-2-20", "el-3-20", "el-4-20"]);
     for (const p of all) {
       const { links: wires, mounted } = solvedAnswer(p.solution as NetworkSolution);
       const { mounts, stock } = p.data as unknown as NetworkData;
@@ -116,7 +116,7 @@ describe("prove del catalogo", () => {
       for (const { id } of mounts!) for (const { type } of stock!)
         if (mounted![id] !== type) expect(verdict({ ...mounted!, [id]: type }), `${p.id} ${id} ${type}`).toBe(false);
       expect(mounts!.length).toBeGreaterThan(Object.keys(mounted!).length); // almeno un punto resta libero
-      expect(stock!.some((s) => PARTS[s.type].system !== "electric")).toBe(true);
+      if (p.level === 1) expect(stock!.some((s) => PARTS[s.type].system !== "electric")).toBe(true);
     }
   });
 

@@ -92,7 +92,7 @@ export const BENCH_Z = -0.075;
 const SHELVES = [1.41, 0.72], PITCH = 0.58;
 /**
  * Ingombro del banco: appeso al muro a destra della parete di montaggio, due ripiani.
- * shortcut: il posto è libero in el-apprendista (fino a 8 pezzi), da guardare prima di dare punti di fissaggio ad altre stanze.
+ * Che il posto sia libero in ogni stanza con punti di fissaggio lo controlla server/src/rooms/network/places.test.ts.
  */
 export const benchArea = (count: number) => { const w = Math.ceil(count / 2) * PITCH + 0.06; return { x: WALL.w / 2 + 0.06 + w / 2, y: 1.42, w, h: 1.6 }; };
 /** I pezzi offerti come componenti appoggiati sui ripiani; l'id è il tipo. */
