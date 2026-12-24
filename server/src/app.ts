@@ -18,6 +18,7 @@ import { resetRoutes } from "./auth/reset-routes.js";
 import { portalRoutes } from "./routes/portal.js";
 import { companyReviewRoutes } from "./routes/company-review.js";
 import { companyGamesRoutes } from "./routes/company-games.js";
+import { companyPlanRoutes } from "./routes/company-plan.js";
 import { customGameRoutes } from "./routes/custom-games.js";
 import { companyRequestRoutes } from "./routes/company-request.js";
 import { adminCompanyRequestRoutes } from "./admin/company-requests.js";
@@ -110,6 +111,7 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
   await app.register(companyRequestRoutes, { prefix: "/api/candidate" });
   await app.register(companyReviewRoutes, { prefix: "/api/company" });
   await app.register(companyGamesRoutes, { prefix: "/api/company" });
+  await app.register(companyPlanRoutes, { prefix: "/api/company" });
   await app.register(customGameRoutes, { prefix: "/api/company" });
   await app.register(customRoomRoutes, { prefix: "/api/company" });
   await app.register(adminAuthRoutes, { prefix: "/api/admin" });

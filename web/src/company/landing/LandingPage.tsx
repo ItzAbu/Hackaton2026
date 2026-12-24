@@ -21,6 +21,8 @@ function priceRows(t: HomeTexts["prices"], lang: string): [string, (p: Plan) => 
     [t.year, (p) => eur.format(p.yearlyPriceEur)],
     [t.candidates, (p) => upTo(p.candidatesPerMonth)],
     [t.games, (p) => upTo(p.games)],
+    [t.rooms, (p) => upTo(p.rooms)],
+    [t.ai, (p) => upTo(p.aiPerMonth)],
   ];
 }
 

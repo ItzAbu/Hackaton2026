@@ -180,6 +180,19 @@ export interface GameRoom {
 }
 
 /** Gioco composto dall'azienda (GET /api/company/custom-games). */
+export type PlanResource = "invites" | "games" | "rooms" | "aiCreations";
+
+/** Abbonamento e consumo dell'azienda (GET /company/plan). Le date sono giorni, "2027-01-01". */
+export interface PlanView {
+  plan: "starter" | "pro" | "enterprise";
+  planStatus: "active" | "suspended";
+  planRenewsAt: string | null;
+  planRequested: PlanView["plan"] | null;
+  aiEnabled: boolean;
+  resetsOn: string;
+  usage: Record<PlanResource, { used: number; max: number | null }>;
+}
+
 export interface CustomGame {
   id: string;
   name: string;

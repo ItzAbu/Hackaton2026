@@ -8,6 +8,7 @@ import { AppError, parse } from "../middleware/errors.js";
 import { prisma } from "../db/client.js";
 import { listAdminCandidates } from "./candidates.js";
 import { contents, contentSchema } from "./content.js";
+import { changePlan, getSubscriptions, planChangeBody, planHistory } from "./plans.js";
 import { getCompanyDetail, getOverview, listCompanies, listReviews } from "./stats.js";
 
 const overviewQuery = z.object({ days: z.coerce.number().int().min(7).max(365).default(30) });
@@ -59,8 +60,15 @@ export async function adminRoutes(app: FastifyInstance) {
     const detail = await getCompanyDetail(id);
     if (!detail) throw new AppError(404, "not_found", "Azienda non trovata");
     const candidatesCount = await prisma.candidate.count({ where: { companyId: id } });
-    return { ...detail, candidatesCount };
+    return { ...detail, candidatesCount, planChanges: await planHistory(id) };
   });
+
+  app.patch("/companies/:id/plan", auth, async (request, reply) => {
+    await changePlan((request.params as { id: string }).id, request.adminId, parse(planChangeBody, request.body));
+    return reply.status(204).send();
+  });
+
+  app.get("/subscriptions", auth, getSubscriptions);
 
   for (const [action, closed] of [["close", true], ["reopen", false]] as const) {
     app.post(`/companies/:id/${action}`, auth, async (request) => {

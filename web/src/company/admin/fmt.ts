@@ -22,6 +22,11 @@ export function fDate(iso: string | null | undefined): string {
   return new Date(iso).toLocaleDateString("it-IT", { day: "2-digit", month: "short", year: "numeric" });
 }
 
+/** Oggi in Italia, "2026-12-24": si confronta con i giorni di rinnovo. */
+export const romeToday = (): string => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
+
+export const fDateTime = (iso: string): string => new Date(iso).toLocaleString("it-IT", { dateStyle: "medium", timeStyle: "short" });
+
 export function fShortDay(iso: string): string {
   return new Date(iso + (iso.length === 10 ? "T12:00:00" : "")).toLocaleDateString("it-IT", { day: "numeric", month: "short" }).replace(".", "");
 }

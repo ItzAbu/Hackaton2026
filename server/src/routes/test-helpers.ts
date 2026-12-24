@@ -46,10 +46,10 @@ export const get = (app: App, url: string, headers: Record<string, string> = {})
 
 /** Azienda nuova (email con prefisso, per la pulizia) e intestazione di autorizzazione. */
 // La registrazione diretta delle aziende è chiusa (si passa dalla richiesta azienda):
-// nei test l'azienda si crea nel DB e si entra con il login.
+// nei test l'azienda si crea nel DB e si entra con il login. Piano senza limiti: quelli veri li prova services/plans.test.ts.
 export async function registerCompany(app: App, email: string, name = "Test Srl") {
   const password = "una-password-lunga";
-  await prisma.company.create({ data: { name, email: email.toLowerCase(), passwordHash: await hashPassword(password) } });
+  await prisma.company.create({ data: { name, email: email.toLowerCase(), plan: "enterprise", passwordHash: await hashPassword(password) } });
   const res = await post(app, "/api/login", { email, password });
   if (res.statusCode !== 200) throw new Error(`login ${res.statusCode} ${res.body}`);
   return { authorization: `Bearer ${res.json().company}` };

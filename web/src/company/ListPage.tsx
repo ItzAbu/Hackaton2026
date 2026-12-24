@@ -4,6 +4,7 @@ import { gameKey, gameName, gameOptions } from "./customGames";
 import { STATUS_LABEL, mmss, shortDate, shownStatus } from "./format";
 import { MIN_BENCHMARK, isConcluded, positions } from "./benchmark";
 import { InvitePanel } from "./InvitePanel";
+import { PlanNotice } from "./PlanNotice";
 import { copyText } from "./InviteCard";
 import { listTable, notStarted } from "./listCsv";
 import { BulkInvite, GameSelect } from "./BulkInvite";
@@ -177,6 +178,7 @@ export function ListPage() {
             {formOpen ? "Chiudi" : "Invita candidato"}
           </button>
         </div>
+        <PlanNotice resource="invites" refresh={rows} />
         {formOpen && (
           <form id="co-new-form" onSubmit={create} className="co-form co-form-top">
             <div className="co-form-grid">

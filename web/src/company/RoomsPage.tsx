@@ -4,6 +4,7 @@ import { relDate, ErrorBox, Loader, useToast } from "./ui";
 import { activitiesCount } from "./customGames";
 import { duplicate } from "./room-editor/draft";
 import { minutesLabel } from "./format";
+import { PlanNotice } from "./PlanNotice";
 import { Link } from "./router";
 import type { CustomRoomItem } from "./types";
 import { useCustomRooms } from "./useCustomRooms";
@@ -60,6 +61,7 @@ export function RoomsPage() {
         <Link to="/company/rooms/new" className="co-btn co-btn-primary">Crea stanza</Link>
         {rooms.some((r) => r.published) && <Link to="/company/games/new" className="co-btn co-btn-secondary">Crea gioco</Link>}
       </div>
+      <PlanNotice resource="rooms" refresh={rooms} />
       {actionError && <p className="co-alert co-alert-err" role="alert">{actionError}</p>}
       <section className="co-card" aria-label="Le mie stanze">
         {rooms.length === 0 ? (

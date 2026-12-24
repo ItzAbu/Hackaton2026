@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api } from "./api";
 import { roomsCount } from "./customGames";
 import { minutesLabel, roleName, skillName } from "./format";
+import { PlanNotice } from "./PlanNotice";
 import { Link, navigate } from "./router";
 import type { CustomGame } from "./types";
 import { ErrorBox, Loader, useToast } from "./ui";
@@ -58,6 +59,7 @@ export function GamesPage() {
           <h2 className="co-h2" id="co-h-own">I tuoi giochi</h2>
           <Link to="/company/games/new" className="co-btn co-btn-primary">Crea gioco</Link>
         </div>
+        <PlanNotice resource="games" refresh={customGames} />
         {archiveError && <p className="co-alert co-alert-err" role="alert">{archiveError}</p>}
         {customGames.length === 0 ? (
           <p className="co-muted">Non hai ancora creato giochi.</p>

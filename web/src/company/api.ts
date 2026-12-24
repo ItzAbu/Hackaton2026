@@ -11,6 +11,7 @@ import type {
   CustomRoomDetail,
   CustomRoomItem,
   Game,
+  PlanView,
   Report,
   RoleId,
   ShownStatus,
@@ -124,8 +125,11 @@ export const api = {
   updateName: (name: string) => request<{ company: Company }>("PATCH", "/auth/me", { name }),
   changePassword: (currentPassword: string, newPassword: string) =>
     request<Tokens>("POST", "/auth/password", { currentPassword, newPassword }),
-  createCandidate: (name: string, email: string, role: string = "sviluppatore", customGameId?: string) =>
-    request<CreatedCandidate>("POST", "/candidates", { name, email, role, customGameId }),
+  plan: () => request<PlanView>("GET", "/company/plan"),
+  requestPlan: (plan: PlanView["plan"]) => request<PlanView>("POST", "/company/plan/request", { plan }),
+  /** `groupSize`: inviti ancora da creare nel gruppo; se non ci stanno tutti il server non ne crea nessuno. */
+  createCandidate: (name: string, email: string, role: string = "sviluppatore", customGameId?: string, groupSize?: number) =>
+    request<CreatedCandidate>("POST", "/candidates", { name, email, role, customGameId, groupSize }),
   listCandidates: () => request<{ candidates: CandidateListItem[] }>("GET", "/candidates"),
   getCandidate: (id: string) =>
     request<CandidateDetail>("GET", `/candidates/${encodeURIComponent(id)}`),

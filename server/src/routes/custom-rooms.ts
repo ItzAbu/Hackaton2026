@@ -17,9 +17,9 @@ import { NETWORK_ENABLED } from "../rooms/network/enabled.js";
 import { NETWORK_CATALOG } from "../rooms/network/parts.js";
 import type { Room } from "../rooms/types.js";
 import { PAUSE_BUDGET_SEC } from "../services/game.js";
+import { withinPlan } from "../services/plans.js";
 import { roomView } from "./company-games.js";
 
-const MAX_ACTIVE_ROOMS = 30;
 /** Id fisso dell'anteprima: l'ordine mescolato resta uguale tra una richiesta e l'altra. */
 const PREVIEW_ID = "az-anteprima";
 
@@ -98,16 +98,15 @@ export async function customRoomRoutes(app: FastifyInstance) {
 
   app.post("/custom-rooms", authCreate, async (request, reply) => {
     const { draft } = parse(draftBody, request.body);
-    const active = await prisma.customRoom.findMany({ where: { companyId: request.companyId, archivedAt: null }, distinct: ["rootId"], select: { id: true } });
-    if (active.length >= MAX_ACTIVE_ROOMS) throw new AppError(409, "conflict", `Hai già ${MAX_ACTIVE_ROOMS} stanze attive: archiviane una`);
     const id = newId();
-    const row = await prisma.customRoom.create({
+    const row = await withinPlan(request.companyId, "rooms", () => prisma.customRoom.create({
       data: { id, rootId: id, companyId: request.companyId, title: tidy(draft.title), draft: JSON.stringify(draft) },
-    });
+    }));
     return reply.status(201).send(detail(row));
   });
 
-  // Una bozza si aggiorna; di una versione pubblicata si crea la bozza della versione dopo, con un id nuovo
+  // Una bozza si aggiorna; di una versione pubblicata si crea la bozza della versione dopo, con un id nuovo.
+  // Il piano conta le stanze, non le versioni: anche al limite o sospesa l'azienda corregge quelle che ha
   app.put("/custom-rooms/:id", auth, async (request) => {
     const { draft } = parse(draftBody, request.body);
     const row = await ownRoom(request);

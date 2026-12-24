@@ -160,11 +160,7 @@ describe("bozze e permessi", () => {
     expect((await post(app, "/api/candidates", { name: "X", email: "x@example.com", customGameId: mine.id }, other)).statusCode).toBe(400);
   });
 
-  it("limiti: 30 stanze, 32 KB, campi in più", async () => {
-    await prisma.customRoom.createMany({
-      data: Array.from({ length: 30 }, (_, i) => ({ id: `az-${prefix}-${i}`, rootId: `az-${prefix}-${i}`, companyId, title: "", draft: JSON.stringify(DRAFT) })),
-    });
-    expect((await post(app, ROOMS, { draft: DRAFT }, auth)).statusCode).toBe(409);
+  it("limiti: 32 KB, campi in più", async () => {
     expect((await post(app, ROOMS, { draft: DRAFT, x: "a".repeat(33 * 1024) }, auth)).statusCode).toBe(413);
     expect((await post(app, ROOMS, { draft: { ...DRAFT, role: "sviluppatore" } }, auth)).statusCode).toBe(400);
   });

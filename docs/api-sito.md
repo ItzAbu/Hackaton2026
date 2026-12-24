@@ -168,8 +168,14 @@ Tutti i numeri escludono l'azienda della demo pubblica (`DEMO_COMPANY_EMAIL`), c
 `value` è un numero o `null`; `url` è `https://...` o `null`; `table` può essere `null`.
 401 (senza token o token di un altro ruolo) · 404 `not_found` (id sconosciuto).
 
-### Guadagni
-Non c'è ancora un sistema di piani o pagamenti: la pagina `/admin/revenue` è "Presto" e non ha API.
+### Abbonamenti (24/12/2026)
+`Piano` = `{ plan: "starter|pro|enterprise", planStatus: "active|suspended", planRenewsAt: "2027-04-30" | null, planRequested: "pro" | null, aiEnabled, resetsOn: "2027-01-01", usage: { invites, games, rooms, aiCreations } }`, dove ogni consumo è `{ used, max }` e `max: null` vuol dire senza limite.
+
+- `GET /api/company/plan` (token azienda) → 200 `Piano`.
+- `POST /api/company/plan/request` (token azienda) body `{ plan }` → 200 `Piano` con `planRequested`. Non cambia il piano. 409 `conflict` se è già il suo piano.
+- `GET /api/admin/companies` e `/api/admin/companies/:id`: ogni azienda ha anche i campi di `Piano`. Il dettaglio ha `planChanges: [ { id, field, before, after, changedBy, createdAt } ]`, le ultime 100 modifiche, dalla più recente.
+- `PATCH /api/admin/companies/:id/plan` body con uno o più di `{ plan, planStatus, planRenewsAt: "AAAA-MM-GG" | null, aiEnabled, planRequested: null }` → 204. `planRequested: null` chiude la richiesta; assegnare il piano chiesto la chiude da solo. Lo storico registra solo ciò che cambia. 400, 404, 409 se un'altra modifica arriva nello stesso momento.
+- `GET /api/admin/subscriptions` → 200 `{ plans: [ { plan, name, active, suspended, yearlyValueEur } ], yearlyValueEur, renewals: [ { id, name, plan, planRenewsAt } ] }`. Il valore annuo è quello dei piani attivi assegnati, non un incasso. `renewals`: attivi, con rinnovo entro 30 giorni o già passato. Fuori le aziende chiuse e quella della demo.
 
 ## Account unico e richiesta azienda (17/12/2026)
 
@@ -212,7 +218,7 @@ I campi completi sono in web/src/company/types.ts.
 ## Giochi composti dall'azienda (token azienda)
 Un gioco composto è un elenco ordinato di stanze già pronte dello stesso ruolo. L'invito ne salva una copia: modificare o archiviare il gioco non cambia gli inviti già creati.
 - `GET /api/company/custom-games` → `{ games: [{ id, name, role, roomIds, candidates, createdAt }] }`, senza gli archiviati, dal più recente.
-- `POST /api/company/custom-games` body `{ name: 2-60, role, roomIds }` → 201 col gioco. `role` dev'essere disponibile; `roomIds` da 1 a 5, senza doppioni, tutte di quel ruolo. 400 `validation_error`; 409 `conflict` oltre 20 giochi attivi.
+- `POST /api/company/custom-games` body `{ name: 2-60, role, roomIds }` → 201 col gioco. `role` dev'essere disponibile; `roomIds` da 1 a 5, senza doppioni, tutte di quel ruolo. 400 `validation_error`; 403 `plan_limit` oltre i giochi attivi del piano, 403 `plan_suspended`.
 - `PUT /api/company/custom-games/:id` stesso body → 200 · 404 se archiviato o di un'altra azienda.
 - `DELETE /api/company/custom-games/:id` → 204: lo archivia · 404 come sopra.
 - Le stanze di `GET /api/company/games` dicono anche quali attività interattive contengono (`views`: elenco di `data.view`), mai enigmi o soluzioni.
@@ -226,7 +232,7 @@ Formato di bozza, ambiente e problemi: in fondo a docs/proposte/crea-stanze.md. 
 - `GET /room-environments` → `{ environments, network? }`. `network` = `{ parts, materials, cells }`: componenti, materiali e posti della parete per impianti (formato in docs/proposte/impianti.md). C'è solo quando gli impianti sono accesi sul server (`NETWORK_ENABLED` in server/src/rooms/network/enabled.ts, ora spento); con gli impianti spenti nessun arredo offre l'attività `network` e una bozza che la contiene si salva ma non si pubblica.
 - `GET /room-templates` → `{ templates: { id, name, description, trade, draft }[] }`: modelli completi, con le risposte. Sono 6, più 2 con gli impianti quando sono accesi.
 - `GET /custom-rooms` → `{ rooms: (S + { published: { id, title, timeSec, puzzleCount, skills, views, version } | null })[] }`, una voce per stanza.
-- `GET /custom-rooms/:id` → D · `POST /custom-rooms` body `{ draft }` → 201 D (409 oltre 30 stanze attive) · `DELETE /custom-rooms/:id` → 204, archivia tutte le versioni; giochi, inviti e partite continuano.
+- `GET /custom-rooms/:id` → D · `POST /custom-rooms` body `{ draft }` → 201 D (403 `plan_limit` oltre le stanze del piano, 403 `plan_suspended`) · `DELETE /custom-rooms/:id` → 204, archivia tutte le versioni; giochi, inviti e partite continuano.
 - `PUT /custom-rooms/:id` body `{ draft }` → D. Su una versione pubblicata crea la bozza della versione dopo, con id nuovo; 409 se quella bozza c'è già.
 - `POST /custom-rooms/:id/publish` body `{ confirmed: true }` → D · 400 con `problems` se ci sono errori · 409 se è già pubblicata. Una versione pubblicata non cambia più.
 - `POST /custom-rooms/check` body `{ draft }` → `{ problems }` (90 al minuto) · `POST /custom-rooms/preview` body `{ draft }` → stanza come la riceve il candidato · `POST /custom-rooms/preview/answer` body `{ draft, puzzleId, answer }` → `{ correct }`. Non salvano nulla.

@@ -2,6 +2,7 @@ import { useCallback, useRef, useState, type CSSProperties, type FormEvent } fro
 import { api, getToken } from "./api";
 import { MAX_ROOMS, OWN_ROLE, activitiesCount, puzzlesCount, roomsCount, viewsText, withLatest, type PlayableRoom } from "./customGames";
 import { minutesLabel, roleName } from "./format";
+import { PlanNotice } from "./PlanNotice";
 import { Link, navigate, useLeaveGuard } from "./router";
 import type { CustomGame, CustomRoomItem, Game } from "./types";
 import { ErrorBox, Loader } from "./ui";
@@ -107,6 +108,7 @@ function Editor({ games, own, game }: { games: Game[]; own: CustomRoomItem[]; ga
   return (
     <form className="co-stack" onSubmit={(e) => void save(e)}>
       <p className="co-lead">Scegli da 1 a {MAX_ROOMS} stanze, pronte o scritte da te, e mettile nell'ordine che preferisci.</p>
+      {!game && <PlanNotice resource="games" />}
       {game && game.candidates > 0 && (
         <p className="co-notice" role="note">
           Gli inviti già creati restano con le stanze di prima. Se cambi le stanze o l'ordine, i risultati vecchi e nuovi non si confrontano tra loro.

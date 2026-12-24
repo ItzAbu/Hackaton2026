@@ -110,15 +110,6 @@ describe("gestione e permessi", () => {
     expect((await get(app, `/api/company/reports?role=elettricista&customGameId=${g.id}`, auth)).statusCode).toBe(400);
   });
 
-  it("409 oltre 20 giochi attivi", async () => {
-    const company = await prisma.company.findUniqueOrThrow({ where: { email: `${prefix}-beta@example.com` } });
-    await prisma.customGame.createMany({
-      data: Array.from({ length: 20 }, (_, i) => ({ companyId: company.id, name: `G${i}`, role: "sviluppatore", roomIds: JSON.stringify(REVERSED) })),
-    });
-    const body = { name: "Uno di troppo", role: "sviluppatore", roomIds: REVERSED };
-    expect((await post(app, BASE, body, otherAuth)).statusCode).toBe(409);
-    await prisma.customGame.deleteMany({ where: { companyId: company.id } });
-  });
 });
 
 describe("partita", () => {

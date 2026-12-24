@@ -1,6 +1,6 @@
 // Testi della home, del menu e del piè di pagina, in italiano e in inglese (la lingua si sceglie in ../../lang.ts).
 // Le domande frequenti sono in faq.ts.
-// Fatti usati qui: 2 giochi pronti, 5 stanze, 50 minuti al massimo, demo di 14 minuti, invito valido 7 giorni e una partita,
+// Fatti usati qui: 2 giochi pronti, 5 stanze, 50 minuti al massimo, demo di 15 minuti al massimo, invito valido 7 giorni e una partita,
 // ogni errore toglie il 10% dei punti di un enigma e il tempo non conta (server/src/scoring/score.ts).
 import type { Lang } from "../../lang";
 
@@ -64,11 +64,13 @@ const it = {
 
   prices: {
     h2: "Prezzi",
-    text: "Oggi non si paga: l'account azienda è in prova. Dal 30 aprile 2027 serve un abbonamento annuale. Chi gioca non paga mai.",
+    text: "Oggi non si paga: l'account azienda è gratuito, con i limiti di Starter. Dal 30 aprile 2027 serve un abbonamento annuale. Chi gioca non paga mai.",
     caption: "Piani e prezzi",
     year: "All'anno, dal 30 aprile 2027",
     candidates: "Candidati al mese",
-    games: "Giochi",
+    games: "Giochi composti da te",
+    rooms: "Stanze scritte da te",
+    ai: "Stanze create al mese con la nostra IA, a richiesta",
     upTo: (n: number) => `fino a ${n}`,
     unlimited: "senza limite",
     report: "Il report è lo stesso in tutti i piani.",
@@ -82,7 +84,7 @@ const it = {
     note: "Risponde un modello di intelligenza artificiale e la domanda va al suo fornitore: non scrivere dati personali.",
   },
 
-  end: { h2: "Gioca le due stanze di prova: 14\u00a0minuti al massimo, senza account." },
+  end: { h2: "Gioca le due stanze di prova: 15\u00a0minuti al massimo, senza account." },
 };
 
 export type HomeTexts = typeof it;
@@ -92,13 +94,13 @@ const en: HomeTexts = {
   skip: "Skip to content",
   otherLang: "Italiano",
   nav: { main: "Main", how: "How it works", games: "Games", prices: "Pricing", guide: "Guide", invite: "I have an invite", login: "Log in", user: "My account", company: "Company area", start: "Get started", open: "Open the menu", close: "Close the menu" },
-  footer: { label: "More pages", help: "Help", privacy: "Privacy", roadmap: "Roadmap", register: "Sign up", langNote: "The games and the pages behind the login are in Italian for now." },
+  footer: { label: "More pages", help: "Help", privacy: "Privacy", roadmap: "Roadmap", register: "Sign up", langNote: "You can play the demos in English. Full games and the pages behind the login are in Italian for now." },
   cta: { demo: "Try a game", company: "Create a company account" },
 
   hero: {
     h1: "Assess candidates with a 3D escape room based on their job",
     text: "The candidate plays in the browser and solves problems from the job to get out. You read how it went before the interview.",
-    langNote: "The games are in Italian for now.",
+    langNote: "You can play the demo in English; full games are in Italian for now.",
   },
 
   how: {
@@ -147,11 +149,13 @@ const en: HomeTexts = {
 
   prices: {
     h2: "Pricing",
-    text: "You pay nothing today: company accounts are on trial. From 30 April 2027 you need a yearly subscription. Players never pay.",
+    text: "You pay nothing today: company accounts are free, with the Starter limits. From 30 April 2027 you need a yearly subscription. Players never pay.",
     caption: "Plans and prices",
     year: "Per year, from 30 April 2027",
     candidates: "Candidates per month",
-    games: "Games",
+    games: "Games you put together",
+    rooms: "Rooms you write",
+    ai: "Rooms per month created with our AI, on request",
     upTo: (n) => `up to ${n}`,
     unlimited: "no limit",
     report: "The report is the same in every plan.",
@@ -165,7 +169,7 @@ const en: HomeTexts = {
     note: "An AI model answers and your question goes to its provider: do not write personal data.",
   },
 
-  end: { h2: "Play the two trial rooms: 14\u00a0minutes at most, no account needed." },
+  end: { h2: "Play the two trial rooms: 15\u00a0minutes at most, no account needed." },
 };
 
 export const HOME_TEXTS: Record<Lang, HomeTexts> = { it, en };

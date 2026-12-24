@@ -51,6 +51,7 @@ export function BulkInvite({ existing, games, customGames, gamesError, initialGa
   const [results, setResults] = useState<Result[] | null>(null);
   const [running, setRunning] = useState(false);
   const [waiting, setWaiting] = useState(false);
+  const [limitError, setLimitError] = useState<string | null>(null);
   const stop = useRef(false);
   useEffect(() => () => { stop.current = true; }, []);
 
@@ -79,6 +80,8 @@ export function BulkInvite({ existing, games, customGames, gamesError, initialGa
     const list: Result[] = preview.map((r) => ({ ...r, skipped: !!r.error }));
     setResults([...list]);
     setRunning(true);
+    setLimitError(null);
+    let overLimit = false;
     stop.current = false;
     for (const row of list) {
       if (row.error) continue;
@@ -86,13 +89,20 @@ export function BulkInvite({ existing, games, customGames, gamesError, initialGa
         await sleep(nextSlotMs());
         if (stop.current) break;
         try {
-          row.link = (await api.createCandidate(row.name, row.email, role, custom?.id)).inviteUrl;
+          // finché non ne è passato uno il server controlla che ci stia tutto il gruppo
+          const groupSize = list.some((r) => r.link) ? undefined : list.filter((r) => !r.error).length;
+          row.link = (await api.createCandidate(row.name, row.email, role, custom?.id, groupSize)).inviteUrl;
           recordSent();
         } catch (e) {
           // il limite può essere già in parte usato (altri inviti, un'altra scheda): si aspetta e si riprova
           if (e instanceof ApiError && e.status === 429 && retry < 2) {
             await sleep(60_000);
             continue;
+          }
+          if (e instanceof ApiError && e.code.startsWith("plan_")) {
+            setLimitError(e.message);
+            overLimit = stop.current = true;
+            break;
           }
           if (e instanceof ApiError && e.status === 401) stop.current = true;
           row.error = e instanceof Error ? e.message : "Errore imprevisto.";
@@ -102,7 +112,8 @@ export function BulkInvite({ existing, games, customGames, gamesError, initialGa
       if (stop.current) break;
       setResults([...list]);
     }
-    setResults([...list]);
+    // non ci stava tutto il gruppo: si torna all'elenco scritto, da accorciare
+    setResults(overLimit && !list.some((r) => r.link) ? null : [...list]);
     setRunning(false);
     onDone();
   }
@@ -120,6 +131,7 @@ export function BulkInvite({ existing, games, customGames, gamesError, initialGa
   return (
     <details className="co-bulk co-top">
       <summary>Invita più candidati insieme</summary>
+      {limitError && <p className="co-alert co-alert-err co-top" role="alert">{limitError}</p>}
       {!results ? (
         <div className="co-stack co-top">
           <GameSelect value={custom?.id ?? role ?? ""} onChange={setWanted} games={games} customGames={customGames} failed={!!gamesError} />

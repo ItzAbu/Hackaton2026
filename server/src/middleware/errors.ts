@@ -8,6 +8,8 @@ export class AppError extends Error {
     public code: string,
     message: string,
     public headers?: Record<string, string>,
+    /** Campi in più nella risposta, accanto a error e message */
+    public details?: Record<string, unknown>,
   ) {
     super(message);
   }
@@ -32,7 +34,7 @@ export function registerErrorHandler(app: FastifyInstance, spaFallback = false) 
   app.setErrorHandler((err: any, request, reply) => {
     if (err instanceof AppError) {
       if (err.headers) reply.headers(err.headers);
-      return reply.status(err.status).send({ error: err.code, message: err.message });
+      return reply.status(err.status).send({ error: err.code, message: err.message, ...err.details });
     }
     if (err instanceof ZodError) {
       return reply.status(400).send({ error: "validation_error", message: zodMessage(err) });

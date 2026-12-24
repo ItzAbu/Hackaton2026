@@ -12,11 +12,10 @@ import { composeGameId, isRoleId, roleRoomIds } from "../rooms/catalog.js";
 import { customGameOf, findActiveGame } from "./custom-games.js";
 import { companyCreateLimit, companyLimit } from "../middleware/rate-limit.js";
 import { roleTotalPuzzles, gameResult } from "../services/results.js";
+import { withinPlan } from "../services/plans.js";
 import { pauseUsedMs, sessionTimeLimitSec } from "../services/game.js";
 import { buildMetrics, buildPuzzleStats, buildTimeline, deviceFromEvents, leftFullscreen, modeUsage, type EventLike } from "../telemetry/stats.js";
 import { candidateStatus, closeExpiredSessions, closeIfTimedOut, durationSec } from "../services/session.js";
-
-const MAX_CANDIDATES = 1000;
 
 // Link d'invito ridato all'azienda finché il candidato non ha iniziato e l'invito vale (è già dentro il QR code)
 const openInviteUrl = (status: string, c: { inviteToken: string; inviteExpiresAt: Date }) =>
@@ -42,6 +41,8 @@ const createBody = z.object({
   email: z.string().trim().toLowerCase().email().max(254),
   role: z.string().max(40).optional(),
   customGameId: z.string().max(40).optional(),
+  // Inviti ancora da creare in questo gruppo, compreso questo: se non ci stanno tutti non se ne crea nessuno
+  groupSize: z.number().int().min(1).max(100_000).optional(),
 });
 
 export async function candidateRoutes(app: FastifyInstance) {
@@ -57,9 +58,7 @@ export async function candidateRoutes(app: FastifyInstance) {
     const role = body.role ?? game?.role ?? "sviluppatore";
     if (game && game.role !== role) throw new AppError(400, "validation_error", "Campo non valido: role (non è il ruolo del gioco)");
     if (!game && !isRoleId(role)) throw new AppError(400, "validation_error", "Campo non valido: role (ruolo non disponibile)");
-    const total = await prisma.candidate.count({ where: { companyId: request.companyId } });
-    if (total >= MAX_CANDIDATES) throw new AppError(409, "conflict", "Limite di candidati raggiunto");
-    const candidate = await prisma.candidate.create({
+    const candidate = await withinPlan(request.companyId, "invites", () => prisma.candidate.create({
       data: {
         companyId: request.companyId,
         name: body.name,
@@ -70,7 +69,7 @@ export async function candidateRoutes(app: FastifyInstance) {
         inviteExpiresAt: inviteExpiry(),
       },
       include: { customGame: { select: { name: true } } },
-    });
+    }), body.groupSize);
     return reply.status(201).send({
       id: candidate.id,
       name: candidate.name,

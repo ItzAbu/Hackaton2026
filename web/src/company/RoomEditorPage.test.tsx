@@ -54,7 +54,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
     const path = url.replace("/api/company/", ""), body = init.body ? JSON.parse(String(init.body)) : undefined;
     calls.push({ method: init.method!, path, body });
-    const [status, data] = path === "room-environments" ? [200, { environments: ENVIRONMENTS }] : reply(init.method!, path, body);
+    const [status, data] = path === "plan" ? [200, PLAN] : path === "room-environments" ? [200, { environments: ENVIRONMENTS }] : reply(init.method!, path, body);
     if (status === 0) throw new TypeError("rete");
     return new Response(JSON.stringify(data), { status });
   });
@@ -63,12 +63,15 @@ beforeEach(() => {
 });
 afterEach(async () => { await act(async () => root.unmount()); box.remove(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
+const rooms = { used: 4, max: 5 };
+const PLAN = { plan: "starter", planStatus: "active", resetsOn: "2027-01-01", usage: { invites: rooms, games: rooms, rooms, aiCreations: rooms } };
 const tokenOf = (sub: string) => `h.${btoa(JSON.stringify({ sub, role: "company" }))}.f`;
 
 it("nuova stanza: un errore di rete non perde la bozza, poi il primo salvataggio cambia solo l'indirizzo", async () => {
   let online = false;
   reply = (method, path, body) => (path === "custom-rooms/check" ? [200, { problems: [] }] : online && method === "POST" ? [201, detail("az-1", body!.draft!)] : [0, null]);
   await open("/company/rooms/new");
+  expect(text()).toContain("Stanze scritte dall'azienda: 4 su 5.");
   await click(button("Stanza vuota"));
   await type("re-title", "Prova");
   await click(button("2 Arredi"));

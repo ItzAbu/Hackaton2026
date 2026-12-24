@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { saveTokens, storedTokens } from "./access";
 import { ApiError, api } from "./api";
+import { PlanSection } from "./PlanSection";
 import type { Company } from "./types";
 import { ErrorBox, Loader, useToast } from "./ui";
 
@@ -165,11 +166,7 @@ export function SettingsPage() {
         </form>
       </section>
 
-      <section className="co-card" aria-labelledby="set-plan-h">
-        <h2 id="set-plan-h" className="co-h2">Piano</h2>
-        <p><strong>Periodo di prova: nessun piano attivo</strong></p>
-        <p className="co-muted">Oggi non si paga. I piani partono il 30 aprile 2027: da quel giorno serve un abbonamento annuale. Chi gioca non paga mai.</p>
-      </section>
+      <PlanSection onToast={toast.show} />
       {toast.node}
     </div>
   );

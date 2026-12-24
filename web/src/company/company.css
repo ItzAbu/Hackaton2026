@@ -274,6 +274,10 @@ p.co-banner { display: block; }
 .co-progress-fill::after { content: ""; position: absolute; right: 0; top: -6px; width: 4px; height: 16px; background: var(--se-ink); }
 .co-cell-bar { display: inline-flex; align-items: center; gap: 10px; }
 .co-onboard .co-progress { width: 100%; margin: 10px 0 8px; }
+.co-plan-usage li { display: grid; gap: 10px; padding-bottom: 16px; }
+.co-plan-usage .co-progress { width: 100%; margin: 6px 0; }
+.co-plan h4 { margin: 0; }
+.co-row-between + .co-notice { margin-bottom: 16px; }
 .co-skillbars { display: flex; flex-direction: column; margin-top: 18px; }
 .co-skillrow { display: grid; grid-template-columns: minmax(96px, 160px) minmax(0, 1fr) 72px; gap: 16px; align-items: center; padding: 10px 0; }
 .co-skillrow .co-progress { width: 100%; }

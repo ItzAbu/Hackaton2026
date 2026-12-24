@@ -20,6 +20,39 @@ model Company {
   // Account utente proprietario dell'azienda (approvazione della richiesta azienda)
   ownerAccountId String?           @unique
   ownerAccount   CandidateAccount? @relation("CompanyOwner", fields: [ownerAccountId], references: [id], onDelete: SetNull)
+  // Abbonamento (services/plans.ts): lo cambia solo l'amministratore; l'azienda può chiedere un altro piano
+  plan          String       @default("starter") // "starter" | "pro" | "enterprise"
+  planStatus    String       @default("active") // "active" | "suspended"
+  planRenewsAt  DateTime? // solo il giorno, a mezzanotte UTC
+  planRequested String?
+  aiEnabled     Boolean      @default(false) // creazioni con la nostra IA (supplemento)
+  usage         Usage[]
+  planChanges   PlanChange[]
+}
+
+// Consumo del mese (ora italiana): i conti restano anche se poi un candidato si cancella.
+model Usage {
+  companyId   String
+  company     Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  month       String // "2026-12"
+  invites     Int     @default(0)
+  aiCreations Int     @default(0)
+
+  @@id([companyId, month])
+}
+
+// Storico delle modifiche dell'amministratore all'abbonamento.
+model PlanChange {
+  id        String   @id @default(cuid())
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  field     String // campo di Company
+  before    String?
+  after     String?
+  changedBy String // email dell'amministratore
+  createdAt DateTime @default(now())
+
+  @@index([companyId])
 }
 
 // Nome ed email del candidato stanno SOLO qui (dati personali separati dalla sessione).

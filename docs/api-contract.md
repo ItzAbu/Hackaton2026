@@ -15,6 +15,9 @@ Ruolo "sviluppatore": **5 stanze** di difficoltà crescente con enigmi estratti 
 | 400 | `validation_error` | corpo o parametri non validi (`message` dice quale campo) |
 | 401 | `unauthorized` | token azienda assente, scaduto o non valido |
 | 403 | `forbidden` | risorsa di un'altra azienda |
+| 403 | `plan_limit` | limite del piano raggiunto; la risposta ha anche `limit: { resource, used, max, resetsOn }` |
+| 403 | `plan_suspended` | abbonamento sospeso: niente nuovi inviti, giochi, stanze o creazioni con la nostra IA |
+| 403 | `ai_not_enabled` | la nostra IA non è attiva per l'azienda |
 | 403 | `consent_required` | il candidato non ha ancora dato il consenso |
 | 404 | `not_found` | risorsa, invito o enigma inesistente |
 | 409 | `conflict` | stato non compatibile (dettaglio in `message`) |
@@ -40,9 +43,9 @@ Ruolo "sviluppatore": **5 stanze** di difficoltà crescente con enigmi estratti 
 
 ### POST `/candidates`
 Crea un candidato e il suo link d'invito (uno per candidato, una sola partita).
-- Body: `{ name: string 1-80, email: string }`
+- Body: `{ name: string 1-80, email: string, groupSize?: number }`. `groupSize` = inviti ancora da creare nel gruppo, compreso questo: se non ci stanno tutti nel piano non se ne crea nessuno. Ogni chiamata ne crea e ne conta uno.
 - Risposta `201`: `{ id, name, email, status: "invited", inviteUrl, expiresAt }`
-- Errori: `400 validation_error`, `401 unauthorized`
+- Errori: `400 validation_error`, `401 unauthorized`, `403 plan_limit`, `403 plan_suspended`
 
 ```json
 // richiesta
@@ -341,6 +344,13 @@ Con l'azienda chiusa:
 - Inviti del portale: stato `company_closed`, `playUrl: null`.
 - `DELETE /candidate/me`: permesso a chi gestiva l'azienda, che resta chiusa con i suoi dati.
 - `GET /admin/companies` e `/admin/companies/:id`: ogni azienda ha `closed` e `demo` (`true` = ospita la demo pubblica, non si può chiudere).
+
+## Abbonamenti e limiti (24/12/2026)
+Regole e numeri dei piani: docs/proposte/abbonamenti.md. Unica fonte: `server/src/services/plans.ts`. Nessun pagamento e nessun dato di pagamento.
+- Contano gli inviti creati nel mese, i giochi attivi, le stanze non archiviate (non le versioni) e le creazioni con la nostra IA nel mese. Il mese è quello solare, in ora italiana.
+- `limit.resource`: `invites` | `games` | `rooms` | `aiCreations`. `resetsOn`: giorno (`"2027-01-01"`) in cui il conto mensile riparte, `null` per giochi e stanze.
+- Al limite o con l'abbonamento sospeso l'azienda legge, modifica e cancella come prima, e chi è già invitato gioca. La demo pubblica non ha limiti.
+- Rotte: docs/api-sito.md, "Abbonamenti".
 
 ## Agentic Web (23/12/2026)
 Pubblicazione di SkillEscape come "agent site" per la Open Agentic Web Challenge. Dettagli, formati e limiti in docs/agentic-web.md.

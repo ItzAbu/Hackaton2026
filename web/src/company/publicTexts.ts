@@ -13,7 +13,7 @@ const it = {
     intro:
       "Scegli un gioco e provalo come lo vedrebbe un candidato: due stanze di prova, con enigmi diversi da quelli " +
       "delle selezioni. La partita di prova non conta per nessuna selezione, e i suoi dati si cancellano dopo un giorno.",
-    /** Solo in inglese: il gioco non è tradotto */
+    /** Solo in inglese: i giochi completi non sono tradotti */
     language: "",
     games: null as null | Record<"sviluppatore" | "elettricista", { title: string; place: string; text: string; rooms: [string, string] }>,
     shot: (game: string) => `Schermata del gioco ${game}`,
@@ -199,7 +199,7 @@ const en: typeof it = {
     intro:
       "Pick a game and play it the way a candidate would: two practice rooms, with puzzles that are not used in " +
       "real selections. Your practice run doesn't count towards any selection, and its data is deleted after a day.",
-    language: "The game itself is only in Italian for now.",
+    language: "You play the demo in English. Full games are in Italian for now.",
     games: {
       sviluppatore: {
         title: "Developer",

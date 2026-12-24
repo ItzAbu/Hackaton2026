@@ -6,8 +6,7 @@ import { prisma } from "../db/client.js";
 import { AppError, parse } from "../middleware/errors.js";
 import { companyCreateLimit, companyLimit } from "../middleware/rate-limit.js";
 import { MAX_GAME_ROOMS, composeGameId, customFlag, gameRole, getRoom, isComposableRole, roleRoomIds } from "../rooms/catalog.js";
-
-const MAX_ACTIVE_GAMES = 20;
+import { withinPlan } from "../services/plans.js";
 
 const gameBody = z
   .object({
@@ -110,12 +109,10 @@ export async function customGameRoutes(app: FastifyInstance) {
   app.post("/custom-games", authCreate, async (request, reply) => {
     const { name, role, roomIds } = parse(gameBody, request.body);
     await requireUsableRooms(request.companyId, roomIds);
-    const active = await prisma.customGame.count({ where: { companyId: request.companyId, archivedAt: null } });
-    if (active >= MAX_ACTIVE_GAMES) throw new AppError(409, "conflict", `Hai già ${MAX_ACTIVE_GAMES} giochi attivi: archiviane uno`);
-    const game = await prisma.customGame.create({
+    const game = await withinPlan(request.companyId, "games", () => prisma.customGame.create({
       data: { companyId: request.companyId, name, role, roomIds: JSON.stringify(roomIds) },
       include,
-    });
+    }));
     return reply.status(201).send((await views(request.companyId, [game]))[0]);
   });
 

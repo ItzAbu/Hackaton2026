@@ -491,3 +491,7 @@ File: web/src/company, server/src/telemetry/stats.ts
 ## 2026-12-24 13:52 - cervello
 Molti candidati insieme: con SQLite una connessione sola, prima metà degli avvii contemporanei falliva dopo 5 secondi (misurato con 8; ora 25 senza errori).
 File: server/src/db/client.ts
+
+## 2026-12-24 13:52 - cervello
+Abbonamenti: piani con limiti applicati dal server, consumo in Impostazioni, piano, rinnovo, IA e storico nell'admin, pagina Guadagni. Nessun pagamento online. Il database va aggiornato (solo aggiunte).
+File: server/src/services/plans.ts, server/prisma/schema.prisma, web/src/company

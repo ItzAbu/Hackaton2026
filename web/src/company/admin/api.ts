@@ -1,5 +1,6 @@
 // Client dell'API di amministrazione (/api/admin). Token separato da quello delle aziende.
 import { goLogin } from "../access";
+import type { PlanView } from "../types";
 
 const TOKEN_KEY = "adminToken";
 
@@ -70,7 +71,22 @@ export interface AdminCompanyRequest {
   applicantEmail: string;
   emailVerified: boolean;
 }
-export interface AdminCompany {
+/** Un campo dell'abbonamento cambiato dall'amministratore. */
+export interface PlanChange {
+  id: string;
+  field: string;
+  before: string | null;
+  after: string | null;
+  changedBy: string;
+  createdAt: string;
+}
+export type PlanPatch = Partial<Pick<PlanView, "plan" | "planStatus" | "planRenewsAt" | "aiEnabled"> & { planRequested: null }>;
+export interface Subscriptions {
+  plans: { plan: PlanView["plan"]; name: string; active: number; suspended: number; yearlyValueEur: number }[];
+  yearlyValueEur: number;
+  renewals: { id: string; name: string; plan: PlanView["plan"]; planRenewsAt: string }[];
+}
+export interface AdminCompany extends PlanView {
   id: string;
   name: string;
   email: string;
@@ -112,6 +128,7 @@ export interface AdminCandidatesResponse {
 export interface CompanyDetail {
   candidatesCount?: number;
   company: AdminCompany & { candidatesCount?: number };
+  planChanges: PlanChange[];
   series: SeriesPoint[];
   rooms: RoomStat[];
 }
@@ -192,6 +209,8 @@ export const adminApi = {
   company: (id: string) => request<CompanyDetail>("GET", `/companies/${encodeURIComponent(id)}`),
   setCompanyClosed: (id: string, closed: boolean) =>
     request<{ closed: boolean }>("POST", `/companies/${encodeURIComponent(id)}/${closed ? "close" : "reopen"}`),
+  setPlan: (id: string, patch: PlanPatch) => request<void>("PATCH", `/companies/${encodeURIComponent(id)}/plan`, patch),
+  subscriptions: () => request<Subscriptions>("GET", "/subscriptions"),
   companyRequests: (status: string) =>
     request<{ requests: AdminCompanyRequest[]; pendingCount: number }>(
       "GET",

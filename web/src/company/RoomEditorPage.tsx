@@ -9,6 +9,7 @@ import { StartChoice } from "./room-editor/StartChoice";
 import type { RoomDraft, RoomEnvironment } from "./room-editor/types";
 import { useDraftCheck } from "./room-editor/useDraftCheck";
 import { RoomPreview } from "./room-preview/RoomPreview";
+import { PlanNotice } from "./PlanNotice";
 import { Link, navigate, useLeaveGuard } from "./router";
 import type { CustomRoom } from "./types";
 import { ErrorBox, Loader } from "./ui";
@@ -224,7 +225,12 @@ function Editor({ data, onNewId }: { data: Loaded; onNewId: (id: string) => void
   );
 
   if (choosing) {
-    return <StartChoice onPick={(template) => { if (template) history.reset(structuredClone(template)); setChoosing(false); }} />;
+    return (
+      <div className="co-stack">
+        <PlanNotice resource="rooms" />
+        <StartChoice onPick={(template) => { if (template) history.reset(structuredClone(template)); setChoosing(false); }} />
+      </div>
+    );
   }
 
   return (

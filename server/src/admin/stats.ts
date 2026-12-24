@@ -7,6 +7,7 @@ import { config } from "../config.js";
 import { prisma } from "../db/client.js";
 import { ROLES, getRoom, puzzleMeta, roleRoomIds } from "../rooms/catalog.js";
 import { isLegacySession } from "../services/game.js";
+import { planView, usageOf } from "../services/plans.js";
 import { endedEarlyWhere, gameResult } from "../services/results.js";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -288,14 +289,14 @@ export type CompanyRow = {
   closed: boolean;
   /** Ospita la demo pubblica: non si può chiudere */
   demo: boolean;
-};
+} & ReturnType<typeof planView>;
 
 async function loadCompanies(where: Prisma.CompanyWhereInput): Promise<CompanyRow[]> {
   const companies = await prisma.company.findMany({
     where,
     take: MAX_COMPANIES,
     orderBy: { createdAt: "desc" },
-    select: { id: true, name: true, email: true, passwordHash: true, createdAt: true, review: { select: { rating: true } } },
+    include: { review: { select: { rating: true } } },
   });
   if (companies.length === 0) return [];
   const ids = companies.map((c) => c.id);
@@ -309,6 +310,7 @@ async function loadCompanies(where: Prisma.CompanyWhereInput): Promise<CompanyRo
     where: { companyId: { in: ids }, session: { is: completedWhere({}) } },
     _count: { _all: true },
   });
+  const usage = await usageOf(prisma, companies);
   const acc = new Map<string, { invites: number; started: number; last: number }>();
   for (const c of candidates) {
     const a = acc.get(c.companyId) ?? { invites: 0, started: 0, last: 0 };
@@ -336,6 +338,7 @@ async function loadCompanies(where: Prisma.CompanyWhereInput): Promise<CompanyRo
       rating: c.review?.rating ?? null,
       closed: isClosed(c),
       demo: c.email === config.demoCompanyEmail,
+      ...planView(c, usage.get(c.id)!),
     };
   });
 }
