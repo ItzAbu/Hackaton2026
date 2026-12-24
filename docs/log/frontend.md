@@ -447,3 +447,7 @@ File: web/src/candidate, web/src/game, web/src/company/detail-facts.ts
 ## 2026-12-24 23:36 - fe-ui
 Anteprima del link, llms.txt e messaggi di errore in due lingue
 File: web/index.html, web/public/og.jpg, web/src/App.tsx, web/src/pages/MessagePage.tsx, server/src/app.ts
+
+## 2026-12-24 23:37 - fe-rooms
+Impara giocando: lezione di rete e spiegazione degli errori
+File: web/src/learn/lan-explain.ts, web/src/learn/lan-parts.ts, web/src/learn/lessons/rete.ts
