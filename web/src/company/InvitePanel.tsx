@@ -5,7 +5,10 @@ import { copyText } from "./InviteCard";
 import { buildInviteMessage, mailtoLink } from "./invite";
 import type { CreatedCandidate } from "./types";
 
-// Box mostrato subito dopo la creazione; l'inviteUrl resta nel server finché il candidato non inizia.
+// Dopo un rinnovo il pulsante premuto sparisce: fuoco e vista vanno sul link nuovo
+const focusNew = (el: HTMLElement | null) => el?.focus();
+
+// Box mostrato subito dopo la creazione o il rinnovo; l'inviteUrl resta nel server finché il candidato non inizia.
 export function InvitePanel({ created, onToast }: { created: CreatedCandidate; onToast: (m: string) => void }) {
   const [company, setCompany] = useState<string>("la nostra azienda");
   const [text, setText] = useState("");
@@ -79,8 +82,8 @@ export function InvitePanel({ created, onToast }: { created: CreatedCandidate; o
   }
 
   return (
-    <div className="co-invite co-alert-ok co-alert" role="status">
-      <p>Invito creato per {created.name}. Controlla il messaggio, modificalo se vuoi e invialo al candidato.</p>
+    <div className="co-invite co-alert-ok co-alert" role="status" tabIndex={-1} ref={created.renewed ? focusNew : undefined}>
+      <p>{created.renewed ? `Invito rinnovato per ${created.name}: il link vecchio non funziona più.` : `Invito creato per ${created.name}.`} Controlla il messaggio, modificalo se vuoi e invialo al candidato.</p>
       <label className="co-field co-top">
         <span>Messaggio d'invito</span>
         <textarea

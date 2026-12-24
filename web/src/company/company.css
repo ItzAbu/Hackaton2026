@@ -213,13 +213,14 @@ h3.co-caption, h4.co-caption { margin: 0 0 6px; font-size: 1.125rem; line-height
 
 /* ===== Stato: una spia e sempre una parola ===== */
 .co-badge { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
-:is(.co-badge-invited, .co-badge-consented, .co-badge-playing, .co-badge-finished, .co-badge-interrupted, .co-badge-expired)::before { content: ""; flex: none; width: 13px; height: 13px; border: 2.5px solid var(--se-ink); border-radius: 50%; background: var(--lamp, var(--se-sheet)); }
+:is(.co-badge-invited, .co-badge-consented, .co-badge-playing, .co-badge-finished, .co-badge-interrupted, .co-badge-expired, .co-badge-invite_expired)::before { content: ""; flex: none; width: 13px; height: 13px; border: 2.5px solid var(--se-ink); border-radius: 50%; background: var(--lamp, var(--se-sheet)); }
 .co-badge-consented { --lamp: linear-gradient(90deg, var(--se-ink) 50%, var(--se-sheet) 50%); }
 .co-badge-playing { --lamp: var(--se-lamp); }
 .co-badge-finished { --lamp: var(--se-blue); }
 .co-badge-interrupted { --lamp: linear-gradient(90deg, var(--se-blue) 50%, var(--se-sheet) 50%); }
 :is(.co-badge-finished, .co-badge-interrupted)::before { border-color: var(--se-blue); }
 .co-badge-expired { --lamp: var(--se-ink); }
+.co-badge-invite_expired { --lamp: linear-gradient(45deg, var(--se-sheet) 40%, var(--se-ink) 40% 60%, var(--se-sheet) 60%); }
 
 /* ===== Tabelle ===== */
 .co-scroll { position: relative; overflow-x: auto; }

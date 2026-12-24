@@ -1,13 +1,13 @@
 // Piccoli componenti condivisi dalle pagine dei dati.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { STATUS_LABEL, shownStatus } from "./format";
+import { LIST_STATUS_LABEL, listStatus } from "./format";
 import { ownRoomsNote } from "./customGames";
 import type { CandidateStatus } from "./types";
 export { Loader } from "./Loader";
 
-export function StatusBadge(props: { status: CandidateStatus; endedEarly?: boolean }) {
-  const status = shownStatus(props);
-  return <span className={`co-badge co-badge-pill co-badge-${status}`}>{STATUS_LABEL[status] ?? status}</span>;
+export function StatusBadge(props: { status: CandidateStatus; endedEarly?: boolean; inviteExpiresAt?: string | null }) {
+  const status = listStatus(props);
+  return <span className={`co-badge co-badge-pill co-badge-${status}`}>{LIST_STATUS_LABEL[status] ?? status}</span>;
 }
 
 /** Accanto ai risultati: dice quali stanze ha scritto l'azienda. */

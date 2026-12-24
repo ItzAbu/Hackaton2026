@@ -1,6 +1,6 @@
 // CSV dell'elenco candidati: le righe che l'azienda sta vedendo, senza link d'invito.
 import { gameName } from "./customGames";
-import { STATUS_LABEL, shownStatus } from "./format";
+import { LIST_STATUS_LABEL, listStatus } from "./format";
 import { formatDate, type CsvTable } from "./reports/csv";
 import type { CandidateListItem } from "./types";
 
@@ -14,7 +14,7 @@ export function listTable(rows: CandidateListItem[]): CsvTable {
       c.name,
       c.email,
       gameName(c),
-      STATUS_LABEL[shownStatus(c)],
+      LIST_STATUS_LABEL[listStatus(c)],
       formatDate(c.createdAt),
       formatDate(c.finishedAt),
       c.durationSec == null ? null : Math.round(c.durationSec / 6) / 10,

@@ -28,6 +28,8 @@ export interface CreatedCandidate {
   /** stanze e durata massima del gioco invitato, per il messaggio */
   roomsTotal: number;
   timeSec: number;
+  /** il link sostituisce quello di un invito rinnovato */
+  renewed?: true;
 }
 
 /** Gioco composto usato per un invito, con le stanze copiate nell'invito. Assente nei giochi pronti. */
@@ -61,6 +63,7 @@ export interface CandidateListItem {
   customGame?: CustomGameInfo;
   /** Link d'invito, solo finché il candidato non ha iniziato. */
   inviteUrl?: string | null;
+  inviteExpiresAt?: string | null;
 }
 
 export type RoomStatus = "locked" | "available" | "playing" | "solved" | "timeout";

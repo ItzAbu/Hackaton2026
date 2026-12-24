@@ -46,7 +46,7 @@ const it = {
       "quando la approva, dalla tua area apri l'area aziende. In Candidati inserisci nome ed email e mandi il link " +
       "d'invito, che vale 7 giorni e una sola partita. Puoi usare un gioco pronto, oppure comporne uno in Giochi " +
       "scegliendo le stanze e il loro ordine, anche quelle che hai scritto in Le mie stanze. Se il candidato perde " +
-      "il link prima di iniziare, lo copi di nuovo dal suo dettaglio. Se è scaduto, crea un nuovo invito.",
+      "il link prima di iniziare, lo copi di nuovo dal suo dettaglio. Se è scaduto, premi Rinnova: crea un link nuovo, valido altri 7 giorni.",
     candidateTitle: "Per chi gioca",
     candidate:
       "Per giocare non serve un account: apri il link che hai ricevuto, leggi cosa viene misurato, dai il consenso e " +
@@ -245,7 +245,7 @@ const en: typeof it = {
       "email and send the invite link, which lasts 7 days and works for one game. You can use a ready-made game, or " +
       "build one in Giochi (Games) by choosing the rooms and their order, including rooms you wrote in Le mie stanze " +
       "(My rooms). If a candidate loses the link before starting, copy it again from their page. If it has expired, " +
-      "create a new invite.",
+      "press Rinnova (Renew) to create a new link, valid for 7 more days.",
     candidateTitle: "For candidates",
     candidate:
       "You don't need an account to play: open the link you received, read what is measured, give consent and start. " +

@@ -213,7 +213,8 @@ export async function playRoutes(app: FastifyInstance) {
       await prisma.$transaction(async (tx) => {
         // Le sessioni con consenso dato prima della v2 (roomId dev-1) passano alle stanze del gioco del candidato
         const r = await tx.session.updateMany({
-          where: { id: sessionId, startedAt: null },
+          // il link deve essere ancora quello: un rinnovo nel frattempo lo ha spento
+          where: { id: sessionId, startedAt: null, candidate: { is: { inviteToken: token } } },
           data: { startedAt: new Date(), language, roomId: gameId },
         });
         if (r.count === 1) {
@@ -222,6 +223,7 @@ export async function playRoutes(app: FastifyInstance) {
         }
       });
       session = (await prisma.session.findUnique({ where: { id: sessionId } })) ?? session;
+      if (!session.startedAt) throw new AppError(404, "not_found", "Invito non trovato");
     }
     if (isLegacySession(session)) throw new AppError(410, "session_closed", "Questa partita usa una versione precedente del gioco");
     const rooms = await prisma.roomState.findMany({ where: { sessionId: session.id } });

@@ -11,7 +11,7 @@ const done = { status: "finished", score: { total: 5, max: 10 }, inviteUrl: null
 
 it("da fare: report non letti, inviti fermi e inviti scaduti, in quest'ordine", () => {
   const rows = [
-    person("scaduto", 10, { inviteUrl: null }),
+    person("scaduto", 10, { inviteUrl: null, inviteExpiresAt: "2026-12-17T10:00:00Z" }),
     person("fermo", 15, {}),
     person("consenso", 14, { status: "consented" }),
     person("appena-invitato", 22, {}),
@@ -24,7 +24,7 @@ it("da fare: report non letti, inviti fermi e inviti scaduti, in quest'ordine", 
 });
 
 it("un invito scaduto non si ripete se la persona è già stata invitata di nuovo", () => {
-  const rows = [person("vecchio", 10, { inviteUrl: null, email: "a@example.com" }), person("rifatto", 22, { email: "a@example.com" })];
+  const rows = [person("vecchio", 10, { inviteUrl: null, inviteExpiresAt: "2026-12-17T10:00:00Z", email: "a@example.com" }), person("rifatto", 22, { email: "a@example.com" })];
   expect(todosOf(rows, new Set(), NOW)).toEqual([]);
 });
 

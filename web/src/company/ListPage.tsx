@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { api } from "./api";
 import { gameKey, gameName, gameOptions } from "./customGames";
-import { STATUS_LABEL, mmss, shortDate, shownStatus } from "./format";
+import { LIST_STATUS_LABEL, inviteExpired, listStatus, mmss, shortDate, type ListStatus } from "./format";
 import { MIN_BENCHMARK, isConcluded, positions } from "./benchmark";
 import { InvitePanel } from "./InvitePanel";
 import { PlanNotice } from "./PlanNotice";
-import { copyText } from "./InviteCard";
+import { RenewButton, copyText } from "./InviteCard";
 import { listTable, notStarted } from "./listCsv";
 import { BulkInvite, GameSelect } from "./BulkInvite";
 import { LIST_PATH, rememberList, rememberedQuery } from "./listUrl";
@@ -13,7 +13,7 @@ import { loadSeen } from "./localstore";
 import { downloadCsv, toCsv } from "./reports/csv";
 import { navigate } from "./router";
 import { useGames } from "./useGames";
-import type { CandidateListItem, CreatedCandidate, ShownStatus } from "./types";
+import type { CandidateListItem, CreatedCandidate } from "./types";
 import { ErrorBox, Loader, Progress, StatusBadge, latestDate, useToast } from "./ui";
 
 const SORTS = ["recent", "score", "duration", "name", "rank", "rooms"] as const;
@@ -53,9 +53,9 @@ export function ListPage() {
 
   // Filtri e ordine stanno nell'indirizzo (stato, filtro, ordine): restano con Indietro e ricarica.
   const [query, setQuery] = useState(() => rememberedQuery(filterSearch(params.get("stato"), params.get("filtro"), params.get("ordine"))));
-  const [statusFilter, setStatusFilter] = useState<ShownStatus | "all">(() => {
-    const s = params.get("stato") as ShownStatus;
-    return s in STATUS_LABEL ? s : "all";
+  const [statusFilter, setStatusFilter] = useState<ListStatus | "all">(() => {
+    const s = params.get("stato") as ListStatus;
+    return s in LIST_STATUS_LABEL ? s : "all";
   });
   const [sort, setSort] = useState<SortKey>(() => SORTS.find((s) => s === params.get("ordine")) ?? "recent");
   const [seen] = useState(loadSeen);
@@ -134,11 +134,16 @@ export function ListPage() {
     }
   }
 
+  function renewed(c: CreatedCandidate) {
+    setCreated(c);
+    setRows((list) => list && list.map((r) => (r.id === c.id ? { ...r, inviteUrl: c.inviteUrl, inviteExpiresAt: c.expiresAt } : r)));
+  }
+
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
     let list = (rows ?? []).filter(
       (c) =>
-        (statusFilter === "all" || shownStatus(c) === statusFilter) &&
+        (statusFilter === "all" || listStatus(c) === statusFilter) &&
         (roleFilter === "all" || gameKey(c) === roleFilter) &&
         (!q || c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q)),
     );
@@ -201,7 +206,7 @@ export function ListPage() {
         )}
         {formOpen && gamesError && <p className="co-alert co-alert-err co-form-top" role="alert">Elenco dei giochi non caricato: {gamesError} Ricarica la pagina.</p>}
         {formError && <p className="co-alert co-alert-err co-form-top" role="alert">{formError}</p>}
-        {created && <InvitePanel created={created} onToast={toast.show} />}
+        {created && <InvitePanel key={created.inviteUrl} created={created} onToast={toast.show} />}
         <BulkInvite existing={rows ?? []} games={games} customGames={customGames} gamesError={gamesError} initialGame={wantedGame} onDone={() => void load()} onToast={toast.show} />
       </section>
 
@@ -244,10 +249,10 @@ export function ListPage() {
               </label>
               <label className="co-field">
                 <span>Stato</span>
-                <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as ShownStatus | "all")}>
+                <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as ListStatus | "all")}>
                   <option value="all">Tutti</option>
-                  {(Object.keys(STATUS_LABEL) as ShownStatus[]).map((s) => (
-                    <option key={s} value={s}>{STATUS_LABEL[s]}</option>
+                  {(Object.keys(LIST_STATUS_LABEL) as ListStatus[]).map((s) => (
+                    <option key={s} value={s}>{LIST_STATUS_LABEL[s]}</option>
                   ))}
                 </select>
               </label>
@@ -375,7 +380,12 @@ export function ListPage() {
                             </span>
                           </td>
                           <td data-label="Stato">
-                            <StatusBadge status={c.status} endedEarly={c.endedEarly} />
+                            <StatusBadge status={c.status} endedEarly={c.endedEarly} inviteExpiresAt={c.inviteExpiresAt} />
+                            {inviteExpired(c) && (
+                              <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                                <RenewButton id={c.id} name={c.name} onRenewed={renewed} onError={toast.show} />
+                              </span>
+                            )}
                             {c.inviteUrl && (
                               <button
                                 type="button"

@@ -3,12 +3,14 @@ import { api } from "./api";
 import { funnel, isConcluded, puzzleStats } from "./benchmark";
 import { settleInPool } from "./pool";
 import { gameKey, gameOptions } from "./customGames";
-import { ROLE_LABEL, mmss, shortDate, shownStatus } from "./format";
+import { ROLE_LABEL, inviteExpired, listStatus, mmss, shortDate, type ListStatus } from "./format";
+import { RenewButton } from "./InviteCard";
+import { InvitePanel } from "./InvitePanel";
 import { loadSeen } from "./localstore";
 import { Link } from "./router";
-import type { CandidateDetail, CandidateListItem, ShownStatus } from "./types";
+import type { CandidateDetail, CandidateListItem, CreatedCandidate } from "./types";
 import { Onboarding } from "./Onboarding";
-import { ErrorBox, Loader, StatusBadge, latestDate, relDate, focusOnMount } from "./ui";
+import { ErrorBox, Loader, StatusBadge, latestDate, relDate, focusOnMount, useToast } from "./ui";
 
 const STALE_MS = 3 * 24 * 60 * 60 * 1000;
 const MAX_TODOS = 5;
@@ -29,13 +31,20 @@ export function todosOf(rows: CandidateListItem[], seen: Set<string>, now: numbe
       "Leggi il report", (c) => `Report nuovo del ${shortDate(latestDate(c))}`),
     ...todo(waiting.filter((c) => c.inviteUrl && now - Date.parse(c.createdAt) > STALE_MS),
       "Rimanda l'invito", (c) => `Invitato il ${shortDate(c.createdAt)}, ${c.status === "invited" ? "non ha ancora dato il consenso" : "ha dato il consenso ma non ha iniziato"}`),
-    ...todo(waiting.filter((c) => !c.inviteUrl && !invitedAgain(c)),
-      "Apri l'invito", (c) => `Invito del ${shortDate(c.createdAt)} scaduto senza giocare`),
+    ...todo(waiting.filter((c) => inviteExpired(c, now) && !invitedAgain(c)),
+      "Rinnova", (c) => `Invito del ${shortDate(c.createdAt)} scaduto senza giocare`),
   ];
 }
 
-function Todos({ rows }: { rows: CandidateListItem[] }) {
-  const [all] = useState(() => todosOf(rows, loadSeen(), Date.now()));
+function Todos({ rows, onRenewed }: { rows: CandidateListItem[]; onRenewed?: (c: CreatedCandidate) => void }) {
+  const [all, setAll] = useState(() => todosOf(rows, loadSeen(), Date.now()));
+  const [created, setCreated] = useState<CreatedCandidate | null>(null);
+  const toast = useToast();
+  function renewed(c: CreatedCandidate) {
+    setCreated(c);
+    setAll((list) => list.filter((t) => t.id !== c.id));
+    onRenewed?.(c);
+  }
   const more = all.length - MAX_TODOS;
   return (
     <section className="co-card" aria-labelledby="co-h-todo">
@@ -55,9 +64,13 @@ function Todos({ rows }: { rows: CandidateListItem[] }) {
                 <strong>{t.name}</strong>
                 <span className="co-caption co-block">{t.what}</span>
               </span>
-              <Link to={`/company/candidates/${t.id}`} className="co-btn co-btn-secondary">
-                {t.action}<span className="co-sr"> di {t.name}</span>
-              </Link>
+              {t.action === "Rinnova" ? (
+                <RenewButton id={t.id} name={t.name} onRenewed={renewed} onError={toast.show} />
+              ) : (
+                <Link to={`/company/candidates/${t.id}`} className="co-btn co-btn-secondary">
+                  {t.action}<span className="co-sr"> di {t.name}</span>
+                </Link>
+              )}
             </li>
           ))}
           {more > 0 && (
@@ -67,6 +80,8 @@ function Todos({ rows }: { rows: CandidateListItem[] }) {
           )}
         </ul>
       )}
+      {created && <InvitePanel key={created.inviteUrl} created={created} onToast={toast.show} />}
+      {toast.node}
     </section>
   );
 }
@@ -164,23 +179,25 @@ function HardPuzzles({ rows }: { rows: CandidateListItem[] }) {
   );
 }
 
-const STATUS_COLOR: Record<ShownStatus, string> = {
+const STATUS_COLOR: Record<ListStatus, string> = {
   invited: "var(--se-track)",
+  invite_expired: "#a5503c",
   consented: "#7b98c4",
   playing: "var(--se-lamp)",
   finished: "var(--se-blue)",
   interrupted: "#8a5a9c",
   expired: "var(--se-ink)",
 };
-const STATUS_NAME: Record<ShownStatus, string> = {
+const STATUS_NAME: Record<ListStatus, string> = {
   invited: "Invitati",
+  invite_expired: "Inviti scaduti",
   consented: "Consenso dato",
   playing: "In gioco",
   finished: "Completati",
   interrupted: "Interrotte",
   expired: "Tempo scaduto",
 };
-const ORDER: ShownStatus[] = ["invited", "consented", "playing", "finished", "interrupted", "expired"];
+const ORDER: ListStatus[] = ["invite_expired", "invited", "consented", "playing", "finished", "interrupted", "expired"];
 const BINS = ["0-20%", "20-40%", "40-60%", "60-80%", "80-100%"];
 
 /** Punteggi percentuali delle sole partite chiuse, con media e conteggi per fascia. */
@@ -231,7 +248,7 @@ function ScoreDistribution({ counts, game }: { counts: number[]; game?: string }
   );
 }
 
-function StatusBar({ counts, total }: { counts: Record<ShownStatus, number>; total: number }) {
+function StatusBar({ counts, total }: { counts: Record<ListStatus, number>; total: number }) {
   const W = 420, H = 28;
   const widths = ORDER.map((s) => (total > 0 ? (counts[s] / total) * W : 0));
   return (
@@ -262,8 +279,8 @@ function StatusBar({ counts, total }: { counts: Record<ShownStatus, number>; tot
 
 /** Conteggi per stato e quota di partite iniziate arrivate alla fine: le interrotte non contano come completate. */
 export function completionOf(rows: CandidateListItem[]) {
-  const counts: Record<ShownStatus, number> = { invited: 0, consented: 0, playing: 0, finished: 0, interrupted: 0, expired: 0 };
-  rows.forEach((c) => { counts[shownStatus(c)] += 1; });
+  const counts: Record<ListStatus, number> = { invite_expired: 0, invited: 0, consented: 0, playing: 0, finished: 0, interrupted: 0, expired: 0 };
+  rows.forEach((c) => { counts[listStatus(c)] += 1; });
   const started = counts.playing + counts.finished + counts.interrupted + counts.expired;
   return { counts, completion: started > 0 ? (counts.finished + counts.expired) / started : null };
 }
@@ -349,7 +366,10 @@ export function OverviewPage() {
 
   return (
     <div className="co-stack">
-      <Todos rows={rows} />
+      <Todos
+        rows={rows}
+        onRenewed={(c) => setRows((list) => list && list.map((r) => (r.id === c.id ? { ...r, inviteUrl: c.inviteUrl, inviteExpiresAt: c.expiresAt } : r)))}
+      />
       <Onboarding rows={rows} />
       {options.length > 1 && (
         <div className="co-toolbar">
@@ -408,7 +428,7 @@ export function OverviewPage() {
                   <span className="co-caption co-block">{relDate(latestDate(c))}</span>
                 </span>
               </span>
-              <StatusBadge status={c.status} endedEarly={c.endedEarly} />
+              <StatusBadge status={c.status} endedEarly={c.endedEarly} inviteExpiresAt={c.inviteExpiresAt} />
             </li>
           ))}
         </ul>

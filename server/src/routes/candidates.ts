@@ -1,4 +1,5 @@
 // Rotte dell'azienda sui candidati (/api/candidates)
+import type { Candidate } from "@prisma/client";
 import type { FastifyInstance } from "fastify";
 import { createHash } from "node:crypto";
 import QRCode from "qrcode";
@@ -12,7 +13,7 @@ import { composeGameId, isRoleId, roleRoomIds } from "../rooms/catalog.js";
 import { customGameOf, findActiveGame } from "./custom-games.js";
 import { companyCreateLimit, companyLimit } from "../middleware/rate-limit.js";
 import { roleTotalPuzzles, gameResult } from "../services/results.js";
-import { withinPlan } from "../services/plans.js";
+import { PLAN_SUSPENDED, withinPlan } from "../services/plans.js";
 import { pauseUsedMs, roleTimeSec, sessionTimeLimitSec } from "../services/game.js";
 import { buildMetrics, buildPuzzleStats, buildTimeline, deviceFromEvents, leftFullscreen, modeUsage, type EventLike } from "../telemetry/stats.js";
 import { candidateStatus, closeExpiredSessions, closeIfTimedOut, durationSec } from "../services/session.js";
@@ -45,6 +46,20 @@ const createBody = z.object({
   groupSize: z.number().int().min(1).max(100_000).optional(),
 });
 
+/** Risposta della creazione e del rinnovo: l'invito appena dato */
+const createdView = (c: Candidate & { customGame: { name: string } | null }) => ({
+  id: c.id,
+  name: c.name,
+  email: c.email,
+  role: c.role,
+  ...customGameOf(c),
+  roomsTotal: roleRoomIds(c.gameId ?? c.role).length,
+  timeSec: roleTimeSec(c.gameId ?? c.role),
+  status: "invited",
+  inviteUrl: `${config.webUrl}/play/${c.inviteToken}`,
+  expiresAt: c.inviteExpiresAt.toISOString(),
+});
+
 export async function candidateRoutes(app: FastifyInstance) {
   const auth = { preHandler: app.authenticate, config: { rateLimit: companyLimit } };
   const authCreate = { preHandler: app.authenticate, config: { rateLimit: companyCreateLimit } };
@@ -70,18 +85,7 @@ export async function candidateRoutes(app: FastifyInstance) {
       },
       include: { customGame: { select: { name: true } } },
     }), body.groupSize);
-    return reply.status(201).send({
-      id: candidate.id,
-      name: candidate.name,
-      email: candidate.email,
-      role: candidate.role,
-      ...customGameOf(candidate),
-      roomsTotal: roleRoomIds(candidate.gameId ?? candidate.role).length,
-      timeSec: roleTimeSec(candidate.gameId ?? candidate.role),
-      status: "invited",
-      inviteUrl: `${config.webUrl}/play/${candidate.inviteToken}`,
-      expiresAt: candidate.inviteExpiresAt.toISOString(),
-    });
+    return reply.status(201).send(createdView(candidate));
   });
 
   app.get("/", auth, async (request) => {
@@ -135,6 +139,7 @@ export async function candidateRoutes(app: FastifyInstance) {
         endedEarly: res?.endedEarly ?? false,
         mode: session ? sessionMode(session, modeEvents.get(session.id) ?? []).mode : null,
         inviteUrl: openInviteUrl(candidateStatus(c, session), c),
+        inviteExpiresAt: c.inviteExpiresAt.toISOString(),
       });
     }
     return { candidates };
@@ -222,7 +227,7 @@ export async function candidateRoutes(app: FastifyInstance) {
 
   // Candidato dell'azienda, altrimenti 404 (non si rivela l'esistenza di candidati altrui)
   async function ownCandidate(id: string, companyId: string) {
-    const c = await prisma.candidate.findUnique({ where: { id }, include: { company: true, session: true } });
+    const c = await prisma.candidate.findUnique({ where: { id }, include: { company: true, session: true, customGame: { select: { name: true } } } });
     if (!c || c.companyId !== companyId) throw new AppError(404, "not_found", "Candidato non trovato");
     return c;
   }
@@ -265,6 +270,20 @@ export async function candidateRoutes(app: FastifyInstance) {
         `Quali dati raccoglie la prova e chi li vede: ${config.webUrl}/privacy\n`,
     });
     return { emailSent };
+  });
+
+  // Link nuovo per chi non ha iniziato: il vecchio non apre più. Non è un candidato in più, quindi non si conta nel piano
+  app.post("/:id/renew", authCreate, async (request) => {
+    const c = await ownCandidate((request.params as { id: string }).id, request.companyId);
+    if (c.company.planStatus === "suspended") throw new AppError(403, "plan_suspended", PLAN_SUSPENDED);
+    const data = { inviteToken: newInviteToken(), inviteExpiresAt: inviteExpiry() };
+    // Controllo e scrittura insieme: non passa se intanto la partita è partita o il link è già cambiato
+    const { count } = await prisma.candidate.updateMany({
+      where: { id: c.id, companyId: request.companyId, inviteToken: c.inviteToken, OR: [{ session: { is: null } }, { session: { is: { startedAt: null } } }] },
+      data,
+    });
+    if (count === 0) throw new AppError(409, "conflict", "L'invito non si può rinnovare: la prova è già iniziata o il link è appena cambiato. Aggiorna la pagina.");
+    return createdView({ ...c, ...data });
   });
 
   app.delete("/:id", auth, async (request, reply) => {

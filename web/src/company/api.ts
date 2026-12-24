@@ -119,6 +119,9 @@ export const api = {
   candidateQr: fetchQr,
   sendInvite: (id: string) =>
     request<{ emailSent: boolean }>("POST", `/candidates/${encodeURIComponent(id)}/send`),
+  /** Link nuovo per chi non ha iniziato: quello vecchio smette di funzionare. */
+  renewInvite: (id: string) =>
+    request<CreatedCandidate>("POST", `/candidates/${encodeURIComponent(id)}/renew`).then((c) => ({ ...c, renewed: true as const })),
   getReview: () => request<{ review: CompanyReview | null }>("GET", "/company/review"),
   saveReview: (rating: number, comment: string) =>
     request<{ review: CompanyReview }>("PUT", "/company/review", { rating, comment }),

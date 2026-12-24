@@ -11,6 +11,14 @@ export const STATUS_LABEL: Record<ShownStatus, string> = {
 
 export const shownStatus = (c: { status: CandidateStatus; endedEarly?: boolean }): ShownStatus => (c.endedEarly ? "interrupted" : c.status);
 
+// Stato nelle pagine dei candidati: in più l'invito scaduto, che il server non ha tra gli stati (nei report resta "invitato")
+export type ListStatus = ShownStatus | "invite_expired";
+export const LIST_STATUS_LABEL: Record<ListStatus, string> = { ...STATUS_LABEL, invite_expired: "invito scaduto" };
+type Invited = { status: CandidateStatus; endedEarly?: boolean; inviteExpiresAt?: string | null };
+export const inviteExpired = (c: Invited, now = Date.now()): boolean =>
+  (c.status === "invited" || c.status === "consented") && !!c.inviteExpiresAt && Date.parse(c.inviteExpiresAt) <= now;
+export const listStatus = (c: Invited): ListStatus => (inviteExpired(c) ? "invite_expired" : shownStatus(c));
+
 export function mmss(totalSec: number | null | undefined): string {
   if (totalSec == null) return "-";
   const s = Math.max(0, Math.round(totalSec));

@@ -70,6 +70,7 @@ Elenco dei candidati dell'azienda, dal più recente.
 - `status`: `invited` | `consented` | `playing` | `finished` | `expired` (tempo scaduto) 
 - `score`, `solvedCount`, `durationSec` sono `null` finché la sessione non è chiusa. `score.max` conta tutte le stanze del gioco, anche mai aperte.
 - `roomsSolved`, `roomsTotal`: stanze risolte e totali. `endedEarly`: `true` se il candidato ha concluso con stanze ancora da finire; `status` resta `finished`.
+- `inviteExpiresAt`: scadenza dell'invito (ISO).
 - Errori: `401 unauthorized`
 
 ```json
@@ -173,6 +174,11 @@ Significato delle metriche (solo **come si svolge il compito**, nessuna deduzion
 - `rooms: [{ id, level, title, status, startedAt, finishedAt, durationSec, solvedCount, totalPuzzles, score, maxScore }]` in ordine di livello; `score` e `maxScore` sono la somma degli enigmi estratti in quella stanza (0 se mai aperta). `levelReached`: livello più alto risolto (0 se nessuno).
 - Ogni elemento di `puzzles` ha anche `roomId`. Il massimo totale è di tutta la partita: una stanza mai aperta vale 100 × enigmi che avrebbe estratto. Quello per competenza conta solo gli enigmi estratti.
 - Nell'elenco `GET /candidates` ogni candidato ha anche `levelReached`.
+
+### POST `/candidates/:id/renew`
+Rinnova l'invito di chi non ha ancora iniziato: link nuovo valido 7 giorni, il precedente risponde `404`. Non conta come invito in più nel piano.
+- Risposta `200`: come `POST /candidates`.
+- Errori: `401 unauthorized`, `403 plan_suspended`, `404 not_found` (inesistente o di un'altra azienda), `409 conflict` (partita già iniziata o link appena cambiato), `429 rate_limited` (stesso limite della creazione)
 
 ### DELETE `/candidates/:id`
 Cancella candidato, invito, sessione, risposte, eventi e metriche. Il link d'invito smette di funzionare (`410`).

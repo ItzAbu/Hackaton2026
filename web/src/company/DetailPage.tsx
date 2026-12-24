@@ -3,7 +3,7 @@ import { api } from "./api";
 import { MIN_BENCHMARK, positions, type Position } from "./benchmark";
 import { AttemptsChart, TimeChart } from "./charts";
 import { gameName } from "./customGames";
-import { STATUS_LABEL, dateTime, mmss, mmssMs, num, skillName } from "./format";
+import { LIST_STATUS_LABEL, dateTime, listStatus, mmss, mmssMs, num, skillName } from "./format";
 import { setPageTitle } from "./pagetitle";
 import { Link, navigate } from "./router";
 import type { CandidateDetail, PuzzleResult, TimelineEntry } from "./types";
@@ -213,7 +213,7 @@ export function DetailPage({ id }: { id: string }) {
 
       <section className="co-detail-head" aria-label="Candidato">
         <div>
-          <p>{candidate.email}, {gameName(candidate)}. {early ? <strong>{early}</strong> : <StatusBadge status={candidate.status} />}</p>
+          <p>{candidate.email}, {gameName(candidate)}. {early ? <strong>{early}</strong> : <StatusBadge status={candidate.status} inviteExpiresAt={data.inviteExpiresAt} />}</p>
           <p>
             Invitato il {dateTime(candidate.createdAt)}
             {session?.startedAt && <>. Iniziato il {dateTime(session.startedAt)}</>}
@@ -260,13 +260,14 @@ export function DetailPage({ id }: { id: string }) {
 
       <div {...panelProps("summary")}>
         <h2 className="co-print-title">Riepilogo</h2>
-        {!score && !session && (candidate.status === "invited" || candidate.status === "consented") ? (
+        {!score && !session?.startedAt && (candidate.status === "invited" || candidate.status === "consented") ? (
           <InviteCard
             id={candidate.id}
             name={candidate.name}
             expiresAt={data.inviteExpiresAt ?? (candidate as { expiresAt?: string }).expiresAt}
             inviteUrl={candidate.inviteUrl}
             onToast={toast.show}
+            onRenewed={(c) => setData((d) => d && { ...d, inviteExpiresAt: c.expiresAt, candidate: { ...d.candidate, inviteUrl: c.inviteUrl } })}
           />
         ) : !score ? (
           <Empty>{session ? "Partita in corso: il punteggio sarà disponibile alla chiusura." : notStarted(candidate.status)}</Empty>
@@ -344,7 +345,7 @@ export function DetailPage({ id }: { id: string }) {
           </section>
         )}
       </div>
-      <p className="co-caption co-print-only">Stato: {early ?? STATUS_LABEL[candidate.status]}. Stampato da Area aziende.</p>
+      <p className="co-caption co-print-only">Stato: {early ?? LIST_STATUS_LABEL[listStatus({ status: candidate.status, inviteExpiresAt: data.inviteExpiresAt })]}. Stampato da Area aziende.</p>
     </div>
   );
 }

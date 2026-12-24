@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Loader } from "./ui";
 import { ApiError, api } from "./api";
 import { dateTime } from "./format";
+import { InvitePanel } from "./InvitePanel";
+import type { CreatedCandidate } from "./types";
 
 // Card "Invito" nel dettaglio di un candidato che non ha ancora iniziato.
 // Link da copiare, QR code e invio per email.
@@ -22,19 +24,37 @@ export async function copyText(value: string): Promise<boolean> {
   ta.remove();
   return ok;
 }
+export function RenewButton({ id, name, onRenewed, onError }: { id: string; name: string; onRenewed: (c: CreatedCandidate) => void; onError: (m: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  function renew() {
+    setBusy(true);
+    api.renewInvite(id)
+      .then(onRenewed, (e) => onError(e instanceof Error ? e.message : "Rinnovo non riuscito."))
+      .finally(() => setBusy(false));
+  }
+  return (
+    <button type="button" className="co-btn co-btn-primary co-noprint" aria-label={`Rinnova l'invito di ${name}`} disabled={busy} onClick={renew}>
+      {busy ? "Rinnovo..." : "Rinnova"}
+    </button>
+  );
+}
+
 export function InviteCard({
   id,
   name,
   expiresAt,
   inviteUrl,
   onToast,
+  onRenewed,
 }: {
   id: string;
   name: string;
   expiresAt?: string | null;
   inviteUrl?: string | null;
   onToast: (m: string) => void;
+  onRenewed: (c: CreatedCandidate) => void;
 }) {
+  const [renewed, setRenewed] = useState<CreatedCandidate | null>(null);
   const [qrUrl, setQrUrl] = useState<string | null>(null);
   const [qrBlob, setQrBlob] = useState<Blob | null>(null);
   const [qrFailed, setQrFailed] = useState(false);
@@ -85,11 +105,17 @@ export function InviteCard({
     }
   }
 
+  if (renewed) return <InvitePanel created={renewed} onToast={onToast} />;
+
   if (expired) {
     return (
       <section className="co-card" aria-label="Invito">
         <h3 className="co-h2">Invito scaduto</h3>
-        <p className="co-top">Il link di {name} è scaduto il {dateTime(expiresAt)} e non funziona più. Per farlo giocare crea un nuovo invito dall'elenco candidati.</p>
+        <p className="co-top">Il link di {name} è scaduto il {dateTime(expiresAt)} e non funziona più. Rinnovalo per avere un link nuovo, valido altri 7 giorni.</p>
+        <div className="co-actions co-top">
+          <RenewButton id={id} name={name} onRenewed={(c) => { setRenewed(c); onRenewed(c); }} onError={setErr} />
+        </div>
+        {err && <p className="co-alert co-alert-err co-top" role="alert">{err}</p>}
       </section>
     );
   }
