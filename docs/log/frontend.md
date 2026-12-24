@@ -467,3 +467,7 @@ File: web/src/learn/LearnPage.tsx, web/src/learn/LessonPage.tsx, web/src/learn/L
 ## 2026-12-24 23:53 - cervello
 Impara: il riquadro dei comandi sparisce al primo pezzo mirato (copriva l'armadio); stanza provata con tastiera e tocco veri
 File: web/src/learn/LessonRoom.tsx
+
+## 2026-12-24 23:57 - fe-ui
+A fine demo si vede il report dell'azienda; nomi inglesi degli stati nel percorso
+File: web/src/candidate/DemoReport.tsx, web/src/candidate/EndScreen.tsx, web/src/company/DetailExtras.tsx

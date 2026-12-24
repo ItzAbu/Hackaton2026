@@ -18,9 +18,9 @@ import { Progress } from "./ui";
 
 const cssVars = (v: Record<string, string | number>) => v as CSSProperties;
 
-const STATUS_EN: Record<string, string> = { solved: "solved", timeout: "time ran out" }; // gli stati dell'esempio
+const STATUS_EN: Record<string, string> = { solved: "solved", timeout: "time ran out", locked: "not reached", available: "not started", playing: "not finished" };
 
-// Percorso nelle stanze: la linea della partita. Nascosto se la risposta non ha stanze. L'inglese serve solo all'esempio della home.
+// Percorso nelle stanze: la linea della partita. Nascosto se la risposta non ha stanze. L'inglese serve all'esempio della home e al report di fine demo.
 export function RoomsPath({ data, lang = "it" }: { data: CandidateDetail; lang?: Lang }) {
   const t = (it: string, en: string) => (lang === "en" ? en : it);
   const { session } = data;
@@ -87,7 +87,7 @@ export function SkillBars({ data, english }: { data: CandidateDetail; english?: 
         <div key={skill} className="co-skillrow">
           <span>
             {english?.[skill] ?? skill}
-            <span className="co-caption co-block">{english ? `${puzzles.length} puzzles` : puzzlesCount(puzzles.length)}</span>
+            <span className="co-caption co-block">{english ? `${puzzles.length} ${puzzles.length === 1 ? "puzzle" : "puzzles"}` : puzzlesCount(puzzles.length)}</span>
           </span>
           <Progress value={score} max={max} label={`${english ? "Skill" : "Competenza"} ${english?.[skill] ?? skill}`} />
           <span>{score}/{max}</span>

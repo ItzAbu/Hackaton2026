@@ -451,3 +451,22 @@ describe("richieste del candidato", () => {
     expect((await api.requests(T)).requests).toEqual([request]);
   });
 });
+
+describe("report di fine demo", () => {
+  const D = "demo-elettricista-pubblica";
+  it("solo per la demo del sito, a partita conclusa, con conti che tornano", async () => {
+    await api.consent(D, VERSION);
+    await api.start(D);
+    const room = await api.getRoom(D, (await api.getPlay(D)).rooms[0].id);
+    await api.hint(D, room.id, room.puzzles[0].id);
+    for (const p of room.puzzles) await api.devSolve!(D, room.id, p.id);
+    await expectApiError(api.report(D), 404, "not_found");
+    await api.finish(D);
+    const r = await api.report(D);
+    expect(r.rooms.map((x) => x.status)).toEqual(["solved", "available", "locked", "locked", "locked"]);
+    expect(r.score.total).toBe(room.puzzles.length * 100 - 20);
+    expect(r.score.bySkill.reduce((n, s) => n + s.score, 0)).toBe(r.score.total);
+    expect(r.puzzles.every((p) => p.solvedAt && p.roomId === room.id)).toBe(true);
+    await expectApiError(api.report("demo-elettricista"), 404, "not_found");
+  });
+});

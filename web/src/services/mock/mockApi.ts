@@ -1,5 +1,5 @@
 // Server finto in memoria, flusso a 5 stanze con enigmi a caso (proposta in docs/log/decisioni.md). Solo sviluppo.
-import { ApiError, type Answer, type AnswerResult, type CandidateRequest, type Language, type LanguageId, type Puzzle, type Room, type RoomStatus, type RoomSummary, type RoleInfo } from "../../types/api";
+import { ApiError, type Answer, type AnswerResult, type CandidateRequest, type Language, type LanguageId, type PlayReport, type Puzzle, type Room, type RoomStatus, type RoomSummary, type RoleInfo } from "../../types/api";
 import type { GameApi } from "../gameApi";
 import { builtData } from "../../game/puzzles/network/mounts";
 import { validateCode, validateLinks, validateMounted } from "./mockCheck";
@@ -24,6 +24,9 @@ function selectGame(token: string) {
   game = Object.values(GAMES).find((g) => token.startsWith(`demo-${g.role.id}`)) ?? GAMES.sviluppatore;
 }
 
+/** Con "-pubblica" in fondo al token è la demo del sito, con il report finale: /play/demo-elettricista-pubblica?mock */
+const publicDemo = (token: string) => token.endsWith("-pubblica");
+
 const wait = (ms = 150) => new Promise((r) => setTimeout(r, ms));
 const CONSENT_VERSION = "2026-12-17";
 
@@ -36,6 +39,9 @@ interface RoomState {
   /** pausa totale (ms) già trascorsa quando la stanza è stata aperta */
   pauseAtStart: number;
   puzzles?: Puzzle[];
+  finishedAt?: number;
+  /** enigma → momento della soluzione */
+  solvedAt: Record<string, number>;
 }
 
 const state = {
@@ -46,7 +52,7 @@ const state = {
   sessionId: "mock-session",
   rooms: new Map<string, RoomState>(
     [mockCatalog, elettricistaCatalog, contabileCatalog, assistenzaCatalog, sistemistaCatalog].flatMap((cat) =>
-      cat.map((r, i): [string, RoomState] => [r.id, { status: i === 0 ? "available" : "locked", startedAt: 0, pauseAtStart: 0 }])),
+      cat.map((r, i): [string, RoomState] => [r.id, { status: i === 0 ? "available" : "locked", startedAt: 0, pauseAtStart: 0, solvedAt: {} }])),
   ),
   receivedIds: new Set<string>(),
   requests: [] as CandidateRequest[],
@@ -92,6 +98,7 @@ function refresh() {
     const s = state.rooms.get(c.id)!;
     if (s.status === "playing" && remainingSec(c, s) === 0) {
       s.status = "timeout";
+      s.finishedAt = Date.now();
       unlockNext(c.id);
     }
   }
@@ -182,15 +189,50 @@ function submit(roomId: string, puzzleId: string, answer: Answer | null): Answer
   p.attempts += 1;
   const secret = mockSecrets[puzzleId];
   const correct = secret.check(answer ?? secret.solutionFor(state.language ?? undefined), state.language ?? undefined);
-  if (correct) p.solved = true;
+  if (correct) {
+    p.solved = true;
+    s.solvedAt[p.id] = Date.now();
+  }
   const solved = s.puzzles.filter((x) => x.solved).length;
   const roomSolved = solved === s.puzzles.length;
   let nextRoomId: string | null = null;
   if (roomSolved) {
     s.status = "solved";
+    s.finishedAt = Date.now();
     nextRoomId = unlockNext(c.id);
   }
   return { correct, attempts: p.attempts, puzzleSolved: p.solved, solvedCount: solved, totalPuzzles: s.puzzles.length, roomSolved, nextRoomId };
+}
+
+const iso = (ms?: number) => (ms ? new Date(ms).toISOString() : null);
+const secs = (from: number, to: number) => Math.round((to - from) / 1000);
+
+/** Conti simili a quelli del server (server/src/scoring/score.ts), senza la regola delle domande a scelta. */
+function report(): PlayReport {
+  const bySkill = new Map<string, { skill: string; score: number; max: number }>();
+  const puzzles: PlayReport["puzzles"] = [];
+  const list = rooms().map((c) => {
+    const s = state.rooms.get(c.id)!;
+    let score = 0;
+    for (const p of s.puzzles ?? []) {
+      const points = p.solved ? Math.round(100 * Math.max(0.3, 1 - 0.1 * (p.attempts - 1) - 0.2 * p.hintsUsed)) : 0;
+      const { skill } = c.pool.find((x) => x.id === p.id)!;
+      const k = bySkill.get(skill) ?? { skill, score: 0, max: 0 };
+      bySkill.set(skill, { skill, score: k.score + points, max: k.max + 100 });
+      puzzles.push({ puzzleId: p.id, roomId: c.id, solvedAt: iso(s.solvedAt[p.id]), points, maxPoints: 100 });
+      score += points;
+    }
+    return {
+      id: c.id, level: c.level, title: c.title, status: s.status, startedAt: iso(s.startedAt), finishedAt: iso(s.finishedAt),
+      durationSec: s.startedAt ? secs(s.startedAt, s.finishedAt ?? state.finishedAt) : null,
+      solvedCount: s.puzzles?.filter((p) => p.solved).length ?? 0, totalPuzzles: c.pick, score, maxScore: (s.puzzles?.length ?? 0) * 100,
+    };
+  });
+  return {
+    role: game.role.id, timeLimitSec: rooms().reduce((n, c) => n + c.timeLimitSec, 0), durationSec: secs(state.startedAt, state.finishedAt),
+    rooms: list, puzzles,
+    score: { total: list.reduce((n, r) => n + r.score, 0), max: list.reduce((n, r) => n + r.totalPuzzles * 100, 0), bySkill: [...bySkill.values()] },
+  };
 }
 
 export const mockApi: GameApi = {
@@ -199,8 +241,8 @@ export const mockApi: GameApi = {
     await wait();
     if (state.consented) refresh();
     return {
-      candidateName: "Giulia Rossi",
-      companyName: "Acme Srl (prova)",
+      candidateName: publicDemo(t) ? "Candidato demo" : "Giulia Rossi",
+      companyName: publicDemo(t) ? "SkillEscape" : "Acme Srl (prova)",
       status: state.finishedAt ? "finished" : state.startedAt ? "playing" : state.consented ? "consented" : "invited",
       role: game.role,
       rooms: summaries(),
@@ -328,13 +370,19 @@ export const mockApi: GameApi = {
     const roomsSolved = [...state.rooms.values()].filter((s) => s.status === "solved").length;
     return {
       roomsSolved, roomsTotal: rooms().length, solvedCount: n, totalPuzzles: total, durationSec,
-      message: `Grazie Giulia! Hai risolto ${n} enigmi su ${total} in ${roomsSolved} stanze su ${rooms().length}. L'azienda riceve il risultato e decide una persona. Per spiegazioni, revisione o cancellazione scrivi a chi ti ha mandato l'invito.`,
+      message: `Grazie Giulia! Hai risolto ${n} enigmi su ${total} in ${roomsSolved} stanze su ${rooms().length}. L'azienda riceve il risultato e decide una persona. Per spiegazioni scrivi a chi ti ha mandato l'invito.`,
     };
   },
   async feedback(t) {
     selectGame(t);
     await wait();
     if (!state.finishedAt) throw new ApiError(409, "conflict", "Partita non finita.");
+  },
+  async report(t) {
+    selectGame(t);
+    await wait();
+    if (!publicDemo(t) || !state.finishedAt) throw new ApiError(404, "not_found", "Report non disponibile");
+    return report();
   },
   async requests(t) {
     selectGame(t);

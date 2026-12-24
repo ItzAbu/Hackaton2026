@@ -1,5 +1,5 @@
 import type {
-  Answer, AnswerResult, CandidateRequest, EventsResult, Feedback, FinishResult, GameEvent, HintResult, LanguageId, PauseResult, PlayInfo, RequestKind, Room, StartResult,
+  Answer, AnswerResult, CandidateRequest, EventsResult, Feedback, FinishResult, GameEvent, HintResult, LanguageId, PauseResult, PlayInfo, PlayReport, RequestKind, Room, StartResult,
 } from "../types/api";
 
 // Interfaccia unica verso il server, una funzione per endpoint candidato del contratto.
@@ -17,6 +17,8 @@ export interface GameApi {
   sendEvents(token: string, sessionId: string, events: GameEvent[]): Promise<EventsResult>;
   finish(token: string): Promise<FinishResult>;
   feedback(token: string, votes: Feedback): Promise<void>;
+  /** Solo a demo conclusa, altrimenti 404. */
+  report(token: string): Promise<PlayReport>;
   requests(token: string): Promise<{ requests: CandidateRequest[] }>;
   /** Già aperta: torna quella. "review" solo a prova conclusa. */
   request(token: string, kind: RequestKind): Promise<{ request: CandidateRequest }>;

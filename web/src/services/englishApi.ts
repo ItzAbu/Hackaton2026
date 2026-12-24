@@ -1,4 +1,4 @@
-// Demo pubblica in inglese: i testi inglesi arrivano già dal server accanto a quelli italiani (types/api.ts, campo `en`).
+// Partita in inglese (demo o gioco intero): i testi inglesi arrivano già dal server accanto a quelli italiani (types/api.ts, campo `en`).
 // Qui prendono il loro posto, così le schermate non sanno quale lingua stanno mostrando.
 import { tr, trKey } from "../game/text";
 import { ApiError, type ApiErrorCode, type PlayInfo, type Puzzle, type Room } from "../types/api";
@@ -9,7 +9,7 @@ export function englishPlay(info: PlayInfo): PlayInfo {
   if (!en) return info;
   return {
     ...info,
-    consent: { ...info.consent, text: en.consentText },
+    consent: { ...info.consent, text: info.consent.en ?? info.consent.text },
     role: info.role && { ...info.role, title: en.roleTitle },
     rooms: info.rooms.map((r) => ({ ...r, title: en.rooms[r.id] ?? r.title })),
   };

@@ -66,9 +66,10 @@ export interface PlayInfo {
   status: CandidateStatus;
   rooms: RoomSummary[];
   languages: Language[];
-  consent: { version: string; text: string };
-  /** testi inglesi: solo nella demo pubblica */
-  en?: { consentText: string; roleTitle: string; rooms: Record<string, string> };
+  /** en: traduzione della stessa versione, solo se il gioco ha l'inglese */
+  consent: { version: string; text: string; en?: string };
+  /** testi inglesi: nelle demo e, se il server li accende, nei giochi completi */
+  en?: { roleTitle: string; rooms: Record<string, string> };
   session?: { sessionId: string; currentRoomId: string; language?: LanguageId };
 }
 
@@ -191,7 +192,7 @@ export interface Room {
   paused: boolean;
   /** secondi di pausa ancora disponibili in tutta la partita */
   pauseLeftSec: number;
-  /** testi inglesi, solo nella demo pubblica: data ha la stessa forma e gli stessi id di quella italiana */
+  /** testi inglesi, come in PlayInfo: data ha la stessa forma e gli stessi id di quella italiana */
   en?: {
     title: string;
     props: Record<string, string>;
@@ -223,7 +224,7 @@ export interface HintResult {
   hint: string;
   hintNumber: number;
   hintsLeft: number;
-  /** aiuto in inglese: solo nella demo pubblica */
+  /** aiuto in inglese, come in PlayInfo */
   en?: string;
 }
 
@@ -267,6 +268,20 @@ export interface CandidateRequest {
   status: "open" | "done";
   createdAt: string;
   closedAt: string | null;
+}
+
+/** Che cosa vedrebbe l'azienda: solo a fine demo, per ogni altro invito il server risponde 404. */
+export interface PlayReport {
+  role: string;
+  timeLimitSec: number;
+  durationSec: number | null;
+  rooms: {
+    id: string; level: number; title: string; status: RoomStatus;
+    startedAt: string | null; finishedAt: string | null; durationSec: number | null;
+    solvedCount: number; totalPuzzles: number; score: number; maxScore: number;
+  }[];
+  puzzles: { puzzleId: string; roomId: string; solvedAt: string | null; points: number; maxPoints: number }[];
+  score: { total: number; max: number; bySkill: { skill: string; score: number; max: number }[] };
 }
 
 export type GameEventType = keyof EventDataMap;

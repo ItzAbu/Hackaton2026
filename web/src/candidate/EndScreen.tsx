@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { ApiError, type CandidateRequest, type FinishResult, type PlayInfo } from "../types/api";
 import type { GameApi } from "../services";
 import { DataRequests } from "../company/candidate/DataRequests";
@@ -7,6 +7,9 @@ import { OfficeShell } from "./OfficeShell";
 import { fmtTime } from "./fmtTime";
 import { fullscreenSupported } from "./fullscreen";
 import { tr } from "../game/text";
+
+// Porta con sé componenti e stili dell'area aziende: si scarica solo a fine demo, e se non arriva la schermata resta com'è
+const DemoReport = lazy(() => import("./DemoReport").then((m) => ({ default: m.DemoReport }), () => ({ default: () => null })));
 
 /** Demo pubblica: il server usa sempre questi due nomi (server/src/routes/demo.ts). */
 export function isDemo(info: Pick<PlayInfo, "companyName" | "candidateName">): boolean {
@@ -44,7 +47,7 @@ function Requests({ api, token, company }: { api: GameApi; token: string; compan
   return <DataRequests requests={state} kinds={["review", "deletion"]} company={company} btn="gm-btn" send={(kind) => api.request(token, kind)} />;
 }
 
-// Mai il punteggio: il candidato vede solo enigmi, stanze e durata.
+// Mai il punteggio: il candidato vede solo enigmi, stanze e durata. Fa eccezione la demo, che mostra il report dell'azienda.
 export function EndScreen({ api, token, info, result, languageName, fullscreenClosed }: {
   api: GameApi; token: string; info: PlayInfo; result: FinishResult; languageName?: string; fullscreenClosed?: boolean;
 }) {
@@ -65,6 +68,7 @@ export function EndScreen({ api, token, info, result, languageName, fullscreenCl
         <div><dt>{tr("Durata")}</dt><dd>{fmtTime(Math.floor(result.durationSec))}</dd></div>
         {languageName && <div><dt>{tr("Linguaggio")}</dt><dd>{languageName}</dd></div>}
       </dl>
+      {demo && <Suspense fallback={null}><DemoReport api={api} token={token} info={info} /></Suspense>}
       <h2>{tr("Cosa succede adesso")}</h2>
       <ul className="gm-list">
         {demo ? (
