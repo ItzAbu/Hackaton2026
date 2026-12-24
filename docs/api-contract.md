@@ -86,7 +86,7 @@ Elenco dei candidati dell'azienda, dal più recente.
 ```
 
 ### GET `/candidates/:id`
-Dettaglio del candidato: punteggio, enigmi, metriche, timeline per enigma. **Niente eventi grezzi** (regola di docs/dati.md): la timeline contiene solo tappe aggregate, i `position_sample` diventano solo la metrica di esplorazione.
+Dettaglio del candidato: punteggio, enigmi, metriche, timeline per enigma. **Niente eventi grezzi** (regola di docs/dati.md): la timeline elenca stanze, enigmi aperti, risposte, aiuti, uscite dalla finestra e incolla, ognuno con il suo momento (docs/dati.md, "Chi vede cosa"); i `position_sample` diventano solo la metrica di esplorazione.
 - Risposta `200`: vedi esempio. `session` e i campi calcolati sono `null` se la partita non è iniziata.
 - Tempi in millisecondi. `timeMs` = dalla prima apertura dell'enigma alla risposta corretta (o alla fine sessione se non risolto); `activeMs` = somma dei periodi con l'enigma aperto.
 - Errori: `401 unauthorized`, `403 forbidden`, `404 not_found`
@@ -319,7 +319,7 @@ Si gioca dal browser del visore con WebXR. Il joystick su secondo telefono (`/pl
 - Gli enigmi di una stanza sono tutti apribili; la porta si apre quando sono tutti risolti. Almeno metà degli enigmi estratti ha codice e almeno uno è di logica.
 - Codice libero: valutato confrontando il testo normalizzato con le soluzioni accettate, mai eseguito. L'indentazione conta dove cambia il significato (Python). Il codice inviato non viene salvato.
 - Punteggio calcolato solo dal server: per enigma `maxPoints` ridotto per errori e aiuti; mai inviato al candidato.
-- L'azienda vede punteggi, metriche e timeline aggregata, mai gli eventi grezzi né i `position_sample`.
+- L'azienda vede punteggi, metriche e la timeline della partita (vedi docs/dati.md), mai i `position_sample`, gli oggetti toccati o il contenuto delle risposte.
 - Conservazione: 180 giorni dalla fine della sessione, poi cancellazione automatica (docs/dati.md).
 - Rate limit: login 5/minuto per email; endpoint candidato 60/minuto per token.
 

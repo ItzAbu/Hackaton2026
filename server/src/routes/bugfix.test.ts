@@ -2,6 +2,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../app.js";
 import { signToken } from "../auth/plugin.js";
+import { config } from "../config.js";
+import { outbox } from "../mail/mailer.js";
 import { prisma } from "../db/client.js";
 import { GAME_MAX_SEC } from "../services/game.js";
 import { consentAndStart, createCandidate, get, post, registerCompany, solveRoom } from "./test-helpers.js";
@@ -77,6 +79,12 @@ describe("partita", () => {
 });
 
 describe("candidati", () => {
+  it("l'email d'invito porta il link all'informativa", async () => {
+    const { id } = await createCandidate(app, auth);
+    expect((await post(app, `/api/candidates/${id}/send`, undefined, auth)).statusCode).toBe(200);
+    expect(outbox.at(-1)!.text).toContain(`${config.webUrl}/privacy`);
+  });
+
   it("invio di un invito scaduto e non iniziato: 409", async () => {
     const { id } = await createCandidate(app, auth);
     await prisma.candidate.update({ where: { id }, data: { inviteExpiresAt: new Date(0) } });

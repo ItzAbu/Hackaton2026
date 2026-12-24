@@ -243,7 +243,8 @@ export async function candidateRoutes(app: FastifyInstance) {
       text:
         `Ciao ${c.name},\n\n${c.company.name} ti invita a svolgere una prova di selezione sotto forma di escape room.\n\n` +
         `Apri questo link per iniziare:\n${link}\n\nIl link è valido fino al ${expires}.\n\n` +
-        `Se vuoi, puoi anche creare un account su ${config.webUrl}/candidate per vedere i tuoi inviti in un unico posto.\n`,
+        `Se vuoi, puoi anche creare un account su ${config.webUrl}/candidate per vedere i tuoi inviti in un unico posto.\n\n` +
+        `Quali dati raccoglie la prova e chi li vede: ${config.webUrl}/privacy\n`,
     });
     return { emailSent };
   });

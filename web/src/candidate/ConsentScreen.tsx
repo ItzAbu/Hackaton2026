@@ -60,7 +60,8 @@ export function ConsentScreen({ api, token, info, onAccepted }: {
       </ul>
       <h3>Chi vede i dati e per quanto</h3>
       <ul className="gm-list">
-        <li>l'azienda vede punteggi e metriche, non i dati grezzi e non i voti del questionario;</li>
+        <li>l'azienda vede punteggi, metriche e la cronologia della partita: enigmi aperti, risposte giuste o sbagliate, aiuti, incolla e uscite dalla finestra, con il momento;</li>
+        <li>l'azienda non vede il testo delle risposte, le singole posizioni e i voti del questionario;</li>
         <li>il gestore della piattaforma vede nome, email, azienda, stato della prova e punteggio in percentuale;</li>
         <li>i dati sono conservati 180 giorni, poi cancellati (puoi chiedere la cancellazione prima);</li>
         <li>decide sempre una persona: il punteggio non esclude nessuno in automatico.</li>

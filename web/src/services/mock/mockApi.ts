@@ -203,7 +203,7 @@ export const mockApi: GameApi = {
         text:
           "Durante il gioco misuriamo tempi, tentativi, aiuti usati, oggetti toccati, percorso nella stanza, uscite dalla finestra e uso dell'incolla (solo il numero di caratteri). " +
           "Non usiamo webcam, microfono, movimenti del mouse o tasti premuti e non deduciamo emozioni o personalità. " +
-          "L'azienda vede punteggi e metriche, non i dati grezzi. I dati sono cancellati dopo 180 giorni; puoi chiederne la cancellazione prima. " +
+          "L'azienda vede punteggi, metriche e la cronologia della partita. I dati sono cancellati dopo 180 giorni; puoi chiederne la cancellazione prima. " +
           "Il risultato aiuta una persona a decidere: non esclude nessuno in automatico.",
       },
       session:

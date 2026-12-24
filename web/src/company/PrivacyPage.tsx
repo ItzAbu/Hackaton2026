@@ -50,6 +50,19 @@ export function PrivacyPage({ lang = "it" }: { lang?: Lang }) {
           <dd>{t.fair}</dd>
         </dl>
       </section>
+      <section className="co-card">
+        <h2 className="co-h2">{t.rightsTitle}</h2>
+        <dl className="co-dl">
+          <dt>{t.sourceLabel}</dt>
+          <dd>{t.source}</dd>
+          <dt>{t.recipientsLabel}</dt>
+          <dd>{t.recipients}</dd>
+          <dt>{t.refusalLabel}</dt>
+          <dd>{t.refusal}</dd>
+          <dt>{t.rightsLabel}</dt>
+          <dd>{t.rights}</dd>
+        </dl>
+      </section>
     </div>
   );
 }

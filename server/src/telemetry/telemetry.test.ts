@@ -337,7 +337,7 @@ describe("ingestEvents e retention (DB di sviluppo)", () => {
   });
 
   it("eventi v3 solo con il consenso alla versione 3", async () => {
-    expect(["2026-12-17", "2026-12-17-v2", "9999-sconosciuta", CONSENT_VERSION].map(coversV3Data)).toEqual([false, false, false, true]);
+    expect(["2026-12-17", "2026-12-17-v2", "9999-sconosciuta", "2026-12-22-v3", CONSENT_VERSION].map(coversV3Data)).toEqual([false, false, false, true, true]);
     const batch = () => [ev("focus_lost", undefined), ev("mode_change", { mode: "vr" }), ev("fullscreen_exit", undefined)];
     const { sessionId: old } = await mkSession(null, { consentVersion: "2026-12-17-v2" });
     expect(await ingestEvents(prisma, old, batch())).toEqual({ accepted: 1, duplicates: 0, discarded: 2 });
