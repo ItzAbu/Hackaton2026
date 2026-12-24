@@ -455,3 +455,7 @@ File: web/src/learn/lan-explain.ts, web/src/learn/lan-parts.ts, web/src/learn/le
 ## 2026-12-24 23:41 - fe-ui
 Annuncio di lavoro nella home, piano da copiare e stampare, traccia da scaricare
 File: web/src/guide/jobAd.ts, web/src/guide/Plan.tsx, web/src/guide/Trace.tsx, web/src/company/landing/LandingPage.tsx
+
+## 2026-12-24 23:46 - fe-rooms
+Impara giocando: simulatore elettrico, spiegazione degli errori e lezione della luce
+File: web/src/learn/electric.ts, web/src/learn/lessons/luce.ts
