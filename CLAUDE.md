@@ -14,6 +14,8 @@ Un progetto solo, un branch solo (`main`, che contiene già tutto `frontend` e `
 
 La sessione principale è sempre il cervello: pianifica, delega ai capi, controlla e unisce; non scrive codice dell'app, tranne correzioni minime. Regole complete in .claude/commands/cervello.md. Ruflo tiene uno swarm e una memoria per team (namespace `cervello`, `frontend`, `backend`). Per questo progetto valgono queste regole e questi agenti, non quelli generici della cartella superiore (../CLAUDE.md, ../.team).
 
+Per riprendere il lavoro, anche in cloud, leggere prima docs/ripresa.md.
+
 Stack: web = Vite, React, TypeScript, three.js con @react-three/fiber; server = Node, Fastify, Prisma, SQLite.
 
 - Il contratto tra i team è docs/api-contract.md, lo schema delle stanze è docs/room-schema.md. Li cambia solo il cervello, se le due persone sono d'accordo.

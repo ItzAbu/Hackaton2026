@@ -1,0 +1,29 @@
+# Riprendere il lavoro (anche da una sessione in cloud)
+
+Aggiornato il 24/12/2026, sera. Qui c'è lo stato; i dettagli sono nei file collegati. Il repository è pubblico: qui non si scrivono segreti, dati personali o difetti di sicurezza ancora aperti.
+
+## Stato
+- Tutto il lavoro è su `main`. Funzioni previste per la gara finite; restano la consegna e una parte facoltativa ("qualsiasi mestiere", si decide il 4 gennaio).
+- Ultimo controllo completo sul commit 762f5ce: server 2168 test su 2168, web 782 su 782, prova nel browser 7 su 7, controllo ufficiale della gara PASS in locale con un modello finto.
+- Mai provati: modello vero, sito in HTTPS, telefono, Quest, Safari.
+- Il sito è spento.
+
+## Prossimi passi
+1. Consegna della gara: [agentic-web/cosa-resta.md](agentic-web/cosa-resta.md). Funzioni nuove chiuse il 5 gennaio, invio il 9, scadenza l'11 alle 17:00.
+2. Con la chiave del modello: `tools/prova-ia.mjs`, le 20 domande ([agentic-web/valutazione.md](agentic-web/valutazione.md)), 5 stanze create e rilette a mano.
+3. Modalità "Impara giocando": [proposte/impara-giocando.md](proposte/impara-giocando.md). Da discutere, **non iniziare senza il via dell'utente**.
+
+## Aspettano l'utente
+Hosting (consigliato Railway, [deploy.md](deploy.md)); chiave del modello, solo nelle variabili del server; titolare e contatti per l'informativa; autori presenti nella storia del repository e team su Devpost; licenza degli strumenti.
+
+## Da non fare senza l'utente
+Mettere online il sito o collegare un hosting, inviare su Devpost, raccogliere dati nuovi ([dati.md](dati.md)), spendere per servizi esterni, invitare candidati veri.
+
+## Ambiente
+- Node 24 come nel Dockerfile. `npm ci` in `server/` e `web/`, poi `npx prisma generate` in `server/`.
+- Test del server, sempre su un database temporaneo: `export DATABASE_URL=file:/tmp/prova.db; npx prisma db push --skip-generate; npx vitest run`. Più veloce in due parti insieme, `--shard=1/2` e `--shard=2/2`, ognuna con il suo database.
+- Web: `npx tsc -p tsconfig.json --noEmit`, `npx eslint src`, `npx vitest run`, `npm run build`.
+- Browser e controllo ufficiale: [agentic-web/prove.md](agentic-web/prove.md).
+- Impianti e gioco di rete si vedono solo con `NETWORK_ENABLED=1`.
+
+La memoria completa del cervello (`.team/`) resta sul PC dell'utente: contiene note riservate e non va in questo repository.

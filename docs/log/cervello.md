@@ -302,3 +302,7 @@ File: server/src/scoring/score.ts, server/src/routes/candidates.ts, web/src/game
 ## 2026-12-24 20:20 - cervello
 Controlli rifatti sul commit 762f5ce: controllo ufficiale PASS da tre indirizzi (repository della gara aggiornato, 183e406), prova nel browser 7 su 7, test e tipi puliti
 File: docs/agentic-web/cosa-resta.md, .gitignore
+
+## 2026-12-24 20:50 - cervello
+Passaggio di consegne per lavorare in cloud e proposta "Impara giocando"
+File: docs/ripresa.md, docs/proposte/impara-giocando.md, CLAUDE.md
