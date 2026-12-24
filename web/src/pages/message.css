@@ -1,0 +1,8 @@
+/* MessagePage.tsx: titolo bianco sul corridoio, testo su un foglio pieno (docs/design.md). */
+@import "../styles/design-tokens.css";
+.msg { position: relative; min-height: 100%; max-width: 720px; margin: 0 auto; padding: 32px 18px; font-family: var(--se-font-text); color: #fff; }
+.msg-home { display: inline-block; min-height: 44px; text-decoration: none; }
+.msg .brand-logo { color: #fff; }
+.msg-home:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.msg h1 { margin: 64px 0 24px; font-size: clamp(32px, 7vw, 48px); font-weight: 400; letter-spacing: -.02em; line-height: 1.1; }
+.msg p { margin: 0; padding: 28px 24px; background: var(--se-sheet); color: var(--se-ink); font-size: 17px; line-height: 1.55; }

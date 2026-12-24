@@ -30,6 +30,7 @@ it("mette og:image con l'indirizzo del sito, nella home e nelle altre pagine", a
     expect(res.body).toBe('<head><meta property="og:image" content="https://sito.example/og.jpg" /></head>');
     expect(Number(res.headers["content-length"])).toBe(Buffer.byteLength(res.body));
   }
+  expect((await app.inject({ method: "HEAD", url: "/" })).statusCode).toBe(200);
   expect((await app.inject({ url: "/llms.txt" })).body).toBe("# SkillEscape\n");
 });
 

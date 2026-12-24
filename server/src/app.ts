@@ -4,6 +4,8 @@ import cors, { type FastifyCorsOptions } from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import type { Readable } from "node:stream";
 import path from "node:path";
 import { config } from "./config.js";
 import { registerErrorHandler } from "./middleware/errors.js";
@@ -133,7 +135,19 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
 
   // Sito compilato servito dallo stesso server (un solo indirizzo pubblico)
   // Niente wildcard: false: fisserebbe l'elenco dei file all'avvio e una ricompilazione darebbe pagina bianca
-  if (serveWeb && webDist) await app.register(fastifyStatic, { root: webDist });
+  if (serveWeb && webDist) {
+    // Anteprima dei link: og:image vuole un indirizzo completo, quello di WEB_URL; in locale la riga non c'è
+    app.addHook("onSend", async (_request, reply, payload) => {
+      const site = config.webUrl.replace(/\/+$/, "");
+      const html = reply.statusCode === 200 && String(reply.getHeader("content-type")).startsWith("text/html");
+      if (!html || /\/\/(localhost|127\.0\.0\.1)\b/.test(site)) return payload;
+      (payload as Readable).destroy?.();
+      reply.removeHeader("content-length");
+      const page = await readFile(path.join(webDist, "index.html"), "utf8");
+      return page.replace(/<!-- og:image.*?-->/, `<meta property="og:image" content="${site}/og.jpg" />`);
+    });
+    await app.register(fastifyStatic, { root: webDist });
+  }
 
   return app;
 }

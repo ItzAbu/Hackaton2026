@@ -1,13 +1,21 @@
 import { lazy, Suspense, useEffect, useState, type ComponentType } from "react";
 import { Loader } from "./company/Loader";
-import { HomePage } from "./pages/HomePage";
 import { MessagePage } from "./pages/MessagePage";
+
+const LOAD_FAILED = {
+  it: { title: "Caricamento non riuscito", text: "Controlla la connessione e ricarica la pagina." },
+  en: { title: "The page did not load", text: "Check your connection and reload the page." },
+};
+const BAD_LINK = {
+  it: { title: "Link non valido", text: "Controlla di aver aperto il link completo." },
+  en: { title: "Invalid link", text: "Check that you opened the whole link." },
+};
 
 // Il gioco porta con sé three.js: si scarica solo sulle pagine /play
 const CandidateFlow = lazy<ComponentType<{ token: string }>>(() =>
   import("./candidate/CandidateFlow").then(
     (m) => ({ default: m.CandidateFlow }),
-    () => ({ default: () => <MessagePage title="Caricamento non riuscito">Controlla la connessione e ricarica la pagina.</MessagePage> }),
+    () => ({ default: () => <MessagePage {...LOAD_FAILED} /> }),
   ),
 );
 
@@ -50,9 +58,9 @@ export function App() {
     );
   }
   if (path === "/play" || path.startsWith("/play/")) {
-    return <MessagePage title="Link non valido">Controlla di aver aperto il link completo.</MessagePage>;
+    return <MessagePage {...BAD_LINK} />;
   }
   if (company.loading) return <Loader variant="page" />;
   if (company.Component) return <company.Component />;
-  return <HomePage />;
+  return <MessagePage {...LOAD_FAILED} />;
 }

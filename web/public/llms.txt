@@ -1,0 +1,5 @@
+# SkillEscape
+> Hiring platform where candidates show their skills in 3D escape rooms. A person always makes the decision.
+- [Agent manifest](/agent-manifest.json): the skillescape_guide network and how to call it
+- [Network](/agents/skillescape_guide.network.json): the guide and assessment_planner agents
+- [Guide](/guida): chat with the guide in the browser, in Italian or English
