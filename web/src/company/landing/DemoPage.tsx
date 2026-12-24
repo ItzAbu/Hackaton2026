@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useLang } from "../../lang";
 import { TEXTS } from "../publicTexts";
+import { Link } from "../router";
 import { GAMES } from "./games";
 
 export function DemoPage() {
@@ -77,6 +78,7 @@ export function DemoPage() {
           );
         })}
       </div>
+      <p className="lp-demo-learn">{t.learn} <Link to="/impara">{t.learnLink}</Link></p>
       <p className="co-sr" role="status">{busy ? t.preparingGame : ""}</p>
     </>
   );

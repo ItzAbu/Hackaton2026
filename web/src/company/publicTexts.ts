@@ -26,6 +26,8 @@ const it = {
     failed: (status: number) => `Errore ${status}`,
     limit: "Limite delle demo raggiunto",
     tooMany: "Troppe richieste, riprova tra poco",
+    learn: "Vuoi allenarti con calma? Ci sono lezioni a passi, senza tempo né punteggio, con ogni errore spiegato.",
+    learnLink: "Impara giocando",
   },
 
   roadmap: {
@@ -84,6 +86,7 @@ const it = {
       ["Recensione facoltativa: voto e commento", "Per migliorare il servizio", "Il gestore"],
       ["Domande alla guida e risposte: non si salvano sul server", "Per rispondere", "Il fornitore del modello, scelto da SkillEscape o da te"],
       ["Chiave del tuo modello, se la usi con la guida o con «Crea con l'IA»", "Per usare il tuo modello", "Resta nel tuo browser. Il server la inoltra al fornitore senza salvarla"],
+      ["Avanzamento nelle lezioni di «Impara giocando»: passo raggiunto e data del ripasso", "Per riprendere la lezione", "Solo tu: resta nel tuo browser, non arriva al server né alle aziende"],
       ["«Crea con l'IA»: il testo scritto dall'azienda, le bozze e le attività da riscrivere. Nessun dato dei candidati. Non si salvano sul server, se non le stanze che l'azienda salva", "Per preparare bozze di stanze", "Con la nostra IA: Microsoft Azure OpenAI. Con la chiave dell'azienda: il fornitore che ha scelto"],
     ] as Row[],
     consent: "Il consenso, con testo e versione, si registra prima del primo evento di gioco.",
@@ -224,6 +227,8 @@ const en: typeof it = {
     failed: (status) => `The game didn't start (error ${status}). Try again shortly.`,
     limit: "No more practice games can be started for now.",
     tooMany: "Too many requests. Try again in a little while.",
+    learn: "Want to practise at your own pace? There are step-by-step lessons, with no timer or score and every mistake explained.",
+    learnLink: "Learn by playing",
   },
 
   roadmap: {
@@ -283,6 +288,7 @@ const en: typeof it = {
       ["Optional review: rating and comment", "To improve the service", "The operator"],
       ["Questions to the guide and its answers: not saved on the server", "To answer you", "The model provider, chosen by SkillEscape or by you"],
       ["Your model key, if you use one with the guide or with 'Crea con l'IA' (create with AI)", "To use your own model", "Stays in your browser. The server passes it to the provider without saving it"],
+      ["Progress in the 'Learn by playing' lessons: step reached and review date", "To resume the lesson", "Only you: it stays in your browser and never reaches the server or any company"],
       ["'Crea con l'IA': the text written by the company, the drafts and the activities to rewrite. No candidate data. Not saved on the server, except the rooms the company saves", "To prepare room drafts", "With our AI: Microsoft Azure OpenAI. With the company's own key: the provider it chose"],
     ] as Row[],
     consent: "Consent, with its text and version, is recorded before the first game event.",

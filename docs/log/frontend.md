@@ -459,3 +459,7 @@ File: web/src/guide/jobAd.ts, web/src/guide/Plan.tsx, web/src/guide/Trace.tsx, w
 ## 2026-12-24 23:46 - fe-rooms
 Impara giocando: simulatore elettrico, spiegazione degli errori e lezione della luce
 File: web/src/learn/electric.ts, web/src/learn/lessons/luce.ts
+
+## 2026-12-24 23:47 - fe-ui
+Impara giocando: pagine /impara, esercizio sullo schema e nella stanza 3D, avanzamento solo nel browser
+File: web/src/learn/LearnPage.tsx, web/src/learn/LessonPage.tsx, web/src/learn/LessonRoom.tsx, web/src/learn/progress.ts, web/src/company/routes.tsx

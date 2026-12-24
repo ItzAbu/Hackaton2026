@@ -1,0 +1,95 @@
+/* "Impara giocando": pagine pubbliche (landing.css) con i pulsanti e i nodi del gioco (game.css) e lo schema (network.css). */
+@import "../candidate/game.css";
+
+.ln { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+.ln > p, .ln-notes, .ln-lesson > p, .ln-brief, .ln section > p { max-width: 72ch; }
+.ln section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.ln h2[tabindex]:focus, .ln-outcome:focus, .ln-outcome:focus-visible { outline: none; }
+.ln-intro { font-size: 1.1875rem; line-height: 1.45; }
+.ln-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.ln-actions .gm-btn[aria-disabled="true"] { background: var(--se-plate); border-color: var(--se-plate); color: #59625d; cursor: default; }
+.ln-notes { display: grid; justify-items: start; gap: 10px; padding-top: 24px; border-top: 1px solid var(--se-ink); }
+.ln-notes h2:not(.co-h2) { margin-top: 18px; font-size: 1.625rem; }
+.ln-lesson { padding-top: 28px; border-top: 1px solid var(--se-seam); }
+
+/* La linea dei passi: blu fin dove si è arrivati, giallo sul passo aperto */
+.ln-at { display: none; font-weight: 600; }
+.ln-steps { display: flex; }
+.ln-steps li { position: relative; flex: 1; }
+.ln-steps li:last-child { flex: none; }
+.ln-steps li:not(:last-child)::before { content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 4px; background: var(--se-track); }
+.ln-steps li.is-done::before { background: var(--se-blue); }
+.ln-steps :is(button, div) { position: relative; display: grid; align-content: start; justify-items: start; gap: 6px; min-width: 44px; min-height: 48px; padding: 0 12px 0 0; border: 0; background: none; color: var(--se-ink-2); font: 400 1rem/1.25 var(--se-font-text); text-align: left; }
+.ln-steps button { color: var(--se-ink); }
+.ln-steps button span:last-child { text-decoration: underline; text-underline-offset: 4px; }
+.ln-steps [aria-current] { font-weight: 600; }
+.ln-steps [aria-current] span:last-child { text-decoration: none; }
+.ln-small { max-width: 420px; }
+.ln-small div { min-width: 0; min-height: 18px; padding: 0; }
+
+/* Domande */
+.ln-quiz { min-width: 0; margin: 0; padding: 18px 0 0; border: 0; border-top: 1px solid var(--se-seam); display: grid; gap: 4px; }
+.ln-quiz legend { float: left; padding: 0; margin-bottom: 6px; font-size: 1.1875rem; font-weight: 600; line-height: 1.35; }
+.ln-quiz legend + * { clear: both; }
+.ln-quiz label { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 4px 0; }
+.ln :is(.ln-right, .ln-wrong) { padding: 12px 16px; border-left: 4px solid var(--se-ok); background: var(--se-sheet); }
+.ln .ln-wrong { border-color: var(--se-err); }
+
+/* Esempio: il testo ha un'altezza minima, così lo schema non salta a ogni passo */
+.ln-say { display: grid; align-content: start; gap: 8px; min-height: 9.5em; max-width: 72ch; }
+.ln-count { color: var(--se-ink-2); font-variant-numeric: tabular-nums; }
+.ln-do { font-size: 1.25rem; font-weight: 600; line-height: 1.35; }
+/* fermo: niente comandi per posare, restano lo schema e l'elenco */
+.ln-still :is(.nb-materials, .nb-says, .nb-form) { display: none; }
+
+/* Esercizio, nella pagina e nel pannello della stanza */
+.ln-enter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.ln-enter p { flex: 1 1 320px; max-width: 60ch; }
+.ln-outcome:empty, .ln-hints:empty { display: none; }
+.ln-ok, .ln-problems { padding: 16px 20px; background: var(--se-sheet); border-left: 4px solid var(--se-ok); }
+.ln-ok { color: var(--se-ok); font-size: 1.1875rem; font-weight: 600; }
+.ln-problems { display: grid; justify-items: start; gap: 14px; max-width: 78ch; border-color: var(--se-err); }
+.ln-problems article { display: grid; gap: 6px; }
+.ln-problems details { width: 100%; }
+.ln-problems summary { min-height: 44px; align-content: center; font-weight: 600; cursor: pointer; }
+.ln-problems details article { padding-block: 14px; border-top: 1px solid var(--se-seam); }
+.ln-hints { display: grid; gap: 8px; max-width: 72ch; }
+.ln-solution { padding-top: 18px; border-top: 1px solid var(--se-seam); }
+.ln .ln-recap { display: grid; gap: 10px; max-width: 72ch; padding-left: 1.2em; list-style: disc; }
+/* qui non c'è nulla da consegnare: le prove non sono tentativi e non serve dirlo */
+:is(.ln, .ln-room) .nb-bench > h3 + p { display: none; }
+
+/* Stanza 3D a tutta finestra, sopra il sito */
+.gm-game.ln-room { z-index: 100; }
+.ln-room .ln-bar { z-index: 60; display: flex; justify-content: space-between; min-height: 64px; }
+.ln-bar > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.ln-tip { top: 76px; z-index: 4; margin: 0; }
+/* col pannello aperto la barra non c'è: il suo posto va allo schema */
+.ln-room .gm-dock { padding-top: 0; }
+.ln-room .gm-sheet > h2 { padding: 20px 32px 12px; }
+.ln-room .gm-sheet-body { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 16px; }
+.ln-room .gm-sheet-body :is(p, h3) { margin: 0; }
+.ln-room .ln-problems { background: var(--se-cabinet); }
+
+@media (max-width: 720px) {
+  .ln { gap: 24px; }
+  /* sul telefono bastano i segni: il nome del passo è scritto sopra */
+  .ln-at { display: block; margin-bottom: 10px; }
+  .ln-steps:not(.ln-small) span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ln-steps li { min-width: 44px; }
+  .ln-steps li:last-child { min-width: 18px; }
+  .ln-steps li:last-child :is(button, div) { min-width: 18px; padding: 0; }
+  .ln-small li { min-width: 0; }
+  .ln-say { min-height: 13em; }
+  .ln-room .gm-sheet > h2 { padding: 14px 18px 10px; }
+  /* in verticale la barra tiene i tre pulsanti su una riga */
+  .ln-bar h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ln-bar > div { flex-wrap: nowrap; }
+  .ln-room .ln-bar .gm-btn { padding-inline: 10px; }
+}
+/* telefono in orizzontale: la stanza prima di tutto */
+@media (max-height: 500px) {
+  .ln-room .ln-bar { min-height: 56px; }
+  .ln-tip { top: 64px; font-size: .95rem; }
+  .ln-room .gm-sheet > h2 { padding: 10px 18px 8px; }
+}

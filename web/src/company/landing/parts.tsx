@@ -137,6 +137,7 @@ export function LandingFooter() {
       <Link to="/"><BrandLogo height={36} /></Link>
       <nav aria-label={t.label}>
         <Link to="/demo">{cta.demo}</Link>
+        <Link to="/impara">{t.learn}</Link>
         <Link to="/help">{t.help}</Link>
         <Link to="/privacy">{t.privacy}</Link>
         <Link to="/roadmap">{t.roadmap}</Link>
