@@ -1,6 +1,6 @@
 // Valutazione del codice libero (code-fix con expects "code") e degli impianti (network) nel server finto. Solo sviluppo.
 // Niente esecuzione di codice: si confronta il testo normalizzato con le soluzioni accettate.
-import { ApiError, type NetworkData, type NetworkLink } from "../../types/api";
+import { ApiError, type NetworkData, type NetworkLink, type NetworkMounted } from "../../types/api";
 
 export const MAX_CODE_LINES = 200;
 export const MAX_CODE_BYTES = 10 * 1024;
@@ -41,6 +41,12 @@ export function validateLinks(data: NetworkData, links: unknown): asserts links 
   const ends = new Set(data.nodes.flatMap((n) => n.terminals.map((t) => `${n.id}.${t.id}`)));
   const ok = (l: NetworkLink | null) => !!l && l.from !== l.to && ends.has(l.from) && ends.has(l.to) && data.materials.some((m) => m.id === l.material);
   if (!Array.isArray(links) || links.length > 24 || !links.every(ok) || (data.system === "lan" && new Set(links.flatMap((l) => [l.from, l.to])).size < links.length * 2)) throw new ApiError(400, "validation_error", "Collegamenti non validi.");
+}
+
+/** Punti e tipi che non esistono: 400. Con mounts mounted è obbligatorio, senza non ci deve essere. */
+export function validateMounted(data: NetworkData, mounted: unknown): asserts mounted is NetworkMounted | undefined {
+  const ok = data.mounts ? !!mounted && typeof mounted === "object" && Object.entries(mounted).every(([id, type]) => data.mounts?.some((m) => m.id === id) && data.stock?.some((s) => s.type === type)) : mounted === undefined;
+  if (!ok) throw new ApiError(400, "validation_error", "Pezzi montati non validi.");
 }
 
 /** swaps: coppie di morsetti scambiabili (i due di un interruttore) */

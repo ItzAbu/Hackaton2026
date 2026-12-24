@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import type { ChoiceData, MatchData, NetworkConfig, NetworkData, NetworkLink, NumericData } from "../../types/api";
 import type { TypeProps } from "./types";
 import { ReadValue, Steps } from "./types-components";
@@ -9,6 +9,8 @@ import { NetworkBoard } from "./network/NetworkBoard";
 import { badNodes, networkAnswer } from "./network/config";
 import { DeviceCard } from "./network/DeviceCard";
 import { nodeName, pieceOf } from "./network/links";
+import { MountList } from "./network/MountList";
+import { type Build, builtData } from "./network/mounts";
 import { PingBench } from "./network/PingBench";
 import { tr, trKey } from "../text";
 
@@ -72,20 +74,28 @@ export function LanInput({ data, disabled, onAnswer, work }: TypeProps<NetworkDa
   );
 }
 
-/** Impianto da costruire: gli stessi collegamenti della parete di montaggio. */
+/** Impianto da costruire: gli stessi pezzi montati e gli stessi collegamenti della parete di montaggio. */
 export function NetworkInput({ data, disabled, onAnswer, work }: TypeProps<NetworkData>) {
-  const [links, setLinks] = useState(work?.links ?? []);
+  const [build, setBuild] = useState<Build>({ links: work?.links ?? [], mounted: work?.mounted ?? {} });
+  const [open, setOpen] = useState({ id: "" });
+  const built = useMemo(() => builtData(data, build.mounted), [data, build.mounted]);
   const { one, end, send } = pieceOf(data.system);
+  const change = (next: Build) => {
+    setBuild(next);
+    onAnswer(networkAnswer(data, next.links, {}, next.mounted), true, { links: next.links, ...(data.mounts && { mounted: next.mounted }) });
+  };
   return (
     <div className="pz-tool">
       <Steps items={[
+        ...(data.mounts ? [tr("Prima scegli il pezzo da montare in ogni punto che ti serve. Gli altri punti restano liberi.")] : []),
         tr("Scegli un {0}, tocca un {1} e poi un altro: il {2} resta posato. Puoi farlo anche con i campi sotto lo schema.", one, end, one),
         tr("Per togliere un {0} toccalo nello schema, oppure premi Togli nell'elenco.", one),
         tr("Quando hai finito premi {0}.", send),
       ]} />
       <div className="pz-use">
-        <NetworkBoard data={data} links={links} disabled={disabled}
-          onChange={(next) => { setLinks(next); onAnswer(next.length ? { links: next } : null, true, { links: next }); }} />
+        {data.mounts && <MountList data={data} build={build} open={open} onChange={change} disabled={disabled} />}
+        <NetworkBoard data={built} links={build.links} disabled={disabled} onPoint={data.mounts && ((id) => setOpen({ id }))}
+          onChange={(links) => change({ ...build, links })} />
       </div>
     </div>
   );

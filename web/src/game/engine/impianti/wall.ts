@@ -1,6 +1,7 @@
 // Misure della parete di montaggio (docs/proposte/impianti.md). Metri, dal centro della parete: x verso destra, y dal pavimento, z = 0 sul pannello.
-import type { NetworkData, NetworkLink, NetworkNode, NetworkSystem } from "../../../types/api";
+import type { NetworkData, NetworkLink, NetworkNode, NetworkPiece, NetworkSystem } from "../../../types/api";
 import type { NetworkTarget } from "../../contracts";
+import { isMount } from "../../puzzles/network/mounts";
 import { tr } from "../../text";
 
 export const WALL = { w: 3.2, h: 2.3 };
@@ -73,7 +74,7 @@ export const componentPlates = (n: NetworkNode): Plate[] => [namePlate(n), ...te
 export const notePlates = ({ nodes }: Pick<NetworkData, "nodes">): Plate[] => nodes.flatMap((n) => (n.place
   ? [{ text: `${n.label}: ${n.place.surface === "ceiling" ? tr("sul soffitto") : tr("su una parete")}`, x: n.x, y: n.y, z: 0.004, w: 0.46, h: 0.13 }] : []));
 
-const leverPlates = (n: NetworkNode): Plate[] => [[tr("ACCESO"), 0.122], [tr("SPENTO"), -0.122]].map(([text, y]) => (
+export const leverPlates = (n: NetworkNode): Plate[] => [[tr("ACCESO"), 0.122], [tr("SPENTO"), -0.122]].map(([text, y]) => (
   { text: `${text}`, x: n.x + LEVER.x, y: n.y + LEVER.y + Number(y), z: 0.09, w: 0.11, h: 0.03, dark: true }));
 
 export const plates = (data: NetworkData): Plate[] => [
@@ -83,6 +84,31 @@ export const plates = (data: NetworkData): Plate[] => [
   ...(inRoom(data) ? boardNodes(data).filter((n) => n.type === "quadro").flatMap(leverPlates) : []),
   ...data.materials.map((m, i) => ({ text: m.label, x: reelX(i, data.materials.length), y: 0.13, z: data.system === "lan" ? 0.225 : 0.17, w: Math.min(0.46, WALL.w / data.materials.length - 0.07), h: 0.12, tilt: -0.6 })),
 ];
+
+/* ---------- banco dei pezzi ---------- */
+
+/** Piano del banco nelle coordinate della parete: quasi contro il muro, così non toglie passaggio. */
+export const BENCH_Z = -0.075;
+const SHELVES = [1.41, 0.72], PITCH = 0.58;
+/**
+ * Ingombro del banco: appeso al muro a destra della parete di montaggio, due ripiani.
+ * shortcut: il posto è libero in el-apprendista (fino a 8 pezzi), da guardare prima di dare punti di fissaggio ad altre stanze.
+ */
+export const benchArea = (count: number) => { const w = Math.ceil(count / 2) * PITCH + 0.06; return { x: WALL.w / 2 + 0.06 + w / 2, y: 1.42, w, h: 1.6 }; };
+/** I pezzi offerti come componenti appoggiati sui ripiani; l'id è il tipo. */
+export function stockNodes(stock: NetworkPiece[] = []): NetworkNode[] {
+  const area = benchArea(stock.length), cols = Math.ceil(stock.length / 2);
+  return stock.map((s, i) => ({ ...s, id: s.type, x: area.x + ((i % cols) - (cols - 1) / 2) * PITCH, y: SHELVES[Math.floor(i / cols)] + s.h / 2 + 0.012 }));
+}
+export const benchShelves = SHELVES;
+export const benchPlates = (nodes: NetworkNode[]): Plate[] => {
+  const { x, y, h } = benchArea(nodes.length);
+  return [{ text: tr("Banco dei pezzi"), x, y: y + h / 2 - 0.07, z: 0.004, w: 0.8, h: 0.09, dark: true }, ...nodes.flatMap(componentPlates)];
+};
+export function stockPicker(puzzleId: string, nodes: NetworkNode[]): (x: number, y: number) => NetworkTarget | null {
+  const targets = nodes.map((n) => ({ n, target: { puzzleId, stock: n.type } }));
+  return (x, y) => targets.find(({ n }) => Math.abs(x - n.x) < n.w / 2 + 0.02 && Math.abs(y - n.y) < n.h / 2 + 0.02)?.target ?? null;
+}
 
 /** Distanza da un punto alla spezzata. */
 function distance(x: number, y: number, points: XY[]): number {
@@ -95,9 +121,13 @@ function distance(x: number, y: number, points: XY[]): number {
   return best;
 }
 
-/** Apparati di rete con una scheda da compilare: si aprono con un clic fuori dalle porte. */
-export const deviceTargets = (puzzleId: string, data: NetworkData): { node: NetworkNode; target: NetworkTarget }[] =>
-  (data.system === "lan" ? data.nodes.filter((n) => n.fields?.length).map((node) => ({ node, target: { puzzleId, node: node.id } })) : []);
+/** Componenti con un clic fuori dai morsetti: punti di fissaggio, liberi o con il loro pezzo, e apparati di rete con una scheda da compilare. */
+export const deviceTargets = (puzzleId: string, data: NetworkData): { node: NetworkNode; target: NetworkTarget }[] => data.nodes.flatMap((node): { node: NetworkNode; target: NetworkTarget }[] => {
+  if (isMount(data, node.id)) return [{ node, target: { puzzleId, mount: node.id } }];
+  return data.system === "lan" && node.fields?.length ? [{ node, target: { puzzleId, node: node.id } }] : [];
+});
+/** Componente puntato fuori dai morsetti. */
+export const aimedNode = (aim: SceneTarget | null): string | undefined => (!aim ? undefined : "node" in aim ? aim.node : "mount" in aim ? aim.mount : undefined);
 
 /** Cavo da accendere: quello puntato e, in una rete, quello della porta puntata (con tanti cavi uguali si vede dove va). */
 export const cableAimed = (system: NetworkSystem, aim: SceneTarget | null, link: NetworkLink, index: number): boolean =>

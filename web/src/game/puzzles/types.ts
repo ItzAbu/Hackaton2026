@@ -1,4 +1,4 @@
-import type { Answer, HintResult, NetworkConfig, NetworkLink } from "../../types/api";
+import type { Answer, HintResult, NetworkConfig, NetworkLink, NetworkMounted } from "../../types/api";
 import type { CalcState } from "./calculator";
 
 /** Lavoro non inviato, nella forma comune al pannello 2D e a quello del visore (nomi di NavState). */
@@ -13,6 +13,8 @@ export interface Work {
   edited?: number[];
   /** cavi o tubi posati, nel pannello o sulla parete */
   links?: NetworkLink[];
+  /** pezzi messi nei punti di fissaggio */
+  mounted?: NetworkMounted;
   /** campi cambiati sugli apparati di rete */
   config?: NetworkConfig;
   /** solo 2D: apparato toccato sulla parete, il pannello si apre sulla sua scheda */

@@ -6,6 +6,7 @@ import { ClipboardModel, newClipState, SheetFlight, slotTarget } from "./Clipboa
 import { heldSpot, markerHeld, newCueVal, readCue, reducedMotion } from "./anim";
 import { pixelate, setMaxAnisotropy } from "./textures";
 import { FIST_ROLL, ScissorsModel, TapeHand } from "./cantiere/ToolsInHand";
+import type { PieceInHand } from "./impianti/Bench";
 
 const SLEEVE = "#7fb2e0";
 const CUFF = "#dfeaf5";
@@ -295,7 +296,7 @@ export interface BoardSpot {
   z: number;
 }
 
-export function Hands({ moving, aiming, boards, paused, role, held, plug, low }: { moving: boolean; aiming: boolean; boards: BoardSpot[]; paused: boolean; role?: string; held?: NetworkMaterial; plug: boolean; low: boolean }) {
+export function Hands({ moving, aiming, boards, paused, role, held, piece, plug, low }: { moving: boolean; aiming: boolean; boards: BoardSpot[]; paused: boolean; role?: string; held?: NetworkMaterial; piece?: PieceInHand; plug: boolean; low: boolean }) {
   // elettricista: forbici a destra e nastro isolante a sinistra, al posto di portablocco e pennarello
   const tools = role === "elettricista";
   const snap = useRef(0);
@@ -336,7 +337,7 @@ export function Hands({ moving, aiming, boards, paused, role, held, plug, low }:
     [],
   );
 
-  const holding = !!held;
+  const holding = !!held || !!piece;
   useEffect(() => {
     live.current.moving = moving;
     live.current.aiming = aiming;
@@ -556,13 +557,13 @@ export function Hands({ moving, aiming, boards, paused, role, held, plug, low }:
       <ambientLight intensity={1.1} />
       <directionalLight position={[0.5, 1, 1]} intensity={1.2} />
       <group ref={left}>
-        {tools || held ? (
-          <TapeHand skin={mats.skin} sleeve={mats.sleeve} cuff={mats.cuff} held={held} plug={plug} />
+        {tools || holding ? (
+          <TapeHand skin={mats.skin} sleeve={mats.sleeve} cuff={mats.cuff} held={held} piece={piece} plug={plug} />
         ) : (
           <ClipboardModel state={clipState} groupRef={clip} skin={mats.skin} sleeve={mats.sleeve} cuff={mats.cuff} />
         )}
       </group>
-      {!tools && !held && <SheetFlight state={clipState} clip={clip} />}
+      {!tools && !holding && <SheetFlight state={clipState} clip={clip} />}
       <group ref={right}>
         {tools ? (
           <group rotation={[0, 0, FIST_ROLL]}>

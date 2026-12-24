@@ -2,6 +2,7 @@
 // Misure in pixel alla grandezza minima: lo schema si può ingrandire, mai rimpicciolire.
 import type { NetworkData, NetworkLink, NetworkNode, NetworkTerminal } from "../../../types/api";
 import { addressFields } from "./config";
+import { isMount } from "./mounts";
 
 const TOUCH = 46;
 const WIDE = 80; // morsetti con un nome lungo ("Attacco acqua fredda")
@@ -40,16 +41,18 @@ const sides = ({ terminals, fields }: NetworkNode) => {
   const row = (up: boolean) => terminals.filter((t) => t.y > middle === up).sort((a, b) => a.x - b.x);
   return { top: row(true), bottom: row(false) };
 };
-const nodeSize = (n: NetworkNode) => {
+/** point: sta in un punto di fissaggio, sotto il nome c'è il numero del punto; se è libero si tocca */
+const nodeSize = (n: NetworkNode, point: boolean) => {
   const { top, bottom } = sides(n), ips = addressFields(n).length;
-  const min = ips > 1 ? 182 : ips ? 146 : NODE_MIN, name = n.fields?.length ? Math.max(TOUCH, NAME + LINE * ips) : NAME;
+  const min = ips > 1 ? 182 : ips ? 146 : NODE_MIN, name = n.fields?.length ? Math.max(TOUCH, NAME + LINE * ips) : point ? TOUCH : NAME;
   return { w: Math.max(min, rowWidth(top) + 8, rowWidth(bottom) + 8), h: rowHeight(top) + name + rowHeight(bottom) };
 };
 
-export function boardLayout({ nodes }: NetworkData): BoardLayout {
+export function boardLayout(data: NetworkData): BoardLayout {
+  const { nodes } = data, sizeOf = (n: NetworkNode) => nodeSize(n, isMount(data, n.id));
   const xs = uniq(nodes.map((n) => n.x)), ys = uniq(nodes.map((n) => -n.y));
   const row = (n: NetworkNode) => ys.indexOf(-n.y);
-  const largest = (ns: NetworkNode[], side: "w" | "h") => Math.max(...ns.map((n) => nodeSize(n)[side]));
+  const largest = (ns: NetworkNode[], side: "w" | "h") => Math.max(...ns.map((n) => sizeOf(n)[side]));
 
   const gutters = [GUTTER / 2], centers: number[] = [];
   let x = GUTTER;
@@ -71,7 +74,7 @@ export function boardLayout({ nodes }: NetworkData): BoardLayout {
   const last = channels[ys.length];
 
   const boxes = nodes.map((node): NodeBox => {
-    const { w } = nodeSize(node), { top, bottom } = sides(node), r = row(node), h = channels[r + 1].y - tops[r];
+    const { w } = sizeOf(node), { top, bottom } = sides(node), r = row(node), h = channels[r + 1].y - tops[r];
     return { node, x: centers[xs.indexOf(node.x)] - w / 2, y: tops[r], w, h, nameY: (rowHeight(top) + h - rowHeight(bottom)) / 2 };
   });
   const terminals = boxes.flatMap(({ node, ...box }) => {

@@ -56,6 +56,18 @@
 /* Rete informatica: apparati da toccare, scheda di configurazione, prove con il ping */
 .nb-node small { display: block; margin-top: 2px; font-size: .85rem; font-weight: 400; line-height: 16px; font-variant-numeric: tabular-nums; }
 button.nb-node { padding: 0; font: inherit; color: inherit; pointer-events: auto; cursor: pointer; }
+/* punto libero: contorno tratteggiato, il pezzo messo torna pieno */
+.nb-free { background: transparent; border-style: dashed; border-color: var(--se-ink-2); }
+.nb-mounts { min-width: 0; margin: 0; padding: 0; border: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 0 14px; }
+.nb-mounts > div:not(:last-child) { padding-bottom: 8px; }
+.nb-mounts legend { padding: 0; margin-bottom: 4px; font-weight: 600; }
+/* la conferma sta in una riga sua: aprendosi non sposta il campo accanto */
+.nb-mounts > div { display: grid; grid-row: span 2; grid-template-rows: subgrid; gap: 0; }
+.nb-mounts label { display: grid; gap: 2px; align-self: end; }
+.nb-mounts select { width: 100%; min-width: 0; min-height: 44px; padding: 6px 8px; font: 400 1rem/1.3 var(--se-font-text); color: var(--se-ink); background-color: var(--se-sheet); border: 1.5px solid var(--se-edge); border-radius: var(--se-radius); }
+.nb-ask { align-self: start; margin: 6px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.nb-ask p { flex: 1 1 100%; font-weight: 600; }
+.nb-ask .gm-btn { min-height: 44px; }
 button.nb-node:hover { background: var(--se-cabinet); border-color: var(--se-ink); }
 button.nb-node.nb-on, button.nb-node.nb-on:hover { background: var(--se-lamp); border-color: var(--se-ink); box-shadow: 0 0 0 1.5px var(--se-ink); }
 /* "Porta 1" va a capo invece di toccare i bordi */

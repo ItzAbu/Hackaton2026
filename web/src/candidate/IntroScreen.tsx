@@ -176,7 +176,7 @@ export function IntroScreen({ api, token, info, onStarted }: {
           <li>{tr("Trovi prove teoriche e prove pratiche: collegare fili, scegliere interruttori, usare il multimetro, ordinare le fasi di lavoro.")}</li>
         )}
         {info.role?.id === "elettricista" && (
-          <li>{tr("Alla parete di montaggio prendi il cavo dalla bobina, poi {0} i due morsetti.", touch ? tr("tocca") : tr("clicca"))}</li>
+          <li>{tr("Alla parete di montaggio, se ci sono pezzi da montare, prendili dal banco accanto e fissali ai punti liberi. Poi prendi il cavo dalla bobina e {0} i due morsetti.", touch ? tr("tocca") : tr("clicca"))}</li>
         )}
         {info.role?.id === "idraulico" && (
           <>

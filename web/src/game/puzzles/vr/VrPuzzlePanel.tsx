@@ -151,8 +151,8 @@ export function VrPuzzlePanel(props: VrPanelProps) {
 
   /** Bozza da ritrovare riaprendo, qui o nel pannello 2D. */
   const keep = (s: Session) => {
-    const { kind, selected, order, text, pairs, lines, marked, edited, links, config } = s.nav;
-    propsRef.current.saveDraft?.({ selected, order, text, pairs, lines, marked, edited, ...(kind === "network" && { links, config }), answer: getAnswer(s.nav), changes: s.changes });
+    const { kind, selected, order, text, pairs, lines, marked, edited, links, mounted, config } = s.nav;
+    propsRef.current.saveDraft?.({ selected, order, text, pairs, lines, marked, edited, ...(kind === "network" && { links, mounted, config }), answer: getAnswer(s.nav), changes: s.changes });
   };
 
   const doSubmit = async (s: Session, a: Answer) => {

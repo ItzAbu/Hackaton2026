@@ -13,10 +13,13 @@ import { build } from "../textures";
 import { xrPointer } from "../xr/xrState";
 import { cableGeometry, mergeShapes, plateSheet, rounded, wallCablePoints } from "./geometry";
 import { BULB, terminalZ, WATER, wallShapes } from "./parts";
+import { FREE } from "../../puzzles/network/mounts";
+import { Bench } from "./Bench";
 import { LanLights } from "./LanLights";
+import { AZURE, DeviceGlow, Hint, YELLOW } from "./Marks";
 import { cableMaterials, useDisposable } from "./resources";
 import { cableRoutes } from "./route";
-import { boardNodes, cableAimed, cableLift, controlPicker, inRoom, LEVER, PANEL_Z, PLATE_Z, plates, REEL_Y, reelX, type SceneTarget, targetPicker, terminalSpots, WALL } from "./wall";
+import { aimedNode, boardNodes, cableAimed, cableLift, controlPicker, inRoom, LEVER, PANEL_Z, PLATE_Z, plates, REEL_Y, reelX, type SceneTarget, targetPicker, terminalSpots, WALL } from "./wall";
 
 export interface WallWork {
   puzzleId: string;
@@ -24,14 +27,14 @@ export interface WallWork {
   solved: boolean;
   links: NetworkLink[];
   held: NetworkWork["held"];
+  /** tipo del pezzo in mano */
+  piece?: string;
   aim: SceneTarget | null;
   /** si può lavorare: c'è chi riceve i clic e l'impianto non è finito */
   live: boolean;
   /** a impianto finito l'interruttore ha spento la luce (solo effetto) */
   dark: boolean;
 }
-
-export const YELLOW = "#ffd93a", AZURE = "#4db4ff";
 
 /** Cavo o tubo posato lungo punti 3D qualsiasi; i tubi hanno un gomito a ogni spigolo. */
 export function LaidCable({ corners, size, material, pipe, aimed }: { corners: Vector3[]; size: number; material: Material | undefined; pipe: boolean; aimed: boolean }) {
@@ -210,7 +213,7 @@ function Flow({ data }: { data: NetworkData }) {
 }
 
 /** Leva sul quadro: giù finché l'impianto non è provato, su mentre si aspetta l'esito e a impianto finito. */
-function Lever({ puzzleId, solved, aimed }: { puzzleId: string; solved: boolean; aimed: boolean }) {
+export function Lever({ puzzleId, solved, aimed }: { puzzleId: string; solved: boolean; aimed: boolean }) {
   const handle = useRef<Group>(null);
   const anim = useRef(newAnimVal());
   useFrame(() => {
@@ -253,23 +256,7 @@ export function Mark({ x, y, z, color }: { x: number; y: number; z: number; colo
   );
 }
 
-/** Apparato puntato: cornice gialla e scocca più chiara. round: raggio, a soffitto la base è un disco. */
-export function DeviceGlow({ w, h, round }: { w: number; h: number; round?: number }) {
-  return (
-    <>
-      <mesh position={[0, 0, 0.012]} raycast={noRay}>
-        {round ? <circleGeometry args={[round + 0.025, 32]} /> : <planeGeometry args={[w + 0.05, h + 0.05]} />}
-        <meshBasicMaterial color={YELLOW} />
-      </mesh>
-      <mesh position={[0, 0, round ? 0.07 : 0.13]} raycast={noRay}>
-        {round ? <circleGeometry args={[round, 32]} /> : <planeGeometry args={[w, h]} />}
-        <meshBasicMaterial color="#ffffff" transparent opacity={0.12} blending={AdditiveBlending} depthWrite={false} />
-      </mesh>
-    </>
-  );
-}
-
-function Work({ puzzleId, data: all, solved, links, held, aim, live, dark }: WallWork) {
+function Work({ puzzleId, data: all, solved, links, held, piece, aim, live, dark }: WallWork) {
   const root = useRef<Group>(null);
   const wide = inRoom(all);
   // qui solo i componenti sulla parete: gli altri li disegna RoomWork
@@ -299,7 +286,7 @@ function Work({ puzzleId, data: all, solved, links, held, aim, live, dark }: Wal
   const from = spot(held?.from), pointed = aim && "terminal" in aim ? spot(aim.terminal) : undefined;
   const start = useMemo(() => (from ? new Vector3(from.x, from.y, terminalZ(from.node.type)) : null), [from]);
   const heldMaterial = held && data.materials.find((m) => m.id === held.material);
-  const device = aim && "node" in aim ? data.nodes.find((n) => n.id === aim.node) : undefined;
+  const lit = aimedNode(aim), device = lit === undefined ? undefined : data.nodes.find((n) => n.id === lit);
   const reel = aim && "material" in aim ? data.materials.findIndex((m) => m.id === aim.material) : -1;
 
   return (
@@ -316,7 +303,9 @@ function Work({ puzzleId, data: all, solved, links, held, aim, live, dark }: Wal
       {data.system === "electric" && <Bulbs data={data} solved={solved} dark={dark} />}
       {data.system === "water" && solved && <Flow data={data} />}
       {data.system === "lan" && <LanLights nodes={data.nodes} links={links} materials={data.materials} held={held} solved={solved} />}
-      {device && <group position={[device.x, device.y, 0]}><DeviceGlow w={device.w} h={device.h} /></group>}
+      {device && <group position={[device.x, device.y, 0]}><DeviceGlow node={device} /></group>}
+      {piece && data.nodes.map((n) => n.type === FREE && <group key={n.id} position={[n.x, n.y, 0]}><Hint node={n} /></group>)}
+      {all.stock && <Bench puzzleId={puzzleId} data={all} live={live} aim={aim} taken={piece} />}
       {wide && data.nodes.filter((n) => n.type === "quadro").map((n) => (
         <group key={n.id} position={[n.x, n.y, 0]}><Lever puzzleId={puzzleId} solved={solved} aimed={!!aim && "breaker" in aim} /></group>
       ))}

@@ -1,10 +1,11 @@
 // Interfacce interne tra le parti del frontend (non il contratto con il server).
 // engine/ (fe-3d), puzzles/ (fe-rooms), telemetry/ (fe-telemetria), candidate/ (fe-ui).
 import type { ReactNode } from "react";
-import type { Answer, AnswerResult, EventDataMap, GameEventType, HintResult, NetworkLink, Puzzle, Room } from "../types/api";
+import type { Answer, AnswerResult, EventDataMap, GameEventType, HintResult, NetworkLink, NetworkMounted, Puzzle, Room } from "../types/api";
 
-/** Che cosa indica il mirino: una bobina, un morsetto ("<nodo>.<morsetto>"), un cavo posato, la leva del quadro (prova dell'impianto) o un apparato da configurare (id del nodo). */
-export type NetworkTarget = { puzzleId: string } & ({ material: string } | { terminal: string } | { link: number } | { breaker: true } | { node: string });
+/** Che cosa indica il mirino: una bobina, un morsetto ("<nodo>.<morsetto>"), un cavo posato, la leva del quadro (prova dell'impianto), un apparato da configurare (id del nodo),
+ *  un pezzo del banco (tipo) o un punto di fissaggio, libero o con il suo pezzo (id del punto). */
+export type NetworkTarget = { puzzleId: string } & ({ material: string } | { terminal: string } | { link: number } | { breaker: true } | { node: string } | { stock: string } | { mount: string });
 
 /** Lavoro sulle pareti di montaggio della stanza (docs/proposte/impianti.md). Il motore disegna e avvisa, lo stato è di chi usa la scena. */
 export interface NetworkWork {
@@ -12,7 +13,11 @@ export interface NetworkWork {
   links: Record<string, NetworkLink[]>;
   /** cavo o tubo in mano; from = morsetto dove è già fissato */
   held: { puzzleId: string; material: string; from: string | null } | null;
-  /** clic su una bobina, un morsetto o un cavo entro la distanza di interazione; il resto della parete arriva a onPropClick */
+  /** pezzo in mano, da fissare a un punto: mai insieme a un cavo */
+  piece: { puzzleId: string; type: string } | null;
+  /** pezzi montati, per id dell'enigma */
+  mounted: Record<string, NetworkMounted>;
+  /** clic su uno dei bersagli entro la distanza di interazione; il resto della parete arriva a onPropClick */
   onTarget: (target: NetworkTarget) => void;
   /** il mirino entra in un bersaglio o lo lascia (null), per la scritta a schermo */
   onAim?: (target: NetworkTarget | null) => void;

@@ -8,6 +8,8 @@ import { Decor } from "./Decor";
 import { Hands, HandOverlay } from "./Hand";
 import { footprint, itemSize, NO_COLLIDE, PROP_SIZE, resolveLayout, type Box } from "./layouts";
 import { RoomLights } from "./cantiere/RoomLights";
+import { builtData } from "../puzzles/network/mounts";
+import { XrPiece } from "./impianti/Bench";
 import type { WallWork } from "./impianti/InstallWall";
 import { RoomWork } from "./impianti/RoomWork";
 import { inRoom, type SceneTarget } from "./impianti/wall";
@@ -117,19 +119,24 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
     return out;
   }, [def, props]);
 
+  // stessi dati finché non cambia un pezzo montato: da qui dipendono tutte le geometrie dell'impianto
+  const { puzzles } = room, mounted = network?.mounted;
+  const built = useMemo(() => new Map(puzzles.flatMap((q) => (q.type === "network" ? [[q.id, builtData(q.data, mounted?.[q.id])] as const] : []))), [puzzles, mounted]);
   /** Impianto di una parete di montaggio: undefined per ogni altra prop e per la parete senza enigma. */
   const workOf = (p: RoomProp): WallWork | undefined => {
     const q = p.type === "install-wall" ? room.puzzles.find((x) => x.id === p.puzzleId) : undefined;
     if (q?.type !== "network") return undefined;
     const mine = <T extends { puzzleId: string }>(x: T | null | undefined) => (x?.puzzleId === q.id ? x : null);
-    return { puzzleId: q.id, data: q.data, solved: q.solved, links: network?.links[q.id] ?? NO_LINKS, held: mine(network?.held), aim: mine(aim), live: !!network && !q.solved, dark: darkId === q.id };
+    return { puzzleId: q.id, data: built.get(q.id) ?? q.data, solved: q.solved, links: network?.links[q.id] ?? NO_LINKS, held: mine(network?.held), piece: mine(network?.piece)?.type, aim: mine(aim), live: !!network && !q.solved, dark: darkId === q.id };
   };
   const handleTarget = (t: SceneTarget) => {
     if ("toggle" in t) return setDarkId((id) => (id === t.puzzleId ? null : t.puzzleId));
     if ("breaker" in t && !raiseBreaker(t.puzzleId)) return;
     network?.onTarget(t);
   };
-  const held = network?.held;
+  const held = network?.held, piece = network?.piece;
+  const pieceData = piece && built.get(piece.puzzleId), taken = pieceData?.stock?.find((s) => s.type === piece?.type);
+  const pieceInHand = useMemo(() => (taken && pieceData ? { system: pieceData.system, piece: taken } : undefined), [taken, pieceData]);
   const heldPuzzle = held && room.puzzles.find((q) => q.id === held.puzzleId);
   const inHand = heldPuzzle?.type === "network" ? heldPuzzle.data.materials.find((m) => m.id === held?.material) : undefined;
 
@@ -299,8 +306,9 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
           onPause={onPause}
         />
         <XrBinder />
+        {pieceInHand && <XrPiece {...pieceInHand} />}
         <FlatOnly>
-          <Hands moving={moving && !paused} aiming={pointing && !paused} boards={boards} paused={paused} role={room.role} held={inHand} plug={heldPuzzle?.type === "network" && heldPuzzle.data.system === "lan"} low={atWall} />
+          <Hands moving={moving && !paused} aiming={pointing && !paused} boards={boards} paused={paused} role={room.role} held={inHand} piece={pieceInHand} plug={heldPuzzle?.type === "network" && heldPuzzle.data.system === "lan"} low={atWall} />
         </FlatOnly>
         <FpsMeter onFps={onFps} />
         <AutoQuality onLevel={setLevel} />

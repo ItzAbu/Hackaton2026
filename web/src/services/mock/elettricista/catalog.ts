@@ -3,7 +3,7 @@
 // I contenuti vanno ricontrollati da un elettricista prima dell'uso con candidati veri.
 // Prove PRATICHE = con `data.view` (wiring, panel, multimeter, procedure) e impianti da costruire (network); TEORICHE = le altre.
 // Testi e soluzioni definitivi stanno solo in server/. Mai nella build di produzione (vedi services/index.ts).
-import type { Answer, NetworkData, NetworkLink, Puzzle, PuzzleView } from "../../../types/api";
+import type { Answer, NetworkData, NetworkLink, NetworkMounted, NetworkPiece, NetworkPlace, Puzzle, PuzzleView } from "../../../types/api";
 import { linksMatch, type MockNet } from "../mockCheck";
 import { mockSecrets, type CatalogProp, type CatalogPuzzle, type CatalogRoom } from "../mockCatalog";
 
@@ -52,37 +52,74 @@ export function match(h: Head, pairs: [string, string][], view?: PuzzleView): Ca
   return { ...head(h), type: "match", data: { left, right: scramble(right), ...(view && { view }) } as Extract<Puzzle, { type: "match" }>["data"] };
 }
 
-/** links: una rete giusta, per devSolve e per i test. */
-function network(h: Head, data: NetworkData, solution: MockNet, links: NetworkLink[]): CatalogPuzzle {
-  secret(h, { links }, (a) => "links" in a && linksMatch(a.links, solution));
+type Wires = [from: string, to: string, material: string][];
+/** links e mounted: l'impianto giusto, per devSolve, per i test e per il confronto dei pezzi. */
+function network(h: Head, data: NetworkData, solution: MockNet, wires: Wires, mounted: NetworkMounted): CatalogPuzzle {
+  const links = wires.map(([from, to, material]): NetworkLink => ({ from, to, material })), pieces = (m: NetworkMounted = {}) => JSON.stringify(Object.entries(m).sort());
+  secret(h, { links, mounted }, (a) => "links" in a && pieces(a.mounted) === pieces(mounted) && linksMatch(a.links, solution));
   return { ...head(h), type: "network", data };
 }
 const lnpe = (y: number) => ["L", "N", "PE"].map((id, i) => ({ id, label: id, x: (i - 1) * 0.15, y }));
 /** come server/src/rooms/network/parts.ts */
-const POINT_OF_LIGHT: NetworkData = {
-  system: "electric",
-  nodes: [
-    { id: "q", type: "quadro", label: "Quadro", x: -1.15, y: 1.75, w: 0.5, h: 0.6, terminals: lnpe(-0.22) },
-    { id: "i", type: "interruttore", label: "Interruttore", x: -0.38, y: 0.95, w: 0.34, h: 0.4, terminals: [{ id: "1", label: "1", x: -0.08, y: -0.13 }, { id: "2", label: "2", x: 0.08, y: -0.13 }] },
-    { id: "l", type: "lampada", label: "Lampada", x: 0.38, y: 1.75, w: 0.44, h: 0.44, terminals: lnpe(0.13) },
-  ],
-  materials: [["marrone", "#7a4522"], ["nero", "#1f1f22"], ["blu", "#2b6fd4"], ["giallo-verde", "#e6cf1c", "#2f9e44"]].map(([id, color, color2]) =>
-    ({ id, label: `Filo ${id} da 1,5 mm²`, color, ...(color2 && { color2 }), size: 0.018 })),
+const PIECES: Record<string, Omit<NetworkPiece, "type">> = {
+  quadro: { label: "Quadro", w: 0.5, h: 0.6, terminals: lnpe(-0.22) },
+  interruttore: { label: "Interruttore", w: 0.34, h: 0.4, terminals: [{ id: "1", label: "1", x: -0.08, y: -0.13 }, { id: "2", label: "2", x: 0.08, y: -0.13 }] },
+  pulsante: { label: "Pulsante", w: 0.34, h: 0.4, terminals: [{ id: "1", label: "1", x: -0.08, y: -0.13 }, { id: "2", label: "2", x: 0.08, y: -0.13 }] },
+  lampada: { label: "Lampada", w: 0.44, h: 0.44, terminals: lnpe(0.13) },
+  presa: { label: "Presa", w: 0.44, h: 0.4, terminals: lnpe(-0.13) },
+  valvola: { label: "Valvola", w: 0.4, h: 0.3, terminals: [{ id: "1", label: "1", x: -0.15, y: 0 }, { id: "2", label: "2", x: 0.15, y: 0 }] },
+  sifone: { label: "Sifone", w: 0.4, h: 0.4, terminals: [{ id: "in", label: "Ingresso", x: -0.15, y: 0 }, { id: "out", label: "Uscita", x: 0.15, y: 0 }] },
+  ...Object.fromEntries([["magnetotermico", "Magnetotermico"], ["differenziale", "Differenziale"]].map(([type, label]) => [type, {
+    label, w: 0.36, h: 0.56,
+    terminals: [["in-L", "Ingresso L", -0.08, 0.2], ["in-N", "Ingresso N", 0.08, 0.2], ["out-L", "Uscita L", -0.08, -0.2], ["out-N", "Uscita N", 0.08, -0.2]].map(([id, text, x, y]) => ({ id: `${id}`, label: `${text}`, x: +x, y: +y })),
+  }])),
 };
+const stock = (...types: string[]): NetworkPiece[] => types.map((type) => ({ type, ...PIECES[type] }));
+const wire = (suffix: string, section: string, size: number) => [["marrone", "#7a4522"], ["nero", "#1f1f22"], ["blu", "#2b6fd4"], ["giallo-verde", "#e6cf1c", "#2f9e44"]].map(([id, color, color2]) =>
+  ({ id: id + suffix, label: `Filo ${id} da ${section} mm²`, color, ...(color2 && { color2 }), size }));
+const THIN = wire("", "1,5", 0.018), THICK = wire("-2.5", "2,5", 0.028).filter((m) => m.id !== "nero-2.5");
+const point = (id: string, label: string, x: number, y: number, place?: NetworkPlace) => ({ id, label, x, y, ...(place && { place }) });
+/** posti della stanza el-apprendista, come sul server */
+const BENCH = point("banco", "Sul muro vicino al banco con il tester, a 1,1 m da terra", -0.38, 0.95, { surface: "east", x: 2.2, y: 1.1 });
+const LOW = point("basso", "Sul muro della parete di montaggio, a 0,45 m da terra", 0.38, 0.95, { surface: "south", x: 2, y: 0.45 });
 
 // ---------------------------------------------------------------- Livello 1: Apprendista
 const apprendista: CatalogPuzzle[] = [
   // PRATICHE
-  network(H("el-1-20", 1, "circuiti", "Il punto luce", "Monta un punto luce: la lampada si accende e si spegne con l'interruttore. Rispetta i colori dei fili e collega la lampada a terra.", "L'interruttore sta sulla strada della fase, mai su quella del neutro.", "Neutro e terra vanno dal quadro alla lampada senza passare dall'interruttore."),
-    POINT_OF_LIGHT,
+  network(H("el-1-20", 1, "circuiti", "Il punto luce", "Prima monta i pezzi, poi collegali. Il quadro va sulla parete di montaggio, la lampada sul soffitto, il suo comando vicino al banco. La lampada deve restare accesa anche quando togli il dito dal comando. Rispetta i colori dei fili e collega la lampada a terra. Non servono tutti i pezzi né tutti i punti.", "Il pulsante funziona solo finché lo premi: qui serve l'interruttore, sulla strada della fase.", "Neutro e terra vanno dal quadro alla lampada senza passare dall'interruttore."),
+    {
+      system: "electric", nodes: [], materials: THIN,
+      mounts: [
+        point("parete", "Sulla parete di montaggio, in alto a sinistra", -1.15, 1.75),
+        point("soffitto", "Sul soffitto, verso il centro della stanza", 0.38, 1.75, { surface: "ceiling", x: 0.9, y: 0.2 }), BENCH, LOW,
+      ],
+      stock: stock("interruttore", "valvola", "quadro", "presa", "lampada", "pulsante"),
+    },
     {
       nets: [
-        { materials: ["marrone", "nero"], terminals: ["q.L", "i.1"] }, { materials: ["marrone", "nero"], terminals: ["i.2", "l.L"] },
-        { materials: ["blu"], terminals: ["q.N", "l.N"] }, { materials: ["giallo-verde"], terminals: ["q.PE", "l.PE"] },
+        { materials: ["marrone", "nero"], terminals: ["parete.L", "banco.1"] }, { materials: ["marrone", "nero"], terminals: ["banco.2", "soffitto.L"] },
+        { materials: ["blu"], terminals: ["parete.N", "soffitto.N"] }, { materials: ["giallo-verde"], terminals: ["parete.PE", "soffitto.PE"] },
       ],
-      swaps: [["i.1", "i.2"]],
+      swaps: [["banco.1", "banco.2"]],
     },
-    [["q.L", "i.1", "marrone"], ["i.2", "l.L", "nero"], ["q.N", "l.N", "blu"], ["q.PE", "l.PE", "giallo-verde"]].map(([from, to, material]) => ({ from, to, material }))),
+    [["parete.L", "banco.1", "marrone"], ["banco.2", "soffitto.L", "nero"], ["parete.N", "soffitto.N", "blu"], ["parete.PE", "soffitto.PE", "giallo-verde"]],
+    { parete: "quadro", soffitto: "lampada", banco: "interruttore" }),
+  network(H("el-1-22", 1, "circuiti", "La presa e la sua protezione", "Il quadro è già montato e contiene già il differenziale. Aggiungi una presa da 16 A nel punto in basso e, sulla parete di montaggio, la protezione della sua linea da sovraccarichi e cortocircuiti. Usa filo da 2,5 mm² per tutta la linea. Non servono tutti i pezzi né tutti i punti.", "Il differenziale protegge dalle scosse. Da sovraccarichi e cortocircuiti protegge il magnetotermico.", "Fase e neutro passano dal magnetotermico, la terra va dritta dal quadro alla presa."),
+    {
+      system: "electric", nodes: [{ id: "q", type: "quadro", x: -1.15, y: 1.75, ...PIECES.quadro }], materials: [...THIN.filter((m) => m.id !== "nero"), ...THICK],
+      mounts: [point("parete", "Sulla parete di montaggio, in alto, secondo posto da sinistra", -0.38, 1.75), LOW, BENCH],
+      stock: stock("sifone", "presa", "differenziale", "interruttore", "magnetotermico"),
+    },
+    {
+      nets: [
+        { materials: ["marrone-2.5"], terminals: ["q.L", "parete.in-L"] }, { materials: ["blu-2.5"], terminals: ["q.N", "parete.in-N"] },
+        { materials: ["marrone-2.5"], terminals: ["parete.out-L", "basso.L"] }, { materials: ["blu-2.5"], terminals: ["parete.out-N", "basso.N"] },
+        { materials: ["giallo-verde-2.5"], terminals: ["q.PE", "basso.PE"] },
+      ],
+      swaps: [],
+    },
+    [["q.L", "parete.in-L", "marrone-2.5"], ["q.N", "parete.in-N", "blu-2.5"], ["parete.out-L", "basso.L", "marrone-2.5"], ["parete.out-N", "basso.N", "blu-2.5"], ["q.PE", "basso.PE", "giallo-verde-2.5"]],
+    { parete: "magnetotermico", basso: "presa" }),
   match(H("el-1-01", 1, "sicurezza", "I colori dei fili", "Collega ogni filo alla sua funzione.", "Il giallo-verde è sempre il filo di terra.", "Il blu è il neutro; marrone, nero e grigio sono le fasi."),
     [["Filo blu", "Neutro (N)"], ["Filo giallo-verde", "Protezione di terra (PE)"], ["Filo marrone", "Fase (L)"]], "wiring"),
   choice(H("el-1-02", 1, "sicurezza", "Quale interruttore apro?", "Devi cambiare il faretto del corridoio. Nel quadro vuoi togliere tensione solo alla linea delle luci del corridoio, per poi verificare con il tester. Quale interruttore abbassi?", "Leggi le targhette: cerca la linea che alimenta le luci.", "Le prese e il generale non servono: togli tensione solo dove lavori."),
@@ -232,7 +269,7 @@ export const elettricistaCatalog: CatalogRoom[] = [
     skills: ["sicurezza", "circuiti", "logica"], pool: apprendista,
     props: [
       slot({ id: "quadro-provvisorio", type: "electrical-panel", position: [-4.85, 0, -1], rotationY: W, label: "Quadro provvisorio di cantiere" }),
-      slot({ id: "parete-montaggio", type: "install-wall", position: [-4.85, 0, 1.7], rotationY: W, label: "Parete di montaggio" }),
+      slot({ id: "parete-montaggio", type: "install-wall", position: [2.2, 0, 3.85], rotationY: Math.PI, label: "Parete di montaggio" }),
       slot({ id: "banco-tester", type: "workbench", position: [4.5, 0, 0.5], rotationY: E, label: "Banco con il tester" }),
       { id: "scala", type: "ladder", position: [2.8, 0, -3.3], rotationY: E, label: "Scala" },
       { id: "bobina", type: "cable-reel", position: [-2.3, 0, -3.2], label: "Bobina di cavo" },

@@ -1,5 +1,5 @@
 // Configurazione degli apparati di rete: valori, formato e risposta. Se un valore è quello giusto lo sa solo il server.
-import type { Answer, NetworkConfig, NetworkData, NetworkField, NetworkLink, NetworkNode } from "../../../types/api";
+import type { Answer, NetworkConfig, NetworkData, NetworkField, NetworkLink, NetworkMounted, NetworkNode } from "../../../types/api";
 import { isFieldValue } from "./lan";
 import { tr } from "../../text";
 
@@ -52,11 +52,11 @@ export function addressLines(node: NetworkNode, config: NetworkConfig): string[]
 export const addressFields = (node: NetworkNode): NetworkField[] => node.fields?.filter((f) => f.kind === "ip" && f.id !== "gateway") ?? [];
 
 /** Risposta pronta per il server; null se non c'è ancora nulla da consegnare o un campo è scritto male. */
-export function networkAnswer(data: NetworkData, links: NetworkLink[], config: NetworkConfig = {}): Answer | null {
+export function networkAnswer(data: NetworkData, links: NetworkLink[], config: NetworkConfig = {}, mounted: NetworkMounted = {}): Answer | null {
   if (!links.length || badNodes(data, config).length) return null;
   const changed = data.nodes.flatMap((n) => {
     const mine = shownFields(n, config).flatMap((f) => (config[n.id]?.[f.id] === undefined ? [] : [[f.id, config[n.id][f.id]]]));
     return mine.length ? [[n.id, Object.fromEntries(mine)]] : [];
   });
-  return { links, ...(changed.length && { config: Object.fromEntries(changed) as NetworkConfig }) };
+  return { links, ...(changed.length && { config: Object.fromEntries(changed) as NetworkConfig }), ...(data.mounts && { mounted }) };
 }

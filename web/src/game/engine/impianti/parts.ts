@@ -2,7 +2,8 @@
 import type { NetworkData, NetworkMaterial, NetworkNode, NetworkSystem } from "../../../types/api";
 import { deviceShapes, hank, rackFrame } from "./rack";
 import { at, box, disc, rodX, rodY, type Shape, type V3 } from "./shapes";
-import { boardNodes, LAN, LAN_FACE, LAN_PORT, PLATE_Z as P, REEL_Y, reelX, TERMINAL_Z, WALL } from "./wall";
+import { FREE } from "../../puzzles/network/mounts";
+import { benchArea, benchShelves, boardNodes, LAN, LAN_FACE, LAN_PORT, PLATE_Z as P, REEL_Y, reelX, TERMINAL_Z, WALL } from "./wall";
 
 const IVORY = "#f3f1ea", GREY = "#8e949a", STEEL = "#c3cace", DARK = "#26292d", BRASS = "#c9a043", WHITE = "#fbfcfc", GLASS = "#9fd0e6", RED = "#c0392b", BLUE = "#2f7fd1";
 
@@ -11,6 +12,12 @@ const through = rodX(0, 0, 0.04, 0.34, 0.042, BRASS);
 const rocker = (marks: number[]): Shape[] => [box(0, -0.026, P, 0.24, 0.046, 0.016, WHITE), ...marks.map((x) => box(x, -0.026, P + 0.016, 0.066, 0.034, 0.01, STEEL))];
 
 const BODY: Record<string, Shape[]> = {
+  // punto di fissaggio libero: staffa vuota con quattro viti e un più
+  [FREE]: [
+    ...[-0.2, 0.2].flatMap((v) => [box(0, v, 0, 0.42, 0.02, 0.022, "#3a4046"), box(v, 0, 0, 0.02, 0.42, 0.022, "#3a4046")]),
+    box(0, 0, 0, 0.4, 0.4, 0.014, "#59626a"), ...[-0.165, 0.165].flatMap((x) => [-0.165, 0.1].map((y) => disc(x, y, 0.014, 0.014, 0.006, STEEL))),
+    box(0, -0.005, 0.014, 0.15, 0.03, 0.006, WHITE), box(0, -0.005, 0.014, 0.03, 0.15, 0.006, WHITE),
+  ],
   quadro: [
     box(0, 0.055, P, 0.45, 0.28, 0.008, "#3a4046"),
     ...[0.125, -0.012].flatMap((y) => [-0.17, -0.085, 0, 0.085, 0.17].flatMap((x) => [
@@ -61,6 +68,7 @@ export const CEILING_R = 0.3;
 
 /** Un componente nelle sue coordinate: dove metterlo e come girarlo lo decide chi lo disegna. */
 export function componentShapes(system: NetworkSystem, n: Pick<NetworkNode, "type" | "w" | "h" | "terminals" | "place">): Shape[] {
+  if (n.type === FREE) return BODY[FREE];
   const ceiling = n.place?.surface === "ceiling", back = n.place ? "#98a1a8" : IVORY; // sul muro la placca bianca deve staccare
   // a soffitto la base è un disco (plafoniera), sulle pareti la placca
   const base = (color: string, front: number, edge: string): Shape[] => (ceiling
@@ -128,6 +136,16 @@ export function wallShapes(data: NetworkData | undefined): Shape[] {
     ...(data.system === "lan" ? rackFrame() : frame(data.system)),
     ...boardNodes(data).flatMap((n) => at(n.x, n.y, componentShapes(data.system, n))),
     ...data.materials.flatMap((m, i) => at(reelX(i, data.materials.length), REEL_Y, stock(m))),
+  ];
+}
+
+/** Banco dei pezzi: pannello appeso, due ripiani e i pezzi appoggiati. */
+export function benchShapes(system: NetworkSystem, nodes: NetworkNode[]): Shape[] {
+  const { x, y, w, h } = benchArea(nodes.length);
+  return [
+    box(x, y, -0.02, w, h, 0.02, "#6d5a42"), ...[-1, 1].map((s) => box(x + (s * w) / 2, y, -0.02, 0.025, h, 0.05, DARK)),
+    ...benchShelves.flatMap((s) => [box(x, s - 0.012, 0, w, 0.024, 0.11, "#b98d56"), box(x, s - 0.004, 0.11, w, 0.04, 0.008, DARK)]),
+    ...nodes.flatMap((n) => at(n.x, n.y, componentShapes(system, n))),
   ];
 }
 

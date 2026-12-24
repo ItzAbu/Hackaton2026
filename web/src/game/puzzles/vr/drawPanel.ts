@@ -6,7 +6,8 @@
 import type { Puzzle } from "../../../types/api";
 import { KB_CHARS, KB_SPECIAL, type KbState } from "./vrKeyboard";
 import { CODE_ROWS, codeOf, KEYPAD, KEYPAD_COLS, listRows, type NavState } from "./vrNav";
-import { linkName, pieceOf } from "../network/links";
+import { linkName, nodeName, pieceOf } from "../network/links";
+import { builtData } from "../network/mounts";
 import { decimalMark, parseNumber } from "../number";
 import { tr, trKey } from "../../text";
 
@@ -240,11 +241,11 @@ function moreRow(ctx: CanvasRenderingContext2D, nav: NavState, yy: number): void
 function drawList(ctx: CanvasRenderingContext2D, m: PanelModel, top: number): void {
   const { nav, puzzle } = m;
   const n = nav.ids.length;
-  const net = puzzle.type === "network" ? puzzle.data : null;
-  if (net && n === 0) {
+  const net = puzzle.type === "network" ? builtData(puzzle.data, nav.mounted) : null, pieces = Object.keys(nav.mounted ?? {});
+  if (net && nav.links.length === 0) {
     const { one } = pieceOf(net.system);
     ctx.fillStyle = C.ink;
-    ctx.fillText(shrink(ctx, tr("Nessun {0} posato. Chiudi e posa i {1} sulla parete.", one, pieceOf(net.system).many), W - PAD * 2, 44, "normal"), PAD, top + ROW_H / 2);
+    ctx.fillText(shrink(ctx, net.mounts && n === 0 ? tr("Nessun pezzo montato. Chiudi e prendi i pezzi dal banco.") : tr("Nessun {0} posato. Chiudi e posa i {1} sulla parete.", one, pieceOf(net.system).many), W - PAD * 2, 44, "normal"), PAD, top + ROW_H / 2);
     top += ROW_STEP;
   }
   const off = offset(nav);
@@ -263,7 +264,11 @@ function drawList(ctx: CanvasRenderingContext2D, m: PanelModel, top: number): vo
     } else if (i === n + 1) {
       row(ctx, x, yy, w, ROW_H, tr("Chiedi aiuto"), at, { center: true });
     } else {
-      if (net) { row(ctx, x, yy, w, ROW_H, `${i + 1}. ${linkName(net, nav.links[i])}`, at); continue; }
+      if (net) {
+        const node = net.nodes.find((x) => x.id === pieces[i]), k = i - pieces.length;
+        row(ctx, x, yy, w, ROW_H, node ? `${nodeName(net, node)}: ${net.mounts?.find((x) => x.id === node.id)?.label}` : `${k + 1}. ${linkName(net, nav.links[k])}`, at);
+        continue;
+      }
       const id = nav.ids[i];
       const text = optionText(puzzle, "main", id);
       if (nav.kind === "choice") {

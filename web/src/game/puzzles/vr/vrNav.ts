@@ -2,7 +2,7 @@
  * Navigazione degli enigmi nel visore: pressioni (su, giù, sinistra, destra, Usa, Indietro) e puntatore.
  * Logica pura, senza React né three.js. La correttezza non si calcola qui: la decide solo il server.
  */
-import type { Answer, NetworkConfig, NetworkLink, Puzzle } from "../../../types/api";
+import type { Answer, NetworkConfig, NetworkLink, NetworkMounted, Puzzle } from "../../../types/api";
 import type { PadPress } from "../../engine/vr/vrState";
 import { decimalMark, parseNumber } from "../number";
 import type { Draft } from "../types";
@@ -37,6 +37,8 @@ export interface NavState {
   held: string | null;
   /** network: cavi o tubi posati, solo da leggere: si posano e si tolgono sulla parete */
   links: NetworkLink[];
+  /** network: pezzi montati, solo da leggere come i cavi: nell'elenco vengono prima */
+  mounted?: NetworkMounted;
   /** network: configurazione degli apparati e risposta già pronta, si preparano fuori da qui */
   config?: NetworkConfig;
   ready: Answer | null;
@@ -84,7 +86,8 @@ export function resumeNav(nav: NavState, work: Draft | undefined): NavState {
   if (!work) return nav;
   return {
     ...nav,
-    ids: nav.kind === "sequence" && work.order ? work.order : nav.kind === "network" ? (work.links ?? []).map((_, i) => String(i)) : nav.ids,
+    ids: nav.kind === "sequence" && work.order ? work.order : nav.kind === "network" ? [...Object.keys(work.mounted ?? {}), ...(work.links ?? []).map((_, i) => String(i))] : nav.ids,
+    mounted: work.mounted,
     links: work.links ?? nav.links,
     config: work.config,
     ready: work.answer,

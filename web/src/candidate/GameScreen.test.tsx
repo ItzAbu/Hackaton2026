@@ -320,3 +320,60 @@ it("i cavi posati sulla parete e nel pannello sono gli stessi", async () => {
   // un apparato apre il pannello
   await tap({ node: "q" }); expect(box.querySelector("[role=dialog]")).not.toBeNull();
 });
+
+it("pezzi da montare: una cosa sola in mano, conferma prima di togliere i cavi, stessa bozza nel pannello", async () => {
+  const piece = (type: string, label: string) => ({ type, label, w: 0.4, h: 0.4, terminals: ["L", "N"].map((t, i) => ({ id: t, label: t, x: i * 0.2, y: -0.1 })) });
+  server = fakeServer();
+  Object.assign(server.s.puzzles[0], { type: "network", data: {
+    system: "electric", nodes: [], materials: [{ id: "blu", label: "Filo blu", color: "#00f", size: 0.02 }], stock: [piece("quadro", "Quadro"), piece("lampada", "Lampada"), piece("presa", "Presa")],
+    mounts: [{ id: "p", label: "Sulla parete", x: -1, y: 1.75 }, { id: "s", label: "Sul soffitto", x: 1, y: 1.75, place: { surface: "ceiling", x: 0, y: 0 } }],
+  } });
+  const sent = vi.spyOn(server.api, "answer");
+  await act(async () => root.render(
+    <GameScreen api={server.api} token="t" sessionId="s" sessionStartMs={Date.now()} roomId="r1" rooms={server.rooms()} fullscreenRule={false} onRoomDone={done} onFinished={() => {}} />,
+  ));
+  await wait();
+  const net = () => scene().network!, aimAt = (t: object) => ({ puzzleId: "p1", ...t }) as NetworkTarget;
+  const tap = (t: object) => act(async () => { net().onTarget(aimAt(t)); });
+  const aim = (t: object) => act(async () => { net().onAim!(aimAt(t)); });
+
+  await tap({ mount: "p" }); expect(text()).toContain("Prendi prima un pezzo dal banco");
+  await tap({ material: "blu" }); await tap({ stock: "quadro" });
+  expect([net().held, net().piece]).toEqual([null, { puzzleId: "p1", type: "quadro" }]);
+  await tap({ material: "blu" }); expect(net().piece).toBeNull(); expect(net().held?.material).toBe("blu");
+  await tap({ stock: "quadro" }); expect(text()).toContain("In mano: Quadro");
+  await aim({ mount: "p" }); expect(text()).toContain("Fissa qui: Sulla parete");
+  await tap({ mount: "p" }); expect(net().mounted.p1).toEqual({ p: "quadro" }); expect(net().piece).toBeNull();
+  // pezzo sbagliato: il punto è occupato finché non lo si smonta a mani vuote
+  await tap({ stock: "presa" }); await tap({ mount: "s" });
+  await tap({ stock: "lampada" }); await tap({ mount: "s" }); expect(net().mounted.p1.s).toBe("presa");
+  await tap({ stock: "lampada" }); await tap({ mount: "s" }); expect(net().mounted.p1).toEqual({ p: "quadro" });
+  await tap({ stock: "lampada" }); await tap({ mount: "s" });
+  await tap({ material: "blu" }); await tap({ terminal: "p.L" }); await tap({ terminal: "s.L" });
+  expect(net().links.p1).toEqual([{ from: "p.L", to: "s.L", material: "blu" }]);
+  await tap({ mount: "s" }); expect(net().mounted.p1.s).toBe("lampada"); // con un cavo in mano non si smonta
+  await tap({ material: "blu" });
+  await tap({ breaker: true }); await wait();
+  expect(sent.mock.calls[0][3]).toEqual({ links: net().links.p1, mounted: { p: "quadro", s: "lampada" } });
+
+  // con dei cavi serve un secondo clic; spostare il mirino annulla
+  await tap({ mount: "s" }); expect(text()).toContain("premi ancora"); expect(net().links.p1).toHaveLength(1);
+  await aim({ mount: "p" }); await tap({ mount: "s" }); expect(net().links.p1).toHaveLength(1);
+  await tap({ mount: "s" }); expect(net().links.p1).toEqual([]); expect(net().mounted.p1).toEqual({ p: "quadro" });
+
+  // pannello: gli stessi pezzi, da elenco; cambiare un pezzo con dei cavi chiede conferma
+  await openPuzzle("p1");
+  const list = (id: string) => box.querySelector<HTMLSelectElement>(`select[name=${id}]`)!;
+  const choose = (id: string, value: string) => act(async () => { list(id).value = value; list(id).dispatchEvent(new Event("change", { bubbles: true })); });
+  expect([list("p").value, list("s").value]).toEqual(["quadro", ""]);
+  await click(box.querySelector<HTMLElement>(".nb-free")!); expect(document.activeElement).toBe(list("s"));
+  await choose("s", "lampada");
+  const board = (name: string) => [...box.querySelectorAll<HTMLElement>(".nb button")].find((b) => (b.getAttribute("aria-label") ?? b.textContent) === name)!;
+  await click(board("Filo blu")); await click(board("Quadro N")); await click(board("Lampada N"));
+  await choose("s", "presa"); expect(net().mounted.p1.s).toBe("lampada");
+  await click(button("Lascia com'è")); expect(net().links.p1).toHaveLength(1);
+  sent.mockClear(); await click(button("Prova l'impianto"));
+  expect(sent.mock.calls[0][3]).toEqual({ links: [{ from: "p.N", to: "s.N", material: "blu" }], mounted: { p: "quadro", s: "lampada" } });
+  await choose("s", ""); await click(button("Cambia e togli i cavi"));
+  expect(net().links.p1).toEqual([]); expect(net().mounted.p1).toEqual({ p: "quadro" });
+});

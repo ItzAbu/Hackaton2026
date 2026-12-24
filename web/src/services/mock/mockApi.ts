@@ -1,7 +1,8 @@
 // Server finto in memoria, flusso a 5 stanze con enigmi a caso (proposta in docs/log/decisioni.md). Solo sviluppo.
 import { ApiError, type Answer, type AnswerResult, type Language, type LanguageId, type Puzzle, type Room, type RoomStatus, type RoomSummary, type RoleInfo } from "../../types/api";
 import type { GameApi } from "../gameApi";
-import { validateCode, validateLinks } from "./mockCheck";
+import { builtData } from "../../game/puzzles/network/mounts";
+import { validateCode, validateLinks, validateMounted } from "./mockCheck";
 import { LANGUAGES, mockCatalog, mockSecrets, type CatalogPuzzle, type CatalogRoom } from "./mockCatalog";
 import { assistenzaCatalog } from "./assistenza/catalog";
 import { contabileCatalog } from "./contabile/catalog";
@@ -172,7 +173,10 @@ function submit(roomId: string, puzzleId: string, answer: Answer | null): Answer
   if (!s.puzzles) throw new ApiError(409, "conflict", "Stanza non ancora aperta.");
   if (answer && "code" in answer) validateCode(answer.code);
   const p = puzzleOf(s, puzzleId);
-  if (answer && "links" in answer && p.type === "network") validateLinks(p.data, answer.links);
+  if (answer && "links" in answer && p.type === "network") {
+    validateMounted(p.data, answer.mounted);
+    validateLinks(builtData(p.data, answer.mounted), answer.links);
+  }
   if (p.solved) throw new ApiError(409, "conflict", "Enigma già risolto.");
   p.attempts += 1;
   const secret = mockSecrets[puzzleId];

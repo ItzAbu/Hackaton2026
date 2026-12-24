@@ -4,7 +4,7 @@ import type { NetworkData, NetworkLink, NetworkNode, NetworkPlace } from "../../
 import { wallCablePoints } from "./geometry";
 import { terminalZ } from "./parts";
 import { cableRoutes, FACE_Y } from "./route";
-import { cableLift, deviceTargets, inRoom, PANEL_Z, PLATE_Z, type Route, type SceneTarget } from "./wall";
+import { cableLift, controlPicker, deviceTargets, inRoom, PANEL_Z, PLATE_Z, type Route, type SceneTarget } from "./wall";
 
 export interface RoomSize { width: number; depth: number; height: number }
 /** Sistema di un piano su cui si lavora: x a destra, y in alto, z verso chi guarda. */
@@ -137,18 +137,22 @@ function distance(p: Vector3, corners: Vector3[]): number {
 /** quanto si può sbagliare la mira su un cavo */
 const AIM = 0.035;
 
-/** Apparati di rete della stanza da configurare: bersaglio nel punto colpito. */
+/** Componenti della stanza che si toccano fuori dai morsetti: bersaglio nel punto colpito. Un quadro montato qui ha la sua leva. */
 export function devicePicker(puzzleId: string, data: NetworkData, room: RoomSize, board: BoardAt): (p: Vector3) => SceneTarget | null {
   const local = new Vector3();
   const devices = deviceTargets(puzzleId, data).flatMap(({ node, target }) => {
     if (!node.place) return [];
     const { position, quaternion } = placePose(node.place, room, board);
-    return [{ position, turn: quaternion.invert(), target, w: node.w / 2 + 0.02, h: node.h / 2 + 0.02 }];
+    const lever = controlPicker(puzzleId, { ...data, nodes: [{ ...node, x: 0, y: 0, place: undefined }] }, false);
+    return [{ position, turn: quaternion.invert(), target, lever, w: node.w / 2 + 0.02, h: node.h / 2 + 0.02 }];
   });
-  return (p) => devices.find((d) => {
-    local.subVectors(p, d.position).applyQuaternion(d.turn);
-    return Math.abs(local.x) < d.w && Math.abs(local.y) < d.h && Math.abs(local.z) < 0.2;
-  })?.target ?? null;
+  return (p) => {
+    const hit = devices.find((d) => {
+      local.subVectors(p, d.position).applyQuaternion(d.turn);
+      return Math.abs(local.x) < d.w && Math.abs(local.y) < d.h && Math.abs(local.z) < 0.2;
+    });
+    return hit ? hit.lever(local.x, local.y) ?? hit.target : null; // local è rimasto quello del componente trovato
+  };
 }
 
 /** Come targetPicker sulla parete, ma nello spazio: morsetto in pieno, poi cavo, poi morsetto vicino, poi l'apparato. */

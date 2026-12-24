@@ -3,6 +3,7 @@ import type { NetworkConfig, NetworkData, NetworkLink, NetworkMaterial } from ".
 import { addressLines } from "./config";
 import { boardLayout, wireRoutes } from "./layout";
 import { findTerminal, linkError, linkName, materialName, nodeName, pieceOf, PORT_TAKEN, portTaken, removeLink, terminalName } from "./links";
+import { FREE } from "./mounts";
 import "../../../candidate/game.css"; // pulsanti gm-*: l'editor delle aziende non carica il gioco
 import "./network.css";
 import { tr } from "../../text";
@@ -12,19 +13,19 @@ const swatch = ({ color, color2 }: NetworkMaterial): CSSProperties =>
 
 const NO_CONFIG: NetworkConfig = {};
 
-/** Schema 2D di una parete di montaggio: si posa toccando due morsetti o con il modulo sotto (tastiera, lettori di schermo). onDevice: tocco su un apparato da configurare; children: la sua scheda, subito sotto lo schema. */
-export function NetworkBoard({ data, links, onChange, disabled = false, config = NO_CONFIG, device, onDevice, children }: {
+/** Schema 2D di una parete di montaggio: si posa toccando due morsetti o con il modulo sotto (tastiera, lettori di schermo). onDevice: tocco su un apparato da configurare; children: la sua scheda, subito sotto lo schema. onPoint: tocco su un punto di fissaggio, libero o con il suo pezzo. */
+export function NetworkBoard({ data, links, onChange, disabled = false, config = NO_CONFIG, device, onDevice, onPoint, children }: {
   data: NetworkData; links: NetworkLink[]; onChange: (links: NetworkLink[]) => void; disabled?: boolean;
-  config?: NetworkConfig; device?: string; onDevice?: (id: string) => void; children?: ReactNode;
+  config?: NetworkConfig; device?: string; onDevice?: (id: string) => void; onPoint?: (id: string) => void; children?: ReactNode;
 }) {
   const [picked, setMaterial] = useState("");
   const [fixed, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const [target, setTo] = useState("");
   const [note, setNote] = useState("");
   const [hot, setHot] = useState<number | null>(null);
   // nell'editor delle aziende componenti e materiali possono sparire mentre lo schema è aperto
   const material = data.materials.some((m) => m.id === picked) ? picked : "";
-  const from = findTerminal(data, fixed) ? fixed : "";
+  const from = findTerminal(data, fixed) ? fixed : "", to = findTerminal(data, target) ? target : "";
   const { one, many, first, other } = pieceOf(data.system);
 
   const layout = useMemo(() => boardLayout(data), [data]);
@@ -108,8 +109,11 @@ export function NetworkBoard({ data, links, onChange, disabled = false, config =
             {wires.map(({ index, at }) => <g key={index} {...grip(index)}><circle cx={at.x} cy={at.y} r={8.5} /><text x={at.x} y={at.y}>{index + 1}</text></g>)}
           </svg>
           {layout.nodes.map(({ node, ...n }) => {
-            const name = nodeName(data, node), lines = addressLines(node, config), on = device === node.id;
+            const point = data.mounts?.findIndex((m) => m.id === node.id) ?? -1, free = node.type === FREE;
+            const name = free ? node.label : nodeName(data, node), on = device === node.id;
+            const lines = point < 0 ? addressLines(node, config) : [tr("Punto {0}", point + 1)];
             const text = <span style={{ top: `${(n.nameY / n.h) * 100}%` }}>{name}{lines.map((l) => <small key={l}>{l}</small>)}</span>;
+            if (onPoint && point >= 0) return <button key={node.id} type="button" className={`nb-node nb-point${free ? " nb-free" : ""}`} style={place(n)} disabled={disabled} aria-label={tr("{0}: scegli il pezzo", [lines[0], data.mounts?.[point].label, name].join(", "))} onClick={() => onPoint(node.id)}>{text}</button>;
             return onDevice && node.fields?.length
               ? <button key={node.id} type="button" className={`nb-node${on ? " nb-on" : ""}`} style={place(n)} aria-pressed={on} aria-label={tr("Configura {0}", [name, ...lines].join(", "))} onClick={() => onDevice(node.id)}>{text}</button>
               : <div key={node.id} className="nb-node" style={place(n)}>{text}</div>;
