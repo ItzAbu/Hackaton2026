@@ -29,3 +29,28 @@ Conservazione: conserviamo i dati, compreso il questionario, per 180 giorni dall
 Decide una persona: il punteggio non esclude nessuno in automatico. Puoi chiedere all'azienda una spiegazione del risultato e una revisione.
 
 Proseguendo dichiari di aver letto questa informativa e di accettarla.`;
+
+/** Traduzione per la demo pubblica: stesso contenuto e stessa versione; fa fede il testo italiano. */
+export const CONSENT_TEXT_EN = `Before you start, here is exactly what happens to your data.
+
+What we measure: during the game we measure timings, attempts, hints used, the objects you touch, the path you take through the room (one position every 2 seconds), the times you leave the game window, when you paste text (we only count the characters, never the content), the type of device (computer or phone), the screen width band, the average fps, the programming language you choose, and the number and length of your pauses. We also measure:
+- the mode you play in (computer, phone or VR headset) and when you change it;
+- how long passes between opening a puzzle and your first action;
+- when you leave full screen and how long it takes you to return;
+- technical problems: choppy graphics, no network, leaving VR mode.
+
+Final questionnaire: at the end you can, if you like, give a score from 1 to 5 for clarity, difficulty and ease of the controls. It is optional, it helps us improve the game and it does not change your score. The company does not see it; the platform operator only sees averages, from at least 5 responses.
+
+Why: to assess the skills the role requires, that is, how you carry out the task. Mode and technical problems are used to compare tests on equal terms; full-screen exits are used to keep the test fair and are clarified with you. These new data do not count towards your score. We draw no conclusions about emotions or personality.
+
+What we do NOT collect: we do not use your webcam or microphone, we do not record the keys you press or raw mouse movements, we do not store your IP address and we do not estimate emotions, stress or personality. If you use a VR headset we do not collect the movements of your head, hands, eyes or controllers, your height, the shape of the room you are in, or any discomfort.
+
+Who sees the data: the company that invited you sees your score, the game metrics and a timeline of your session. The timeline shows when you enter and leave rooms, which puzzles you open, when you answer and whether the answer is right, when you ask for a hint, when you leave the window and for how long, and when you paste text and how many characters. The company does not see the text of your answers or what you paste. It does not see where you are moment by moment, only the share of the room you covered. It does not see which objects you touch, only how many. It does not see the individual changes to your answers, only how many there are. The platform operator sees your name, your email, the company that invited you, the status of your test and your score as a percentage, to run the service and handle deletion requests. You do not see your score at the end of the game.
+
+Retention: we keep the data, including the questionnaire, for 180 days after the end of the game, then it is deleted automatically. You can ask for earlier deletion at any time.
+
+A person decides: the score does not rule anyone out automatically. You can ask the company to explain the result and to review it.
+
+By continuing you confirm that you have read this notice and accept it.
+
+This is a translation of the Italian notice. If the two differ, the Italian text prevails.`;

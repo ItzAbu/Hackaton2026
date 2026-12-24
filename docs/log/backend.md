@@ -471,3 +471,7 @@ File: server/src/rooms, server/src/test-setup.ts
 ## 2026-12-24 12:11 - cervello
 Home in inglese: tradotto anche il report di esempio (percorso, punteggio, domande).
 File: web/src/company/landing, web/src/company/DetailExtras.tsx
+
+## 2026-12-24 12:22 - cervello
+Demo pubblica anche in inglese sul server: enigmi, aiuti, informativa. Solo nelle partite di prova; nessuna lingua inviata al server.
+File: server/src/rooms/demo/en.ts, server/src/routes/play.ts, server/src/services/consent.ts

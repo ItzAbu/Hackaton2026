@@ -24,7 +24,8 @@ import {
   toPublicRoom,
 } from "../rooms/catalog.js";
 import type { Room } from "../rooms/types.js";
-import { CONSENT_TEXT, CONSENT_VERSION, coversV3Data } from "../services/consent.js";
+import { englishPlay, englishRoom, hasEnglish, toEnglish } from "../rooms/demo/en.js";
+import { CONSENT_TEXT, CONSENT_TEXT_EN, CONSENT_VERSION, coversV3Data } from "../services/consent.js";
 import {
   closeRoom,
   currentRoomId,
@@ -148,14 +149,16 @@ export async function playRoutes(app: FastifyInstance) {
     const status = candidateStatus(candidate, session);
     // a partita iniziata vale il gioco salvato (le demo già avviate restano sulle stanze di prima)
     const gameId = session?.startedAt && !isLegacySession(session) ? session.roomId : gameOf(candidate);
+    const rooms = roomSummaries(ctx.rooms, gameId);
     return {
       candidateName: candidate.name,
       companyName: candidate.email.endsWith(DEMO_DOMAIN) ? DEMO_COMPANY_NAME : candidate.company.name,
       status,
       role: ROLES[roleOf(candidate)],
-      rooms: roomSummaries(ctx.rooms, gameId),
+      rooms,
       languages: ROLES[roleOf(candidate)].usesLanguages ? LANGUAGES : [],
       consent: { version: CONSENT_VERSION, text: CONSENT_TEXT },
+      ...(hasEnglish(gameId) ? { en: englishPlay(CONSENT_TEXT_EN, ROLES[roleOf(candidate)].title, rooms) } : {}),
       ...(status === "playing" && session && !isLegacySession(session)
         ? { session: { sessionId: session.id, currentRoomId: currentRoomId(ctx.rooms, session.roomId), ...(session.language ? { language: session.language } : {}) } }
         : {}),
@@ -252,7 +255,7 @@ export async function playRoutes(app: FastifyInstance) {
     }
     const puzzleIds = parsePuzzleIds(rs);
     const states = await prisma.puzzleState.findMany({ where: { sessionId: session.id, puzzleId: { in: puzzleIds } } });
-    return toPublicRoom(room, {
+    const view = toPublicRoom(room, {
       puzzleIds,
       language: session.language,
       states,
@@ -260,6 +263,7 @@ export async function playRoutes(app: FastifyInstance) {
       paused: isPaused(session),
       pauseLeftSec: pauseLeftSec(session),
     });
+    return hasEnglish(room.game) ? { ...view, en: englishRoom(view) } : view;
   });
 
   app.post("/:token/rooms/:roomId/answers", cfg, async (request) => {
@@ -326,7 +330,7 @@ export async function playRoutes(app: FastifyInstance) {
     const { token, roomId } = request.params as { token: string; roomId: string };
     const body = parse(hintBody, request.body);
     const ctx = await load(token);
-    const { session, rs } = playable(ctx, roomId);
+    const { session, room, rs } = playable(ctx, roomId);
     if (isPaused(session)) throw new AppError(409, "conflict", "Partita in pausa");
     requirePlaying(rs);
     puzzleOfRoom(rs, body.puzzleId);
@@ -347,7 +351,7 @@ export async function playRoutes(app: FastifyInstance) {
       await tx.hintUse.create({
         data: { sessionId: session.id, puzzleId: body.puzzleId, hintNumber: state.hintsUsed + 1 },
       });
-      return { hint, hintNumber: state.hintsUsed + 1, hintsLeft: hints.length - state.hintsUsed - 1 };
+      return { hint, ...(hasEnglish(room.game) ? { en: toEnglish(hint) } : {}), hintNumber: state.hintsUsed + 1, hintsLeft: hints.length - state.hintsUsed - 1 };
     });
   });
 

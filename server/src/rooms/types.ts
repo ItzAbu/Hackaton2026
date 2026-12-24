@@ -110,3 +110,13 @@ export interface Room {
   /** stanza vecchia: solo per mostrare le sessioni già fatte, mai per nuove partite */
   legacy?: boolean;
 }
+
+/** Testi inglesi accanto a quelli italiani, solo nella demo pubblica (rooms/demo/en.ts). Forme uguali in web/src/types/api.ts. */
+export interface PlayEn { consentText: string; roleTitle: string; rooms: Record<string, string> }
+export interface RoomEn {
+  title: string;
+  /** id dell'oggetto -> nome */
+  props: Record<string, string>;
+  /** data: stessa forma, stessi id e stesso ordine di quella italiana */
+  puzzles: Record<string, { title: string; prompt: string; data: Record<string, unknown> }>;
+}

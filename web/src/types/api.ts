@@ -67,6 +67,8 @@ export interface PlayInfo {
   rooms: RoomSummary[];
   languages: Language[];
   consent: { version: string; text: string };
+  /** testi inglesi: solo nella demo pubblica */
+  en?: { consentText: string; roleTitle: string; rooms: Record<string, string> };
   session?: { sessionId: string; currentRoomId: string; language?: LanguageId };
 }
 
@@ -181,6 +183,12 @@ export interface Room {
   paused: boolean;
   /** secondi di pausa ancora disponibili in tutta la partita */
   pauseLeftSec: number;
+  /** testi inglesi, solo nella demo pubblica: data ha la stessa forma e gli stessi id di quella italiana */
+  en?: {
+    title: string;
+    props: Record<string, string>;
+    puzzles: Record<string, { title: string; prompt: string; data: Puzzle["data"] }>;
+  };
   role?: string;
   skills?: string[];
   scene: { layout: string; props: RoomProp[] };
@@ -207,6 +215,8 @@ export interface HintResult {
   hint: string;
   hintNumber: number;
   hintsLeft: number;
+  /** aiuto in inglese: solo nella demo pubblica */
+  en?: string;
 }
 
 // ---- Eventi di gioco (docs/dati.md, sezione "Eventi" del contratto) ----
