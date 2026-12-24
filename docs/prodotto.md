@@ -18,10 +18,10 @@ Partire da **un solo ruolo completo** e solo dopo aggiungere gli altri. Ruolo di
 | Project manager | Sala riunioni | priorità, risorse, rischi | pianifica con risorse limitate, risolvi un conflitto |
 
 ## Difficoltà
-5 livelli per ruolo, una stanza per livello. Ogni stanza ha 3 o 4 puzzle e un tempo massimo. Sbloccare la stanza successiva richiede di superare quella attuale.
+5 livelli per ruolo, una stanza per livello. Ogni stanza ha 3 o 4 puzzle e un tempo massimo. La stanza successiva si apre quando si finisce quella attuale o quando scade il suo tempo.
 
 ## Punteggio
-Calcolato solo dal server, per competenza: correttezza, tempo, tentativi, aiuti usati. Il risultato è un supporto alla decisione, non una decisione.
+Calcolato solo dal server, per competenza: correttezza, tentativi, aiuti usati. Il tempo non entra nel punteggio. Il risultato è un supporto alla decisione, non una decisione.
 
 ## Trasparenza
 Prima di giocare il candidato legge cosa viene misurato e come saranno usati i dati. Si raccolgono solo nome, email e risultati del gioco. Niente dati sensibili.

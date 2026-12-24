@@ -286,3 +286,7 @@ File: server/src/agentic, web/src/company/ai, tools/prova-ia.mjs
 ## 2026-12-24 17:30 - cervello
 Gara: bacheca di lavoro di esempio (aziende inventate, runtime ufficiale) che chiede ai nostri agenti la prova per un annuncio; origini ammesse al router con AGENTIC_ROUTER_ORIGINS; limiti per IP a 40 al minuto.
 File: tools/bacheca-lavoro, server/src/app.ts, server/src/config.ts
+
+## 2026-12-24 19:08 - cervello
+Tolte le pagine finte Posizioni e Team: i vecchi indirizzi portano all'inizio dell'area aziende. prodotto.md corretto su tempo e stanze
+File: web/src/company/routes.tsx, web/src/company/nav.ts, docs/prodotto.md

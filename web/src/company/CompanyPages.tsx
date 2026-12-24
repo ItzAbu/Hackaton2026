@@ -17,7 +17,6 @@ import { RoomsPage } from "./RoomsPage";
 import { SettingsPage } from "./SettingsPage";
 import { Shell } from "./Shell";
 import { AiPage } from "./ai/AiPage";
-import { PositionsPage, TeamPage } from "./SoonPages";
 import { ReportsPage } from "./reports/ReportsPage";
 
 // Porta con sé gli strumenti del gioco: si scarica solo quando serve
@@ -46,10 +45,8 @@ function pageFor(path: string): ReactNode {
   // Senza key: dopo il primo salvataggio cambia l'indirizzo ma non la bozza aperta
   if (path === "/company/rooms/new" || (m = /^\/company\/rooms\/([^/]+)\/edit$/.exec(path)))
     return <Suspense fallback={<Loader />}><RoomEditorPage id={m ? decodeURIComponent(m[1]) : undefined} /></Suspense>;
-  if (path === "/company/positions") return <PositionsPage />;
   if (path === "/company/reports") return <ReportsPage />;
   if (path === "/company/review") return <ReviewPage />;
-  if (path === "/company/team") return <TeamPage />;
   if (path === "/company/privacy") return <PrivacyPage />;
   if (path === "/company/settings") return <SettingsPage />;
   if (path === "/company/help") return <HelpPage />;

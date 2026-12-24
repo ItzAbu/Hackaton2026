@@ -12,7 +12,6 @@ import { REQUESTS_CHANGED } from "./RequestsPage";
 interface NavItem {
   to: string;
   label: string;
-  soon?: boolean;
 }
 
 const GROUPS: { id: string; label: string; items: NavItem[] }[] = [
@@ -103,7 +102,6 @@ export function AdminShell({
       aria-current={isActive(path, n.to) ? "page" : undefined}
     >
       <span>{n.label}</span>
-      {n.soon && <span className="co-soon-tag">Presto</span>}
       {n.to === "/admin/requests" && pending > 0 && (
         <span className="ad-nav-count" aria-label={`${pending} in attesa`}>{pending}</span>
       )}

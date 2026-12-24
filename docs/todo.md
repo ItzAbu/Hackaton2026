@@ -1,5 +1,7 @@
 # TODO del progetto
 
+> Elenco del 17/12, non più aggiornato: le voci aperte stanno in [backlog.md](backlog.md).
+
 Lista unica per i due team. Ogni team spunta solo le proprie voci (`- [x]`). Le voci marcate **contratto** richiedono di cambiare `docs/api-contract.md` o `docs/room-schema.md` su main, con l'accordo di tutti e due.
 
 Priorità: **P1** serve per la demo, **P2** rende il prodotto credibile, **P3** dopo l'hackathon.

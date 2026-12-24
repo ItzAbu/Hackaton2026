@@ -7,8 +7,6 @@ export interface NavItem {
   title?: string;
   /** Pagina fuori dall'area aziende: link normale a pagina intera */
   external?: boolean;
-  /** Funzione che non c'è ancora: l'indirizzo si apre, ma menu e schede non la mostrano */
-  soon?: boolean;
 }
 
 /** Voce di menu. Le schede sono le pagine della sezione; la prima è quella che apre il menu. */
@@ -23,7 +21,6 @@ export const NAV: NavSection[] = [
       { to: "/company/candidates", label: "Elenco" },
       { to: "/company/compare", label: "Confronto", title: "Confronta candidati" },
       { to: "/company/reports", label: "Report" },
-      { to: "/company/positions", label: "Posizioni", soon: true },
     ],
   },
   {
@@ -38,7 +35,6 @@ export const NAV: NavSection[] = [
     to: "/company/settings", label: "Impostazioni", tabs: [
       { to: "/company/settings", label: "Dati e piano" },
       { to: "/company/privacy", label: "Privacy e dati" },
-      { to: "/company/team", label: "Team", soon: true },
     ],
   },
   {
@@ -84,6 +80,6 @@ export function describePath(path: string): PathInfo {
     title: inner?.title ?? tab?.title ?? last.label,
     crumbs,
     active: section.to,
-    tabs: inner ? [] : section.tabs.filter((t) => !t.soon),
+    tabs: inner ? [] : section.tabs,
   };
 }
