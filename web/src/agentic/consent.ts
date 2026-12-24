@@ -18,7 +18,7 @@ export function createConsent(opts: {
       const origin = new URL(req.origin).origin;
       if (origin === self) return;
       if (denied.has(origin)) {
-        const message = `Origine negata da questo sito: ${origin}`;
+        const message = `Origin denied by this site: ${origin}`;
         opts.onTrace({ type: "error", code: "ORIGIN_DENIED", message });
         throw new AgenticError("ORIGIN_DENIED", message);
       }
@@ -35,7 +35,7 @@ export function createConsent(opts: {
           .finally(() => pending.delete(origin));
         pending.set(origin, answer);
       }
-      if (!(await answer)) throw new AgenticError("CONSENT_REFUSED", `Consenso rifiutato per ${origin}`);
+      if (!(await answer)) throw new AgenticError("CONSENT_REFUSED", `Consent refused for ${origin}`);
     },
   };
 }

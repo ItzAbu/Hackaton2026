@@ -3,7 +3,7 @@ import { AgenticError, type Consent, type McpClient, type McpTool, type TraceEve
 
 export const MAX_RESPONSE_BYTES = 512 * 1024;
 const TIMEOUT_MS = 20_000;
-const PURPOSE = "leggere i dati che pubblica per gli agenti";
+const PURPOSE = "read the data it publishes for agents";
 const PROTOCOL = "2025-06-18";
 /** L'unico percorso della nostra origine a cui una rete può far fare POST */
 const OWN_PATH = "/api/agentic/mcp";
@@ -18,7 +18,7 @@ async function* textChunks(res: Response, maxBytes: number) {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > maxBytes) throw new AgenticError("INVALID_NETWORK", `Risposta oltre ${maxBytes / 1024} KB`);
+      if (size > maxBytes) throw new AgenticError("INVALID_NETWORK", `Response larger than ${maxBytes / 1024} KB`);
       yield decoder.decode(value, { stream: true });
     }
     yield decoder.decode();
@@ -94,7 +94,7 @@ export function createMcpClient(opts: { consent: Consent; onTrace(event: TraceEv
       redirect: "error",
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });
-    if (!res.ok) throw unavailable(`Il server MCP ha risposto ${res.status}`);
+    if (!res.ok) throw unavailable(`The MCP server answered ${res.status}`);
     return res;
   }
 
@@ -114,8 +114,8 @@ export function createMcpClient(opts: { consent: Consent; onTrace(event: TraceEv
     } else {
       reply = JSON.parse(await readText(res)) as RpcResponse;
     }
-    if (reply?.error) throw unavailable(`Errore MCP: ${reply.error.message ?? "sconosciuto"}`);
-    if (reply?.id !== id || !reply.result) throw unavailable("Risposta MCP non valida");
+    if (reply?.error) throw unavailable(`MCP error: ${reply.error.message ?? "unknown"}`);
+    if (reply?.id !== id || !reply.result) throw unavailable("Invalid MCP response");
     return { result: reply.result, res };
   }
 
@@ -140,11 +140,11 @@ export function createMcpClient(opts: { consent: Consent; onTrace(event: TraceEv
     try {
       target = new URL(rawUrl, globalThis.location?.origin);
     } catch {
-      throw unavailable("Indirizzo MCP non valido");
+      throw unavailable("Invalid MCP address");
     }
-    if (target.protocol !== "https:" && target.protocol !== "http:") throw unavailable("Indirizzo MCP non valido");
+    if (target.protocol !== "https:" && target.protocol !== "http:") throw unavailable("Invalid MCP address");
     if (target.origin === globalThis.location?.origin && target.pathname !== OWN_PATH) {
-      throw unavailable(`Su questo sito l'unico server MCP è ${OWN_PATH}`);
+      throw unavailable(`On this site the only MCP server is ${OWN_PATH}`);
     }
     await opts.consent.ensure({ origin: target.origin, purpose: PURPOSE });
     const url = target.href;
@@ -160,7 +160,7 @@ export function createMcpClient(opts: { consent: Consent; onTrace(event: TraceEv
       sessions.delete(url);
       if (signal?.aborted) throw signal.reason;
       if (e instanceof AgenticError && e.code === "CAPABILITY_UNAVAILABLE") throw e;
-      throw unavailable(`Server MCP non disponibile: ${target.origin}`);
+      throw unavailable(`MCP server unavailable: ${target.origin}`);
     }
   }
 
@@ -187,7 +187,7 @@ export function createMcpClient(opts: { consent: Consent; onTrace(event: TraceEv
           .filter((c: { type?: unknown; text?: unknown } | null) => c?.type === "text" && typeof c.text === "string")
           .map((c: { text: string }) => c.text);
         const text = texts.length ? texts.join("\n") : JSON.stringify(result.structuredContent ?? {});
-        if (result.isError) throw unavailable(`Lo strumento ${name} ha dato errore: ${text.slice(0, 300)}`);
+        if (result.isError) throw unavailable(`The tool ${name} returned an error: ${text.slice(0, 300)}`);
         return text;
       }),
   };

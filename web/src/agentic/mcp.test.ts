@@ -60,7 +60,7 @@ describe("mcp", () => {
     const fetch = server();
     const ensure = vi.fn(async () => Promise.reject(new AgenticError("CONSENT_REFUSED", "no")));
     await expect(client(fetch, { ensure }).listTools(URL_MCP)).rejects.toMatchObject({ code: "CONSENT_REFUSED" });
-    expect(ensure).toHaveBeenCalledWith({ origin: "https://m.example", purpose: "leggere i dati che pubblica per gli agenti" });
+    expect(ensure).toHaveBeenCalledWith({ origin: "https://m.example", purpose: "read the data it publishes for agents" });
     expect(fetch).not.toHaveBeenCalled();
   });
 });

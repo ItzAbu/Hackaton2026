@@ -19,7 +19,8 @@ export function describeEvent(e: TraceEvent, lang: Lang = "it"): string {
     case "tool": return `${t.event.tool[e.kind]} ${e.name}${e.target ? ` (${e.target})` : ""}`;
     case "sly_data": return t.event.slyData(e.network, e.origin, e.keys);
     case "receipt": return t.event.receipt(e.action, e.requestId);
-    case "error": return `${t.event.error(e.code)} ${e.message}`;
+    case "sent": return t.event.sent(e.origin, e.text);
+    case "error": return `${t.event.error(e.code)} ${t.runtime(e.message)}`;
   }
 }
 

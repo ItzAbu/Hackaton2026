@@ -9,6 +9,7 @@ import { limitsFromManifest, runNetwork } from "../agentic/engine";
 import { createLlmClient } from "../agentic/llm";
 import { createMcpClient } from "../agentic/mcp";
 import { createPeerLoader, loadOwnNetwork } from "../agentic/peers";
+import { redact } from "../agentic/redact";
 import { AgenticError, type LoadedNetwork, type Manifest, type McpClient, type PeerLoader, type RunClock, type RunOptions, type SiteAction, type TraceEvent } from "../agentic/types";
 import { getToken } from "../company/api";
 import { PRODUCT_NAME } from "../company/brand";
@@ -31,6 +32,8 @@ type Turn = {
   answer: string;
   state: "running" | "done" | "failed" | "stopped";
   events: TraceEvent[];
+  /** Contatti tolti dalla domanda prima dell'invio */
+  removed: { emails: number; phones: number };
   /** Ingresso della partita di prova: solo per la pagina, mai nella traccia o al modello */
   practice?: string;
   /** Errore che ha fermato la risposta, o scrittura dall'esito sconosciuto */
@@ -303,7 +306,8 @@ function Guide({ manifest, own, autoFocus, shown, question: prepared, planLink }
         : t.modelSite(router.model);
 
   const send = async (text: string) => {
-    const question = text.trim();
+    // Da qui in poi esiste solo il testo senza contatti: modello, storia e altri siti
+    const { text: question, ...removed } = redact(text.trim());
     if (!question || abort.current || connecting) return;
     const controller = new AbortController();
     abort.current = controller;
@@ -323,7 +327,7 @@ function Guide({ manifest, own, autoFocus, shown, question: prepared, planLink }
       unknown = { code: e.code, detail: e.message };
       if (controller.signal.aborted) fail(unknown);
     };
-    setTurns((list) => [...list, { id, question, network: active === own ? null : active.name, answer: "", state: "running", events: [] }]);
+    setTurns((list) => [...list, { id, question, network: active === own ? null : active.name, answer: "", state: "running", events: [], removed }]);
     setInput("");
     setRunning(true);
     // La domanda in cima: sotto c'è posto per passi e risposta
@@ -515,6 +519,21 @@ function Guide({ manifest, own, autoFocus, shown, question: prepared, planLink }
   );
 }
 
+/** Che cosa è andato ad altri siti con questa risposta */
+function Outgoing({ events }: { events: TraceEvent[] }) {
+  const t = TEXT[useContext(LangContext)];
+  const sent = events.filter((e) => e.type === "sent");
+  if (sent.length)
+    return (
+      <div className="gd-sent">
+        <p>{t.sentTitle}</p>
+        <ul>{sent.map((e, i) => <li key={i}>{e.origin}: «{e.text}»</li>)}</ul>
+      </div>
+    );
+  const origins = [...new Set(events.flatMap((e) => (e.type === "origin" && e.origin !== location.origin ? [e.origin] : [])))];
+  return <p className="gd-sent">{origins.length ? t.sentNothing(origins) : t.noSite}</p>;
+}
+
 const turnSteps = (turn: Turn, lang: Lang) => [
   ...liveSteps(turn.events, lang),
   ...(turn.answer ? [TEXT[lang].step.writes] : []),
@@ -546,6 +565,7 @@ function TurnView({ turn, children }: { turn: Turn; children: ReactNode }) {
         <span className="co-sr">{t.question}</span>{long ? `${turn.question.slice(0, SHORT_QUESTION).trimEnd()}…` : turn.question}
       </h2>
       {long && <details><summary>{t.wholeText}</summary><p className="gd-whole">{turn.question}</p></details>}
+      {(turn.removed.emails > 0 || turn.removed.phones > 0) && <p className="gd-who">{t.removed(turn.removed.emails, turn.removed.phones)}</p>}
       {turn.network && <p className="gd-who">{t.answering} <b>{turn.network}</b></p>}
       {children}
       <div className="gd-answer" aria-busy={running}>
@@ -554,6 +574,7 @@ function TurnView({ turn, children }: { turn: Turn; children: ReactNode }) {
         {turn.state === "failed" && <p className="gd-wait">{t.failed}</p>}
       </div>
       {turn.problem && <ProblemBox problem={turn.problem} />}
+      {!running && <Outgoing events={turn.events} />}
       {turn.events.map((e, i) => e.type === "receipt" && <Receipt key={i} event={e} link={e.action === "start_practice" ? turn.practice : undefined} />)}
       {errors.length > (turn.problem ? 1 : 0) && (
         <ul className="gd-errors" aria-label={t.errorList}>

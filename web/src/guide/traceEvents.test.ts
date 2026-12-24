@@ -73,3 +73,22 @@ test("il piano si legge solo con tutti i dati; al modello va una riga", () => {
   expect(plan([room], { covered: [1] })).toBeNull();
   for (const text of ["", "null", "[]", "Ecco le stanze", '{"role":"x","rooms":[]}', '{"role":"x","title":"X","titleEn":"X","rooms":[null]}']) expect(readPlan(text), text).toBeNull();
 });
+
+test("il consenso mostra tra virgolette il testo che partirà", () => {
+  const req = { origin: "https://altro.example", purpose: "use its agents to answer", request: "Cerco un elettricista" };
+  const html = renderToStaticMarkup(createElement(AskDialog, { ask: { id: 1, kind: "consent", req, answer: () => {} } }));
+  expect(html).toContain("«Cerco un elettricista»");
+  expect(html).toContain("usare i suoi agenti per rispondere");
+});
+
+test("la traccia inglese non ha testo italiano", () => {
+  const events: TraceEvent[] = [
+    { type: "router", label: "router del sito" },
+    { type: "origin", origin: "https://a.test", purpose: "read the data it publishes for agents" },
+    { type: "sent", origin: "https://a.test", text: "hello" },
+    { type: "error", code: "CONSENT_REFUSED", message: "Consent refused for https://a.test" },
+    { type: "error", code: "LLM_ERROR", message: "Il modello ha risposto 500" },
+  ];
+  expect(events.map((e) => describeEvent(e, "en")).join(" ")).not.toMatch(/router del|modello|risposto|Consenso|leggere/);
+  expect(describeEvent(events[3], "it")).toBe("Errore CONSENT_REFUSED: Consenso rifiutato per https://a.test");
+});

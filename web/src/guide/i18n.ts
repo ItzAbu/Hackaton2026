@@ -9,6 +9,60 @@ export { detectLang, useLang as useGuideLang, type Lang } from "../lang";
 // Una rete di un altro sito può avere decine di agenti
 const someNames = (names: string[]) => names.slice(0, 4).join(", ") + (names.length > 4 ? "…" : ".");
 
+// Il runtime (web/src/agentic) scrive in inglese; llm.ts in italiano, perché lo legge anche l'area aziende
+type Rules = [RegExp, string][];
+const translate = (rules: Rules) => (text: string) => {
+  const rule = rules.find(([pattern]) => pattern.test(text));
+  return rule ? text.replace(...rule) : text;
+};
+
+const IT_RUNTIME: Rules = [
+  [/^read the data it publishes for agents$/, "leggere i dati che pubblica per gli agenti"],
+  [/^use its agents to answer$/, "usare i suoi agenti per rispondere"],
+  [/^Invalid network address: .*/, "Indirizzo di rete non valido: serve un URL http(s) che finisce col nome della rete"],
+  [/^(\S+) answered (\d+)$/, "$1 ha risposto $2"],
+  [/^Unreachable \(network, CORS or redirect\): /, "Non raggiungibile (rete, CORS o redirect): "],
+  [/^(.+): invalid JSON$/, "$1: JSON non valido"],
+  [/^No agent-manifest\.json at /, "Nessun agent-manifest.json in "],
+  [/^The manifest lists no networks$/, "Il manifest non elenca reti"],
+  [/^The site does not publish the network/, "Il sito non pubblica la rete"],
+  [/^Incomplete network entry in the manifest$/, "Voce della rete incompleta nel manifest"],
+  [/^The network definition is on another origin$/, "La definizione della rete sta su un'altra origine"],
+  [/^Network definition not found: /, "Definizione della rete non trovata: "],
+  [/^Origin denied by this site: /, "Origine negata da questo sito: "],
+  [/^Consent refused for /, "Consenso rifiutato per "],
+  [/^Response larger than /, "Risposta oltre "],
+  [/^The MCP server answered /, "Il server MCP ha risposto "],
+  [/^MCP error: /, "Errore MCP: "],
+  [/^Invalid MCP response$/, "Risposta MCP non valida"],
+  [/^Invalid MCP address$/, "Indirizzo MCP non valido"],
+  [/^On this site the only MCP server is /, "Su questo sito l'unico server MCP è "],
+  [/^MCP server unavailable: /, "Server MCP non disponibile: "],
+  [/^The tool (\S+) returned an error: /, "Lo strumento $1 ha dato errore: "],
+  [/^Sign in as a company to create a game$/, "Accedi come azienda per creare un gioco"],
+  [/^Unknown outcome: check Games before trying again$/, "Esito sconosciuto: controlla in Giochi prima di riprovare"],
+  [/^Unknown outcome: the practice run may not be ready$/, "Esito sconosciuto: la prova potrebbe non essere pronta"],
+  [/^Too many remote calls$/, "Troppe chiamate ad altri siti"],
+  [/^Too many calls to /, "Troppe chiamate a "],
+  [/^Too many agent calls$/, "Troppe chiamate agli agenti"],
+  [/^Too many tool calls$/, "Troppe chiamate agli strumenti"],
+  [/^Time limit reached$/, "Tempo scaduto"],
+  [/^Cycle through /, "Gli agenti si richiamano a vicenda: "],
+  [/^Too many nested networks at /, "Troppe reti una dentro l'altra: "],
+  [/^The model request failed$/, "La richiesta al modello è fallita"],
+  [/^Tool failed$/, "Uno strumento non ha funzionato"],
+];
+
+const EN_RUNTIME: Rules = [
+  [/^router del sito/, "site router"],
+  [/^Il fornitore del modello ha interrotto la risposta$/, "The model provider interrupted the answer"],
+  [/^Risposta del modello interrotta$/, "The model answer was cut off"],
+  [/^Risposta del modello non valida$/, "Invalid model answer"],
+  [/^Modello non raggiungibile o risposta non valida$/, "Model unreachable or invalid answer"],
+  [/^Il modello ha risposto /, "The model answered "],
+];
+
+
 const it = {
   title: "Guida",
   sub: "Incolla un annuncio di lavoro: ricevi un piano di stanze, lo cambi e provi subito il gioco, senza account. Puoi anche chiedere come funziona e quanto costa.",
@@ -58,7 +112,7 @@ const it = {
   stop: "Ferma la risposta",
   send: "Invia domanda",
   newChat: "Nuova conversazione",
-  notice: "Risponde un'IA e può sbagliare. La conversazione va a chi fornisce il modello: non scrivere dati personali.",
+  notice: "Risponde un'IA e può sbagliare. La conversazione va a chi fornisce il modello: non scrivere dati personali. Email e telefoni si tolgono prima dell'invio.",
   data: "I tuoi dati",
   dataNotice: "La guida ricorda le ultime tre domande e risposte, solo finché questa pagina è aperta. Altri siti si contattano solo se accetti: non ricevono la conversazione, la tua chiave o i tuoi dati privati.",
   about: "Chi risponde",
@@ -147,6 +201,13 @@ const it = {
     forgotten: "Chiave cancellata da questo browser.",
   },
 
+  sentTitle: "Uscito da questa pagina:",
+  sentNothing: (origins: string[]) => `Uscito da questa pagina: nessun testo. Siti contattati: ${origins.join(", ")}.`,
+  noSite: "Nessun altro sito contattato.",
+  removed: (emails: number, phones: number) =>
+    `Tolti prima dell'invio: ${[emails && `${emails} email`, phones && `${phones} ${phones === 1 ? "numero" : "numeri"} di telefono`].filter(Boolean).join(", ")}.`,
+  willSend: "Testo per gli agenti di questo sito:",
+  noTextYet: "Adesso non parte nessun testo. Quello che partirà lo vedi sotto la risposta.",
   consentTitle: "Contattare un altro sito?",
   refuse: "Rifiuta",
   allow: "Consenti per questa visita",
@@ -176,8 +237,8 @@ const it = {
 
   trace: "Come è nata la risposta",
   stepCount: (n: number) => `${n} ${n === 1 ? "passo" : "passi"}`,
-  // Scopi e nomi scritti dal runtime (web/src/agentic), che parla italiano
-  runtime: (text: string) => text,
+  // Scopi, nomi e messaggi scritti dal runtime
+  runtime: translate(IT_RUNTIME),
   event: {
     router: (label: string) => `Modello usato: ${label}`,
     origin: (origin: string, purpose: string) => `Contatta ${origin}. Scopo: ${purpose}`,
@@ -194,17 +255,13 @@ const it = {
     slyData: (network: string, origin: string, keys: string[]) =>
       `Dati di contesto passati alla rete ${network} (${origin}): ${keys.length ? keys.join(", ") : "nessuno"}`,
     receipt: (action: string, id: string) => `Ricevuta dell'azione ${action} (identificativo ${id})`,
+    sent: (origin: string, text: string) => `Manda a ${origin}: «${text}»`,
     /** Inizio della riga: segue il dettaglio scritto dal runtime */
     error: (code: ErrorCode) => `Errore ${code}:`,
   },
 };
 
 export type Texts = typeof it;
-
-const EN_RUNTIME: Record<string, string> = {
-  "leggere i dati che pubblica per gli agenti": "read the data it publishes for agents",
-  "usare i suoi agenti per rispondere": "use its agents to answer",
-};
 
 
 const en: Texts = {
@@ -256,7 +313,7 @@ const en: Texts = {
   stop: "Stop the answer",
   send: "Send question",
   newChat: "New conversation",
-  notice: "An AI answers and it can make mistakes. The conversation goes to the model provider: do not write personal data.",
+  notice: "An AI answers and it can make mistakes. The conversation goes to the model provider: do not write personal data. Emails and phone numbers are removed before sending.",
   data: "Your data",
   dataNotice: "The guide remembers the last three questions and answers, only while this page is open. Other sites are contacted only if you agree: they do not receive the conversation, your key or your private data.",
   about: "Who answers",
@@ -344,6 +401,13 @@ const en: Texts = {
     forgotten: "Key deleted from this browser.",
   },
 
+  sentTitle: "Left this page:",
+  sentNothing: (origins) => `Left this page: no text. Sites contacted: ${origins.join(", ")}.`,
+  noSite: "No other site contacted.",
+  removed: (emails, phones) =>
+    `Removed before sending: ${[emails && `${emails} ${emails === 1 ? "email" : "emails"}`, phones && `${phones} phone ${phones === 1 ? "number" : "numbers"}`].filter(Boolean).join(", ")}.`,
+  willSend: "Text for this site's agents:",
+  noTextYet: "No text is sent right now. What gets sent is shown under the answer.",
   consentTitle: "Contact another site?",
   refuse: "Refuse",
   allow: "Allow for this visit",
@@ -373,7 +437,7 @@ const en: Texts = {
 
   trace: "How this answer was made",
   stepCount: (n) => `${n} ${n === 1 ? "step" : "steps"}`,
-  runtime: (text) => EN_RUNTIME[text] ?? text.replace(/^router del sito/, "site router"),
+  runtime: translate(EN_RUNTIME),
   event: {
     router: (label) => `Model used: ${label}`,
     origin: (origin, purpose) => `Contacting ${origin}. Purpose: ${purpose}`,
@@ -389,6 +453,7 @@ const en: Texts = {
     },
     slyData: (network, origin, keys) => `Context data passed to network ${network} (${origin}): ${keys.length ? keys.join(", ") : "none"}`,
     receipt: (action, id) => `Receipt for action ${action} (request ID ${id})`,
+    sent: (origin, text) => `Sends to ${origin}: “${text}”`,
     error: (code) => `Error ${code}: ${en.errors[code]}`,
   },
 };

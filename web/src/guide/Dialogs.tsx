@@ -26,6 +26,8 @@ function Modal({ title, no, yes, closing, onAnswer, children }: {
     if (closing) return;
     const d = ref.current;
     d?.showModal();
+    // Il testo da leggere può scorrere e prenderebbe il focus: va sul pulsante che non fa nulla
+    d?.querySelector<HTMLButtonElement>(".gd-actions button")?.focus();
     return () => d?.close();
   }, [closing]);
   // Chiusa prima di rispondere: così il browser riporta il focus dov'era
@@ -68,6 +70,12 @@ export function AskDialog({ ask, roleTitle = (id) => id, practiceMinutes }: {
           {ask.req.network && <><dt>{t.network}</dt><dd>{ask.req.network}</dd></>}
           <dt>{t.purpose}</dt><dd>{t.runtime(ask.req.purpose)}</dd>
         </dl>
+        {ask.req.request ? (
+          <>
+            <p>{t.willSend}</p>
+            <blockquote className="gd-pre gd-quote" tabIndex={0}>«{ask.req.request}»</blockquote>
+          </>
+        ) : <p>{t.noTextYet}</p>}
         <p className="co-caption">{t.consentInfo}</p>
       </Modal>
     );

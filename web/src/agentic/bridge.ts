@@ -3,7 +3,7 @@
 import { AgenticError, type BridgeAction, type BridgeSession, type Consent, type JsonSchema, type LoadedNetwork, type TraceEvent } from "./types";
 
 const PROTOCOL = "nsdeploy-actions-v1";
-const PURPOSE = "leggere i dati che pubblica per gli agenti";
+const PURPOSE = "read the data it publishes for agents";
 const READY_MS = 10_000;
 const REPLY_MS = 15_000;
 const MAX_RESULT_BYTES = 64 * 1024;

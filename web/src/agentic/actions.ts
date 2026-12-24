@@ -34,7 +34,7 @@ async function post(url: string, body: object, opts: {
   const data = await res.json().catch(() => null);
   if (res.ok) return { status: res.status, data };
   if (res.status >= 400 && res.status < 500) {
-    const message = typeof data?.message === "string" ? data.message : `Errore ${res.status}`;
+    const message = typeof data?.message === "string" ? data.message : `Error ${res.status}`;
     throw new AgenticError(res.status === 400 ? "ACTION_INVALID_ARGS" : "ACTION_REJECTED", message);
   }
   throw unknownOutcome();
@@ -63,9 +63,9 @@ export function createGameAction(opts: { roles: string[]; fetch?: typeof fetch; 
     available: () => opts.roles.length > 0 && !!getToken(),
     async run({ name, role, roomIds }, signal, requestId) {
       const token = getToken();
-      if (!token) throw new AgenticError("ACTION_REJECTED", "Accedi come azienda per creare un gioco");
+      if (!token) throw new AgenticError("ACTION_REJECTED", "Sign in as a company to create a game");
       const { status, data } = await post(url, { name, role, roomIds }, {
-        fetch: opts.fetch, signal, requestId, token, unknown: "Esito sconosciuto: controlla in Giochi prima di riprovare",
+        fetch: opts.fetch, signal, requestId, token, unknown: "Unknown outcome: check Games before trying again",
       });
       return { status, id: data?.id, name: data?.name, role: data?.role, roomIds: data?.roomIds };
     },
@@ -92,7 +92,7 @@ export function startPracticeAction(opts: { roles: string[]; onLink(link: string
     target: { method: "POST", url },
     available: () => opts.roles.length > 0,
     async run({ role }, signal, requestId) {
-      const unknown = "Esito sconosciuto: la prova potrebbe non essere pronta";
+      const unknown = "Unknown outcome: the practice run may not be ready";
       const { status, data } = await post(url, { role }, { fetch: opts.fetch, signal, requestId, unknown });
       if (typeof data?.token !== "string" || !data.token) throw new AgenticError("ACTION_UNKNOWN_OUTCOME", unknown);
       opts.onLink(`/play/${encodeURIComponent(data.token)}`);

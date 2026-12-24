@@ -431,3 +431,7 @@ File: web/src/game/text.ts, web/src/game/en.ts, web/src/candidate
 ## 2026-12-24 14:04 - cervello
 Guida più robusta con modelli piccoli: un nuovo tentativo se il fornitore cade, ultimo turno senza strumenti, argomenti corretti, valutazione con 20 domande pronta.
 File: web/src/agentic
+
+## 2026-12-24 17:10 - cervello
+Guida: il consenso mostra il testo esatto che andrà all'altro sito, sotto la risposta si legge che cosa è uscito dalla pagina, email e telefoni si tolgono prima dell'invio.
+File: web/src/agentic/redact.ts, web/src/guide

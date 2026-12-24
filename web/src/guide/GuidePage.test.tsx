@@ -254,3 +254,17 @@ it("con l'accesso azienda il piano diventa un gioco, dopo la conferma", async ()
   localStorage.removeItem("companyToken");
   vi.unstubAllGlobals();
 });
+
+it("toglie email e telefono prima dell'invio e dice che cosa è uscito", async () => {
+  vi.mocked(runNetwork).mockClear();
+  vi.mocked(runNetwork).mockImplementation(async ({ onTrace }) => {
+    onTrace({ type: "sent", origin: "https://altro.example", text: "cerco [email]" });
+    return "ok";
+  });
+  history.replaceState(null, "", "/?lang=it");
+  await act(async () => root.render(<GuideApp question="Scrivi a a@b.it o 333 1234567" />));
+  await act(async () => box.querySelector<HTMLButtonElement>('[data-agent-check="send"]')!.click());
+  expect(vi.mocked(runNetwork).mock.calls[0][0].input).toBe("Scrivi a [email] o [phone]");
+  expect(box.textContent).toContain("Tolti prima dell'invio: 1 email, 1 numero di telefono.");
+  expect(box.querySelector(".gd-sent")!.textContent).toBe("Uscito da questa pagina:https://altro.example: «cerco [email]»");
+});

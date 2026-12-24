@@ -249,7 +249,7 @@ describe("runNetwork", () => {
     const t = setup(root, { guide: relay(["training"], ["local"]), adv: () => say("A"), loc: () => say("L") }, {}, [advisor, local]);
     expect(await t.run()).toBe("A|L");
     expect(t.offered("guide")).toEqual(["training", "local"]);
-    expect(t.load).toHaveBeenCalledWith(advisor.url, expect.anything());
+    expect(t.load).toHaveBeenCalledWith(advisor.url, expect.anything(), "q");
     expect(t.trace).toContainEqual({ type: "network", name: "advisor", origin: PEER, depth: 1 });
   });
 
@@ -567,5 +567,27 @@ describe("runNetwork", () => {
     const t = setup(root, { guide: () => say("ok") }, { actions: [action(async () => 1, { available: () => false })] });
     await t.run();
     expect(t.offered("guide")).toEqual([]);
+  });
+});
+
+describe("uscito dalla pagina", () => {
+  const sent = (trace: TraceEvent[]) => trace.filter((e) => e.type === "sent");
+
+  it("la domanda per una rete di un altro sito arriva al consenso e alla traccia, parola per parola", async () => {
+    const peer = net("advisor", [agent("advisor")], { origin: PEER });
+    const t = setup(net("n", [agent("guide", peer.url)]), { guide: relay(["advisor", { inquiry: "Cerco un elettricista" }]), advisor: () => say("ok") }, {}, [peer]);
+    await t.run();
+    expect(t.load).toHaveBeenCalledWith(peer.url, expect.anything(), "Cerco un elettricista");
+    expect(sent(t.trace)).toEqual([{ type: "sent", origin: PEER, text: "Cerco un elettricista" }]);
+  });
+
+  it("anche gli argomenti di un MCP esterno, non quelli del nostro", async () => {
+    const tools = [agent("guide", { url: PEER + "/mcp", tools: ["list_rooms"] })];
+    const t = setup(net("n", tools), { guide: relay(["list_rooms", { role: "x" }]) });
+    await t.run();
+    expect(sent(t.trace)).toEqual([{ type: "sent", origin: PEER, text: 'list_rooms {"role":"x"}' }]);
+    const own = setup(net("n", [agent("guide", { url: "/mcp", tools: ["list_rooms"] })]), { guide: relay(["list_rooms", { role: "x" }]) });
+    await own.run();
+    expect(sent(own.trace)).toEqual([]);
   });
 });

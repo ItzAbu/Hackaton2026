@@ -343,6 +343,7 @@ export async function runNetwork(opts: RunOptions): Promise<string> {
       target: bridge.url,
       run: async (args) => {
         countRemote(net.origin);
+        onTrace({ type: "sent", origin: net.origin, text: `${action.name} ${JSON.stringify(args)}` });
         return until(leaf(() => session!.execute(action.name, args, signal)));
       },
     }));
@@ -372,6 +373,7 @@ export async function runNetwork(opts: RunOptions): Promise<string> {
         target: url,
         run: async (args) => {
           count();
+          if (origin !== selfOrigin) onTrace({ type: "sent", origin, text: `${t.name} ${JSON.stringify(args)}` });
           return until(leaf(() => mcp.callTool(url, t.name, args, signal)));
         },
       }));
@@ -398,7 +400,8 @@ export async function runNetwork(opts: RunOptions): Promise<string> {
       target: url,
       run: async (args) => {
         countRemote(loaded?.origin ?? new URL(url).origin);
-        const net = loaded ?? (await until(leaf(() => opts.peers.load(url, signal))));
+        const inquiry = String(args.inquiry);
+        const net = loaded ?? (await until(leaf(() => opts.peers.load(url, signal, inquiry))));
         if (scope.chain.includes(keyOf(net))) throw new AgenticError("COMPOSITION_CYCLE", `Cycle through ${net.url}`);
         if (scope.chain.length >= limits.maxDepth)
           throw new AgenticError("COMPOSITION_DEPTH", `Too many nested networks at ${net.url}`);
@@ -408,7 +411,7 @@ export async function runNetwork(opts: RunOptions): Promise<string> {
         );
         // La risposta è solo testo: nessun campo di sly_data torna indietro
         // Il front man di un altro sito si aspetta una domanda, come dal suo visitatore
-        return enter({ net, chain: [...scope.chain, keyOf(net)], slyData }, String(args.inquiry), false);
+        return enter({ net, chain: [...scope.chain, keyOf(net)], slyData }, inquiry, false);
       },
     };
   }
@@ -477,6 +480,8 @@ export async function runNetwork(opts: RunOptions): Promise<string> {
       onTrace({ type: "network", name: net.name, origin: net.origin, depth: chain.length - 1 });
       onTrace({ type: "sly_data", network: net.name, origin: net.origin, keys: Object.keys(scope.slyData) });
     }
+    // Gli agenti di un altro sito ricevono il testo: conta come uscito
+    if (net.origin !== selfOrigin) onTrace({ type: "sent", origin: net.origin, text: input });
     return runAgent(scope, net.frontMan, input, top);
   }
 

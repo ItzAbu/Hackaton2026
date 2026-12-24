@@ -192,6 +192,8 @@ export interface ConsentRequest {
   origin: string;
   network?: string;
   purpose: string;
+  /** Testo esatto che andrà all'altro sito, da mostrare prima del sì */
+  request?: string;
 }
 
 export interface Consent {
@@ -204,7 +206,8 @@ export interface Consent {
 
 /** Carica una rete di un altro sito: consenso, origini negate, nome identico, validazione */
 export interface PeerLoader {
-  load(networkUrl: string, signal?: AbortSignal): Promise<LoadedNetwork>;
+  /** `request`: testo che si vuole mandare a quel sito, per la finestra di consenso */
+  load(networkUrl: string, signal?: AbortSignal, request?: string): Promise<LoadedNetwork>;
 }
 
 export interface SiteAction {
@@ -257,6 +260,8 @@ export type TraceEvent =
   | { type: "router"; label: string }
   | { type: "origin"; origin: string; purpose: string }
   | { type: "consent"; origin: string; granted: boolean }
+  /** Testo uscito verso un altro sito o un suo strumento */
+  | { type: "sent"; origin: string; text: string }
   | { type: "network"; name: string; origin: string; depth: number }
   | { type: "agent"; name: string; network: string; depth: number }
   | { type: "tool"; name: string; kind: "agent" | "mcp" | "network" | "action" | "bridge"; target?: string }

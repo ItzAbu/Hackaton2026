@@ -31,6 +31,9 @@
 .lp .gd-turn h2.gd-question { font-size: 1.75rem; line-height: 1.2; white-space: pre-wrap; }
 .lp .gd-turn h2.gd-question.is-long { font-size: 1.1875rem; line-height: 1.45; letter-spacing: 0; }
 .gd-who { color: var(--se-ink-2); }
+.gd-sent { color: var(--se-ink-2); font-size: .9375rem; }
+.lp .gd-sent ul { display: grid; gap: 4px; max-height: 240px; overflow: auto; white-space: pre-wrap; }
+.gd-quote { margin-bottom: 14px; }
 .gd-answer { display: grid; gap: 12px; min-width: 0; max-width: 70ch; }
 .gd-answer:empty { display: none; }
 .gd-answer p { white-space: pre-line; }
