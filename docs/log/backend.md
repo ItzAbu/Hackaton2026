@@ -507,3 +507,7 @@ File: server/src/routes/company-ai.ts, server/src/services/ai-creations.ts, serv
 ## 2026-12-24 17:33 - cervello
 Invito con durata e stanze, risposta pronta da mandare al candidato (mai il punteggio, niente si spedisce da solo), scheda del colloquio con segni da ascoltare.
 File: web/src/company, server/src/routes
+
+## 2026-12-24 23:36 - esperto
+Versione 4: decisione, richieste del candidato, registro accessi, tempo in più, informativa v5
+File: server/prisma/schema.prisma, server/src/routes/candidates.ts, server/src/services/requests.ts, server/src/services/access-log.ts

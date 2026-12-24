@@ -1,18 +1,22 @@
 // Rotte dell'azienda sui candidati (/api/candidates)
-import type { Candidate } from "@prisma/client";
-import type { FastifyInstance } from "fastify";
+import type { Candidate, Decision } from "@prisma/client";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import { createHash } from "node:crypto";
 import QRCode from "qrcode";
 import { z } from "zod";
 import { newInviteToken, inviteExpiry } from "../auth/invite.js";
+import { actorOf } from "../auth/plugin.js";
 import { config } from "../config.js";
 import { prisma } from "../db/client.js";
 import { sendMail } from "../mail/mailer.js";
 import { AppError, ONE_LINE, parse } from "../middleware/errors.js";
 import { composeGameId, isRoleId, roleRoomIds } from "../rooms/catalog.js";
 import { customGameOf, findActiveGame } from "./custom-games.js";
+import { DEMO_DOMAIN } from "./demo.js";
 import { companyCreateLimit, companyLimit } from "../middleware/rate-limit.js";
 import { roleTotalPuzzles, gameResult } from "../services/results.js";
+import { logAccess } from "../services/access-log.js";
+import { byNewest, requestView } from "../services/requests.js";
 import { PLAN_SUSPENDED, withinPlan } from "../services/plans.js";
 import { pauseUsedMs, roleTimeSec, sessionTimeLimitSec } from "../services/game.js";
 import { buildMetrics, buildPuzzleStats, buildTimeline, deviceFromEvents, leftFullscreen, modeUsage, type EventLike } from "../telemetry/stats.js";
@@ -37,11 +41,18 @@ const toEvent = (e: { t: number; type: string; puzzleId: string | null; roomId: 
 const sessionMode = (s: { startedAt: Date | null; finishedAt: Date | null }, events: EventLike[]) =>
   modeUsage(events, s.startedAt ? (s.finishedAt ?? new Date()).getTime() - s.startedAt.getTime() : 0);
 
+const extraTimePct = z.literal([0, 25, 50]);
+const extraTimeBody = z.object({ extraTimePct }).strict();
+const decisionBody = z.object({ outcome: z.enum(["advance", "hold", "stop"]), reason: z.string().trim().min(3).max(500) }).strict();
+
+const decisionView = (d: Decision) => ({ outcome: d.outcome, reason: d.reason, decidedBy: d.decidedBy, decidedAt: d.decidedAt.toISOString() });
+
 const createBody = z.object({
   name: z.string().trim().min(1).max(80).regex(...ONE_LINE),
   email: z.string().trim().toLowerCase().email().max(254),
   role: z.string().max(40).optional(),
   customGameId: z.string().max(40).optional(),
+  extraTimePct: extraTimePct.default(0),
   // Inviti ancora da creare in questo gruppo, compreso questo: se non ci stanno tutti non se ne crea nessuno
   groupSize: z.number().int().min(1).max(100_000).optional(),
 });
@@ -54,7 +65,8 @@ const createdView = (c: Candidate & { customGame: { name: string } | null }) => 
   role: c.role,
   ...customGameOf(c),
   roomsTotal: roleRoomIds(c.gameId ?? c.role).length,
-  timeSec: roleTimeSec(c.gameId ?? c.role),
+  timeSec: roleTimeSec(c.gameId ?? c.role, c.extraTimePct),
+  extraTimePct: c.extraTimePct,
   status: "invited",
   inviteUrl: `${config.webUrl}/play/${c.inviteToken}`,
   expiresAt: c.inviteExpiresAt.toISOString(),
@@ -80,11 +92,13 @@ export async function candidateRoutes(app: FastifyInstance) {
         email: body.email,
         role,
         ...(game ? { customGameId: game.id, gameId: composeGameId(game.role, game.roomIds) } : {}),
+        extraTimePct: body.extraTimePct,
         inviteToken: newInviteToken(),
         inviteExpiresAt: inviteExpiry(),
       },
       include: { customGame: { select: { name: true } } },
     }), body.groupSize);
+    if (candidate.extraTimePct) await logAccess(request, candidate.id, "extra_time");
     return reply.status(201).send(createdView(candidate));
   });
 
@@ -92,7 +106,12 @@ export async function candidateRoutes(app: FastifyInstance) {
     const list = await prisma.candidate.findMany({
       where: { companyId: request.companyId },
       orderBy: { createdAt: "desc" },
-      include: { customGame: { select: { name: true } }, session: { include: { puzzles: true, rooms: true } } },
+      include: {
+        customGame: { select: { name: true } },
+        session: { include: { puzzles: true, rooms: true } },
+        decision: { select: { outcome: true } },
+        requests: byNewest,
+      },
     });
     const closedNow = await closeExpiredSessions(
       prisma,
@@ -140,6 +159,9 @@ export async function candidateRoutes(app: FastifyInstance) {
         mode: session ? sessionMode(session, modeEvents.get(session.id) ?? []).mode : null,
         inviteUrl: openInviteUrl(candidateStatus(c, session), c),
         inviteExpiresAt: c.inviteExpiresAt.toISOString(),
+        extraTimePct: c.extraTimePct,
+        decision: c.decision?.outcome ?? null,
+        requests: c.requests.map(requestView),
       });
     }
     return { candidates };
@@ -147,9 +169,10 @@ export async function candidateRoutes(app: FastifyInstance) {
 
   app.get("/:id", auth, async (request) => {
     const { id } = request.params as { id: string };
-    const c = await prisma.candidate.findUnique({ where: { id }, include: { session: true, customGame: { select: { name: true } } } });
+    const c = await prisma.candidate.findUnique({ where: { id }, include: { session: true, decision: true, requests: byNewest, customGame: { select: { name: true } } } });
     if (!c) throw new AppError(404, "not_found", "Candidato non trovato");
     if (c.companyId !== request.companyId) throw new AppError(403, "forbidden", "Candidato di un'altra azienda");
+    if (!c.email.endsWith(DEMO_DOMAIN)) await logAccess(request, c.id, "view");
     const session = c.session ? await closeIfTimedOut(prisma, c.session) : null;
     const candidate = {
       id: c.id,
@@ -161,6 +184,9 @@ export async function candidateRoutes(app: FastifyInstance) {
       createdAt: c.createdAt.toISOString(),
       inviteExpiresAt: c.inviteExpiresAt.toISOString(),
       inviteUrl: openInviteUrl(candidateStatus(c, session), c),
+      extraTimePct: c.extraTimePct,
+      decision: c.decision && decisionView(c.decision),
+      requests: c.requests.map(requestView),
     };
     // Aggiunte v2 (contratto, "Aggiunte della versione 2 al dettaglio")
     const v2Empty = { language: null, pauses: { count: 0, totalSec: 0 }, rooms: [], levelReached: 0, inviteExpiresAt: candidate.inviteExpiresAt };
@@ -171,7 +197,7 @@ export async function candidateRoutes(app: FastifyInstance) {
       startedAt: session.startedAt?.toISOString() ?? null,
       finishedAt: session.finishedAt?.toISOString() ?? null,
       durationSec: durationSec(session),
-      timeLimitSec: sessionTimeLimitSec(session.roomId),
+      timeLimitSec: sessionTimeLimitSec(session),
       endReason: session.endReason,
       consentVersion: session.consentVersion,
     };
@@ -215,7 +241,11 @@ export async function candidateRoutes(app: FastifyInstance) {
       },
       score: closed ? { total: res.total, max: res.max, bySkill: res.bySkill } : null,
       puzzles,
-      metrics: buildMetrics(res.view, states, answers, events, sl, hints),
+      metrics: {
+        ...buildMetrics(res.view, states, answers, events, sl, hints),
+        // Il tempo previsto degli enigmi vale per i tempi normali: con il tempo in più il confronto falserebbe, in peggio o in meglio
+        ...(session.extraTimePct ? { speedVsExpected: null } : {}),
+      },
       timeline: buildTimeline(events, { startedAt: session.startedAt, answers, hints }),
       language: session.language,
       pauses: { count: session.pauseCount, totalSec: pauseSec },
@@ -231,6 +261,64 @@ export async function candidateRoutes(app: FastifyInstance) {
     if (!c || c.companyId !== companyId) throw new AppError(404, "not_found", "Candidato non trovato");
     return c;
   }
+
+  // Candidato dell'azienda per le rotte della versione 4, che escludono le demo
+  async function realCandidate(request: FastifyRequest) {
+    const c = await ownCandidate((request.params as { id: string }).id, request.companyId);
+    if (c.email.endsWith(DEMO_DOMAIN)) throw new AppError(409, "conflict", "Non disponibile per le partite di prova");
+    return c;
+  }
+
+  app.put("/:id/decision", auth, async (request) => {
+    const body = parse(decisionBody, request.body);
+    const c = await realCandidate(request);
+    const session = c.session && (await closeIfTimedOut(prisma, c.session));
+    if (!session?.finishedAt) throw new AppError(409, "conflict", "La prova non è ancora conclusa");
+    const data = { ...body, decidedBy: await actorOf(request), decidedAt: new Date() };
+    const decision = await prisma.decision.upsert({ where: { candidateId: c.id }, create: { candidateId: c.id, ...data }, update: data });
+    await logAccess(request, c.id, "decision");
+    return { decision: decisionView(decision) };
+  });
+
+  app.delete("/:id/decision", auth, async (request, reply) => {
+    const c = await realCandidate(request);
+    const { count } = await prisma.decision.deleteMany({ where: { candidateId: c.id } });
+    if (count) await logAccess(request, c.id, "decision_removed");
+    return reply.status(204).send();
+  });
+
+  // Solo la revisione: la richiesta di cancellazione si chiude cancellando il candidato
+  app.post("/:id/requests/review/close", auth, async (request) => {
+    const c = await realCandidate(request);
+    const [closed] = await prisma.candidateRequest.updateManyAndReturn({
+      where: { candidateId: c.id, kind: "review", open: true },
+      data: { open: null, closedAt: new Date() },
+    });
+    if (!closed) throw new AppError(409, "conflict", "Nessuna richiesta di revisione aperta");
+    await logAccess(request, c.id, "request_closed");
+    return { request: requestView(closed) };
+  });
+
+  app.get("/:id/access", auth, async (request) => {
+    const c = await realCandidate(request);
+    const rows = await prisma.accessLog.findMany({ where: { candidateId: c.id }, orderBy: { at: "desc" }, take: 200 });
+    return { entries: rows.map((r) => ({ actor: r.actor, action: r.action, at: r.at.toISOString() })) };
+  });
+
+  app.patch("/:id", auth, async (request) => {
+    const data = parse(extraTimeBody, request.body);
+    const c = await realCandidate(request);
+    await prisma.$transaction(async (tx) => {
+      const { count } = await tx.candidate.updateMany({ where: { id: c.id }, data });
+      if (count === 0) throw new AppError(404, "not_found", "Candidato non trovato");
+      // Dopo la scrittura: l'avvio (play.ts) tiene fermo lo stesso invito, quindi una partita appena partita qui si vede
+      if (await tx.session.count({ where: { candidateId: c.id, startedAt: { not: null } } })) {
+        throw new AppError(409, "conflict", "La prova è già iniziata: il tempo non si può più cambiare");
+      }
+    });
+    if (data.extraTimePct !== c.extraTimePct) await logAccess(request, c.id, "extra_time");
+    return { ...createdView({ ...c, ...data }), status: candidateStatus(c, c.session) };
+  });
 
   app.get("/:id/qr", auth, async (request, reply) => {
     const c = await ownCandidate((request.params as { id: string }).id, request.companyId);
@@ -258,7 +346,7 @@ export async function candidateRoutes(app: FastifyInstance) {
       subject: `${c.company.name} ti invita a una prova di selezione`,
       text:
         `Ciao ${c.name},\n\n${c.company.name} ti invita a svolgere una prova di selezione sotto forma di escape room.\n\n` +
-        `Durata massima: ${Math.round(roleTimeSec(gameId) / 60)} minuti. Stanze: ${roleRoomIds(gameId).length}.\n` +
+        `Durata massima: ${Math.round(roleTimeSec(gameId, c.extraTimePct) / 60)} minuti. Stanze: ${roleRoomIds(gameId).length}.\n` +
         `Si fa in una volta sola: il tempo non si ferma.\n` +
         `Serve un browser aggiornato, su computer o telefono.\n` +
         `Prima di iniziare puoi provare i comandi.\n` +
@@ -269,6 +357,7 @@ export async function candidateRoutes(app: FastifyInstance) {
         `Se vuoi, puoi anche creare un account su ${config.webUrl}/candidate per vedere i tuoi inviti in un unico posto.\n\n` +
         `Quali dati raccoglie la prova e chi li vede: ${config.webUrl}/privacy\n`,
     });
+    if (emailSent) await logAccess(request, c.id, "send");
     return { emailSent };
   });
 
@@ -283,6 +372,7 @@ export async function candidateRoutes(app: FastifyInstance) {
       data,
     });
     if (count === 0) throw new AppError(409, "conflict", "L'invito non si può rinnovare: la prova è già iniziata o il link è appena cambiato. Aggiorna la pagina.");
+    await logAccess(request, c.id, "renew");
     return createdView({ ...c, ...data });
   });
 

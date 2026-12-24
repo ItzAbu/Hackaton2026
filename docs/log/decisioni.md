@@ -199,3 +199,5 @@ L'utente dà carta bianca ("fai tutto quello che è nella lista", "anche impara 
 - **Impara giocando**: due lezioni (elettricista e rete), tutto nel browser. Contratto in docs/impara.md.
 - **Decisione umana, richieste del candidato, registro degli accessi, tempo in più**: contratto "Versione 4", dati in docs/dati.md, informativa nuova.
 - Restano fuori: sito in rete pubblica, consegna su Devpost, spese, email a persone vere, testi legali dati per definitivi.
+- **Posizioni e team** (seconda ondata): contratti in docs/api-contract.md, 25/12. Tre ruoli soli; cancellare un candidato resta al proprietario; al ruolo in sola lettura non si danno i link d'invito.
+- **Report a fine demo**: solo per la demo. Chi gioca con un invito vero non vede mai il risultato, come prima.

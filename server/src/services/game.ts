@@ -18,23 +18,27 @@ export function roleRooms(roleId = "sviluppatore"): Room[] {
   return roleRoomIds(roleId).map((id) => getRoom(id)!);
 }
 
+/** Tempo di una stanza (secondi) con il tempo in più dell'invito. Si arrotonda solo qui: la partita è la somma delle stanze. */
+export const roomTimeSec = (roomId: string, extraTimePct: number) => Math.round(((getRoom(roomId)?.timeLimitSec ?? 0) * (100 + extraTimePct)) / 100);
 /** Somma dei tempi delle stanze del ruolo (secondi), senza pause. */
-export const roleTimeSec = (roleId: string) => roleRoomIds(roleId).reduce((s, id) => s + (getRoom(id)?.timeLimitSec ?? 0), 0);
+export const roleTimeSec = (roleId: string, extraTimePct: number) => roleRoomIds(roleId).reduce((s, id) => s + roomTimeSec(id, extraTimePct), 0);
 /** Durata massima di una partita v2: tempi delle stanze più il budget di pausa. */
-export const roleMaxSec = (roleId: string) => roleTimeSec(roleId) + PAUSE_BUDGET_SEC;
-export const ROLE_ROOMS_TIME_SEC = roleTimeSec("sviluppatore");
-export const GAME_MAX_SEC = roleMaxSec("sviluppatore");
+export const roleMaxSec = (roleId: string, extraTimePct: number) => roleTimeSec(roleId, extraTimePct) + PAUSE_BUDGET_SEC;
+export const ROLE_ROOMS_TIME_SEC = roleTimeSec("sviluppatore", 0);
+export const GAME_MAX_SEC = roleMaxSec("sviluppatore", 0);
+
+type Timed = Pick<Session, "roomId" | "extraTimePct">;
 
 /** Tempo massimo (s) di una sessione: per le vecchie quello della stanza singola. */
-export function sessionMaxSec(roomId: string): number | undefined {
-  if (gameRole(roomId)) return roleMaxSec(roomId);
-  return getRoom(roomId)?.timeLimitSec;
+export function sessionMaxSec(s: Timed): number | undefined {
+  if (gameRole(s.roomId)) return roleMaxSec(s.roomId, s.extraTimePct);
+  return getRoom(s.roomId) && roomTimeSec(s.roomId, s.extraTimePct);
 }
 
 /** Tempo limite da mostrare all'azienda: somma dei tempi delle stanze (v2) o tempo della stanza (vecchie). */
-export function sessionTimeLimitSec(roomId: string): number {
-  if (gameRole(roomId)) return roleTimeSec(roomId);
-  return getRoom(roomId ?? DEFAULT_ROOM_ID)?.timeLimitSec ?? 0;
+export function sessionTimeLimitSec(s: Timed): number {
+  if (gameRole(s.roomId)) return roleTimeSec(s.roomId, s.extraTimePct);
+  return roomTimeSec(s.roomId ?? DEFAULT_ROOM_ID, s.extraTimePct);
 }
 
 /** Stanze della partita nell'ordine del suo gioco (Session.roomId). */
@@ -53,6 +57,7 @@ export function parsePuzzleIds(rs: { puzzleIds: string }): string[] {
 }
 
 type PauseState = Pick<Session, "pausedAt" | "pauseUsedSec">;
+type Clock = PauseState & Pick<Session, "extraTimePct">;
 
 /** Millisecondi di pausa usati finora; la pausa in corso conta solo fino a esaurimento del budget. */
 export function pauseUsedMs(s: PauseState, now = new Date()): number {
@@ -70,9 +75,8 @@ export function isPaused(s: PauseState, now = new Date()): boolean {
 }
 
 /** Secondi rimasti nella stanza, escluse le pause dopo la sua apertura. */
-export function roomRemainingSec(rs: RoomState, s: PauseState, now = new Date()): number {
-  const room = getRoom(rs.roomId);
-  const limit = room?.timeLimitSec ?? 0;
+export function roomRemainingSec(rs: RoomState, s: Clock, now = new Date()): number {
+  const limit = roomTimeSec(rs.roomId, s.extraTimePct);
   if (rs.status === "solved" || rs.status === "timeout") return 0;
   if (!rs.startedAt) return limit;
   const paused = pauseUsedMs(s, now) - rs.pauseAtStartSec * 1000;
@@ -81,14 +85,14 @@ export function roomRemainingSec(rs: RoomState, s: PauseState, now = new Date())
 }
 
 /** Secondi da mostrare al client: il minore tra tempo della stanza e tempo massimo residuo della partita. */
-export function shownRemainingSec(rs: RoomState, s: PauseState & Pick<Session, "roomId" | "startedAt">, now = new Date()): number {
-  const gameLeft = Math.ceil((s.startedAt!.getTime() + roleMaxSec(s.roomId) * 1000 - now.getTime()) / 1000);
+export function shownRemainingSec(rs: RoomState, s: Clock & Pick<Session, "roomId" | "startedAt">, now = new Date()): number {
+  const gameLeft = Math.ceil((s.startedAt!.getTime() + roleMaxSec(s.roomId, s.extraTimePct) * 1000 - now.getTime()) / 1000);
   return Math.max(0, Math.min(roomRemainingSec(rs, s, now), gameLeft));
 }
 
 /** Momento in cui scade la stanza, con le pause usate finora (valido se è già scaduta o non è in pausa). */
-function roomExpiry(rs: RoomState, s: PauseState, now: Date): Date {
-  const limit = getRoom(rs.roomId)?.timeLimitSec ?? 0;
+function roomExpiry(rs: RoomState, s: Clock, now: Date): Date {
+  const limit = roomTimeSec(rs.roomId, s.extraTimePct);
   const paused = pauseUsedMs(s, now) - rs.pauseAtStartSec * 1000;
   return new Date(rs.startedAt!.getTime() + limit * 1000 + paused);
 }
@@ -206,7 +210,7 @@ export async function refreshGame(db: Db, session: Session, now = new Date()): P
   s = await finishIfAllClosed(db, s, rooms);
 
   // Tempo massimo della partita superato (es. stanze sbloccate e mai aperte)
-  const deadline = s.startedAt!.getTime() + roleMaxSec(s.roomId) * 1000;
+  const deadline = s.startedAt!.getTime() + roleMaxSec(s.roomId, s.extraTimePct) * 1000;
   if (!s.finishedAt && now.getTime() > deadline) {
     const at = new Date(deadline);
     await db.roomState.updateMany({ where: { sessionId: s.id, status: "playing" }, data: { status: "timeout", finishedAt: at } });

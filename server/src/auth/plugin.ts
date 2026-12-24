@@ -59,6 +59,11 @@ async function verifyRole(request: FastifyRequest, role: Role): Promise<string> 
   return sub;
 }
 
+/** Email di chi ha fatto l'accesso all'area azienda, da scrivere nelle decisioni e nel registro. Unico punto da cambiare con più utenti per azienda. */
+export async function actorOf(request: FastifyRequest): Promise<string> {
+  return (await prisma.company.findUniqueOrThrow({ where: { id: request.companyId }, select: { email: true } })).email;
+}
+
 export async function registerAuth(app: FastifyInstance) {
   await app.register(jwt, { secret: config.jwtSecret, sign: { expiresIn: "12h" } });
   app.decorateRequest("companyId", "");

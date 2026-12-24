@@ -114,7 +114,7 @@ Proposta del team backend del 17/12/2026: **da confermare con il frontend** (reg
 
 ## Aggiunte della versione 4 (24/12/2026, via dell'utente a tutta la lista del backlog)
 
-Valgono dall'informativa `2026-12-25-v5`.
+Spiegate dall'informativa `2026-12-25-v5`. Non sono misure del gioco: richieste, registro e decisione valgono anche per le partite con un consenso precedente, perché tutelano il candidato.
 
 | Dato | Chi lo fornisce | Scopo | Conservazione |
 | --- | --- | --- | --- |
@@ -122,3 +122,5 @@ Valgono dall'informativa `2026-12-25-v5`.
 | Richieste del candidato (`CandidateRequest`): tipo (revisione, cancellazione), data, stato, data di chiusura. Nessun testo libero | il candidato | esercitare i diritti scritti nell'informativa. Cancella una persona, non il sistema | come la partita |
 | Registro degli accessi (`AccessLog`): chi (email), quale candidato, azione, data | scritto dal server | sapere chi ha visto o usato i dati di un candidato | 180 giorni, o prima se il candidato si cancella |
 | Tempo in più dell'invito: 0, 25 o 50% | l'azienda | dare più tempo a chi lo chiede. **Il motivo non si chiede e non si salva** | come l'invito |
+| Posizione aperta (`Position`): titolo, gioco, ultimo giorno per gli inviti, stato; a quale posizione è collegato un invito | l'azienda | tenere insieme i candidati della stessa selezione | finché esiste l'azienda o finché non la cancella; il collegamento, come l'invito |
+| Colleghi dell'azienda (`CompanyMember`): email, ruolo (selezionatore o sola lettura), account collegato, date di invito e ingresso; del link d'invito solo l'hash | chi gestisce l'azienda | dare accesso a più persone, ognuna con i suoi permessi, e sapere nel registro chi ha fatto che cosa | finché non viene tolto dal team, elimina il suo account o si cancella l'azienda; gli inviti non accettati si cancellano 30 giorni dopo la scadenza |

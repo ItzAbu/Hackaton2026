@@ -1,7 +1,7 @@
 // Portale del candidato con account (/api/candidate): inviti e recensione. Vedi docs/api-sito.md
 import type { FastifyInstance } from "fastify";
 import { createHash } from "node:crypto";
-import type { Candidate, Company, Session } from "@prisma/client";
+import type { Candidate, CandidateAccount, CandidateRequest, Company, Session } from "@prisma/client";
 import { z } from "zod";
 import { isClosed } from "../auth/password.js";
 import { prisma } from "../db/client.js";
@@ -9,11 +9,12 @@ import { AppError, parse } from "../middleware/errors.js";
 import { isValidInviteToken, portalLimit } from "../middleware/rate-limit.js";
 import { ROLES, gameRole, getRoom, roleRoomIds } from "../rooms/catalog.js";
 import { isLegacySession } from "../services/game.js";
+import { byNewest, openRequest, requestBody, requestView } from "../services/requests.js";
 import { candidateStatus, closeExpiredSessions } from "../services/session.js";
 import { gameOf } from "./play.js";
 import { reviewBody, reviewView } from "./review-shared.js";
 
-type Row = Candidate & { company: Company; session: Session | null };
+type Row = Candidate & { company: Company; session: Session | null; requests: CandidateRequest[] };
 type PortalStatus = "invited" | "consented" | "in_progress" | "completed" | "expired" | "company_closed";
 
 // Mappatura dagli stati interni (candidateStatus) a quelli del portale:
@@ -54,6 +55,7 @@ function inviteView(c: Row, session: Session | null) {
     expiresAt: c.inviteExpiresAt.toISOString(),
     finishedAt: session?.finishedAt?.toISOString() ?? null,
     playUrl: playable ? `/play/${c.inviteToken}` : null,
+    requests: c.requests.map(requestView),
   };
 }
 
@@ -64,7 +66,13 @@ async function withClosedSessions(rows: Row[]): Promise<Array<[Row, Session | nu
 }
 
 const claimBody = z.object({ link: z.string().trim().min(1).max(500) });
-const include = { company: true, session: true } as const;
+const include = { company: true, session: true, requests: byNewest } as const;
+
+/** Inviti dell'account: riscattati col link o abbinati per email verificata.
+ *  Email salvate sempre in minuscolo, account e inviti (create nel portale aziende): basta l'indice, senza lower() */
+const ownInvites = (account: CandidateAccount) => ({
+  OR: [{ accountId: account.id }, ...(account.emailVerifiedAt ? [{ email: account.email, accountId: null }] : [])],
+});
 
 export async function portalRoutes(app: FastifyInstance) {
   const auth = { preHandler: app.authenticateCandidate, config: { rateLimit: portalLimit } };
@@ -77,11 +85,19 @@ export async function portalRoutes(app: FastifyInstance) {
 
   app.get("/invites", auth, async (request) => {
     const account = await loadAccount(request.candidateAccountId);
-    // Email salvate sempre in minuscolo, account e inviti (create nel portale aziende): basta l'indice, senza lower()
-    const byEmail = account.emailVerifiedAt ? [{ email: account.email, accountId: null }] : [];
-    const rows = await prisma.candidate.findMany({ where: { OR: [{ accountId: account.id }, ...byEmail] }, include, orderBy: { createdAt: "desc" } });
+    const rows = await prisma.candidate.findMany({ where: ownInvites(account), include, orderBy: { createdAt: "desc" } });
     const invites = (await withClosedSessions(rows)).map(([c, s]) => inviteView(c, s));
     return { invites };
+  });
+
+  app.post("/invites/:id/requests", auth, async (request, reply) => {
+    const { kind } = parse(requestBody, request.body);
+    const account = await loadAccount(request.candidateAccountId);
+    const c = await prisma.candidate.findFirst({ where: { id: (request.params as { id: string }).id, ...ownInvites(account) }, include });
+    if (!c) throw new AppError(404, "not_found", "Invito non trovato");
+    const [[, session]] = await withClosedSessions([c]);
+    const res = await openRequest(c, session, kind);
+    return reply.status(res.created ? 201 : 200).send({ request: res.request });
   });
 
   app.post("/invites/claim", auth, async (request) => {

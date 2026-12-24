@@ -39,9 +39,11 @@ import {
   pauseUsedMs,
   refreshGame,
   roleRooms,
+  roomTimeSec,
   shownRemainingSec,
   sortRooms,
 } from "../services/game.js";
+import { byNewest, openRequest, requestBody, requestView } from "../services/requests.js";
 import { candidateStatus, closeIfTimedOut, durationSec, loadInvite, type LoadedInvite } from "../services/session.js";
 import { DEMO_COMPANY_NAME, DEMO_DOMAIN } from "./demo.js";
 
@@ -128,10 +130,10 @@ function requirePlaying(rs: RoomState) {
   if (rs.status !== "playing") throw new AppError(409, "conflict", "Stanza non ancora aperta");
 }
 
-function roomSummaries(rooms: RoomState[], roleId: string) {
+function roomSummaries(rooms: RoomState[], roleId: string, extraTimePct: number) {
   return roleRoomIds(roleId).map((id, i) => {
     const rs = rooms.find((r) => r.roomId === id);
-    return { ...roomSummaryBase(getRoom(id)!), status: rs?.status ?? (i === 0 ? "available" : "locked") };
+    return { ...roomSummaryBase(getRoom(id)!), timeLimitSec: roomTimeSec(id, extraTimePct), status: rs?.status ?? (i === 0 ? "available" : "locked") };
   });
 }
 
@@ -149,7 +151,7 @@ export async function playRoutes(app: FastifyInstance) {
     const status = candidateStatus(candidate, session);
     // a partita iniziata vale il gioco salvato (le demo già avviate restano sulle stanze di prima)
     const gameId = session?.startedAt && !isLegacySession(session) ? session.roomId : gameOf(candidate);
-    const rooms = roomSummaries(ctx.rooms, gameId);
+    const rooms = roomSummaries(ctx.rooms, gameId, candidate.extraTimePct);
     return {
       candidateName: candidate.name,
       companyName: candidate.email.endsWith(DEMO_DOMAIN) ? DEMO_COMPANY_NAME : candidate.company.name,
@@ -212,10 +214,17 @@ export async function playRoutes(app: FastifyInstance) {
       const sessionId = session.id;
       await prisma.$transaction(async (tx) => {
         // Le sessioni con consenso dato prima della v2 (roomId dev-1) passano alle stanze del gioco del candidato
+        // Il link deve essere ancora quello: un rinnovo nel frattempo lo ha spento. La scrittura (a vuoto) tiene fermo
+        // l'invito: il tempo in più copiato qui è quello che l'azienda vede, anche se lo cambia in questo momento
+        const [invite] = await tx.candidate.updateManyAndReturn({
+          where: { id: ctx.candidate.id, inviteToken: token },
+          data: { inviteToken: token },
+          select: { extraTimePct: true },
+        });
+        if (!invite) return;
         const r = await tx.session.updateMany({
-          // il link deve essere ancora quello: un rinnovo nel frattempo lo ha spento
-          where: { id: sessionId, startedAt: null, candidate: { is: { inviteToken: token } } },
-          data: { startedAt: new Date(), language, roomId: gameId },
+          where: { id: sessionId, startedAt: null },
+          data: { startedAt: new Date(), language, roomId: gameId, extraTimePct: invite.extraTimePct },
         });
         if (r.count === 1) {
           await tx.puzzleState.deleteMany({ where: { sessionId } });
@@ -257,14 +266,17 @@ export async function playRoutes(app: FastifyInstance) {
     }
     const puzzleIds = parsePuzzleIds(rs);
     const states = await prisma.puzzleState.findMany({ where: { sessionId: session.id, puzzleId: { in: puzzleIds } } });
-    const view = toPublicRoom(room, {
-      puzzleIds,
-      language: session.language,
-      states,
-      remainingSec: shownRemainingSec(rs, session),
-      paused: isPaused(session),
-      pauseLeftSec: pauseLeftSec(session),
-    });
+    const view = {
+      ...toPublicRoom(room, {
+        puzzleIds,
+        language: session.language,
+        states,
+        remainingSec: shownRemainingSec(rs, session),
+        paused: isPaused(session),
+        pauseLeftSec: pauseLeftSec(session),
+      }),
+      timeLimitSec: roomTimeSec(roomId, session.extraTimePct),
+    };
     return hasEnglish(room.game) ? { ...view, en: englishRoom(view) } : view;
   });
 
@@ -420,6 +432,18 @@ export async function playRoutes(app: FastifyInstance) {
     return reply.status(204).send();
   });
 
+  app.get("/:token/requests", cfg, async (request) => {
+    const { candidate } = await load((request.params as { token: string }).token);
+    return { requests: (await prisma.candidateRequest.findMany({ where: { candidateId: candidate.id }, ...byNewest })).map(requestView) };
+  });
+
+  app.post("/:token/requests", cfg, async (request, reply) => {
+    const { kind } = parse(requestBody, request.body);
+    const { candidate, session } = await load((request.params as { token: string }).token);
+    const res = await openRequest(candidate, session, kind);
+    return reply.status(res.created ? 201 : 200).send({ request: res.request });
+  });
+
   app.post("/:token/finish", cfg, async (request) => {
     const { token } = request.params as { token: string };
     const ctx = await load(token);
@@ -459,7 +483,7 @@ export async function playRoutes(app: FastifyInstance) {
         `Grazie ${firstName}! Hai risolto ${solvedCount} ${solvedCount === 1 ? "enigma" : "enigmi"} su ${total} ` +
         `in ${roomsSolved} ${roomsSolved === 1 ? "stanza" : "stanze"} su ${roomsTotal}. ` +
         `${ctx.candidate.email.endsWith(DEMO_DOMAIN) ? DEMO_COMPANY_NAME : ctx.candidate.company.name} riceve il risultato e decide una persona. ` +
-        "Per spiegazioni, revisione o cancellazione scrivi a chi ti ha mandato l'invito.",
+        "Per spiegazioni scrivi a chi ti ha mandato l'invito.",
     };
   });
 }

@@ -402,3 +402,27 @@ Tutte le rotte `/candidates/...` richiedono l'accesso azienda e rispondono `404 
 GET `/play/:token/report` → `200 { role, timeLimitSec, durationSec, rooms, puzzles, score: { total, max, bySkill } }`, con `rooms` e `score` come nel dettaglio per l'azienda e `puzzles: [{ puzzleId, roomId, solvedAt, points, maxPoints }]`. Mai testi degli enigmi, soluzioni, risposte o aiuti.
 - Solo per una partita demo **conclusa**: email `@demo.invalid` **e** azienda della demo. In ogni altro caso `404 not_found`: il candidato di un invito vero non vede mai il risultato.
 - Stessi limiti di richieste delle altre letture `/play`.
+
+## Posizioni (25/12/2026)
+`Position = { id, title, role, customGameId, customGameName, closesAt, status: "open" | "closed", createdAt, counts: { invited, completed } }`. `closesAt` è un giorno (`"2027-01-31"`, ora italiana) o `null`.
+- GET `/company/positions` → `{ positions }`, prima le aperte. POST `{ title, role?, customGameId?, closesAt? }` → `201 { position }`; gioco come in `POST /candidates`. PATCH `/company/positions/:id` `{ title?, closesAt?, status? }` → `200`. Il gioco non si cambia: i candidati devono fare la stessa prova. DELETE → `204`: i candidati restano, senza posizione. `404` per un'altra azienda; titolo 1-80 caratteri; al massimo 200 posizioni aperte (`409`).
+- `positionId?` in POST `/candidates`: gioco e ruolo vengono dalla posizione (se indicati e diversi, `400`). L'invito scade al più tardi alla fine di `closesAt`. Posizione chiusa o con `closesAt` passato: `409 conflict`, anche per il rinnovo.
+- `position: { id, title } | null` nell'elenco e nel dettaglio (dentro `candidate`).
+
+## Numeri per stanza nei report (25/12/2026)
+GET `/company/reports`: ogni gioco ha `rooms: [{ roomId, level, title, opened, solved, medianSec }]`, dove `opened` conta le prove concluse che hanno aperto la stanza e `medianSec` è il tempo mediano di chi l'ha superata. Con meno di 5 prove concluse che l'hanno aperta: `solved` e `medianSec` sono `null`. Le prove con tempo in più non entrano in `medianSec`.
+
+## Team dell'azienda (25/12/2026)
+Ruoli: `owner` (l'account dell'azienda), `recruiter`, `viewer`. Ogni account appartiene al massimo a un'azienda. I permessi li applica il server su **ogni** richiesta, leggendo il ruolo dal database: chi viene tolto perde l'accesso subito.
+| Permesso | owner | recruiter | viewer |
+| --- | --- | --- | --- |
+| leggere candidati, giochi, report | sì | sì | sì |
+| inviti, decisioni, richieste, posizioni, giochi, stanze, IA | sì | sì | no |
+| team, dati e password dell'azienda, piano, recensione, cancellare un candidato | sì | no | no |
+
+- Chi non ha il permesso riceve `403 forbidden`. Una rotta nuova senza regola è vietata a `viewer`, non permessa. Il link d'invito e il QR code (con cui si può giocare) non si danno a `viewer`: `inviteUrl` è `null`.
+- GET `/auth/me` ha anche `member: { email, role }`. GET `/company/members` → `{ members: [{ id, email, role, status: "invited" | "active", invitedAt, joinedAt, inviteExpiresAt }] }`, per tutti i ruoli.
+- Solo `owner`: POST `/company/members` `{ email, role }` → `201 { member, inviteUrl, emailSent }` (link valido 7 giorni, mostrato solo qui; `409` se già nel team o è l'email dell'azienda; al massimo 50). POST `/company/members/:id/renew` → come la creazione. PATCH `/company/members/:id` `{ role }`. DELETE → `204`.
+- Link: `/candidate/team?token=...`. POST `/candidate/team/preview` `{ token }` → `{ companyName, role, email }`. POST `/candidate/team/accept` `{ token }` → `200 { token }` (accesso azienda). Servono l'accesso con l'account utente e la stessa email dell'invito (`403` altrimenti); `409` se l'account è già in un'azienda; `404` token sconosciuto, `410 invite_expired` scaduto o già usato. Il token viaggia solo nel corpo della richiesta, mai nei log.
+- `POST /login` e `POST /candidate/company/session` aprono l'azienda anche ai membri attivi. Il token azienda di un membro smette di valere se cambia la **sua** password, se è tolto o se l'azienda è chiusa.
+- L'attore di decisioni e registro è l'email del membro. Un membro può lasciare il team: DELETE `/candidate/team` → `204`.

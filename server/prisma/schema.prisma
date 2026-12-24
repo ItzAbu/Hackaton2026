@@ -73,8 +73,13 @@ model Candidate {
   customGameId    String?
   customGame      CustomGame? @relation(fields: [customGameId], references: [id], onDelete: SetNull)
   gameId          String?
+  // Tempo in più dato dall'azienda: 0, 25 o 50 (%). Il motivo non si chiede e non si salva
+  extraTimePct    Int      @default(0)
   createdAt       DateTime @default(now())
   session         Session?
+  decision        Decision?
+  requests        CandidateRequest[]
+  accessLog       AccessLog[]
   // Account del candidato a cui è collegato l'invito (riscattato col link o abbinato per email verificata)
   accountId       String?
   account         CandidateAccount? @relation(fields: [accountId], references: [id], onDelete: SetNull)
@@ -83,6 +88,42 @@ model Candidate {
   @@index([email])
   @@index([accountId])
   @@index([customGameId])
+}
+
+// Decisione dell'azienda sul candidato, presa da una persona: il sistema non propone mai un esito.
+model Decision {
+  candidateId String    @id
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  outcome     String // "advance" | "hold" | "stop"
+  reason      String
+  decidedBy   String // email
+  decidedAt   DateTime
+}
+
+// Richiesta del candidato (services/requests.ts), senza testo libero. open: true finché è aperta, poi null:
+// i null non contano nell'indice unico, quindi ce n'è al massimo una aperta per tipo e quante si vuole chiuse.
+model CandidateRequest {
+  id          String    @id @default(cuid())
+  candidateId String
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  kind        String // "review" | "deletion"
+  open        Boolean?  @default(true)
+  createdAt   DateTime  @default(now())
+  closedAt    DateTime?
+
+  @@unique([candidateId, kind, open])
+}
+
+// Chi ha visto o usato i dati di un candidato (services/access-log.ts). Si cancella dopo retentionDays.
+model AccessLog {
+  id          String    @id @default(cuid())
+  candidateId String
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  actor       String // email
+  action      String
+  at          DateTime  @default(now())
+
+  @@index([candidateId, at])
 }
 
 // Gioco composto dall'azienda: elenco ordinato di stanze del catalogo, tutte dello stesso ruolo.
@@ -137,6 +178,8 @@ model Session {
   pausedAt       DateTime?
   pauseUsedSec   Int           @default(0)
   pauseCount     Int           @default(0)
+  // Copiato dall'invito all'avvio: vale per tutta la partita
+  extraTimePct   Int           @default(0)
   rooms          RoomState[]
   puzzles        PuzzleState[]
   answers        Answer[]

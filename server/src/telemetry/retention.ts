@@ -15,8 +15,8 @@ const FALLBACK_LIMIT_SEC = 24 * 60 * 60;
  *  c) con sessione avviata e mai chiusa (finishedAt null) il cui startedAt è più vecchio di
  *     retentionDays + limite di tempo della stanza (la sessione non può più essere in corso);
  *  d) della demo pubblica, creati da più di 24 ore (da più di 2 ore quando si raggiunge il tetto: routes/demo.ts).
- * Cancella anche le righe DeletedInvite e le richieste azienda rifiutate più vecchie di retentionDays
- * e i contatori del rate limit scaduti.
+ * Cancella anche le righe DeletedInvite, il registro degli accessi e le richieste azienda rifiutate più vecchi
+ * di retentionDays e i contatori del rate limit scaduti.
  * Restituisce solo il totale dei candidati cancellati.
  */
 export async function purgeExpired(db: Db, now = new Date()): Promise<number> {
@@ -35,12 +35,12 @@ export async function purgeExpired(db: Db, now = new Date()): Promise<number> {
 
   const open = await db.session.findMany({
     where: { finishedAt: null, startedAt: { lt: cutoff } },
-    select: { candidateId: true, roomId: true, startedAt: true },
+    select: { candidateId: true, roomId: true, startedAt: true, extraTimePct: true },
   });
   const abandonedIds = open
     .filter((s) => {
-      // Partite v2: tempi delle 5 stanze più il budget di pausa
-      const limitSec = sessionMaxSec(s.roomId) ?? FALLBACK_LIMIT_SEC;
+      // Partite v2: tempi delle stanze (con il tempo in più) più il budget di pausa
+      const limitSec = sessionMaxSec(s) ?? FALLBACK_LIMIT_SEC;
       return s.startedAt!.getTime() < cutoff.getTime() - limitSec * 1000;
     })
     .map((s) => s.candidateId);
@@ -51,6 +51,7 @@ export async function purgeExpired(db: Db, now = new Date()): Promise<number> {
   const demo = await purgeDemo(db, new Date(now.getTime() - DAY_MS));
 
   await db.deletedInvite.deleteMany({ where: { deletedAt: { lt: cutoff } } });
+  await db.accessLog.deleteMany({ where: { at: { lt: cutoff } } });
   await db.companyRequest.deleteMany({ where: { status: "rejected", reviewedAt: { lt: cutoff } } });
   await db.rateLimitHit.deleteMany({ where: { resetAt: { lt: now } } });
   return finished.count + neverStarted.count + abandoned.count + demo;

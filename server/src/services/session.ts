@@ -7,7 +7,7 @@ import { AppError } from "../middleware/errors.js";
 import { isValidInviteToken } from "../middleware/rate-limit.js";
 import { getRoom } from "../rooms/catalog.js";
 import type { Room } from "../rooms/types.js";
-import { isLegacySession, refreshGame } from "./game.js";
+import { isLegacySession, refreshGame, roomTimeSec } from "./game.js";
 
 export type CandidateStatus = "invited" | "consented" | "playing" | "finished" | "expired";
 
@@ -19,9 +19,10 @@ export function candidateStatus(_candidate: unknown, session: Session | null): C
 }
 
 export function remainingSec(session: Session, room: Room, now = new Date()): number {
-  if (!session.startedAt) return room.timeLimitSec;
+  const limit = roomTimeSec(room.id, session.extraTimePct);
+  if (!session.startedAt) return limit;
   if (session.finishedAt) return 0;
-  const left = room.timeLimitSec - (now.getTime() - session.startedAt.getTime()) / 1000;
+  const left = limit - (now.getTime() - session.startedAt.getTime()) / 1000;
   return Math.max(0, Math.ceil(left));
 }
 
@@ -32,7 +33,7 @@ export async function closeIfTimedOut(db: Db, session: Session, now = new Date()
   if (!isLegacySession(session)) return (await refreshGame(db, session, now)).session;
   const room = getRoom(session.roomId);
   if (!room) return session;
-  const deadline = session.startedAt.getTime() + room.timeLimitSec * 1000;
+  const deadline = session.startedAt.getTime() + roomTimeSec(room.id, session.extraTimePct) * 1000;
   if (now.getTime() <= deadline) return session;
   const result = await db.session.updateMany({
     where: { id: session.id, finishedAt: null },
@@ -63,7 +64,7 @@ export async function closeExpiredSessions(
     }
     const room = getRoom(s.roomId);
     if (!room) continue;
-    const deadline = s.startedAt.getTime() + room.timeLimitSec * 1000;
+    const deadline = s.startedAt.getTime() + roomTimeSec(room.id, s.extraTimePct) * 1000;
     if (now.getTime() <= deadline) continue;
     const finishedAt = new Date(deadline);
     ops.push(client.session.updateMany({ where: { id: s.id, finishedAt: null }, data: { finishedAt, endReason: "timeout" } }));
