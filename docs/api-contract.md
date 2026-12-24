@@ -437,3 +437,10 @@ Ruoli: `owner` (l'account dell'azienda), `recruiter`, `viewer`. Ogni account app
 - Link: `/candidate/team?token=...`. POST `/candidate/team/preview` `{ token }` → `{ companyName, role, email }`. POST `/candidate/team/accept` `{ token }` → `200 { token }` (accesso azienda). Servono l'accesso con l'account utente e la stessa email dell'invito (`403` altrimenti); `409` se l'account è già in un'azienda; `404` token sconosciuto, `410 invite_expired` scaduto o già usato. Il token viaggia solo nel corpo della richiesta, mai nei log.
 - `POST /login` e `POST /candidate/company/session` aprono l'azienda anche ai membri attivi. Il token azienda di un membro smette di valere se cambia la **sua** password, se è tolto o se l'azienda è chiusa.
 - L'attore di decisioni e registro è l'email del membro. Un membro può lasciare il team: DELETE `/candidate/team` → `204`.
+
+## Giochi completi in inglese (25/12/2026)
+- Stesso meccanismo della demo: accanto all'italiano, `GET /play/:token`, `GET` della stanza e aiuti danno `en` (dizionario con chiave il testo italiano). Id, ordine dei dati, soluzioni e punteggio non cambiano. La lingua la sceglie il candidato.
+- I dizionari stanno in `server/src/rooms/role-<ruolo>/en.ts`, solo sul server: `export const EN: Record<string, string>`. Contengono anche gli aiuti, quindi mai nel web.
+- Vale per i giochi standard e composti di sole stanze nostre di `elettricista`, `sviluppatore`, `sistemista`. Se anche una sola stanza del gioco non ha l'inglese (stanze scritte dall'azienda), `en` non c'è per tutta la partita.
+- **Spento** con `ENGLISH_GAMES` assente: si accende con `ENGLISH_GAMES=1` solo dopo che una persona del mestiere ha riletto i termini. Le demo in inglese restano sempre accese.
+- Consenso in inglese: `consent.en` con il testo tradotto e la stessa `version`; si salva la versione, come oggi. La traduzione segue `CONSENT_VERSION`: un test fallisce se cambia il testo italiano e non quello inglese.
