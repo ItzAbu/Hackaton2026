@@ -45,6 +45,8 @@ const BYOK_ROUTERS = [
 export const config = {
   isProduction,
   trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
+  // Header con l'IP del visitatore. Solo se l'hosting lo riscrive sempre: altrimenti chiunque si inventa l'IP (docs/deploy.md)
+  clientIpHeader: (process.env.CLIENT_IP_HEADER ?? "").trim().toLowerCase(),
   port: Number(process.env.PORT ?? 3000),
   jwtSecret: required("JWT_SECRET"),
   webUrl: process.env.WEB_URL ?? "http://localhost:5173",

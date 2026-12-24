@@ -4,6 +4,7 @@ import {
   AgenticError,
   MAX_LIMITS,
   type AgentDef,
+  type BridgeSession,
   type ChatMessage,
   type ConfirmRequest,
   type LlmRequest,
@@ -289,6 +290,76 @@ describe("runNetwork", () => {
     const t = setup(a, { a: relay(["loop_b"]), b: relay(["loop_a"]) }, {}, [a, b]);
     expect(await t.run()).toContain("COMPOSITION_CYCLE");
     expect(t.errors()).toEqual(["COMPOSITION_CYCLE"]);
+  });
+
+  const bridged = (name: string, tools: AgentDef[], extra = {}) =>
+    net(name, tools, { origin: PEER, bridge: { url: `${PEER}/bridge.html`, actions: ["get_tours", "get_prices"] }, ...extra });
+  const website = (name: string, toolbox = name) => ({ name, toolbox }) as AgentDef;
+  const session = () => ({
+    actions: ["get_tours", "get_prices"].map((name) => ({ name, parameters: { type: "object" as const, additionalProperties: false } })),
+    execute: vi.fn<BridgeSession["execute"]>(async (name) => `dati di ${name}`),
+    close: vi.fn(),
+  });
+
+  it("ponte: ogni agente ha solo le letture che elenca, un'apertura per risposta, poi si chiude", async () => {
+    const tours = bridged("tours", [
+      agent("front", "helper", "website_get_tours", "website_book", "website_ghost", "coded"),
+      agent("helper", "prices"),
+      website("website_get_tours"),
+      website("prices", "website_get_prices"),
+      website("website_book"),
+      website("coded", "altro"),
+    ]);
+    const s = session();
+    const openBridge = vi.fn(async () => s);
+    const script = { guide: relay(["tours"]), front: relay(["helper"], ["website_get_tours", {}]), helper: relay(["prices", {}]) };
+    const t = setup(net("n", [agent("guide")]), script, { openBridge, connected: [tours] });
+    expect(await t.run()).toBe("dati di get_prices|dati di get_tours");
+    expect(t.offered("front")).toEqual(["helper", "website_get_tours"]);
+    expect(t.offered("helper")).toEqual(["prices"]);
+    expect(t.trace).toContainEqual({ type: "tool", name: "prices", kind: "bridge", target: `${PEER}/bridge.html` });
+    expect(openBridge).toHaveBeenCalledTimes(1);
+    expect(s.close).toHaveBeenCalledTimes(1);
+    // Il front man di un altro sito riceve la domanda così com'è
+    expect(t.requests.find((r) => r.agent === "front")!.messages[1].content).toBe("q");
+  });
+
+  it("ponte: senza voci toolbox tutte le letture a ogni agente; ogni chiamata conta per il sito", async () => {
+    const s = session();
+    const read: [string, unknown] = ["website_get_tours", {}];
+    const t = setup(bridged("old", [agent("x")]), { x: relay(read, read, read) }, { openBridge: async () => s });
+    expect(await t.run()).toMatch(/^dati di get_tours\|dati di get_tours\|.*BUDGET_EXCEEDED/);
+    expect(t.offered("x")).toEqual(["website_get_tours", "website_get_prices"]);
+    expect(s.execute).toHaveBeenCalledTimes(2);
+  });
+
+  it("la nostra rete non riceve mai strumenti dal ponte", async () => {
+    const openBridge = vi.fn(async () => session());
+    const home = bridged("n", [agent("guide", "website_get_tours"), website("website_get_tours")], { origin: SELF });
+    const old = bridged("n", [agent("guide")], { origin: SELF });
+    for (const ours of [home, old]) {
+      const t = setup(ours, { guide: () => say("ok") }, { openBridge, connected: [bridged("tours", [agent("front")])] });
+      await t.run();
+      expect(t.offered("guide")).toEqual(["tours"]);
+    }
+    expect(openBridge).not.toHaveBeenCalled();
+  });
+
+  it("ponte che non si apre: errore nella traccia e risposta senza quegli strumenti", async () => {
+    const openBridge = vi.fn(async () => Promise.reject(new AgenticError("CAPABILITY_UNAVAILABLE", "chiuso")));
+    const t = setup(bridged("old", [agent("x", "y"), agent("y")]), { x: relay(["y"]), y: () => say("so solo questo") }, { openBridge });
+    expect(await t.run()).toBe("so solo questo");
+    expect(t.offered("y")).toEqual([]);
+    expect(t.errors()).toEqual(["CAPABILITY_UNAVAILABLE"]);
+    expect(openBridge).toHaveBeenCalledTimes(1);
+  });
+
+  it("link slot con callers di un'altra forma: non offerto", async () => {
+    const root = net("n", [agent("guide", "slot")], { links: { slot: `${PEER}/x` } });
+    root.def.link_slots = { slot: { callers: "guide" as unknown as string[] } };
+    const t = setup(root, { guide: () => say("ok") });
+    await t.run();
+    expect(t.offered("guide")).toEqual([]);
   });
 
   const chain = (n: number, origin = (i: number) => `https://s${i}.example`) =>

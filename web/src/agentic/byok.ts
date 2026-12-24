@@ -7,12 +7,13 @@ export interface ByokSettings {
   key: string;
 }
 
-// Stesso elenco predefinito del server (AGENTIC_BYOK_ROUTERS)
-export const BYOK_ROUTERS = [
-  { label: "Otari (UE)", url: "https://eu.api.otari.ai/api/v1" },
-  { label: "Otari", url: "https://api.otari.ai/api/v1" },
-  { label: "OpenAI", url: "https://api.openai.com/v1" },
-  { label: "OpenRouter", url: "https://openrouter.ai/api/v1" },
+// Stesso elenco predefinito del server (AGENTIC_BYOK_ROUTERS). model: proposto, si può cambiare.
+// prefix: inizio della chiave che riconosce il servizio; "otk_v1_eu_" prima di "otk_"
+export const BYOK_ROUTERS: { label: string; url: string; model?: string; prefix?: string }[] = [
+  { label: "Otari (UE)", url: "https://eu.api.otari.ai/api/v1", model: "alibaba/qwen3.8-flash", prefix: "otk_v1_eu_" },
+  { label: "Otari", url: "https://api.otari.ai/api/v1", model: "alibaba/qwen3.8-flash", prefix: "otk_" },
+  { label: "OpenAI", url: "https://api.openai.com/v1", model: "gpt-4.1-mini" },
+  { label: "OpenRouter", url: "https://openrouter.ai/api/v1", model: "google/gemma-4-31b-it:free", prefix: "sk-or-" },
   { label: "Groq", url: "https://api.groq.com/openai/v1" },
   { label: "Google Gemini", url: "https://generativelanguage.googleapis.com/v1beta/openai" },
   { label: "Mistral", url: "https://api.mistral.ai/v1" },

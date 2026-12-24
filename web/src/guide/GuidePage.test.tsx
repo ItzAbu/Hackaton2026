@@ -4,11 +4,12 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { runNetwork } from "../agentic/engine";
 import { AgenticError } from "../agentic/types";
-import { GuideApp } from "./GuidePage";
+import { EXAMPLE_NETWORK, GuideApp } from "./GuidePage";
 import { TEXT } from "./i18n";
 
+const load = vi.hoisted(() => vi.fn());
 vi.mock("../agentic/peers", () => ({
-  createPeerLoader: () => ({}),
+  createPeerLoader: () => ({ load }),
   loadOwnNetwork: async () => ({
     manifest: { networks: [{ name: "guida", sample_queries: ["domanda del manifest"] }], llm_router: { available: true } },
     network: { name: "guida", url: "/guida", def: { tools: [{ name: "guide" }] } },
@@ -112,6 +113,17 @@ it("la guida riceve le risposte precedenti; Nuova conversazione le svuota", asyn
   expect(document.activeElement).toBe(box.querySelector("textarea"));
   await act(async () => button(sample).click());
   expect(sent).toEqual([[], [expect.objectContaining({ question: sample, answer: "risposta 1" })], []]);
+});
+
+it("la rete d'esempio si collega con un clic e risponde lei; gli strumenti del suo sito non sono agenti", async () => {
+  const tools = [{ name: "front" }, { name: "website_get", toolbox: "website_get" }];
+  load.mockResolvedValue({ name: "gara", url: EXAMPLE_NETWORK, origin: "https://gara.example", def: { tools, metadata: { sample_queries: ["Quando scade?"] } } });
+  await act(async () => root.render(<GuideApp />));
+  await act(async () => button(TEXT.it.exampleNetwork).click());
+  expect(load).toHaveBeenCalledWith(EXAMPLE_NETWORK);
+  expect(box.querySelector(".gd-status")!.textContent).toContain("garaUn agente nel tuo browser: front.");
+  expect(button("Quando scade?")).toBeDefined();
+  expect(button(TEXT.it.exampleNetwork)).toBeUndefined();
 });
 
 it("prima della prima domanda si legge che risponde un'IA", async () => {

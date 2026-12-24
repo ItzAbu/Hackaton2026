@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createLlmClient } from "./llm";
+import { BUDGET_EXHAUSTED, createLlmClient } from "./llm";
 import type { RouterChoice } from "./types";
 
 const KEY = "sk-segretissima";
@@ -68,6 +68,11 @@ describe("llm", () => {
     const error = await client(byok, fake(res)).complete({ messages }).catch((e) => e);
     expect(error.code).toBe(code);
     expect(error.message).not.toContain(KEY);
+  });
+
+  it("budget del sito finito: si riconosce dal messaggio, in ogni lingua", async () => {
+    const res = () => Response.json({ error: "budget_exhausted", message: "La guida ha finito" }, { status: 429 });
+    await expect(client({ kind: "default" }, fake(res)).complete({ messages })).rejects.toMatchObject({ code: "LLM_ERROR", message: BUDGET_EXHAUSTED });
   });
 
   it("errore di fetch: la chiave non esce", async () => {

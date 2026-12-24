@@ -1,10 +1,9 @@
 // Router predefinito (docs/agentic-web.md): chiave del sito, limiti per IP e budget giornaliero
 import { PassThrough } from "node:stream";
-import { normalizeIP } from "@fastify/rate-limit";
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from "fastify";
 import { config } from "../config.js";
 import { AppError, parse } from "../middleware/errors.js";
-import { ipLimit } from "../middleware/rate-limit.js";
+import { clientIp, ipLimit } from "../middleware/rate-limit.js";
 import { BODY_LIMIT, callUpstream, chatSchema, readJson } from "./upstream.js";
 
 const DAY = 86_400_000;
@@ -30,7 +29,7 @@ export const llmRoutes: FastifyPluginAsync = async (app) => {
   /** Prenota i token stimati prima di chiamare. Si correggono con quelli veri; se non si sanno resta la stima */
   const reserve = (req: FastifyRequest, body: { max_tokens: number }) => {
     const used = today();
-    const ip = normalizeIP(req.ip);
+    const ip = clientIp(req);
     const perIp = Number(process.env.AGENTIC_LLM_DAILY_TOKENS_PER_IP) || 200_000;
     const estimate = Math.ceil(Buffer.byteLength(JSON.stringify(body)) / 4) + body.max_tokens;
     const add = (tokens: number) => {

@@ -31,6 +31,12 @@ test("conferma e ricevuta mostrano indirizzo e identificativo", () => {
   expect(describeEvent({ type: "receipt", action: "create_game", requestId: "req-1", receipt: null })).toContain("req-1");
 });
 
+test("una lettura dal ponte di un altro sito non sembra il nostro catalogo", () => {
+  const e: TraceEvent = { type: "tool", name: "list_rooms", kind: "bridge", target: "https://x.test/b.html" };
+  expect(liveSteps([e], [])).toEqual(["Usa lo strumento list_rooms"]);
+  expect(describeEvent(e)).toBe("Legge i dati dell'altro sito con list_rooms (https://x.test/b.html)");
+});
+
 test("i passi dal vivo dicono chi fa cosa, col ruolo chiesto al catalogo", () => {
   const events: TraceEvent[] = [
     { type: "router", label: "router del sito" },

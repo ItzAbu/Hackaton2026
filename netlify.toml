@@ -29,12 +29,12 @@
   status = 200
 
 # Header di sicurezza delle pagine, uguali a quelli di server/src/app.ts (un test li confronta).
-# connect-src https:: la guida agentica (/guida) carica reti di altri siti dopo il consenso (docs/agentic-web.md).
+# connect-src e frame-src https:: la guida agentica (/guida) carica reti e ponti di altri siti dopo il consenso (docs/agentic-web.md).
 # Netlify li applica solo ai file del sito: le /api/* ricevono quelli del server.
 [[headers]]
   for = "/*"
   [headers.values]
-    Content-Security-Policy = "default-src 'self';script-src 'self';style-src 'self' 'unsafe-inline';img-src 'self' data: blob:;font-src 'self' data:;connect-src 'self' https:;worker-src 'self' blob:;object-src 'none';base-uri 'self';form-action 'self';frame-ancestors 'none'"
+    Content-Security-Policy = "default-src 'self';script-src 'self';style-src 'self' 'unsafe-inline';img-src 'self' data: blob:;font-src 'self' data:;connect-src 'self' https:;frame-src 'self' https:;worker-src 'self' blob:;object-src 'none';base-uri 'self';form-action 'self';frame-ancestors 'none'"
     Cross-Origin-Opener-Policy = "same-origin"
     Cross-Origin-Resource-Policy = "same-origin"
     Origin-Agent-Cluster = "?1"

@@ -97,5 +97,5 @@ Proposta del team backend del 17/12/2026: **da confermare con il frontend** (reg
 
 - Agli agenti, interni o di altri siti, non arriva nessun dato dei candidati: né nomi né punteggi né eventi.
 - La conversazione precedente non passa alle reti di altri siti: ricevono solo la richiesta che la guida scrive per loro. Il visitatore legge, prima della prima domanda, che risponde un'IA e può sbagliare.
-- Le reti di altri siti si caricano solo con il consenso del visitatore e girano nel suo browser; non ricevono la chiave né i dati privati della sessione.
+- Le reti di altri siti si caricano solo con il consenso del visitatore e girano nel suo browser; non ricevono la chiave né i dati privati della sessione. Se il sito offre dati agli agenti, dopo il consenso il browser apre una sua pagina nascosta: come in una visita normale, quel sito vede l'indirizzo IP e può usare i suoi cookie. A noi non arriva nulla di tutto questo.
 - Il catalogo pubblico delle stanze (MCP) dà solo titoli, livelli, tempi e competenze: mai domande, soluzioni o aiuti.

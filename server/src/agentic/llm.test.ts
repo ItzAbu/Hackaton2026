@@ -169,6 +169,19 @@ test("tetto di token al giorno per IP", async () => {
   }
 });
 
+test("CLIENT_IP_HEADER: ogni visitatore ha i suoi token anche dietro un proxy", async () => {
+  process.env.AGENTIC_LLM_DAILY_TOKENS_PER_IP = "1500";
+  config.clientIpHeader = "x-real-ip";
+  try {
+    answer = json({ choices: [], usage: { total_tokens: 1400 } });
+    const from = async (ip: string) => (await ask({}, { "x-real-ip": ip })).statusCode;
+    expect([await from("203.0.113.1"), await from("203.0.113.1"), await from("203.0.113.2")]).toEqual([200, 429, 200]);
+  } finally {
+    config.clientIpHeader = "";
+    delete process.env.AGENTIC_LLM_DAILY_TOKENS_PER_IP;
+  }
+});
+
 test("budget di richieste e limite per IP", async () => {
   config.agentic.dailyRequests = 1;
   expect((await ask()).statusCode).toBe(200);

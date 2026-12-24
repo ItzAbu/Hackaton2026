@@ -1,7 +1,7 @@
 // Manifest e reti dei siti (docs/agentic-web.md, "Manifest e reti esterne")
 import { readText } from "./mcp";
 import { AgenticError, type Consent, type LoadedNetwork, type Manifest, type NetworkDef, type PeerLoader, type TraceEvent } from "./types";
-import { validateNetwork } from "./validate";
+import { expandDefs, validateNetwork } from "./validate";
 
 const TIMEOUT_MS = 20_000;
 const PURPOSE = "usare i suoi agenti per rispondere";
@@ -42,8 +42,31 @@ function json<T>(text: string, what: string): T {
   }
 }
 
-/** Manifest, rete e collegamenti del sito in `base`. Senza `name`, la prima rete del manifest */
-async function loadSite(doFetch: typeof fetch, base: string, name?: string, signal?: AbortSignal) {
+function parseNetwork(text: string): NetworkDef {
+  const def = json<NetworkDef>(text, "Rete");
+  try {
+    return expandDefs(def) as NetworkDef;
+  } catch (e) {
+    if (e instanceof AgenticError) throw e;
+    // Troppi livelli uno dentro l'altro: finisce lo stack
+    throw new AgenticError("INVALID_NETWORK", "The network has too many nested levels");
+  }
+}
+
+/** Il ponte ufficiale, solo sull'origine del sito che lo dichiara; altrimenti le sue azioni non si offrono */
+function bridgeOf(manifest: Manifest, base: string): LoadedNetwork["bridge"] {
+  const { version, bridge, agentTools } = (manifest.actions ?? {}) as { version?: unknown; bridge?: unknown; agentTools?: unknown };
+  if (version !== 1 || typeof bridge !== "string" || !Array.isArray(agentTools) || !URL.canParse(bridge, `${base}/`)) return undefined;
+  const url = new URL(bridge, `${base}/`);
+  const actions = agentTools.filter((name) => typeof name === "string");
+  return url.origin === new URL(base).origin && !url.username && !url.password && actions.length ? { url: url.href, actions } : undefined;
+}
+
+/**
+ * Manifest, rete e collegamenti del sito in `base`. Senza `name`, la prima rete del manifest.
+ * `visit` chiede il consenso per la definizione che sta su un'altra origine; senza, è un errore
+ */
+async function loadSite(doFetch: typeof fetch, base: string, name?: string, signal?: AbortSignal, visit?: (origin: string) => Promise<void>) {
   const origin = new URL(base).origin;
   const manifestText = await get(doFetch, `${base}/agent-manifest.json`, signal);
   if (manifestText === null) throw new AgenticError("NETWORK_NOT_FOUND", `Nessun agent-manifest.json in ${base}`);
@@ -56,11 +79,15 @@ async function loadSite(doFetch: typeof fetch, base: string, name?: string, sign
     throw new AgenticError("INVALID_NETWORK", "Voce della rete incompleta nel manifest");
   }
   const file = new URL(hocon, `${base}/`);
-  if (file.origin !== origin) throw new AgenticError("INVALID_NETWORK", "La definizione della rete sta su un'altra origine");
+  if (file.origin !== origin) {
+    // Un altro sito non ci fa leggere le nostre rotte come se fossero una rete
+    if (!visit || !/^https?:$/.test(file.protocol) || file.origin === globalThis.location?.origin) throw new AgenticError("INVALID_NETWORK", "La definizione della rete sta su un'altra origine");
+    await visit(file.origin);
+  }
 
   const defText = await get(doFetch, file.href, signal);
   if (defText === null) throw new AgenticError("NETWORK_NOT_FOUND", `Definizione della rete non trovata: ${file.href}`);
-  const def = json<NetworkDef>(defText, "Rete");
+  const def = parseNetwork(defText);
   const errors = validateNetwork(def, frontMan);
   if (errors.length) throw new AgenticError("INVALID_NETWORK", errors.slice(0, 3).join("; "));
 
@@ -85,6 +112,7 @@ async function loadSite(doFetch: typeof fetch, base: string, name?: string, sign
     description: entry.description,
     def,
     links,
+    bridge: bridgeOf(manifest, base),
   };
   return { manifest, network };
 }
@@ -98,9 +126,12 @@ export function createPeerLoader(opts: { consent: Consent; onTrace(event: TraceE
       const key = `${base}/${name}`;
       const cached = cache.get(key);
       if (cached) return cached;
-      await opts.consent.ensure({ origin, network: name, purpose: PURPOSE });
-      opts.onTrace({ type: "origin", origin, purpose: PURPOSE });
-      const { network } = await loadSite(doFetch, base, name, signal);
+      const visit = async (site: string) => {
+        await opts.consent.ensure({ origin: site, network: name, purpose: PURPOSE });
+        opts.onTrace({ type: "origin", origin: site, purpose: PURPOSE });
+      };
+      await visit(origin);
+      const { network } = await loadSite(doFetch, base, name, signal, visit);
       cache.set(key, network);
       return network;
     },

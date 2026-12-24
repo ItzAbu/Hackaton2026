@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { buildApp, logPath } from "../app.js";
 import { config, parseTrustProxy } from "../config.js";
 import { prisma } from "../db/client.js";
-import { ipLimit, registerWindowGuard } from "./rate-limit.js";
+import { clientIp, ipLimit, registerWindowGuard } from "./rate-limit.js";
 
 const demoEmail = `test-sec-${Date.now()}@example.com`;
 const original = { demo: config.demoCompanyEmail, proxy: config.trustProxy };
@@ -124,6 +124,26 @@ describe("log e proxy", () => {
     expect(await ip(proxied, "10.0.0.1")).toBe("203.0.113.50");
     expect(await ip(proxied, "10.0.0.2")).toBe("10.0.0.2");
     await proxied.close();
+  });
+
+  it("CLIENT_IP_HEADER: senza variabile un header falsificato non conta; con la variabile solo un IP valido", () => {
+    const req = (value?: string | string[], ip = "10.0.0.1") => ({ ip, headers: { "x-real-ip": value } }) as any;
+    expect(config.clientIpHeader).toBe("");
+    const spoofed = ipLimit(1, 60_000);
+    spoofed(req("203.0.113.1"));
+    expect(() => spoofed(req("203.0.113.2"))).toThrow(/Troppe richieste/);
+
+    config.clientIpHeader = "x-real-ip";
+    try {
+      const check = ipLimit(1, 60_000);
+      check(req("203.0.113.1"));
+      check(req(" 203.0.113.2 "));
+      expect(() => check(req("203.0.113.1", "10.0.0.9"))).toThrow(/Troppe richieste/);
+      expect(clientIp(req("2001:db8:1:2:3::9"))).toBe(clientIp(req("2001:db8:1:2::1")));
+      for (const bad of [undefined, "", "ciao", "203.0.113.1, 203.0.113.2", ["203.0.113.1", "203.0.113.2"], "203.0.113.1:80"]) expect(clientIp(req(bad))).toBe("10.0.0.1");
+    } finally {
+      config.clientIpHeader = "";
+    }
   });
 });
 

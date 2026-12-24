@@ -1,9 +1,17 @@
 // Rate limit: nel database solo chiavi da email o token; gli IP restano in memoria (docs/dati.md)
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { createHash } from "node:crypto";
+import { isIP } from "node:net";
 import rateLimit, { normalizeIP } from "@fastify/rate-limit";
+import { config } from "../config.js";
 import { AppError } from "./errors.js";
 import { DbRateLimitStore } from "./rate-limit-store.js";
+
+/** IP con cui contare un visitatore: dall'header di CLIENT_IP_HEADER se contiene un IP solo, altrimenti dalla connessione */
+export function clientIp(req: FastifyRequest): string {
+  const value = config.clientIpHeader && String(req.headers[config.clientIpHeader] ?? "").trim();
+  return normalizeIP(value && isIP(value) ? value : req.ip);
+}
 
 // Limite per IP a finestra fissa, solo in memoria. IPv6 contato per rete /64.
 // shortcut: su Netlify ogni istanza ha i suoi contatori, da spostare su un servizio condiviso se non basta
@@ -17,7 +25,7 @@ export function ipLimit(max: number, windowMs: number) {
       start = now;
       hits.clear();
     }
-    const ip = normalizeIP(req.ip);
+    const ip = clientIp(req);
     const count = (hits.get(ip) ?? 0) + 1;
     hits.set(ip, count);
     if (count > max) {

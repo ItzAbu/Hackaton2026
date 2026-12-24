@@ -110,6 +110,8 @@ export interface LoadedNetwork {
   def: NetworkDef;
   /** Da links.json del sito: link slot → URL di rete (assoluto) */
   links: Record<string, string>;
+  /** Ponte ufficiale dichiarato dal manifest, sulla stessa origine del sito: azioni offerte agli agenti (agentTools) */
+  bridge?: { url: string; actions: string[] };
 }
 
 export interface Limits {
@@ -216,6 +218,21 @@ export interface SiteAction {
   run(args: Record<string, unknown>, signal: AbortSignal, requestId?: string): Promise<unknown>;
 }
 
+/** Azione in sola lettura che un altro sito offre col suo ponte (protocollo nsdeploy-actions-v1) */
+export interface BridgeAction {
+  name: string;
+  description?: string;
+  parameters: JsonSchema;
+}
+
+/** Un ponte aperto: vive per una risposta, poi si chiude */
+export interface BridgeSession {
+  actions: BridgeAction[];
+  /** Testo del risultato. Scaduto, troppo grande o in errore: AgenticError CAPABILITY_UNAVAILABLE */
+  execute(name: string, args: Record<string, unknown>, signal?: AbortSignal): Promise<string>;
+  close(): void;
+}
+
 export interface ConfirmRequest {
   action: string;
   method: string;
@@ -238,7 +255,7 @@ export type TraceEvent =
   | { type: "consent"; origin: string; granted: boolean }
   | { type: "network"; name: string; origin: string; depth: number }
   | { type: "agent"; name: string; network: string; depth: number }
-  | { type: "tool"; name: string; kind: "agent" | "mcp" | "network" | "action"; target?: string }
+  | { type: "tool"; name: string; kind: "agent" | "mcp" | "network" | "action" | "bridge"; target?: string }
   | { type: "sly_data"; network: string; origin: string; keys: string[] }
   | { type: "receipt"; action: string; requestId: string; receipt: unknown }
   | { type: "error"; code: ErrorCode; message: string };
@@ -260,6 +277,8 @@ export interface RunOptions {
   llm: LlmClient;
   mcp: McpClient;
   peers: PeerLoader;
+  /** Apre il ponte di una rete di un altro sito, dopo il consenso. Assente: quelle azioni non si offrono */
+  openBridge?(network: LoadedNetwork, signal?: AbortSignal): Promise<BridgeSession>;
   /** Solo per il front man della nostra rete, mai per reti esterne */
   actions: SiteAction[];
   /** Reti collegate dal visitatore: chiamabili dal front man della nostra rete */

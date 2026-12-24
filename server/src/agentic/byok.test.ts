@@ -68,14 +68,17 @@ test("router fuori elenco, chiave o modello mancanti: 400 senza chiamate", async
   expect(seen).toHaveLength(0);
 });
 
-test("errore del router: 502 con il solo stato; redirect non seguito", async () => {
-  answer = (res) => res.writeHead(401).end("chiave visitatore errata: segreto");
-  const res = await ask();
-  expect([res.statusCode, res.json().error]).toEqual([502, "upstream_error"]);
-  expect(res.body).not.toContain("segreto");
+test("errore del router: il suo stato se riguarda chiave o credito, senza il corpo; redirect non seguito", async () => {
+  for (const [status, ours] of [[400, 400], [401, 401], [402, 402], [403, 403], [404, 404], [429, 429], [422, 502], [500, 502]]) {
+    answer = (res) => res.writeHead(status).end("chiave visitatore errata: segreto");
+    const res = await ask();
+    // Il numero nel messaggio lo legge web/src/company/ai/generate.ts
+    expect([res.statusCode, res.json()]).toEqual([ours, { error: "upstream_error", message: `Il fornitore del modello ha risposto ${status}` }]);
+  }
+  seen = [];
   answer = (r) => r.writeHead(302, { Location: `${baseUrl}/altrove` }).end();
   expect((await ask()).statusCode).toBe(502);
-  expect(seen).toHaveLength(2);
+  expect(seen).toHaveLength(1);
 });
 
 test("streaming inoltrato com'è", async () => {

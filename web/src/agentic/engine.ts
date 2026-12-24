@@ -4,6 +4,7 @@ import {
   AgenticError,
   MAX_LIMITS,
   type AgentDef,
+  type BridgeSession,
   type ChatMessage,
   type ErrorCode,
   type JsonSchema,
@@ -19,7 +20,7 @@ import {
   type ToolSpec,
   type TraceEvent,
 } from "./types";
-import { validateArgs } from "./validate";
+import { validateArgs, WEBSITE } from "./validate";
 
 const HISTORY = 20;
 /** Memoria della conversazione: ultime coppie, e caratteri di ogni testo */
@@ -64,6 +65,9 @@ interface Tool {
 
 const keyOf = (n: LoadedNetwork) => `${n.origin}|${n.name}`;
 const absolute = (url: string, net: LoadedNetwork) => (url.startsWith("/") ? net.base + url : url);
+/** Voce "toolbox": non è un agente, è il nome di uno strumento del sito che pubblica la rete */
+const toolboxOf = (agent: AgentDef) => (agent as { toolbox?: unknown }).toolbox;
+const namesWebsite = (agent: AgentDef) => String(toolboxOf(agent) ?? "").startsWith(WEBSITE);
 
 /** Scadenza fermabile; le pause si possono sovrapporre (consenso e conferma insieme) */
 function deadlineClock(ms: number) {
@@ -119,6 +123,8 @@ export async function runNetwork(opts: RunOptions): Promise<string> {
   const listed = new Map<string, Promise<McpTool[]>>();
   const callsPerPeer = new Map<string, number>();
   const unknownOutcome = new Set<string>();
+  /** Un ponte per rete e per risposta; null: non si è aperto */
+  const bridges = new Map<string, Promise<BridgeSession | null>>();
   let confirmQueue: Promise<unknown> = Promise.resolve();
 
   /** La scadenza e l'annullamento valgono anche se chi è chiamato ignora il segnale */
@@ -270,7 +276,10 @@ export async function runNetwork(opts: RunOptions): Promise<string> {
         continue;
       }
       const inner = net.def.tools.find((a) => a.name === ref);
-      if (inner) {
+      if (inner && toolboxOf(inner) !== undefined) {
+        // Senza ponte, o con un'azione che il ponte non offre in lettura, lo strumento non c'è
+        if (namesWebsite(inner)) for (const tool of await bridgeTools(net)) if (tool.name === toolboxOf(inner)) add({ ...tool, name: ref });
+      } else if (inner) {
         add({
           name: ref,
           description: inner.function?.description,
@@ -279,20 +288,50 @@ export async function runNetwork(opts: RunOptions): Promise<string> {
           run: (args) => runAgent(scope, ref, JSON.stringify(args), false),
         });
       } else if (net.def.link_slots && Object.hasOwn(net.def.link_slots, ref)) {
-        if (Object.hasOwn(net.links, ref) && net.links[ref])
+        const callers: unknown = net.def.link_slots[ref]?.callers ?? [];
+        if (Array.isArray(callers) && Object.hasOwn(net.links, ref) && net.links[ref])
           add(remoteTool(scope, agent, ref, net.links[ref], net.def.link_labels?.[ref]));
-      } else {
+      } else if (!ref.startsWith(WEBSITE)) {
         const url = absolute(ref, net);
         const name = url.replace(/[?#].*$/, "").replace(/\/+$/, "").split("/").pop()!;
         add(remoteTool(scope, agent, name, url));
       }
     }
+    // Reti pubblicate prima delle voci "toolbox": ogni agente riceve tutte le letture del ponte
+    if (!net.def.tools.some(namesWebsite)) for (const tool of await bridgeTools(net)) add(tool);
     // Azioni del sito e reti collegate: solo il front man della nostra rete
     if (top && net.origin === selfOrigin) {
       for (const action of opts.actions) if (action.available()) add(actionTool(action));
       for (const peer of opts.connected) add(remoteTool(scope, agent, peer.name, peer.url, peer.description, peer));
     }
     return tools;
+  }
+
+  /** Azioni in lettura del ponte di un altro sito, con nome "website_...". Mai per la nostra rete */
+  async function bridgeTools(net: LoadedNetwork): Promise<Tool[]> {
+    const { bridge } = net;
+    if (!bridge || !opts.openBridge || net.origin === selfOrigin) return [];
+    let opening = bridges.get(net.url);
+    if (!opening) {
+      opening = leaf(() => opts.openBridge!(net, signal)).catch((e) => {
+        if (isFatal(e)) throw e;
+        report(e);
+        return null;
+      });
+      bridges.set(net.url, opening);
+    }
+    const session = await until(opening);
+    return (session?.actions ?? []).map((action) => ({
+      name: WEBSITE + action.name,
+      description: action.description,
+      schema: action.parameters,
+      kind: "bridge",
+      target: bridge.url,
+      run: async (args) => {
+        countRemote(net.origin);
+        return until(leaf(() => session!.execute(action.name, args, signal)));
+      },
+    }));
   }
 
   async function mcpTools(ref: McpRef, net: LoadedNetwork): Promise<Tool[]> {
@@ -354,7 +393,8 @@ export async function runNetwork(opts: RunOptions): Promise<string> {
           Object.entries(scope.slyData).filter(([k]) => Array.isArray(allowed) && allowed.includes(k)),
         );
         // La risposta è solo testo: nessun campo di sly_data torna indietro
-        return enter({ net, chain: [...scope.chain, keyOf(net)], slyData }, JSON.stringify(args), false);
+        // Il front man di un altro sito si aspetta una domanda, come dal suo visitatore
+        return enter({ net, chain: [...scope.chain, keyOf(net)], slyData }, String(args.inquiry), false);
       },
     };
   }
@@ -448,5 +488,6 @@ export async function runNetwork(opts: RunOptions): Promise<string> {
     throw error;
   } finally {
     time.end();
+    for (const opening of bridges.values()) opening.then((session) => session?.close(), () => {});
   }
 }

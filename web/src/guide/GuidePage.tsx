@@ -2,13 +2,14 @@
 // Il testo di modelli e reti non è mai HTML: risposte in Markdown.tsx, il resto come testo semplice.
 import { Fragment, useCallback, useContext, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { createGameAction } from "../agentic/actions";
+import { createBridgeOpener } from "../agentic/bridge";
 import { loadByok } from "../agentic/byok";
 import { createConsent } from "../agentic/consent";
 import { limitsFromManifest, runNetwork } from "../agentic/engine";
 import { createLlmClient } from "../agentic/llm";
 import { createMcpClient } from "../agentic/mcp";
 import { createPeerLoader, loadOwnNetwork } from "../agentic/peers";
-import { AgenticError, type LoadedNetwork, type Manifest, type McpClient, type PeerLoader, type RunClock, type TraceEvent } from "../agentic/types";
+import { AgenticError, type LoadedNetwork, type Manifest, type McpClient, type PeerLoader, type RunClock, type RunOptions, type TraceEvent } from "../agentic/types";
 import { getToken } from "../company/api";
 import { PRODUCT_NAME } from "../company/brand";
 import { PublicLayout } from "../company/landing/PublicPage";
@@ -38,6 +39,9 @@ type Turn = {
 };
 
 const MAX_QUESTION = 2000;
+// Rete degli organizzatori della gara, prima riga del loro elenco dei siti agentici.
+// shortcut: l'indirizzo contiene la versione, da aggiornare quando la cambiano (la prova ELENCO=1 lo controlla)
+export const EXAMPLE_NETWORK = "https://worldwideagenticweb.org/wp-content/plugins/wwaw-agent-widget/assets/worldwide_agentic_web_widget/v1.0.9/worldwide_agentic_web_widget";
 
 function toProblem(e: unknown): Problem {
   if (e instanceof AgenticError) return { code: e.code, detail: e.message };
@@ -167,7 +171,7 @@ function Guide({ manifest, own, autoFocus, shown, question: prepared }: {
   const closeAsks = useCallback(() => [...pending.current].forEach((answer) => answer(false)), []);
 
   // Uno solo per tutta la vita della pagina (consensi compresi): nasce alla prima domanda o al primo collegamento
-  const runtimeRef = useRef<{ onTrace(e: TraceEvent): void; mcp: McpClient; peers: PeerLoader } | null>(null);
+  const runtimeRef = useRef<{ onTrace(e: TraceEvent): void; mcp: McpClient; peers: PeerLoader; openBridge: RunOptions["openBridge"] } | null>(null);
   const getRuntime = () => {
     if (runtimeRef.current) return runtimeRef.current;
     const onTrace = (e: TraceEvent) => sink.current(e);
@@ -186,7 +190,12 @@ function Guide({ manifest, own, autoFocus, shown, question: prepared }: {
       selfOrigin: location.origin,
       onTrace,
     });
-    return (runtimeRef.current = { onTrace, mcp: createMcpClient({ consent, onTrace }), peers: createPeerLoader({ consent, onTrace }) });
+    return (runtimeRef.current = {
+      onTrace,
+      mcp: createMcpClient({ consent, onTrace }),
+      peers: createPeerLoader({ consent, onTrace }),
+      openBridge: createBridgeOpener({ consent, onTrace }),
+    });
   };
 
   useEffect(() => () => { abort.current?.abort(); closeAsks(); }, [closeAsks]);
@@ -262,6 +271,7 @@ function Guide({ manifest, own, autoFocus, shown, question: prepared }: {
         llm: createLlmClient(byok ? { kind: "byok", ...byok } : { kind: "default" }, { model: router?.model }),
         mcp: { ...runtime.mcp, callTool },
         peers: runtime.peers,
+        openBridge: runtime.openBridge,
         actions: active === own ? [createGameAction()] : [],
         connected: active === own ? connected : [],
         confirm: (req) => ask("confirm", req),
@@ -312,6 +322,13 @@ function Guide({ manifest, own, autoFocus, shown, question: prepared }: {
     } finally {
       setConnecting(false);
     }
+  };
+
+  /** Collegata, risponde subito lei: le sue domande d'esempio compaiono sotto il campo */
+  const connectExample = async () => {
+    if (running || connecting || !(await connect(EXAMPLE_NETWORK))) return;
+    setActiveUrl(EXAMPLE_NETWORK);
+    inputRef.current?.focus();
   };
 
   const submit = (e: FormEvent | KeyboardEvent) => {
@@ -370,7 +387,7 @@ function Guide({ manifest, own, autoFocus, shown, question: prepared }: {
       </section>
       <aside className="gd-side" aria-label={t.about}>
         <dl className="gd-status">
-          <div><dt>{t.answering}</dt><dd><b>{activeName}</b></dd><dd>{t.agents(active.def.tools.map((a) => a.name))}</dd></div>
+          <div><dt>{t.answering}</dt><dd><b>{activeName}</b></dd><dd>{t.agents(active.def.tools.filter((a) => !("toolbox" in a)).map((a) => a.name))}</dd></div>
           <div><dt>{t.model}</dt><dd>{modelStatus}</dd></div>
           <div><dt>{t.data}</dt><dd>{t.dataNotice}</dd></div>
         </dl>
@@ -388,6 +405,12 @@ function Guide({ manifest, own, autoFocus, shown, question: prepared }: {
             onRemove={(url) => setConnected((list) => list.filter((n) => n.url !== url))}
             onConnect={connect}
           />
+          {!connected.some((n) => n.url === EXAMPLE_NETWORK) && (
+            <div className="gd-samples">
+              <p>{t.orExample}</p>
+              <button type="button" aria-disabled={running || connecting} onClick={() => void connectExample()}>{t.exampleNetwork}</button>
+            </div>
+          )}
           <ModelPanel status={modelStatus} saved={saved} useOwn={useOwn} busy={running} onSaved={setSaved} onUseOwn={setUseOwn} />
         </details>
       </aside>

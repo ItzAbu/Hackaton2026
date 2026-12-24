@@ -4,6 +4,9 @@ import { AgenticError, type ChatMessage, type LlmClient, type RouterChoice, type
 
 const MAX_BYTES = 2 * 1024 * 1024;
 
+/** Messaggio di LLM_ERROR quando il sito ha finito le risposte gratuite di oggi (codice del nostro server) */
+export const BUDGET_EXHAUSTED = "budget_exhausted";
+
 interface CallPart {
   index?: number;
   id?: string;
@@ -60,7 +63,7 @@ export function createLlmClient(choice: RouterChoice, opts: { fetch?: typeof fet
             .catch(() => null);
           const message = typeof body?.message === "string" ? body.message : `Il modello ha risposto ${res.status}`;
           if (res.status === 503 && body?.error === "llm_not_configured") throw new AgenticError("LLM_NOT_CONFIGURED", clean(message));
-          throw failed(message);
+          throw failed(body?.error === BUDGET_EXHAUSTED ? BUDGET_EXHAUSTED : message);
         }
         if (res.headers.get("Content-Type")?.includes("text/event-stream")) {
           let finished = false;

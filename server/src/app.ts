@@ -66,6 +66,8 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
         fontSrc: ["'self'", "data:"],
         // https: per caricare dal browser reti e MCP di altri siti (docs/agentic-web.md); in sviluppo anche il sito di prova locale
         connectSrc: ["'self'", "https:", ...(config.isProduction ? [] : ["http://localhost:*", "http://127.0.0.1:*"])],
+        // Riquadro nascosto con le letture che altri siti offrono agli agenti (web/src/agentic/bridge.ts)
+        frameSrc: ["'self'", "https:", ...(config.isProduction ? [] : ["http://localhost:*", "http://127.0.0.1:*"])],
         workerSrc: ["'self'", "blob:"],
         objectSrc: ["'none'"],
         baseUri: ["'self'"],

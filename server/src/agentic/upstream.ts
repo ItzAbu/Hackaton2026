@@ -35,8 +35,9 @@ export const upstreamError = (err: unknown) =>
     ? new AppError(504, "upstream_timeout", "Il fornitore del modello non ha risposto in tempo")
     : new AppError(502, "upstream_error", "Fornitore del modello non raggiungibile");
 
-// Header costruiti da zero (mai quelli in arrivo) e nessun redirect seguito
-export async function callUpstream(baseUrl: string, authorization: string, body: object, timeoutMs = config.agentic.timeoutMs) {
+// Header costruiti da zero (mai quelli in arrivo) e nessun redirect seguito.
+// passStatus: stati del fornitore da restituire così come sono; gli altri diventano 502
+export async function callUpstream(baseUrl: string, authorization: string, body: object, timeoutMs = config.agentic.timeoutMs, passStatus: number[] = []) {
   let res: Response;
   try {
     res = await fetch(`${baseUrl}/chat/completions`, {
@@ -52,7 +53,7 @@ export async function callUpstream(baseUrl: string, authorization: string, body:
   if (!res.ok) {
     await res.body?.cancel().catch(() => {});
     // Solo lo stato: il corpo del fornitore può contenere chiavi o dettagli dell'account
-    throw new AppError(502, "upstream_error", `Il fornitore del modello ha risposto ${res.status}`);
+    throw new AppError(passStatus.includes(res.status) ? res.status : 502, "upstream_error", `Il fornitore del modello ha risposto ${res.status}`);
   }
   return res;
 }

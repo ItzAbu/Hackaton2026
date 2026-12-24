@@ -9,6 +9,9 @@ import { BODY_LIMIT, callUpstream, chatSchema, readJson } from "./upstream.js";
 
 const byokSchema = chatSchema.extend({ model: z.string().min(1) });
 
+/** Errori della chiave, del modello o del credito del visitatore: non è il sito a essere guasto */
+const VISITOR_ERRORS = [400, 401, 402, 403, 404, 429];
+
 export const byokRoutes: FastifyPluginAsync = async (app) => {
   const perMinute = ipLimit(30, 60_000);
 
@@ -19,7 +22,7 @@ export const byokRoutes: FastifyPluginAsync = async (app) => {
     if (!config.agentic.byokRouters.includes(router)) throw new AppError(400, "validation_error", "Router non ammesso");
     const input = parse(byokSchema, req.body);
 
-    const res = await callUpstream(router, authorization, input, config.agentic.byokTimeoutMs);
+    const res = await callUpstream(router, authorization, input, config.agentic.byokTimeoutMs, VISITOR_ERRORS);
     if (!input.stream) return readJson(res);
     return reply
       .header("Content-Type", "text/event-stream; charset=utf-8")

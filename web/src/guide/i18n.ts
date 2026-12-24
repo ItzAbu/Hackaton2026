@@ -34,6 +34,7 @@ const it = {
     ACTION_REJECTED: "L'operazione non è stata eseguita.",
     ACTION_UNKNOWN_OUTCOME: "Non si sa se l'operazione è riuscita: controlla prima di riprovare.",
   } as Record<ErrorCode, string>,
+  budget: "Le risposte gratuite di oggi sono finite. Domani la guida risponde di nuovo. Per continuare adesso puoi usare una tua chiave.",
   code: (code: string) => `Codice ${code}`,
 
   ownName: "Guida",
@@ -101,6 +102,8 @@ const it = {
   connecting: "Collego…",
   connect: "Collega",
   connectTrace: "Passaggi del collegamento",
+  orExample: "Oppure provane uno vero",
+  exampleNetwork: "Collega il sito della gara Open Agentic Web",
 
   model: "Modello",
   useYourKey: "Usa la tua chiave",
@@ -128,7 +131,7 @@ const it = {
   site: "Sito",
   network: "Agenti",
   purpose: "Scopo",
-  consentInfo: "Il sito vedrà la richiesta che la guida gli scrive, non tutta la conversazione. La tua chiave e i tuoi dati privati non gli vengono mandati.",
+  consentInfo: "Il sito vedrà la richiesta che la guida gli scrive, non tutta la conversazione. La tua chiave e i tuoi dati privati non gli vengono mandati. Il browser può aprire una sua pagina nascosta: come in una visita normale, il sito vede il tuo indirizzo IP e può usare i suoi cookie.",
   confirmTitle: "Confermi questa operazione?",
   cancel: "Annulla",
   confirm: "Conferma",
@@ -156,6 +159,7 @@ const it = {
       mcp: "Usa lo strumento MCP",
       network: "Chiama la rete",
       action: "Propone l'azione del sito",
+      bridge: "Legge i dati dell'altro sito con",
     },
     slyData: (network: string, origin: string, keys: string[]) =>
       `Dati di contesto passati alla rete ${network} (${origin}): ${keys.length ? keys.join(", ") : "nessuno"}`,
@@ -222,6 +226,7 @@ const en: Texts = {
     ACTION_REJECTED: "The operation was not carried out.",
     ACTION_UNKNOWN_OUTCOME: "It is unknown whether the operation succeeded: check before trying again.",
   },
+  budget: "Today's free answers are used up. The guide will answer again tomorrow. To go on now, you can use your own key.",
   code: (code) => `Code ${code}`,
 
   ownName: "Guide",
@@ -287,6 +292,8 @@ const en: Texts = {
   connecting: "Connecting…",
   connect: "Connect",
   connectTrace: "Connection steps",
+  orExample: "Or try a real one",
+  exampleNetwork: "Connect the Open Agentic Web Challenge site",
 
   model: "Model",
   useYourKey: "Use your own key",
@@ -314,7 +321,7 @@ const en: Texts = {
   site: "Site",
   network: "Agents",
   purpose: "Purpose",
-  consentInfo: "The site will see the request the guide writes to it, not the whole conversation. Your key and private data are not sent to it.",
+  consentInfo: "The site will see the request the guide writes to it, not the whole conversation. Your key and private data are not sent to it. The browser may open a hidden page of that site: as in a normal visit, it sees your IP address and can use its own cookies.",
   confirmTitle: "Confirm this operation?",
   cancel: "Cancel",
   confirm: "Confirm",
@@ -341,6 +348,7 @@ const en: Texts = {
       mcp: "Using MCP tool",
       network: "Calling network",
       action: "Proposing site action",
+      bridge: "Reading the other site's data with",
     },
     slyData: (network, origin, keys) => `Context data passed to network ${network} (${origin}): ${keys.length ? keys.join(", ") : "none"}`,
     receipt: (action, id) => `Receipt for action ${action} (request ID ${id})`,

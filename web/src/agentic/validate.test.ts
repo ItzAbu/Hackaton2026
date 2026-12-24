@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateArgs, validateNetwork } from "./validate";
+import { expandDefs, validateArgs, validateNetwork } from "./validate";
 
 const good = () => ({
   tools: [
@@ -29,13 +29,45 @@ describe("validateNetwork", () => {
     ["front man chiamato", (d) => ((d.tools[1].tools = ["guide"]), d), /front man/],
     ["caller ignoto", (d) => ((d.link_slots.advisor.callers = ["ghost"]), d), /unknown caller/],
     ["class", (d) => ((d.tools[1].class = "x.Y"), d), /helper: executable/],
-    ["toolbox", (d) => ((d.tools[1].toolbox = "t"), d), /executable/],
     ["codice nella rete", (d) => ((d.code = "1"), d), /network: executable/],
   ])("rifiuta: %s", (_, change, message) => {
     expect(validateNetwork(change(good()), "guide").join("\n")).toMatch(message);
   });
 
+  it("strumenti del loro sito e slot scritti in altro modo non fanno rifiutare la rete", () => {
+    const def = good() as { tools: object[]; link_slots: unknown };
+    def.tools.push({ name: "website_x", toolbox: "website_x" }, { name: "b", tools: ["website_x", "website_ghost"] });
+    def.link_slots = { advisor: { callers: "guide" }, other: "https://a.example/net" };
+    expect(validateNetwork(def, "guide")).toEqual([]);
+  });
+
   it("front man assente", () => expect(validateNetwork(good(), "nobody").join()).toMatch(/not found/));
+});
+
+describe("expandDefs", () => {
+  const net = (commondefs: unknown, instructions: string) => ({ commondefs, tools: [{ name: "a", instructions }] });
+  const expanded = (commondefs: unknown, text: string) => (expandDefs(net(commondefs, text)) as ReturnType<typeof net>).tools[0].instructions;
+
+  it("sostituisce testi e valori una volta sola; un nome ignoto resta com'è", () => {
+    const defs = JSON.parse('{"replacement_strings":{"rules":"R {site}","site":"$& S","n":1},"replacement_values":{"schema":{"type":"object"}}}');
+    expect(expanded(defs, "{site}: {rules} {nope} {n} {constructor} {__proto__}")).toBe("$& S: R {site} {nope} {n} {constructor} {__proto__}");
+    expect(expanded(defs, "schema")).toEqual({ type: "object" });
+    expect(expanded(defs, "toString")).toBe("toString");
+    expect(expandDefs({ tools: [] })).toEqual({ tools: [] });
+  });
+
+  it("la chiave __proto__ resta un dato", () => {
+    const def = expandDefs(JSON.parse('{"commondefs":{},"tools":[{"name":"a","__proto__":{"class":"x"}}]}')) as { tools: object[] };
+    expect(Object.getPrototypeOf(def.tools[0])).toBe(Object.prototype);
+    expect(Object.keys(def.tools[0])).toContain("__proto__");
+  });
+
+  it("una rete che si gonfia viene rifiutata", () => {
+    const big = "x".repeat(100_000);
+    const code = expect.objectContaining({ code: "INVALID_NETWORK" });
+    expect(() => expanded({ replacement_strings: { a: big } }, "{a}".repeat(1000))).toThrow(code);
+    expect(() => expandDefs({ commondefs: { replacement_values: { a: { big } } }, tools: Array(1000).fill("a") })).toThrow(code);
+  });
 });
 
 describe("validateArgs", () => {

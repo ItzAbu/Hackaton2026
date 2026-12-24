@@ -270,3 +270,7 @@ File: docs/agentic-web, docs/stato-frontend.md
 ## 2026-12-24 11:49 - cervello
 Gioco Sistemista di rete completo: armadio 3D, pannello, server. Si può scegliere solo dove NETWORK_ENABLED=1 (rete locale), altrove resta spento.
 File: web/src/game/engine/impianti, server/src/rooms/registry.ts, web/src/company
+
+## 2026-12-24 12:02 - cervello
+Gara: il controllo ufficiale passa da /guida anche a budget finito; limiti per IP veri dietro un proxy (CLIENT_IP_HEADER, spenta di base); la guida carica quasi tutte le reti dell'elenco ufficiale e legge i dati dei siti col loro ponte, solo dopo il consenso.
+File: web/src/agentic, web/src/guide, server/src/agentic, tools/controllo-gara.mjs

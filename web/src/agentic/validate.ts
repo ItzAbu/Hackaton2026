@@ -1,8 +1,13 @@
 // Validazione delle reti pubblicate e degli argomenti degli strumenti. Sono dati di altri siti:
 // tutto si controlla prima di chiamare il modello.
-import type { JsonSchema } from "./types";
+import { AgenticError, type JsonSchema } from "./types";
 
-const EXECUTABLE = ["class", "toolbox", "code", "module", "script"];
+// "toolbox" non è codice: è il nome di uno strumento del loro sito (engine.ts)
+const EXECUTABLE = ["class", "code", "module", "script"];
+/** Azione di un sito nominata da un suo agente: questo prefisso più il nome */
+export const WEBSITE = "website_";
+/** Caratteri di una rete con i segnaposto sostituiti */
+const MAX_EXPANDED = 1024 * 1024;
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
@@ -15,6 +20,41 @@ const isUrl = (ref: string) => {
     return false;
   }
 };
+
+/**
+ * Sostituisce i segnaposto di `commondefs` con la regola del runtime ufficiale: un testo uguale a una chiave di
+ * `replacement_values` diventa quel valore, "{nome}" diventa il testo di `replacement_strings`, un nome ignoto resta.
+ * Un passaggio solo e un tetto: i segnaposto dentro i testi sostituiti non si espandono, la rete non può gonfiarsi.
+ */
+export function expandDefs(def: unknown): unknown {
+  if (!isObject(def) || !isObject(def.commondefs)) return def;
+  const { replacement_strings, replacement_values } = def.commondefs;
+  const strings = isObject(replacement_strings) ? replacement_strings : {};
+  const values = isObject(replacement_values) ? replacement_values : {};
+  let left = MAX_EXPANDED;
+  const spend = (text: string) => {
+    left -= text.length;
+    if (left < 0) throw new AgenticError("INVALID_NETWORK", "The network is too large once its placeholders are filled in");
+    return text;
+  };
+  const expand = (text: string): unknown => {
+    if (Object.hasOwn(values, text)) {
+      spend(JSON.stringify(values[text]));
+      return values[text];
+    }
+    return spend(text).replace(/\{([A-Za-z0-9_]+)\}/g, (token, key: string) => {
+      const value = Object.hasOwn(strings, key) ? strings[key] : undefined;
+      return typeof value === "string" ? spend(value) : token;
+    });
+  };
+  const walk = (value: unknown): unknown => {
+    if (typeof value === "string") return expand(value);
+    if (Array.isArray(value)) return value.map(walk);
+    // fromEntries: una chiave "__proto__" resta un campo come gli altri
+    return isObject(value) ? Object.fromEntries(Object.entries(value).map(([key, item]) => [key, walk(item)])) : value;
+  };
+  return walk({ ...def, commondefs: undefined });
+}
 
 /** Errori della rete; elenco vuoto = valida */
 export function validateNetwork(def: unknown, frontMan: string): string[] {
@@ -54,7 +94,8 @@ export function validateNetwork(def: unknown, frontMan: string): string[] {
     for (const ref of agent.tools as unknown[]) {
       if (typeof ref === "string") {
         if (ref === frontMan) errors.push(`${who}: cannot call the front man "${frontMan}"`);
-        else if (!names.has(ref) && !Object.hasOwn(slots, ref) && !isUrl(ref)) errors.push(`${who}: unknown tool "${ref}"`);
+        // Un'azione "website_..." non dichiarata non si offre (engine.ts): il resto della rete funziona
+        else if (!names.has(ref) && !Object.hasOwn(slots, ref) && !isUrl(ref) && !ref.startsWith(WEBSITE)) errors.push(`${who}: unknown tool "${ref}"`);
       } else if (!isObject(ref) || typeof ref.url !== "string" || !isUrl(ref.url)) {
         errors.push(`${who}: tool reference needs an http(s) or "/" url`);
       } else if (ref.tools !== undefined && !(Array.isArray(ref.tools) && ref.tools.every((t) => typeof t === "string"))) {
@@ -65,9 +106,8 @@ export function validateNetwork(def: unknown, frontMan: string): string[] {
 
   if (!names.has(frontMan)) errors.push(`front man "${frontMan}" not found`);
   for (const [slot, value] of Object.entries(slots)) {
-    const callers = isObject(value) ? (value.callers ?? []) : null;
-    if (!Array.isArray(callers)) errors.push(`link_slots.${slot}: "callers" must be an array`);
-    else for (const c of callers) if (!names.has(c as string)) errors.push(`link_slots.${slot}: unknown caller "${String(c)}"`);
+    // Slot scritto in un'altra forma: non si offre (engine.ts)
+    if (isObject(value) && Array.isArray(value.callers)) for (const c of value.callers) if (!names.has(c as string)) errors.push(`link_slots.${slot}: unknown caller "${String(c)}"`);
   }
   return errors;
 }

@@ -38,6 +38,44 @@ describe("createPeerLoader", () => {
     for (const [, init] of fetch.mock.calls) expect(init).toMatchObject({ credentials: "omit", redirect: "error" });
   });
 
+  it("espande i segnaposto prima di controllare la rete", async () => {
+    const real = { commondefs: { replacement_strings: { rules: "Solo fatti." } }, tools: [{ name: "front", instructions: "Aiuta. {rules}" }] };
+    const net = await loader(site(files({ [`${B}/agents/n.json`]: real }))).load(`${B}/net`);
+    expect(net.def.tools[0].instructions).toBe("Aiuta. Solo fatti.");
+    const nested = '{"commondefs":{},"tools":' + "[".repeat(100_000) + "]".repeat(100_000) + "}";
+    await expect(loader(site(files({ [`${B}/agents/n.json`]: nested }))).load(`${B}/net`)).rejects.toMatchObject({ code: "INVALID_NETWORK" });
+  });
+
+  it("definizione su un'altra origine: consenso anche per quella, prima di leggerla", async () => {
+    const other = "https://cdn.example/n.json";
+    const fetch = site({ [`${B}/agent-manifest.json`]: manifest(other), [other]: def });
+    const ensure = vi.fn(async ({ origin }: { origin: string }) => {
+      if (origin === "https://cdn.example") expect(fetch).not.toHaveBeenCalledWith(other, expect.anything());
+    });
+    expect((await loader(fetch, { ensure }).load(`${B}/net`)).origin).toBe("https://a.example");
+    expect(ensure.mock.calls.map(([r]) => r.origin)).toEqual(["https://a.example", "https://cdn.example"]);
+
+    const refuse = { ensure: async ({ origin }: { origin: string }) => { if (origin === "https://cdn.example") throw new AgenticError("CONSENT_REFUSED", "no"); } };
+    const second = site({ [`${B}/agent-manifest.json`]: manifest(other), [other]: def });
+    await expect(loader(second, refuse).load(`${B}/net`)).rejects.toMatchObject({ code: "CONSENT_REFUSED" });
+    expect(second).toHaveBeenCalledTimes(1);
+  });
+
+  it("ponte solo sull'origine del sito, versione 1 e con azioni dichiarate", async () => {
+    const bridge = async (actions: unknown) =>
+      (await loader(site(files({ [`${B}/agent-manifest.json`]: { ...manifest(), actions } }))).load(`${B}/net`)).bridge;
+    expect(await bridge({ version: 1, bridge: "./bridge/b.html", agentTools: ["get", 1] })).toEqual({ url: `${B}/bridge/b.html`, actions: ["get"] });
+    for (const bad of [
+      undefined,
+      { version: 2, bridge: "./b.html", agentTools: ["get"] },
+      { version: 1, bridge: "https://b.example/b.html", agentTools: ["get"] },
+      { version: 1, bridge: "javascript:alert(1)", agentTools: ["get"] },
+      { version: 1, bridge: "./b.html", agentTools: [] },
+      { version: 1, bridge: "./b.html" },
+    ])
+      expect(await bridge(bad)).toBeUndefined();
+  });
+
   it("senza links.json nessun collegamento", async () => {
     expect((await loader(site(files())).load(`${B}/net`)).links).toEqual({});
   });
@@ -52,7 +90,7 @@ describe("createPeerLoader", () => {
   it.each([
     ["nome non identico", `${B}/Net`, files(), "NETWORK_NOT_FOUND"],
     ["manifest 404", `${B}/net`, {}, "NETWORK_NOT_FOUND"],
-    ["hocon su altra origine", `${B}/net`, files({ [`${B}/agent-manifest.json`]: manifest("https://b.example/n.json") }), "INVALID_NETWORK"],
+    ["hocon non web", `${B}/net`, files({ [`${B}/agent-manifest.json`]: manifest("data:application/json,{}") }), "INVALID_NETWORK"],
     ["oltre 512 KB", `${B}/net`, files({ [`${B}/agents/n.json`]: " ".repeat(512 * 1024 + 1) }), "INVALID_NETWORK"],
     ["JSON non valido", `${B}/net`, files({ [`${B}/agents/n.json`]: "{" }), "INVALID_NETWORK"],
     ["rete non valida", `${B}/net`, files({ [`${B}/agents/n.json`]: { tools: [] } }), "INVALID_NETWORK"],

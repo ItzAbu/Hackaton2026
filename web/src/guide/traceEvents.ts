@@ -34,6 +34,7 @@ export function liveSteps(events: TraceEvent[], roles: string[], lang: Lang = "i
     if (e.kind === "agent") return e.name === "room_catalog" ? t.step.catalog : t.step.askAgent(e.name);
     if (e.kind === "network") return t.step.askNetwork(e.name);
     if (e.kind === "action") return t.step.action;
+    if (e.kind === "bridge") return t.step.tool(e.name);
     if (e.name === "list_roles") return t.step.roles;
     if (e.name !== "list_rooms") return t.step.tool(e.name);
     const role = asked.shift();
