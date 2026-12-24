@@ -1,8 +1,9 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 import { createPortal, useFrame, useThree } from "@react-three/fiber";
 import { CanvasTexture, Euler, Group, MeshLambertMaterial, PerspectiveCamera, Scene, Vector3 } from "three";
+import type { NetworkMaterial } from "../../types/api";
 import { ClipboardModel, newClipState, SheetFlight, slotTarget } from "./Clipboard";
-import { markerHeld, newCueVal, readCue, reducedMotion } from "./anim";
+import { heldSpot, markerHeld, newCueVal, readCue, reducedMotion } from "./anim";
 import { pixelate, setMaxAnisotropy } from "./textures";
 import { FIST_ROLL, ScissorsModel, TapeHand } from "./cantiere/ToolsInHand";
 
@@ -124,7 +125,7 @@ const CUES: Record<string, Key[]> = {
 CUES["log-monitor"] = CUES.terminal;
 CUES["server-rack"] = CUES.terminal; // tocco breve sullo schermo della fronte
 // prop dell'elettricista: per ora lo stesso tocco breve (le mani con forbici e nastro verranno dopo)
-for (const k of ["electrical-panel", "junction-box", "workbench", "blueprint-table", "cable-reel"]) CUES[k] = CUES.terminal;
+for (const k of ["electrical-panel", "junction-box", "workbench", "blueprint-table", "cable-reel", "install-wall"]) CUES[k] = CUES.terminal;
 // contabile: tira il cassetto o il registro, preme il totale, gira la manopola della cassaforte
 CUES["filing-cabinet"] = CUES["ledger-shelf"] = CUES.desk;
 CUES["calculator-desk"] = CUES.terminal;
@@ -294,7 +295,7 @@ export interface BoardSpot {
   z: number;
 }
 
-export function Hands({ moving, aiming, boards, paused, role }: { moving: boolean; aiming: boolean; boards: BoardSpot[]; paused: boolean; role?: string }) {
+export function Hands({ moving, aiming, boards, paused, role, held, low }: { moving: boolean; aiming: boolean; boards: BoardSpot[]; paused: boolean; role?: string; held?: NetworkMaterial; low: boolean }) {
   // elettricista: forbici a destra e nastro isolante a sinistra, al posto di portablocco e pennarello
   const tools = role === "elettricista";
   const snap = useRef(0);
@@ -312,7 +313,7 @@ export function Hands({ moving, aiming, boards, paused, role }: { moving: boolea
   const csRef = useRef(clipState);
   const boardsRef = useRef({ boards, paused });
   const grab = useRef({ id: null as string | null, last: null as string | null, g: 0 });
-  const live = useRef({ moving, aiming, tap: 0, t: 0, walk: 0, raise: 0, cue: newCueVal() });
+  const live = useRef({ moving, aiming, tap: 0, t: 0, walk: 0, raise: 0, low: 0, cue: newCueVal() });
   const [reduced] = useState(() => reducedMotion());
   // l'anisotropia serve prima di creare le texture dei fogli (che nascono nei figli)
   useState(() => {
@@ -335,6 +336,7 @@ export function Hands({ moving, aiming, boards, paused, role }: { moving: boolea
     [],
   );
 
+  const holding = !!held;
   useEffect(() => {
     live.current.moving = moving;
     live.current.aiming = aiming;
@@ -387,6 +389,8 @@ export function Hands({ moving, aiming, boards, paused, role }: { moving: boolea
     const k = Math.min(1, dt * 16);
     L.walk += ((L.moving && !reduced ? 1 : 0) - L.walk) * k;
     L.raise += ((L.aiming ? 1 : 0) - L.raise) * k;
+    // davanti alla parete di montaggio le mani scendono per non coprirla; la matassa resta in vista nell'angolo
+    L.low += ((low ? 1 : 0) - L.low) * (reduced ? 1 : Math.min(1, dt * 10));
 
     const amp = reduced ? 0 : 1;
     const bob = Math.sin(L.t * 12) * L.walk;
@@ -468,6 +472,10 @@ export function Hands({ moving, aiming, boards, paused, role }: { moving: boolea
         REST_L.r[1] + (READ_L.r[1] - REST_L.r[1]) * readP,
         REST_L.r[2] * (1 - readP) + bob * 0.02 * (1 - readP),
       );
+      lf.position.x -= L.low * (holding ? 0.14 : 0);
+      lf.position.y -= L.low * (holding ? 0.07 : 0.22);
+      heldSpot.x = lf.position.x + 0.02;
+      heldSpot.y = lf.position.y + 0.04;
       lf.updateMatrixWorld(true);
     }
 
@@ -528,7 +536,7 @@ export function Hands({ moving, aiming, boards, paused, role }: { moving: boolea
     snap.current = tapP;
     cs.carry = carry;
     if (right.current) {
-      right.current.position.set(out.p[0], out.p[1], out.p[2]);
+      right.current.position.set(out.p[0], out.p[1] - L.low * 0.22, out.p[2]);
       right.current.rotation.set(out.r[0], out.r[1], out.r[2]);
     }
     api.current?.set(out, marker);
@@ -548,13 +556,13 @@ export function Hands({ moving, aiming, boards, paused, role }: { moving: boolea
       <ambientLight intensity={1.1} />
       <directionalLight position={[0.5, 1, 1]} intensity={1.2} />
       <group ref={left}>
-        {tools ? (
-          <TapeHand skin={mats.skin} sleeve={mats.sleeve} cuff={mats.cuff} />
+        {tools || held ? (
+          <TapeHand skin={mats.skin} sleeve={mats.sleeve} cuff={mats.cuff} held={held} />
         ) : (
           <ClipboardModel state={clipState} groupRef={clip} skin={mats.skin} sleeve={mats.sleeve} cuff={mats.cuff} />
         )}
       </group>
-      {!tools && <SheetFlight state={clipState} clip={clip} />}
+      {!tools && !held && <SheetFlight state={clipState} clip={clip} />}
       <group ref={right}>
         {tools ? (
           <group rotation={[0, 0, FIST_ROLL]}>

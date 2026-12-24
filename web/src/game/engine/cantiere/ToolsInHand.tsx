@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, type MutableRefObject, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Group, MeshLambertMaterial } from "three";
+import type { NetworkMaterial } from "../../../types/api";
 
 /** Attrezzi nelle mani del gioco dell'elettricista (stile a blocchetti, pochi poligoni, nessuna texture):
  *  forbici da elettricista nella destra, rotolo di nastro isolante nella sinistra. */
@@ -92,9 +93,48 @@ export function ScissorsModel({ snap }: { snap: MutableRefObject<number> }) {
 
 const SK = 0.0175;
 
-/** Mano sinistra che regge un rotolo di nastro isolante. Stesso riferimento del portablocco (y su, +z verso la camera,
+/** Materiale preso dalla parete di montaggio: matassa di filo con il capo libero, oppure un pezzo di tubo. */
+function HeldMaterial({ m }: { m: NetworkMaterial }) {
+  const paint = (c: string) => <meshLambertMaterial color={c} />;
+  if (m.size > 0.029) {
+    const r = Math.min(m.size, 0.05) / 2;
+    return (
+      <group position={[0, 0.03, 0]} rotation={[0, 0, -0.35]}>
+        <mesh>
+          <cylinderGeometry args={[r, r, 0.3, 14]} />
+          {paint(m.color)}
+        </mesh>
+        <mesh>
+          <cylinderGeometry args={[r * 0.75, r * 0.75, 0.302, 12]} />
+          {paint("#1c2024")}
+        </mesh>
+      </group>
+    );
+  }
+  const r = m.size * 0.3;
+  return (
+    <group position={[0, 0.03, 0]}>
+      {[0, 1, 2].map((i) => (
+        <mesh key={i} position={[0, 0, (i - 1) * r * 2]}>
+          <torusGeometry args={[0.046 - (i % 2) * 0.004, r, 6, 20]} />
+          {paint(i === 1 && m.color2 ? m.color2 : m.color)}
+        </mesh>
+      ))}
+      <mesh position={[0.03, 0.062, 0]} rotation={[0, 0, -0.5]}>
+        <cylinderGeometry args={[r, r, 0.06, 7]} />
+        {paint(m.color)}
+      </mesh>
+      <mesh position={[0.05, 0.098, 0]} rotation={[0, 0, -0.5]}>
+        <cylinderGeometry args={[r * 0.6, r * 0.6, 0.022, 6]} />
+        {paint("#c87941")}
+      </mesh>
+    </group>
+  );
+}
+
+/** Mano sinistra che regge un rotolo di nastro isolante, o il cavo in posa. Stesso riferimento del portablocco (y su, +z verso la camera,
  *  avambraccio che scende a sinistra dietro): le dita salgono dietro il rotolo e lo fermano da sopra. */
-export function TapeHand({ skin, sleeve, cuff }: { skin: MeshLambertMaterial; sleeve: MeshLambertMaterial; cuff: MeshLambertMaterial }) {
+export function TapeHand({ skin, sleeve, cuff, held }: { held?: NetworkMaterial; skin: MeshLambertMaterial; sleeve: MeshLambertMaterial; cuff: MeshLambertMaterial }) {
   const mats = useToolMats();
   const PZ = -0.034;
   const fingers: [number, number, number, number][] = [
@@ -106,12 +146,16 @@ export function TapeHand({ skin, sleeve, cuff }: { skin: MeshLambertMaterial; sl
   return (
     <>
       {/* rotolo: asse verso la camera, anima di cartone */}
-      <mesh position={[0, 0.03, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.tape}>
-        <cylinderGeometry args={[0.036, 0.036, 0.026, 14]} />
-      </mesh>
-      <mesh position={[0, 0.03, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.core}>
-        <cylinderGeometry args={[0.02, 0.02, 0.028, 10]} />
-      </mesh>
+      {held ? <HeldMaterial m={held} /> : (
+        <>
+          <mesh position={[0, 0.03, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.tape}>
+            <cylinderGeometry args={[0.036, 0.036, 0.026, 14]} />
+          </mesh>
+          <mesh position={[0, 0.03, 0]} rotation={[Math.PI / 2, 0, 0]} material={mats.core}>
+            <cylinderGeometry args={[0.02, 0.02, 0.028, 10]} />
+          </mesh>
+        </>
+      )}
       {/* palmo dietro il rotolo */}
       <Box s={[0.075, 0.07, 0.028]} p={[0, -0.025, PZ]} m={skin} />
       {fingers.map(([x, l1, l2, l3]) => (

@@ -138,7 +138,7 @@ try {
   await sleep(300);
   await click("button", "Accetta");
   await sleep(2500);
-  await click("button", "Python");
+  await click(".gm-lang", "Python");
   await sleep(300);
   check("bottone nelle istruzioni", await click("button", "Entra in VR con il visore"));
   for (let i = 0; i < 80 && !(await ev("!!window.__escapeEngineTest?.pose && __xr.frames>5").catch(() => false)); i++) await sleep(500);

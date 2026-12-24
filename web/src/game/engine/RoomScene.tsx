@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import type { Group } from "three";
-import type { RoomSceneProps } from "../contracts";
+import type { NetworkLink, RoomProp } from "../../types/api";
+import type { NetworkTarget, RoomSceneProps } from "../contracts";
 import { clearAnims, devTime, genericSheetTitle, markerHeld, queueSheet, reducedMotion, releaseAnims, startAnim } from "./anim";
 import { Decor } from "./Decor";
 import { Hands, HandOverlay } from "./Hand";
 import { footprint, itemSize, NO_COLLIDE, PROP_SIZE, resolveLayout, type Box } from "./layouts";
 import { RoomLights } from "./cantiere/RoomLights";
+import type { WallWork } from "./impianti/InstallWall";
 import { isTouch } from "../input/device";
 import { Player } from "./Player";
 import { PropView } from "./PropView";
@@ -24,8 +26,10 @@ const ANIM_MS: Record<string, number> = {
   terminal: 400, "log-monitor": 400, whiteboard: 300, "server-rack": 450, cabinet: 450, desk: 350, plant: 250,
   "electrical-panel": 450, "junction-box": 400, workbench: 400, "blueprint-table": 450, "cable-reel": 450,
   "filing-cabinet": 600, "ledger-shelf": 600, "calculator-desk": 550, safe: 900,
-  "shipping-desk": 550, pallet: 500, checkout: 500, "display-stand": 500,
+  "shipping-desk": 550, pallet: 500, checkout: 500, "display-stand": 500, "install-wall": 300,
 };
+
+const NO_LINKS: NetworkLink[] = [];
 
 function FpsMeter({ onFps }: { onFps?: (n: number) => void }) {
   const cb = useRef(onFps);
@@ -78,7 +82,7 @@ function AutoQuality({ onLevel }: { onLevel: (level: number) => void }) {
   return null;
 }
 
-export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused, onPosition, onFps, onLockChange, onPause, overlay3d }: RoomSceneProps) {
+export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused, onPosition, onFps, onLockChange, onPause, overlay3d, network }: RoomSceneProps) {
   // solo in sviluppo: previewLayout(id) forza un altro layout nella scena corrente
   const [preview, setPreview] = useState<string | null>(null);
   const { id: layoutId, def } = resolveLayout(preview ?? room.scene.layout);
@@ -91,6 +95,7 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
   const occluders = useRef<Group>(null);
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [moving, setMoving] = useState(false);
+  const [aim, setAim] = useState<NetworkTarget | null>(null);
 
   // ingombri: mobili decorativi e prop interattive (la porta sta nel muro)
   const boxes = useMemo(() => {
@@ -108,8 +113,20 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
     return out;
   }, [def, props]);
 
+  /** Impianto di una parete di montaggio: undefined per ogni altra prop e per la parete senza enigma. */
+  const workOf = (p: RoomProp): WallWork | undefined => {
+    const q = p.type === "install-wall" ? room.puzzles.find((x) => x.id === p.puzzleId) : undefined;
+    if (q?.type !== "network") return undefined;
+    const mine = <T extends { puzzleId: string }>(x: T | null | undefined) => (x?.puzzleId === q.id ? x : null);
+    return { puzzleId: q.id, data: q.data, solved: q.solved, links: network?.links[q.id] ?? NO_LINKS, held: mine(network?.held), aim: mine(aim), live: !!network && !q.solved };
+  };
+  const held = network?.held;
+  const heldPuzzle = held && room.puzzles.find((q) => q.id === held.puzzleId);
+  const inHand = heldPuzzle?.type === "network" ? heldPuzzle.data.materials.find((m) => m.id === held?.material) : undefined;
+
   // niente etichette testuali: il mirino cambia e il dito si illumina quando si punta qualcosa di interattivo
   const pointing = hoverId !== null;
+  const atWall = props.some((p) => p.id === hoverId && p.type === "install-wall");
   const boards = useMemo(
     () => props.filter((p) => p.type === "whiteboard").map((p) => ({ id: p.id, x: p.position[0], z: p.position[2] })),
     [props],
@@ -137,9 +154,11 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
   // clic su una prop: prima l'animazione (300-700 ms), poi onPropClick; un clic alla volta
   const clickCb = useRef(onPropClick);
   const roomRef = useRef(room);
+  const networkRef = useRef(network);
   useEffect(() => {
     clickCb.current = onPropClick;
     roomRef.current = room;
+    networkRef.current = network;
   });
   const busy = useRef<number | null>(null);
   const handleClick = (id: string) => {
@@ -186,6 +205,7 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
         if (p) startAnim(propId, ANIM_MS[p.type] ?? 400, 30000, p.type);
       },
       release: () => releaseAnims(),
+      networkTarget: (target: NetworkTarget) => networkRef.current?.onTarget(target),
       previewLayout: (id: string | null) => setPreview(id),
       slow: (n: number) => {
         devTime.slow = n;
@@ -195,6 +215,7 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
     return () => {
       delete t.playAnim;
       delete t.release;
+      delete t.networkTarget;
       delete t.previewLayout;
       delete t.slow;
       devTime.slow = 1;
@@ -240,7 +261,7 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
         <group ref={occluders}>
           <Decor items={def.items} pal={def.pal} height={def.height} />
           {props.map((p) => (
-            <PropView key={p.id} prop={p} doorState={doorState} pending={!!p.puzzleId && !solved.has(p.puzzleId)} />
+            <PropView key={p.id} prop={p} doorState={doorState} pending={!!p.puzzleId && !solved.has(p.puzzleId)} work={workOf(p)} />
           ))}
         </group>
         <Player
@@ -256,12 +277,17 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
           onPosition={onPosition}
           onLockChange={handleLock}
           onHover={setHoverId}
+          onTarget={(t) => network?.onTarget(t)}
+          onAim={(t) => {
+            setAim(t);
+            network?.onAim?.(t);
+          }}
           onMoving={setMoving}
           onPause={onPause}
         />
         <XrBinder />
         <FlatOnly>
-          <Hands moving={moving && !paused} aiming={pointing && !paused} boards={boards} paused={paused} role={room.role} />
+          <Hands moving={moving && !paused} aiming={pointing && !paused} boards={boards} paused={paused} role={room.role} held={inHand} low={atWall} />
         </FlatOnly>
         <FpsMeter onFps={onFps} />
         <AutoQuality onLevel={setLevel} />

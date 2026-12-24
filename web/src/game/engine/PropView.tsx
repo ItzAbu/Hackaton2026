@@ -9,10 +9,11 @@ import { PortalView } from "./Portal";
 type DoorState = "locked" | "unlocked" | "open";
 import { BlueprintTable, CableReel, ElectricalPanel, JunctionBox, Ladder, WorkLight, Workbench } from "./cantiere/props";
 import { CalculatorDesk, FilingCabinet, LedgerShelf, Safe } from "./ufficio/props";
+import { InstallWall, type WallWork } from "./impianti/InstallWall";
 import { Checkout, DisplayStand, PalletStack, ShippingDesk } from "./ufficio/commercioProps";
 import { Cabinet, Desk, Door, FakeShadow, Generic, LogMonitor, Plant, ServerRack, Terminal, Whiteboard } from "./props";
 
-function Body({ prop, doorState, anim }: { prop: RoomProp; doorState: DoorState; anim: RefObject<AnimVal> }) {
+function Body({ prop, doorState, anim, work }: { prop: RoomProp; doorState: DoorState; anim: RefObject<AnimVal>; work?: WallWork }) {
   switch (prop.type) {
     case "terminal": return <Terminal anim={anim} />;
     case "door": return (
@@ -42,6 +43,7 @@ function Body({ prop, doorState, anim }: { prop: RoomProp; doorState: DoorState;
     case "pallet": return <PalletStack anim={anim} />;
     case "checkout": return <Checkout anim={anim} />;
     case "display-stand": return <DisplayStand anim={anim} />;
+    case "install-wall": return <InstallWall work={work} />;
     default: return <Generic />;
   }
 }
@@ -73,18 +75,21 @@ function Indicator({ y }: { y: number }) {
 const INDICATOR_Y: Record<string, number> = { "log-monitor": 2.6, "server-rack": 2.45, whiteboard: 2.5, terminal: 1.85,
   "electrical-panel": 2.55, "junction-box": 2.0, "cable-reel": 1.25, workbench: 2.2, "blueprint-table": 1.4, ladder: 1.95, "work-light": 2.1,
   "filing-cabinet": 1.95, "ledger-shelf": 2.45, "calculator-desk": 1.6, safe: 1.5,
-  "shipping-desk": 2.0, pallet: 1.8, checkout: 2.0, "display-stand": 2.05,
+  "shipping-desk": 2.0, pallet: 1.8, checkout: 2.0, "display-stand": 2.05, "install-wall": 2.62,
 };
 
 export function PropView({
   prop,
   doorState,
   pending,
+  work,
 }: {
   prop: RoomProp;
   doorState: DoorState;
   /** enigma collegato non ancora risolto */
   pending: boolean;
+  /** solo per la parete di montaggio */
+  work?: WallWork;
 }) {
   const anim = useRef<AnimVal>(newAnimVal());
   useFrame(() => readAnim(prop.id, anim.current));
@@ -93,7 +98,7 @@ export function PropView({
     <group position={prop.position} rotation={[0, prop.rotationY ?? 0, 0]}>
       <group userData={{ propId: prop.id }}>
         {prop.type !== "door" && PROP_SIZE[prop.type] && <FakeShadow w={PROP_SIZE[prop.type][0] - 0.1} d={PROP_SIZE[prop.type][1] - 0.1} />}
-        <Body prop={prop} doorState={doorState} anim={anim} />
+        <Body prop={prop} doorState={doorState} anim={anim} work={work} />
         {prop.puzzleId && pending && <Indicator y={INDICATOR_Y[prop.type] ?? 2.2} />}
       </group>
     </group>

@@ -140,3 +140,6 @@ const GENERIC_TITLES = ["Promemoria", "Verbale", "Fattura"];
 export function genericSheetTitle() {
   return GENERIC_TITLES[Math.floor(Math.random() * GENERIC_TITLES.length)];
 }
+
+/** Dove sta la matassa in mano, nella camera delle mani: la scrive Hands, la legge il cavo della parete. */
+export const heldSpot = { x: -0.2, y: -0.09, z: -0.5 };

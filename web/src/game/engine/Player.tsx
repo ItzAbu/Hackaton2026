@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Quaternion, Raycaster, Vector2, Vector3, type Camera, type Group, type Intersection, type Object3D } from "three";
+import type { NetworkTarget } from "../contracts";
 import type { Box } from "./layouts";
 import { getBinds, onBindsChange } from "./keybinds";
 import { setActiveCanvas } from "./pointerLock";
@@ -33,6 +34,10 @@ export interface PlayerProps {
   /** cambia quando cambia stanza: riporta il giocatore all'inizio */
   resetKey: string;
   onPropClick: (id: string) => void;
+  /** clic su una bobina, un morsetto o un cavo della parete di montaggio */
+  onTarget: (target: NetworkTarget) => void;
+  /** il mirino entra in un bersaglio della parete o lo lascia (null) */
+  onAim: (target: NetworkTarget | null) => void;
   /** porta aperta: posizione e rotazione della porta (altrimenti null) */
   portal: { x: number; z: number; rotY: number } | null;
   /** il giocatore entra nel portale (camminando o con il clic) */
@@ -61,6 +66,15 @@ function findPropId(o: Object3D | null): string | null {
   return null;
 }
 
+/** Bersaglio della parete di montaggio nel punto colpito: lo dice la parete (userData.pick). */
+function hitTarget(hit: Intersection | undefined): NetworkTarget | null {
+  for (let n: Object3D | null = hit?.object ?? null; n; n = n.parent) {
+    const { pick } = n.userData as { pick?: (p: Vector3) => NetworkTarget | null };
+    if (pick) return pick(n.worldToLocal(hit!.point.clone()));
+  }
+  return null;
+}
+
 /** Prop o portale a cui appartiene il punto colpito. */
 function hitId(hit: Intersection | undefined): string | null {
   if (!hit) return null;
@@ -77,11 +91,11 @@ function inPortal(x: number, z: number, portal: PlayerProps["portal"]): boolean 
   return Math.abs(dx * c - dz * sn) < PORTAL_W / 2 && dx * sn + dz * c < 0.4;
 }
 
-/** Oggetto (prop o portale) colpito dal raggio che parte da ndc: null se nulla. */
-function pickId(root: Group, ray: Raycaster, ndc: Vector2, camera: Camera): string | null {
+/** Primo punto colpito dal raggio che parte da ndc. */
+function castRay(root: Group, ray: Raycaster, ndc: Vector2, camera: Camera): Intersection | undefined {
   camera.updateMatrixWorld();
   ray.setFromCamera(ndc, camera);
-  return hitId(ray.intersectObjects(root.children, true)[0]);
+  return ray.intersectObjects(root.children, true)[0];
 }
 
 /** Prima persona: pointer lock, WASD/frecce, collisioni e mirino. Tasti e mouse servono solo a muovere la camera. */
@@ -107,11 +121,20 @@ export function Player(props: PlayerProps) {
     xrOn: false, xrCal: false, xrPaused: false, rig: { x: 0, z: 0, yaw: 0 }, tx: 0, tz: 0, headYaw: 0,
     xrIn: XR_INPUT_START, xrSpace: null as XRReferenceSpace | null,
 
-    hover: null as string | null, tPos: 0, tRay: 0, lastPos: 0,
+    hover: null as string | null, target: null as NetworkTarget | null, tPos: 0, tRay: 0, lastPos: 0,
     keys: new Set<string>(),
     binds: getBinds(),
     sens: getSettings().sensitivity,
   });
+
+  /** Clic su ciò che si è puntato: portale, bersaglio della parete di montaggio o prop. */
+  const click = (id: string | null, target: NetworkTarget | null) => {
+    const p = latest.current;
+    if (id === PORTAL_ID) p.onPortal();
+    else if (target) p.onTarget(target);
+    else if (id) p.onPropClick(id);
+  };
+  const clickRef = useLatest(click);
 
   // posizione iniziale: vicino alla parete opposta alla porta (sud), sguardo verso la porta (nord, -z)
   useEffect(() => {
@@ -172,8 +195,7 @@ export function Player(props: PlayerProps) {
         }
         return;
       }
-      if (s.hover === PORTAL_ID) latest.current.onPortal();
-      else if (s.hover) latest.current.onPropClick(s.hover);
+      clickRef.current(s.hover, s.target);
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (latest.current.paused || isField(e.target) || !isMoveKey(e.code)) return;
@@ -204,7 +226,7 @@ export function Player(props: PlayerProps) {
       setActiveCanvas(null);
       if (document.pointerLockElement === el) document.exitPointerLock();
     };
-  }, [gl, latest]);
+  }, [gl, latest, clickRef]);
 
   // solo in sviluppo: le prove automatiche posano il giocatore (x, z, yaw, pitch) senza mouse
   useEffect(() => {
@@ -261,17 +283,19 @@ export function Player(props: PlayerProps) {
       p.onPosition?.(Math.round(x * 100) / 100, Math.round(z * 100) / 100);
     }
   };
-  const setHover = (id: string | null) => {
+  const setHover = (hit: Intersection | undefined) => {
     const s = st.current;
+    const id = hitId(hit);
+    const target = hitTarget(hit);
+    if (target !== s.target) {
+      s.target = target;
+      latest.current.onAim(target);
+    }
     if (id === s.hover) return;
     s.hover = id;
     latest.current.onHover(id);
   };
-  const clickHovered = () => {
-    const id = st.current.hover;
-    if (id === PORTAL_ID) latest.current.onPortal();
-    else if (id) latest.current.onPropClick(id);
-  };
+  const clickHovered = () => click(st.current.hover, st.current.target);
 
   /** Uscita dal visore: camera di nuovo libera, dalla posizione della telemetria (senza i passi fisici). */
   const leaveXr = (camera: Camera) => {
@@ -293,7 +317,7 @@ export function Player(props: PlayerProps) {
     clearPresses();
     xrPointer.tracked = false;
     xrPointer.hitDist = null;
-    setHover(null);
+    setHover(undefined);
   };
   const leaveRef = useLatest(leaveXr);
   // smontaggio in sessione: la camera non deve restare figlia di un rig che non c'è più
@@ -320,7 +344,7 @@ export function Player(props: PlayerProps) {
       s.tz = s.z;
       s.keys.clear();
       clearPresses();
-      setHover(null);
+      setHover(undefined);
     }
     if (camera.parent !== rig) rig.add(camera);
     if (s.xrSpace !== space) {
@@ -399,7 +423,7 @@ export function Player(props: PlayerProps) {
         hit = ray.intersectObjects(root.children, true)[0];
       }
       if (!p.paused) xrPointer.hitDist = hit?.distance ?? null;
-      setHover(hitId(hit));
+      setHover(hit);
     }
     xrView.current.hand = input.hand;
     xrView.current.hot = p.paused ? xrPointer.hitDist !== null : s.hover !== null;
@@ -478,9 +502,8 @@ export function Player(props: PlayerProps) {
       if (root && !p.paused) {
         const rect = gl.domElement.getBoundingClientRect();
         ndc.set(((t.x - rect.left) / rect.width) * 2 - 1, -((t.y - rect.top) / rect.height) * 2 + 1);
-        const id = pickId(root, ray, ndc, camera);
-        if (id === PORTAL_ID) p.onPortal();
-        else if (id) p.onPropClick(id);
+        const hit = castRay(root, ray, ndc, camera);
+        click(hitId(hit), hitTarget(hit));
       }
     }
 
@@ -491,10 +514,8 @@ export function Player(props: PlayerProps) {
     s.tRay += dt;
     if (s.tRay >= 0.1) {
       s.tRay = 0;
-      let id: string | null = null;
       const root = p.occluders.current;
-      if (root && (s.locked || touch) && !p.paused) id = pickId(root, ray, centre, camera);
-      setHover(id);
+      setHover(root && (s.locked || touch) && !p.paused ? castRay(root, ray, centre, camera) : undefined);
     }
   });
   return <group ref={rigRef}>{presenting && <XrHands view={xrView} />}</group>;

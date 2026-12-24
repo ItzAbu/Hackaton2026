@@ -26,7 +26,7 @@ Consegna su Devpost entro l'**11 gennaio 2027 alle 17:00** (ora italiana); megli
 - **Quanto spendere per il modello del sito**, cioè i limiti giornalieri del punto 2.
 
 ## Limiti noti (scritti anche nella pagina o nei documenti)
-- La guida non ricorda le domande precedenti: ogni domanda è a sé.
+- La guida ricorda solo le ultime tre domande e risposte, finché la pagina è aperta.
 - Il gioco e le aree con accesso sono solo in italiano; home, guida e pagine pubbliche sono in inglese e italiano, e la versione inglese lo dice.
 - I limiti di spesa del server valgono per singola istanza: con più istanze si moltiplicano.
 - Col modello finto le risposte sono JSON grezzo, quindi le schermate per Devpost vanno fatte col modello vero.
@@ -34,7 +34,6 @@ Consegna su Devpost entro l'**11 gennaio 2027 alle 17:00** (ora italiana); megli
 
 ## Migliorie facoltative, se avanza tempo
 - Gioco di prova in inglese: è la prima cosa che la giuria apre dalla home.
-- Memoria della conversazione nella guida, per le domande di seguito.
 
 ## Note per chi riprende il lavoro
 - Ambiente cloud "Hackaton2026" (creato il 23/12): consente `cognizant-agenticweb.devpost.com` per leggere il regolamento e ha uno script di setup (`npm ci` in server e web, `prisma generate`). Lo script non è ancora provato: controllarlo al primo avvio di una nuova sessione.
