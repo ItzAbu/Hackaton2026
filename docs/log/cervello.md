@@ -274,3 +274,7 @@ File: web/src/game/engine/impianti, server/src/rooms/registry.ts, web/src/compan
 ## 2026-12-24 12:02 - cervello
 Gara: il controllo ufficiale passa da /guida anche a budget finito; limiti per IP veri dietro un proxy (CLIENT_IP_HEADER, spenta di base); la guida carica quasi tutte le reti dell'elenco ufficiale e legge i dati dei siti col loro ponte, solo dopo il consenso.
 File: web/src/agentic, web/src/guide, server/src/agentic, tools/controllo-gara.mjs
+
+## 2026-12-24 12:48 - cervello
+Guida: da un annuncio di lavoro a un piano di stanze modificabile, poi la prova giocabile senza account. Le stanze le sceglie il codice (plan_assessment), non il modello.
+File: server/src/agentic, web/src/guide, web/src/agentic

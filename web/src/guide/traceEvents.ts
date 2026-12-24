@@ -23,22 +23,14 @@ export function describeEvent(e: TraceEvent, lang: Lang = "it"): string {
   }
 }
 
-/**
- * I passi da mostrare mentre gli agenti lavorano: solo chi fa cosa, il resto sta nella traccia completa.
- * roles: i ruoli chiesti a list_rooms, in ordine (la traccia non porta gli argomenti).
- */
-export function liveSteps(events: TraceEvent[], roles: string[], lang: Lang = "it"): string[] {
+/** I passi da mostrare mentre gli agenti lavorano: solo chi fa cosa, il resto sta nella traccia completa */
+export function liveSteps(events: TraceEvent[], lang: Lang = "it"): string[] {
   const t = TEXT[lang];
-  const asked = [...roles];
   const toolStep = (e: Extract<TraceEvent, { type: "tool" }>): string => {
-    if (e.kind === "agent") return e.name === "room_catalog" ? t.step.catalog : t.step.askAgent(e.name);
+    if (e.kind === "agent") return e.name === "assessment_planner" ? t.step.planner : t.step.askAgent(e.name);
     if (e.kind === "network") return t.step.askNetwork(e.name);
     if (e.kind === "action") return t.step.action;
-    if (e.kind === "bridge") return t.step.tool(e.name);
-    if (e.name === "list_roles") return t.step.roles;
-    if (e.name !== "list_rooms") return t.step.tool(e.name);
-    const role = asked.shift();
-    return t.step.rooms(role && t.rooms.role(role));
+    return e.kind === "mcp" && e.name === "plan_assessment" ? t.step.plan : t.step.tool(e.name);
   };
   const steps: string[] = [];
   for (const e of events) {

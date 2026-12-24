@@ -11,7 +11,7 @@ SkillEscape is also an agent site for the Open Agentic Web Challenge: it publish
 | What | Where |
 | --- | --- |
 | Public files: manifest, links, network (CORS open) | `/agent-manifest.json`, `/links.json`, `/agents/skillescape_guide.network.json`; network URL `/skillescape_guide` |
-| Agents | `guide` (front agent) and `room_catalog`, grounded in the live room catalog through a read-only MCP server at `POST /api/agentic/mcp` |
+| Agents | `guide` (front agent) and `assessment_planner`, grounded in the live room catalog through a read-only MCP server at `POST /api/agentic/mcp` |
 | Browser runtime (validation, delegation, consent, limits, confirmed writes, visible errors) | `web/src/agentic/` |
 | Chat UI in English and Italian: page `/guida` and a "Chat with the guide" button on every public page | `web/src/guide/` |
 | Server: public files, MCP, default model router with spending limits, BYOK relay | `server/src/agentic/` |

@@ -21,7 +21,7 @@ Hiring through play, now open to the agentic web: SkillEscape publishes its own 
 SkillEscape lets companies assess candidates with 3D escape rooms built around real job tasks: a developer debugs code in a server room, an electrician wires a panel on a building site. Before using it, a company needs three answers: which rooms fit this role, how long does it take, what does it measure. We wanted those answers to be available to people and to agents, on the open web, without a proprietary platform in the middle.
 
 ### What it does
-- **SkillEscape is an agent site.** It publishes a public, data-only agent network (`skillescape_guide`) with two agents: `guide`, the front agent, and `room_catalog`, grounded in the live room catalog through a public read-only MCP server.
+- **SkillEscape is an agent site.** It publishes a public, data-only agent network (`skillescape_guide`) with two agents: `guide`, the front agent, and `assessment_planner`, which turns a job ad into a plan of rooms, grounded in the live room catalog through a public read-only MCP server.
 - **The Guide runs in the browser.** The page `/guida` runs the network in JavaScript: it validates the network before any model call, delegates between agents, calls MCP tools and streams the answer, with a visible trace of every step.
 - **One click from any page.** A "Chat with the guide" button on every public page opens the same chat in place, so a visitor (or the organizers' check) can start from the home page. The guide and all public pages are in English and Italian; the games are in Italian for now.
 - **Follow-up questions work.** The guide remembers the last three questions and answers while the page is open, never sends them to other sites, and says clearly that an AI is answering.

@@ -1,7 +1,7 @@
 // "Guida": la rete di agenti di SkillEscape eseguita nel browser (docs/agentic-web.md, "Interfaccia").
 // Il testo di modelli e reti non è mai HTML: risposte in Markdown.tsx, il resto come testo semplice.
-import { Fragment, useCallback, useContext, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { createGameAction } from "../agentic/actions";
+import { Fragment, useCallback, useContext, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { createGameAction, startPracticeAction } from "../agentic/actions";
 import { createBridgeOpener } from "../agentic/bridge";
 import { loadByok } from "../agentic/byok";
 import { createConsent } from "../agentic/consent";
@@ -9,16 +9,16 @@ import { limitsFromManifest, runNetwork } from "../agentic/engine";
 import { createLlmClient } from "../agentic/llm";
 import { createMcpClient } from "../agentic/mcp";
 import { createPeerLoader, loadOwnNetwork } from "../agentic/peers";
-import { AgenticError, type LoadedNetwork, type Manifest, type McpClient, type PeerLoader, type RunClock, type RunOptions, type TraceEvent } from "../agentic/types";
+import { AgenticError, type LoadedNetwork, type Manifest, type McpClient, type PeerLoader, type RunClock, type RunOptions, type SiteAction, type TraceEvent } from "../agentic/types";
 import { getToken } from "../company/api";
 import { PRODUCT_NAME } from "../company/brand";
 import { PublicLayout } from "../company/landing/PublicPage";
 import { usePageLang } from "../lang";
-import { AskDialog, CLOSE_MS, type Ask } from "./Dialogs";
-import { LangContext, TEXT, useGuideLang, useT, type Lang } from "./i18n";
+import { AskDialog, CLOSE_MS, Receipt, type Ask } from "./Dialogs";
+import { LangContext, TEXT, useGuideLang, type Lang } from "./i18n";
 import { Markdown } from "./Markdown";
 import { ModelPanel, NetworkPanel, ProblemBox, type Problem } from "./Panels";
-import { readRooms, RoomsLine, type CatalogRooms } from "./Rooms";
+import { PlanCard, PlanForm, planLine, readPlan, readRoles, type Outcome, type Plan, type Role } from "./Plan";
 import { Trace } from "./Trace";
 import { addEvent, liveSteps } from "./traceEvents";
 import "./guide.css";
@@ -31,17 +31,22 @@ type Turn = {
   answer: string;
   state: "running" | "done" | "failed" | "stopped";
   events: TraceEvent[];
-  /** Ruoli chiesti al catalogo e stanze ricevute: la traccia non porta argomenti e risultati */
-  roles: string[];
-  rooms: CatalogRooms[];
+  /** Ingresso della partita di prova: solo per la pagina, mai nella traccia o al modello */
+  practice?: string;
   /** Errore che ha fermato la risposta, o scrittura dall'esito sconosciuto */
   problem?: Problem;
 };
 
-const MAX_QUESTION = 2000;
+/** Un annuncio di lavoro intero */
+const MAX_QUESTION = 8000;
+/** Il catalogo del nostro sito */
+const MCP_URL = "/api/agentic/mcp";
 // Rete degli organizzatori della gara, prima riga del loro elenco dei siti agentici.
 // shortcut: l'indirizzo contiene la versione, da aggiornare quando la cambiano (la prova ELENCO=1 lo controlla)
 export const EXAMPLE_NETWORK = "https://worldwideagenticweb.org/wp-content/plugins/wwaw-agent-widget/assets/worldwide_agentic_web_widget/v1.0.9/worldwide_agentic_web_widget";
+
+/** Un annuncio incollato non deve spingere il piano fuori dallo schermo */
+const SHORT_QUESTION = 240;
 
 function toProblem(e: unknown): Problem {
   if (e instanceof AgenticError) return { code: e.code, detail: e.message };
@@ -52,7 +57,11 @@ export default function GuidePage() {
   const [lang] = usePageLang();
   const t = TEXT[lang];
   // /guida?q=...: la domanda si trova nel campo, la invia solo chi legge
-  const [question] = useState(() => (new URLSearchParams(location.search).get("q") ?? "").slice(0, MAX_QUESTION));
+  // /guida?plan=ruolo.stanza.stanza: il collegamento che dà plan_assessment
+  const [{ question, plan }] = useState(() => {
+    const params = new URLSearchParams(location.search);
+    return { question: (params.get("q") ?? "").slice(0, MAX_QUESTION), plan: params.get("plan") ?? "" };
+  });
 
   useEffect(() => {
     document.title = `${t.title} · ${PRODUCT_NAME}`;
@@ -60,7 +69,7 @@ export default function GuidePage() {
 
   return (
     <PublicLayout title={t.title} sub={t.sub}>
-      <GuideApp question={question} languages={false} />
+      <GuideApp question={question} plan={plan} languages={false} />
     </PublicLayout>
   );
 }
@@ -68,10 +77,12 @@ export default function GuidePage() {
 const LANGS: [Lang, string][] = [["en", "English"], ["it", "Italiano"]];
 
 /** Tutta la guida senza la veste della pagina: in /guida e nella finestra del launcher */
-export function GuideApp({ autoFocus = false, active = true, question = "", languages = true }: {
+export function GuideApp({ autoFocus = false, active = true, question = "", plan = "", languages = true }: {
   autoFocus?: boolean;
   /** Domanda già scritta nel campo, da inviare */
   question?: string;
+  /** Piano da aprire: "ruolo.stanza.stanza", ancora da controllare */
+  plan?: string;
   /** Scelta della lingua: nella pagina intera c'è già quella della barra del sito */
   languages?: boolean;
   /** false quando è nascosta (finestra del launcher chiusa): si ferma la risposta e non si aprono finestre */
@@ -106,7 +117,7 @@ export function GuideApp({ autoFocus = false, active = true, question = "", lang
           </div>
         )}
         {site ? (
-          <Guide manifest={site.manifest} own={site.network} autoFocus={autoFocus} shown={active} question={question} />
+          <Guide manifest={site.manifest} own={site.network} autoFocus={autoFocus} shown={active} question={question} planLink={plan} />
         ) : loadProblem ? (
           <div className="gd-loading">
             <ProblemBox problem={loadProblem} />
@@ -120,12 +131,13 @@ export function GuideApp({ autoFocus = false, active = true, question = "", lang
   );
 }
 
-function Guide({ manifest, own, autoFocus, shown, question: prepared }: {
+function Guide({ manifest, own, autoFocus, shown, question: prepared, planLink }: {
   manifest: Manifest;
   own: LoadedNetwork;
   autoFocus: boolean;
   shown: boolean;
   question: string;
+  planLink: string;
 }) {
   const lang = useContext(LangContext);
   const t = TEXT[lang];
@@ -140,11 +152,16 @@ function Guide({ manifest, own, autoFocus, shown, question: prepared }: {
   const [saved, setSaved] = useState(loadByok);
   const [useOwn, setUseOwn] = useState(true);
   const [asks, setAsks] = useState<Ask[]>([]);
+  const [roles, setRoles] = useState<Role[]>([]);
+  // Uno solo, quello visibile. turn: la risposta che lo ha portato; null: il modulo o il collegamento
+  const [plan, setPlan] = useState<(Plan & { key: number; turn: number | null }) | null>(null);
+  const [badLink, setBadLink] = useState(false);
   // Aperte da sole quando servono: senza modello la guida non può rispondere
   const [advanced, setAdvanced] = useState(!saved && !manifest.llm_router?.available);
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const lastTurn = useRef<HTMLLIElement>(null);
+  const planBox = useRef<HTMLDivElement>(null);
   const abort = useRef<AbortController | null>(null);
   const sink = useRef<(e: TraceEvent) => void>(() => {});
   const clock = useRef<RunClock | null>(null);
@@ -208,6 +225,67 @@ function Guide({ manifest, own, autoFocus, shown, question: prepared }: {
     } else if (autoFocus && !matchMedia("(pointer: coarse)").matches) inputRef.current?.focus();
   }, [shown, autoFocus, closeAsks]);
 
+  const catalog = (tool: string, args: Record<string, unknown>) => getRuntime().mcp.callTool(MCP_URL, tool, args);
+  /** Aggiunge le altre stanze del ruolo, da scegliere al posto di quelle proposte; senza, il piano vale lo stesso */
+  const openPlan = async (found: Plan, turn: number | null) => {
+    const all = await catalog("list_rooms", { role: found.role }).then(readPlan, () => null);
+    const rooms = all?.rooms ?? found.rooms;
+    if (!rooms.length) return false;
+    setBadLink(false);
+    setPlan({ ...found, rooms, key: ++seq.current, turn });
+    return true;
+  };
+  /** Dal collegamento valgono solo il ruolo e le stanze che il catalogo conosce */
+  const openLink = async (link: string) => {
+    const [role, ...ids] = link.split(".");
+    const found = await catalog("list_rooms", { role }).then(readPlan, () => null);
+    const chosen = found?.rooms.map((r) => r.id).filter((id) => ids.includes(id));
+    if (found && chosen?.length) setPlan({ ...found, chosen, key: ++seq.current, turn: null });
+    else setBadLink(true);
+  };
+  useEffect(() => {
+    // Senza ruoli mancano solo il modulo e la prova: la guida risponde lo stesso
+    catalog("list_roles", {}).then((text) => setRoles(readRoles(text)), () => {});
+    if (planLink) void openLink(planLink);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- una volta sola, all'apertura
+  }, []);
+
+  const roleIds = roles.map((r) => r.id);
+  const roleTitle = (id: string) => {
+    const role = roles.find((r) => r.id === id);
+    return role ? (lang === "en" ? role.titleEn : role.title) : id;
+  };
+  const practiceMinutes = (id: string) => roles.find((r) => r.id === id)?.practiceMinutes;
+
+  const planByHand = async (role: string, minutes: number): Promise<Problem | null> => {
+    try {
+      const found = readPlan(await catalog("plan_assessment", { role, max_minutes: minutes }));
+      if (!found || !(await openPlan(found, null))) return {};
+      requestAnimationFrame(() => planBox.current?.querySelector("h3")?.focus());
+      return null;
+    } catch (e) {
+      return toProblem(e);
+    }
+  };
+
+  /** Scrittura chiesta con un pulsante: stessa azione e stessa conferma di quando la propone il modello */
+  const perform = async (action: SiteAction, args: Record<string, unknown>): Promise<Outcome | null> => {
+    const requestId = crypto.randomUUID();
+    const { method, url } = action.target;
+    if (!(await ask("confirm", { action: action.name, method, url: new URL(url, location.origin).href, args, requestId }))) return null;
+    try {
+      const receipt = await action.run(args, new AbortController().signal, requestId);
+      return { receipt: { type: "receipt", action: action.name, requestId, receipt } };
+    } catch (e) {
+      return { problem: toProblem(e) };
+    }
+  };
+  const practice = async (role: string): Promise<Outcome | null> => {
+    let link: string | undefined;
+    const done = await perform(startPracticeAction({ roles: roleIds, onLink: (l) => { link = l; } }), { role });
+    return done && { ...done, link };
+  };
+
   const active = connected.find((n) => n.url === activeUrl) ?? own;
   const activeName = active === own ? t.ownName : active.name;
   const published: unknown = active.def.metadata?.sample_queries;
@@ -245,34 +323,37 @@ function Guide({ manifest, own, autoFocus, shown, question: prepared }: {
       unknown = { code: e.code, detail: e.message };
       if (controller.signal.aborted) fail(unknown);
     };
-    setTurns((list) => [...list, { id, question, network: active === own ? null : active.name, answer: "", state: "running", events: [], roles: [], rooms: [] }]);
+    setTurns((list) => [...list, { id, question, network: active === own ? null : active.name, answer: "", state: "running", events: [] }]);
     setInput("");
     setRunning(true);
     // La domanda in cima: sotto c'è posto per passi e risposta
     requestAnimationFrame(() => lastTurn.current?.scrollIntoView({ block: "start" }));
     const runtime = getRuntime();
     // Solo le risposte complete della nostra guida: ciò che ha scritto un altro sito resta fuori
-    const history = turns.filter((t) => t.state === "done" && !t.network && t.answer);
+    const history = turns.filter((t) => t.state === "done" && !t.network && t.answer).map(({ question, answer }) => ({ question, answer }));
     const callTool: McpClient["callTool"] = async (url, name, args, signal) => {
-      // Solo il nostro catalogo: un altro sito non può disegnare stanze di SkillEscape
-      const catalog = name === "list_rooms" && new URL(url, location.origin).origin === location.origin;
-      if (catalog) update((t) => ({ roles: [...t.roles, String(args.role)] }));
       const text = await runtime.mcp.callTool(url, name, args, signal);
-      const found = catalog && readRooms(text);
-      if (found) update((t) => ({ rooms: [...t.rooms.filter((r) => r.role !== found.role), found] }));
+      // Solo dal nostro catalogo: un altro sito non può disegnare stanze di SkillEscape
+      const found = name === "plan_assessment" && new URL(url, location.origin).origin === location.origin && readPlan(text);
+      // La scheda compare subito: il modello intanto scrive
+      if (found) void openPlan(found, id);
       return text;
     };
+    const siteActions = [
+      startPracticeAction({ roles: roleIds, onLink: (link) => update(() => ({ practice: link })) }),
+      createGameAction({ roles: roleIds }),
+    ];
     try {
       const answer = await runNetwork({
         network: active,
-        input: question,
+        input: plan && active === own ? `${question}\n\n${planLine(plan)}` : question,
         history,
         selfOrigin: location.origin,
         llm: createLlmClient(byok ? { kind: "byok", ...byok } : { kind: "default" }, { model: router?.model }),
         mcp: { ...runtime.mcp, callTool },
         peers: runtime.peers,
         openBridge: runtime.openBridge,
-        actions: active === own ? [createGameAction()] : [],
+        actions: active === own ? siteActions : [],
         connected: active === own ? connected : [],
         confirm: (req) => ask("confirm", req),
         slyData: { companyLoggedIn: !!getToken(), page: "/guida" },
@@ -303,6 +384,7 @@ function Guide({ manifest, own, autoFocus, shown, question: prepared }: {
   const restart = () => {
     if (running) return;
     setTurns([]);
+    setPlan(null);
     inputRef.current?.focus();
   };
 
@@ -341,6 +423,17 @@ function Guide({ manifest, own, autoFocus, shown, question: prepared }: {
 
   const last = turns[turns.length - 1];
   const waiting = asks.find((a) => !a.closing);
+  const card = plan && (
+    <PlanCard
+      key={plan.key}
+      plan={plan}
+      practiceMinutes={practiceMinutes(plan.role)}
+      busy={running}
+      onChange={(chosen) => setPlan({ ...plan, chosen })}
+      onPractice={() => practice(plan.role)}
+      onCreate={(name, roomIds) => perform(createGameAction({ roles: roleIds }), { name, role: plan.role, roomIds })}
+    />
+  );
   return (
     <div className="gd">
       <Announcer text={!last ? "" : last.state === "running" ? turnSteps(last, lang).pop() ?? "" : last.state === "done" ? t.ready : last.state === "stopped" ? t.stopped : t.failed} />
@@ -349,12 +442,14 @@ function Guide({ manifest, own, autoFocus, shown, question: prepared }: {
           <ol className="gd-turns">
             {turns.map((turn) => (
               <li key={turn.id} ref={turn === last ? lastTurn : undefined}>
-                <TurnView turn={turn} />
+                <TurnView turn={turn}>{plan?.turn === turn.id && card}</TurnView>
               </li>
             ))}
           </ol>
         )}
-        {turns.length > 0 && <button type="button" className="co-btn gd-new" aria-disabled={running} onClick={restart}>{t.newChat}</button>}
+        {badLink && <p className="co-alert co-alert-err" role="alert">{t.plan.badLink}</p>}
+        {plan?.turn === null && <div ref={planBox}>{card}</div>}
+        {(turns.length > 0 || plan) && <button type="button" className="co-btn gd-new" aria-disabled={running} onClick={restart}>{t.newChat}</button>}
         <form className="gd-composer" onSubmit={submit}>
           <label className="co-field">
             <span>{t.yourQuestion}</span>
@@ -371,6 +466,7 @@ function Guide({ manifest, own, autoFocus, shown, question: prepared }: {
             <p id="gd-notice">{t.notice}</p>
           </div>
         </form>
+        {active === own && roles.length > 0 && <PlanForm roles={roles} busy={running || connecting} onPlan={planByHand} />}
         {samples.length > 0 && (
           <div className="gd-samples">
             <p id="gd-samples">{turns.length ? t.moreQuestions : t.tryAsking}</p>
@@ -414,13 +510,13 @@ function Guide({ manifest, own, autoFocus, shown, question: prepared }: {
           <ModelPanel status={modelStatus} saved={saved} useOwn={useOwn} busy={running} onSaved={setSaved} onUseOwn={setUseOwn} />
         </details>
       </aside>
-      {asks.map((a) => (a === waiting || a.closing) && <AskDialog key={a.id} ask={a} />)}
+      {asks.map((a) => (a === waiting || a.closing) && <AskDialog key={a.id} ask={a} roleTitle={roleTitle} practiceMinutes={practiceMinutes} />)}
     </div>
   );
 }
 
 const turnSteps = (turn: Turn, lang: Lang) => [
-  ...liveSteps(turn.events, turn.roles, lang),
+  ...liveSteps(turn.events, lang),
   ...(turn.answer ? [TEXT[lang].step.writes] : []),
 ];
 
@@ -434,26 +530,31 @@ function Announcer({ text }: { text: string }) {
   return <p className="co-sr" role="status">{said}</p>;
 }
 
-function TurnView({ turn }: { turn: Turn }) {
+/** children: la scheda del piano, sopra il testo perché non si sposti mentre la risposta si scrive */
+function TurnView({ turn, children }: { turn: Turn; children: ReactNode }) {
   const lang = useContext(LangContext);
   const t = TEXT[lang];
   const running = turn.state === "running";
+  const long = turn.question.length > SHORT_QUESTION * 1.5;
   // L'errore che ha fermato la risposta sta già nel suo avviso
   const errors = turn.events.filter((e) => e.type === "error");
   const fatalAt = errors.map((e) => e.code as string).lastIndexOf(turn.problem?.code ?? "");
   const steps = running ? turnSteps(turn, lang) : [];
   return (
     <article className="gd-turn">
-      <h2 className={`gd-question${turn.question.length > 120 ? " is-long" : ""}`}><span className="co-sr">{t.question}</span>{turn.question}</h2>
+      <h2 className={`gd-question${turn.question.length > 120 ? " is-long" : ""}`}>
+        <span className="co-sr">{t.question}</span>{long ? `${turn.question.slice(0, SHORT_QUESTION).trimEnd()}…` : turn.question}
+      </h2>
+      {long && <details><summary>{t.wholeText}</summary><p className="gd-whole">{turn.question}</p></details>}
       {turn.network && <p className="gd-who">{t.answering} <b>{turn.network}</b></p>}
+      {children}
       <div className="gd-answer" aria-busy={running}>
         {turn.answer && <Markdown text={turn.answer} streaming={running} />}
         {turn.state === "stopped" && <p className="gd-wait">{t.stopped}</p>}
         {turn.state === "failed" && <p className="gd-wait">{t.failed}</p>}
       </div>
       {turn.problem && <ProblemBox problem={turn.problem} />}
-      {turn.events.map((e, i) => e.type === "receipt" && <Receipt key={i} event={e} />)}
-      {!running && turn.rooms.map((r) => <RoomsLine key={r.role} {...r} />)}
+      {turn.events.map((e, i) => e.type === "receipt" && <Receipt key={i} event={e} link={e.action === "start_practice" ? turn.practice : undefined} />)}
       {errors.length > (turn.problem ? 1 : 0) && (
         <ul className="gd-errors" aria-label={t.errorList}>
           {errors.map((e, i) => i !== fatalAt && <li key={i}>{t.errors[e.code]} {t.code(e.code)}.</li>)}
@@ -465,26 +566,5 @@ function TurnView({ turn }: { turn: Turn }) {
         <Trace events={turn.events} />
       )}
     </article>
-  );
-}
-
-/** Cosa ha fatto l'azione, a parole; i dati esatti restano sotto */
-function Receipt({ event: { action, requestId, receipt } }: { event: Extract<TraceEvent, { type: "receipt" }> }) {
-  const t = useT();
-  const made = receipt as { id?: unknown; name?: unknown } | null;
-  const game = action === "create_game" && typeof made?.name === "string" && typeof made.id === "string" ? { name: made.name, id: made.id } : null;
-  return (
-    <div className="co-alert co-alert-ok gd-receipt">
-      <p><b>{game ? t.gameCreated(game.name) : t.receiptOf(action)}</b></p>
-      {game && <p>{t.gameWhere}</p>}
-      <details>
-        <summary>{t.technical}</summary>
-        <dl className="gd-facts">
-          {game && <><dt>{t.gameId}</dt><dd>{game.id}</dd></>}
-          <dt>{t.requestId}</dt><dd>{requestId}</dd>
-        </dl>
-        <pre className="gd-pre" tabIndex={0}>{JSON.stringify(receipt, null, 2)}</pre>
-      </details>
-    </div>
   );
 }

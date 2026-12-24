@@ -68,17 +68,23 @@ describe("file pubblici", () => {
     expect((await get("/agent-manifest.json")).llm_router).toMatchObject({ model: "mock", available: true, mock: true, publisher_funded: false });
   });
 
-  it("rete: due agenti, ruoli dal catalogo, MCP del sito", async () => {
+  it("rete: due agenti e MCP del sito; il sito dei corsi solo se c'è", async () => {
+    config.agentic.peerTrainingUrl = "";
     const net = await get("/agents/skillescape_guide.network.json");
-    const [guide, rooms] = net.tools;
-    expect([guide.name, rooms.name]).toEqual(["guide", "room_catalog"]);
-    expect(guide.tools).toEqual(["room_catalog", "training_advisor"]);
+    const [guide, planner] = net.tools;
+    expect([guide.name, planner.name]).toEqual(["guide", "assessment_planner"]);
+    expect(guide.tools).toEqual(["assessment_planner"]);
     expect(guide.instructions).toContain("a person always makes the decision");
-    expect(rooms.instructions).toContain("list_rooms");
-    expect(rooms.function.parameters.properties.role.enum).toEqual(["sviluppatore", "elettricista"]);
-    expect(rooms.tools).toEqual([{ url: `${origin}/api/agentic/mcp`, tools: ["list_rooms", "list_roles"] }]);
-    expect(net.link_slots).toEqual({ training_advisor: { callers: ["guide"] } });
-    expect(net.link_labels.training_advisor).toContain("training courses");
+    expect(planner.instructions).toContain("Call plan_assessment once");
+    expect(planner.tools).toEqual([{ url: `${origin}/api/agentic/mcp`, tools: ["plan_assessment"] }]);
+    expect(JSON.stringify(net)).not.toMatch(/training course|link_slots|link_labels/);
+
+    const peer = "https://corsi.example/sito/training_advisor";
+    config.agentic.peerTrainingUrl = peer;
+    const linked = await get("/agents/skillescape_guide.network.json");
+    expect(linked.tools[0].tools).toEqual(["assessment_planner", peer]);
+    expect(linked.tools[0].instructions).toContain("call training_advisor and tell the user");
+    expect(linked.link_labels[peer]).toContain("training courses");
   });
 
   it("la guida conosce i prezzi e i limiti del listino, i giorni di invito e di conservazione", async () => {

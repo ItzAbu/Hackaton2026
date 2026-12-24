@@ -163,7 +163,7 @@ try {
       await sleep(61_000 - (Date.now() - recent[0]));
     }
     const before = await turns.count();
-    await page.getByLabel("La tua domanda").fill(question);
+    await page.locator('[data-agent-check="input"]').fill(question);
     await page.getByRole("button", { name: "Invia domanda" }).click();
     await turns.nth(before).waitFor();
     return turns.nth(before);
@@ -244,7 +244,7 @@ try {
   });
 
   await page.goto(`${APP}/guida`);
-  await page.getByLabel("La tua domanda").waitFor();
+  await page.locator('[data-agent-check="input"]').waitFor();
   assert.equal(await page.locator(".gd-advanced").evaluate((el) => el.open), false, "impostazioni avanzate aperte all'inizio");
   await page.getByText("Impostazioni avanzate", { exact: true }).click();
   const trovato = (text, ...parts) => {
@@ -256,16 +256,16 @@ try {
     shots.push(await shot("02a-guida-risposta", r.turn));
     shots.push(await shot("02b-guida-traccia", r.turn.locator(".gd-trace")));
     assert.ok(r.answer.startsWith("[mock]"), `risposta: ${r.answer.slice(0, 200)}`);
-    trovato(r.trace, "Modello usato: router del sito", "Lavora l'agente guide della rete skillescape_guide", "room_catalog", "list_rooms");
+    trovato(r.trace, "Modello usato: router del sito", "Lavora l'agente guide della rete skillescape_guide", "assessment_planner", "plan_assessment");
   });
 
-  await prova("P3", "Agente interno, MCP e azione del sito confermata", "guide -> room_catalog -> MCP list_rooms; create_game con Crea il gioco e con Annulla (la scelta dello strumento create_game è simulata)", async (shots) => {
+  await prova("P3", "Agente interno, MCP e azione del sito confermata", "guide -> assessment_planner -> MCP plan_assessment; create_game con Crea il gioco e con Annulla (la scelta dello strumento create_game è simulata)", async (shots) => {
     const mcp = await ask("Stanze per elettricista: usa il catalogo");
     // Memoria: la guida riceve la domanda di prima, il suo agente interno no
     trovato(JSON.stringify(llmBodies.at(-1).messages), "Quali stanze per un elettricista?", "[mock]");
-    assert.ok(!heard("You list the SkillEscape").includes("[mock]"), "la conversazione è arrivata a room_catalog");
-    trovato(mcp.trace, "Passa la richiesta all'agente room_catalog", "Usa lo strumento MCP list_rooms", "/api/agentic/mcp");
-    assert.equal(await mcp.turn.locator(".gd-line li").count(), 5, "le stanze lette dal catalogo non sono disegnate");
+    assert.ok(!heard("You turn a job ad").includes("[mock]"), "la conversazione è arrivata a assessment_planner");
+    trovato(mcp.trace, "Passa la richiesta all'agente assessment_planner", "Usa lo strumento MCP plan_assessment", "/api/agentic/mcp");
+    assert.equal(await mcp.turn.locator(".gd-line li").count(), 5, "la scheda del piano non mostra le stanze del ruolo");
     shots.push(await shot("03a-strumento-mcp", mcp.turn.locator(".gd-trace")));
 
     const rooms = await (
@@ -349,7 +349,7 @@ try {
     trovato(r.trace, "Modello usato: router del sito", `Apre la rete training_advisor di ${PEER}`);
     const advisor = heard("You are a training advisor");
     trovato(advisor, "Which course helps with electrical safety?");
-    assert.ok(!/elettricista|list_rooms/.test(advisor), `la conversazione precedente è arrivata alla rete esterna: ${advisor}`);
+    assert.ok(!/elettricista|plan_assessment/.test(advisor), `la conversazione precedente è arrivata alla rete esterna: ${advisor}`);
     assert.ok(JSON.parse(advisor).every((m) => m.filter((x) => x.role === "user").length === 1), `più di una domanda alla rete esterna: ${advisor}`);
     assert.ok(!requests.some((u) => u.includes("router.invalid")), "usato il router dichiarato dal secondo sito");
   });

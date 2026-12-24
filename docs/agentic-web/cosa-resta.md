@@ -3,7 +3,7 @@
 Consegna su Devpost entro l'**11 gennaio 2027 alle 17:00** (ora italiana); meglio entro il 9. La giuria lavora fino al 18 gennaio: il sito deve restare online almeno fino ad allora. Testi in inglese e copione del video: [devpost.md](devpost.md).
 
 ## Già fatto (su `main` dal 23/12)
-- La rete pubblica `skillescape_guide` (agenti `guide` e `room_catalog`), MCP in sola lettura, router del modello con limiti di spesa, BYOK, runtime nel browser, pagina `/guida` e pulsante "Chat con la guida" su ogni pagina pubblica, guida in inglese e italiano.
+- La rete pubblica `skillescape_guide` (agenti `guide` e `assessment_planner`), MCP in sola lettura, router del modello con limiti di spesa, BYOK, runtime nel browser, pagina `/guida` e pulsante "Chat con la guida" su ogni pagina pubblica, guida in inglese e italiano.
 - Sito rifatto (23/12): home con una stanza vera a tutto schermo e un enigma giocabile, logo nuovo, pagine pubbliche in inglese e italiano, guida con le stanze disegnate sulla linea e la ricevuta a parole. Scelte in [docs/design.md](../design.md).
 - Controllo ufficiale della giuria: PASS con la home, con l'URL della rete e con `/guida` ([controllo-ufficiale.txt](controllo-ufficiale.txt)). Prova nel browser 7 su 7 ([prove.md](prove.md)). Rifatti dopo il nuovo aspetto del sito, con lo stesso esito. Test: web 481/481, server 857/857.
 

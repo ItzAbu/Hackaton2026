@@ -15,7 +15,7 @@ vi.mock("../agentic/peers", () => ({
     network: { name: "guida", url: "/guida", def: { tools: [{ name: "guide" }] } },
   }),
 }));
-const callTool = vi.hoisted(() => vi.fn());
+const callTool = vi.hoisted(() => vi.fn<(url: string, name: string, args: object) => Promise<string>>(async () => ""));
 vi.mock("../agentic/mcp", async (actual) => ({ ...(await actual<typeof import("../agentic/mcp")>()), createMcpClient: () => ({ callTool }) }));
 vi.mock("../agentic/engine", () => ({ limitsFromManifest: () => ({}), runNetwork: vi.fn() }));
 
@@ -25,6 +25,9 @@ const button = (text: string) => [...box.querySelectorAll("button")].find((b) =>
 
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  // jsdom non ha le finestre modali
+  HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  HTMLDialogElement.prototype.close = function () { this.open = false; };
   // jsdom non scorre
   Element.prototype.scrollIntoView = () => {};
   history.replaceState(null, "", "/?lang=it");
@@ -65,24 +68,111 @@ for (const [how, stop] of Object.entries(stops))
       expect(box.querySelector('[role="alert"]')!.textContent).toContain("ACTION_UNKNOWN_OUTCOME");
     });
 
-const ROOMS = { role: "elettricista", rooms: [
-  { id: "a", title: "Apprendista", level: 1, minutes: 6, skills: ["sicurezza"] },
-  { id: "b", title: "Aiuto elettricista", level: 2, minutes: 8, skills: ["calcolo"] },
-] };
+const ROOMS = [
+  { id: "a", title: "Apprendista", titleEn: "Apprentice", level: 1, minutes: 6, skills: ["sicurezza"], skillsEn: ["Safety"] },
+  { id: "b", title: "Aiuto elettricista", titleEn: "Mate", level: 2, minutes: 8, skills: ["calcolo"], skillsEn: ["Calculation"] },
+  { id: "c", title: "Specializzato", titleEn: "Specialist", level: 4, minutes: 12, skills: ["diagnosi"], skillsEn: ["Fault finding"] },
+];
+const ROLE = { role: "elettricista", title: "Elettricista", titleEn: "Electrician" };
 
-it("le stanze lette dal nostro catalogo si vedono sotto la risposta, quelle di altri siti no", async () => {
-  callTool.mockImplementation(async (url: string) => JSON.stringify(url.startsWith("http") ? { ...ROOMS, role: "intruso" } : ROOMS));
+/** Il catalogo del nostro sito; il piano è fatto delle prime due stanze e chiede anche la diagnosi */
+function catalog() {
+  callTool.mockImplementation(async (url: string, name: string) =>
+    JSON.stringify(
+      name === "list_roles" ? [{ id: "elettricista", title: "Elettricista", titleEn: "Electrician", practiceMinutes: 14 }]
+      : name === "list_rooms" ? { ...ROLE, rooms: ROOMS }
+      : { ...ROLE, title: url.startsWith("http") ? "Intruso" : ROLE.title, rooms: ROOMS.slice(0, 2), covered: ["calcolo"], coveredEn: ["Calculation"], notCovered: ["diagnosi"], notCoveredEn: ["Fault finding"] },
+    ));
+}
+const summary = () => box.querySelector(".gd-plan-sum")!.textContent;
+const demo = vi.fn<typeof fetch>(async () => Response.json({ token: "segreto-1", role: "elettricista" }, { status: 201 }));
+const dialogs = () => [...box.querySelectorAll("dialog")];
+
+it("il piano del nostro catalogo compare prima della fine della risposta e si cambia; quello di altri siti no", async () => {
+  catalog();
+  let finish!: (answer: string) => void;
   vi.mocked(runNetwork).mockImplementation(async ({ mcp }) => {
-    await mcp.callTool("/api/agentic/mcp", "list_rooms", { role: "elettricista" });
-    await mcp.callTool("https://altro.example/mcp", "list_rooms", { role: "intruso" });
-    return "Ecco le **stanze**";
+    await mcp.callTool("/api/agentic/mcp", "plan_assessment", { role: "elettricista" });
+    await mcp.callTool("https://altro.example/mcp", "plan_assessment", { role: "intruso" });
+    return new Promise((resolve) => { finish = resolve; });
   });
   await act(async () => root.render(<GuideApp />));
   await act(async () => button(sample).click());
+  expect(button("Ferma la risposta")).toBeDefined();
+  expect(box.querySelectorAll(".gd-plan")).toHaveLength(1);
+  expect(box.querySelector(".gd-plan h3")!.textContent).toBe("Piano della prova: Elettricista");
+  expect(summary()).toBe("2 stanze su 3, 14 minuti al massimo");
+  expect(box.querySelector(".is-gap")!.textContent).toContain("Diagnosi");
+  await act(async () => finish("Ecco le **stanze**"));
   expect(box.querySelector(".gd-answer")!.innerHTML).toBe("<p>Ecco le <strong>stanze</strong></p>");
-  expect(box.querySelectorAll(".gd-line")).toHaveLength(1);
-  expect(box.querySelector(".gd-rooms")!.textContent).toContain("2 stanze, 14 minuti al massimo");
-  expect(box.querySelector(".gd-line li")!.textContent).toBe("ApprendistaLivello 1, 6\u00a0minSicurezza");
+
+  // Tolta la prima, aggiunta la terza: minuti, competenze e riga per il modello seguono
+  const checks = [...box.querySelectorAll<HTMLInputElement>(".gd-line input")];
+  await act(async () => checks[0].click());
+  await act(async () => checks[2].click());
+  expect(summary()).toBe("2 stanze su 3, 20 minuti al massimo");
+  expect(box.querySelector(".is-gap")).toBeNull();
+  await act(async () => button(sample).click());
+  expect(vi.mocked(runNetwork).mock.lastCall![0].input).toBe(`${sample}\n\nPlan on the page: role elettricista; rooms b, c; 20 minutes.`);
+});
+
+it("il piano si apre dal collegamento, solo con stanze che esistono", async () => {
+  catalog();
+  await act(async () => root.render(<GuideApp plan="elettricista.c.inventata.a" />));
+  expect(summary()).toBe("2 stanze su 3, 18 minuti al massimo");
+  expect(box.textContent).not.toContain("inventata");
+  await act(async () => root.unmount());
+  root = createRoot(box);
+  await act(async () => root.render(<GuideApp plan="elettricista.<b>x</b>" />));
+  expect(box.querySelector(".gd-plan")).toBeNull();
+  expect(box.querySelector('[role="alert"]')!.textContent).toContain("Questo piano non si apre");
+});
+
+it("senza modello: il modulo prepara il piano, la prova parte solo dopo la conferma e il token resta nella pagina", async () => {
+  catalog();
+  demo.mockClear();
+  vi.stubGlobal("fetch", demo);
+  vi.mocked(runNetwork).mockClear();
+  await act(async () => root.render(<GuideApp />));
+  await act(async () => button("Prepara il piano").click());
+  expect(callTool).toHaveBeenCalledWith("/api/agentic/mcp", "plan_assessment", { role: "elettricista", max_minutes: 30 });
+  expect(summary()).toContain("14 minuti");
+  expect(box.querySelector(".gd-plan-go")!.textContent).toContain("non sono quelle del piano");
+
+  await act(async () => button("Prova il gioco adesso").click());
+  await act(async () => button("Annulla").click());
+  expect(demo).not.toHaveBeenCalled();
+  await act(async () => { await new Promise((r) => setTimeout(r, 250)); });
+  expect(dialogs()).toHaveLength(0);
+
+  await act(async () => button("Prova il gioco adesso").click());
+  await act(async () => button("Prepara la prova").click());
+  expect(demo).toHaveBeenCalledTimes(1);
+  const link = box.querySelector<HTMLAnchorElement>(".gd-receipt a")!;
+  expect([link.textContent, link.getAttribute("href"), link.target]).toEqual(["Entra nelle stanze", "/play/segreto-1", "_blank"]);
+  expect(box.querySelector(".gd-receipt")!.textContent).not.toContain("segreto-1");
+  expect(runNetwork).not.toHaveBeenCalled();
+  vi.unstubAllGlobals();
+});
+
+it("la prova proposta dal modello: il token non torna al modello", async () => {
+  catalog();
+  vi.stubGlobal("fetch", demo);
+  const seen: unknown[] = [];
+  vi.mocked(runNetwork).mockImplementation(async (opts) => {
+    seen.push(opts.input, opts.history, opts.slyData);
+    const action = opts.actions.find((a) => a.name === "start_practice")!;
+    const receipt = await action.run({ role: "elettricista" }, new AbortController().signal, "req-1");
+    seen.push(receipt);
+    opts.onTrace({ type: "receipt", action: "start_practice", requestId: "req-1", receipt });
+    return "Pronte";
+  });
+  await act(async () => root.render(<GuideApp />));
+  await act(async () => button(sample).click());
+  await act(async () => button(sample).click());
+  expect(box.querySelector(".gd-receipt a")!.getAttribute("href")).toBe("/play/segreto-1");
+  expect(JSON.stringify(seen)).not.toContain("segreto-1");
+  vi.unstubAllGlobals();
 });
 
 it("la ricevuta dice nome e identificativo del gioco creato", async () => {
@@ -147,4 +237,20 @@ it("le impostazioni avanzate si aprono da sole se il modello non è configurato"
   await act(async () => button(sample).click());
   expect(box.querySelector('.gd-turn [role="alert"]')!.textContent).toContain("LLM_NOT_CONFIGURED");
   expect(advanced.open).toBe(true);
+});
+
+it("con l'accesso azienda il piano diventa un gioco, dopo la conferma", async () => {
+  catalog();
+  const create = vi.fn<typeof fetch>(async (_url, init) => Response.json({ id: "g-9", ...JSON.parse(String(init!.body)) }, { status: 201 }));
+  vi.stubGlobal("fetch", create);
+  localStorage.setItem("companyToken", "tok");
+  await act(async () => root.render(<GuideApp plan="elettricista.a.c" />));
+  await act(async () => button("Crea questo gioco").click());
+  expect(create).not.toHaveBeenCalled();
+  await act(async () => button("Crea il gioco").click());
+  expect(create.mock.calls[0][0]).toBe("/api/company/custom-games");
+  expect(JSON.parse(String(create.mock.calls[0][1]!.body))).toEqual({ name: "Elettricista, 18 minuti", role: "elettricista", roomIds: ["a", "c"] });
+  expect(box.querySelector(".gd-receipt")!.textContent).toContain("Gioco creato: Elettricista, 18 minuti");
+  localStorage.removeItem("companyToken");
+  vi.unstubAllGlobals();
 });

@@ -294,7 +294,7 @@ export async function runNetwork(opts: RunOptions): Promise<string> {
       } else if (!ref.startsWith(WEBSITE)) {
         const url = absolute(ref, net);
         const name = url.replace(/[?#].*$/, "").replace(/\/+$/, "").split("/").pop()!;
-        add(remoteTool(scope, agent, name, url));
+        add(remoteTool(scope, agent, name, url, net.def.link_labels?.[ref]));
       }
     }
     // Reti pubblicate prima delle voci "toolbox": ogni agente riceve tutte le letture del ponte

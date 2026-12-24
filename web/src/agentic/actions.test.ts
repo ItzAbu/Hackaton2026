@@ -1,14 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
-import { createGameAction } from "./actions";
+import { createGameAction, startPracticeAction } from "./actions";
 
+const roles = ["sviluppatore", "elettricista"];
 const args = { name: "Junior", role: "sviluppatore", roomIds: ["r1"] };
 const run = (fetch: unknown, signal = new AbortController().signal) =>
-  createGameAction({ fetch: fetch as typeof globalThis.fetch, getToken: () => "tok" }).run(args, signal);
+  createGameAction({ roles, fetch: fetch as typeof globalThis.fetch, getToken: () => "tok" }).run(args, signal);
 
 describe("create_game", () => {
   it("disponibile solo col token", () => {
-    expect(createGameAction({ getToken: () => null }).available()).toBe(false);
-    expect(createGameAction({ getToken: () => "t" }).available()).toBe(true);
+    expect(createGameAction({ roles, getToken: () => null }).available()).toBe(false);
+    expect(createGameAction({ roles, getToken: () => "t" }).available()).toBe(true);
   });
 
   it("2xx: ricevuta senza token", async () => {
@@ -36,7 +37,7 @@ describe("create_game", () => {
 
   it("invia l'identificativo come Idempotency-Key", async () => {
     const fetch = vi.fn<typeof globalThis.fetch>(async () => Response.json({ id: "g1" }, { status: 201 }));
-    await createGameAction({ fetch, getToken: () => "tok" }).run(args, new AbortController().signal, "req-1");
+    await createGameAction({ roles, fetch, getToken: () => "tok" }).run(args, new AbortController().signal, "req-1");
     expect(fetch.mock.calls[0]![1]!.headers).toMatchObject({ "Idempotency-Key": "req-1" });
   });
 
@@ -44,5 +45,35 @@ describe("create_game", () => {
     const fetch = vi.fn();
     await expect(run(fetch, AbortSignal.abort())).rejects.toThrow();
     expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("start_practice", () => {
+  const start = (fetch: unknown, onLink = vi.fn(), signal = new AbortController().signal) => ({
+    onLink,
+    receipt: startPracticeAction({ roles, onLink, fetch: fetch as typeof globalThis.fetch }).run({ role: "elettricista" }, signal, "req-1"),
+  });
+
+  it("il collegamento va alla pagina, la ricevuta non porta il token", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => Response.json({ token: "se/greto", role: "elettricista" }, { status: 201 }));
+    const { onLink, receipt } = start(fetch);
+    expect(await receipt).toEqual({ status: 201, role: "elettricista", ready: true });
+    expect(onLink.mock.calls).toEqual([["/play/se%2Fgreto"]]);
+    expect(fetch.mock.calls[0]).toMatchObject(["/api/demo", { method: "POST", body: '{"role":"elettricista"}' }]);
+    expect(fetch.mock.calls[0]![1]!.headers).not.toHaveProperty("Authorization");
+  });
+
+  it.each([
+    [429, {}, "ACTION_REJECTED"],
+    [201, { role: "elettricista" }, "ACTION_UNKNOWN_OUTCOME"],
+    [500, {}, "ACTION_UNKNOWN_OUTCOME"],
+  ])("%i senza token: nessun collegamento", async (status, body, code) => {
+    const { onLink, receipt } = start(async () => Response.json(body, { status }));
+    await expect(receipt).rejects.toMatchObject({ code });
+    expect(onLink).not.toHaveBeenCalled();
+  });
+
+  it("senza ruoli dal server non si offre", () => {
+    expect(startPracticeAction({ roles: [], onLink: vi.fn() }).available()).toBe(false);
   });
 });

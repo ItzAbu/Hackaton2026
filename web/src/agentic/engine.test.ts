@@ -354,6 +354,14 @@ describe("runNetwork", () => {
     expect(openBridge).toHaveBeenCalledTimes(1);
   });
 
+  it("rete chiamata per indirizzo: la descrizione viene da link_labels", async () => {
+    const root = net("n", [agent("guide", `${PEER}/x`)]);
+    root.def.link_labels = { [`${PEER}/x`]: "Corsi" };
+    const t = setup(root, { guide: () => say("ok") });
+    await t.run();
+    expect(t.requests[0].tools!.map((x) => x.function)).toEqual([expect.objectContaining({ name: "x", description: "Corsi" })]);
+  });
+
   it("link slot con callers di un'altra forma: non offerto", async () => {
     const root = net("n", [agent("guide", "slot")], { links: { slot: `${PEER}/x` } });
     root.def.link_slots = { slot: { callers: "guide" as unknown as string[] } };

@@ -74,26 +74,25 @@ Due agenti con nome unico, descrizione, istruzioni e input in JSON Schema. Istru
         "parameters": { "type": "object", "properties": { "inquiry": { "type": "string", "description": "The user's question or request" } }, "required": ["inquiry"] }
       },
       "instructions": "<vedi sotto>",
-      "tools": ["room_catalog", "training_advisor"],
+      "tools": ["assessment_planner", "<AGENTIC_PEER_TRAINING_URL, solo se impostata>"],
       "allow": { "to_downstream": { "sly_data": [] }, "to_upstream": { "sly_data": [] } }
     },
     {
-      "name": "room_catalog",
+      "name": "assessment_planner",
       "function": {
-        "description": "Lists the SkillEscape assessment rooms available for a job role, with level, time limit and skills measured. Never returns puzzle content or solutions.",
-        "parameters": { "type": "object", "properties": { "role": { "type": "string", "enum": ["sviluppatore", "elettricista"], "description": "Job role id" }, "max_level": { "type": "integer", "minimum": 1, "maximum": 5 } }, "required": ["role"] }
+        "description": "<dal testo di un annuncio ricava ruolo, competenze, minuti e livello e prepara un piano di stanze; dice anche che cosa la prova non misura>",
+        "parameters": { "type": "object", "properties": { "request": { "type": "string" } }, "required": ["request"] }
       },
       "instructions": "<vedi sotto>",
-      "tools": [{ "url": "ORIGIN/api/agentic/mcp", "tools": ["list_rooms", "list_roles"] }]
+      "tools": [{ "url": "ORIGIN/api/agentic/mcp", "tools": ["plan_assessment"] }]
     }
   ],
-  "link_slots": { "training_advisor": { "callers": ["guide"] } },
-  "link_labels": { "training_advisor": "Partner agent on another website: suggests training courses for one skill. Send one short question that names the skill, without personal data. It cannot see this conversation." }
+  "link_labels": { "<AGENTIC_PEER_TRAINING_URL, solo se impostata>": "Partner agent on another website: suggests training courses for one skill. Send one short question that names the skill, without personal data. It cannot see this conversation." }
 }
 ```
 L'enum dei ruoli viene dai ruoli disponibili del catalogo (`isRoleId`), non scritto a mano.
 
-Istruzioni di `guide` (sostanza, il testo esatto lo scrive il backend): sei la guida di SkillEscape; spiega come funziona la valutazione (invito, consenso, stanze 3D di difficoltà crescente, punteggio per competenza calcolato dal server); per suggerire stanze chiama `room_catalog`, non inventare stanze, livelli o tempi; per corsi di formazione chiama `training_advisor` solo se disponibile e dillo all'utente; il punteggio è un supporto alla decisione e decide una persona; mai soluzioni, mai domande sugli enigmi; non chiedere dati personali dei candidati; rispondi nella lingua dell'utente, breve. Istruzioni di `room_catalog`: usa solo i risultati degli strumenti `list_roles` e `list_rooms`; restituisci elenco con id, titolo, livello, minuti e competenze.
+Istruzioni di `guide` (sostanza, il testo esatto lo scrive il backend): sei la guida di SkillEscape; spiega come funziona la valutazione (invito, consenso, stanze 3D di difficoltà crescente, punteggio per competenza calcolato dal server); per suggerire stanze chiama `assessment_planner`, non inventare stanze, livelli o tempi; per corsi di formazione chiama `training_advisor` solo se disponibile e dillo all'utente; il punteggio è un supporto alla decisione e decide una persona; mai soluzioni, mai domande sugli enigmi; non chiedere dati personali dei candidati; rispondi nella lingua dell'utente, breve. Istruzioni di `room_catalog`: usa solo i risultati degli strumenti `list_roles` e `list_rooms`; restituisci elenco con id, titolo, livello, minuti e competenze.
 
 ### `links.json`
 ```json
@@ -106,10 +105,12 @@ Tutte sotto il limite per IP già esistente; mai nei log il contenuto delle rich
 
 ### `POST /api/agentic/mcp` (MCP, trasporto "streamable HTTP", solo risposte JSON)
 - JSON-RPC 2.0. Metodi: `initialize` (risponde `protocolVersion` uguale a quello chiesto se è `2025-06-18` o `2025-03-26`, altrimenti `2025-06-18`; `capabilities: { tools: {} }`; `serverInfo: { name: "skillescape-rooms", version: "1.0.0" }`), `notifications/initialized` (202 senza corpo), `ping`, `tools/list`, `tools/call`. Metodo ignoto: errore `-32601`; JSON non valido: `-32700`; parametri non validi: `-32602`. Nessuna sessione (`Mcp-Session-Id` non serve). `GET` risponde 405.
-- CORS aperto (`*`), anche per la preflight OPTIONS (metodi `POST, OPTIONS`; header `Content-Type, Accept, Mcp-Protocol-Version, Mcp-Session-Id`). Nessuna credenziale. Limite: 60 richieste al minuto per IP.
+- CORS aperto (`*`), anche per la preflight OPTIONS (metodi `POST, OPTIONS`; header `Content-Type, Accept, Mcp-Protocol-Version, Mcp-Session-Id`). Nessuna credenziale. Limite: 120 richieste al minuto per IP (un piano ne usa circa 7).
 - Strumenti (con `inputSchema` JSON Schema):
   - `list_roles` `{}` → ruoli disponibili: `[{ id, title, usesLanguages, rooms }]`.
   - `list_rooms` `{ role, max_level? }` → `{ role, title, totalMinutes, rooms: [{ id, level, title, minutes, skills, puzzleCount, practical }] }`, solo stanze standard del catalogo (mai stanze delle aziende, domande, soluzioni, aiuti). Riusare `roomView`/`roleRoomIds`.
+  - `plan_assessment` `{ role, skills?, max_minutes? (5-120), max_level? (1-5) }` → `{ rooms, totalMinutes, covered, notCovered, planUrl, practiceMinutes }`, oppure `rooms: []` e `reason`. Le stanze le sceglie il codice, non il modello: prima chi copre più competenze chieste, poi chi usa più minuti, poi il livello più basso. `planUrl` = `ORIGIN/guida?plan=<ruolo>.<id>...`. Ruoli, stanze e competenze hanno anche il nome inglese.
+  - Azione della pagina `start_practice` (`write`, senza account): `POST /api/demo` dopo la conferma; il collegamento alla partita va solo alla pagina, mai a ricevuta, traccia o modello.
   - Risultato MCP: `{ content: [{ type: "text", text: JSON.stringify(dati) }], structuredContent: dati }`; errore dello strumento: `isError: true` con testo.
 
 ### `POST /api/agentic/llm/chat/completions` (router predefinito)
@@ -172,7 +173,7 @@ Reti: `training_advisor` (due agenti; catalogo di corsi d'esempio scritto nelle 
 | --- | --- |
 | Rete di due agenti e manifest da un host HTTPS | `GET /agent-manifest.json` e la rete, anche da un'altra origine (CORS) |
 | Esecuzione nel browser con il router predefinito; anche BYOK | pagina `/guida`, stato del modello e traccia |
-| Agente interno e capacità reale via MCP o azione del sito | `guide` → `room_catalog` → MCP `list_rooms`; azione `create_game` con conferma |
+| Agente interno e capacità reale via MCP o azione del sito | `guide` → `assessment_planner` → MCP `plan_assessment`; azioni `start_practice` e `create_game` con conferma |
 | Rete esatta da una seconda origine, dopo consenso | `training_advisor` dal secondo sito |
 | Chiave del visitatore mai al secondo sito, router non sostituibile | traccia delle richieste; test e2e |
 | `sly_data` assente nella rete esterna salvo campi permessi | `sly_probe` |
