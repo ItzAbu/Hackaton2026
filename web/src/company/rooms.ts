@@ -56,6 +56,7 @@ const ROLE_TITLES: Record<string, string[]> = {
   elettricista: ["Apprendista", "Aiuto elettricista", "Elettricista qualificato", "Elettricista specializzato", "Responsabile tecnico"],
   contabile: ["Addetto amministrativo", "Contabile junior", "Contabile", "Contabile senior", "Responsabile amministrativo"],
   assistenza: ["Operatore", "Operatore esperto", "Specialista", "Referente di turno", "Responsabile assistenza"],
+  sistemista: ["Apprendista", "Tecnico di rete", "Sistemista", "Sistemista specializzato", "Responsabile IT"],
 };
 
 export const roomTitle = (level: number, role?: string | null): string =>

@@ -169,6 +169,12 @@ export function IntroScreen({ api, token, info, onStarted }: {
             <li>Alla parete di montaggio prendi il tubo dalla rastrelliera, poi {touch ? "tocca" : "clicca"} i due attacchi.</li>
           </>
         )}
+        {info.role?.id === "sistemista" && (
+          <>
+            <li>Trovi domande e reti da costruire da zero: colleghi gli apparati, li configuri, provi con il ping e poi consegni.</li>
+            <li>All'armadio di rete prendi un cavo, poi {touch ? "tocca" : "clicca"} le due porte. {touch ? "Tocca" : "Clicca"} un apparato per configurarlo.</li>
+          </>
+        )}
         {info.role?.id === "contabile" && (
           <li>Trovi prove teoriche e prove pratiche: confrontare documenti, compilare il registro, fare i conti con la calcolatrice, ordinare le fasi di una procedura. Nei numeri il punto separa le migliaia e la virgola i decimali.</li>
         )}

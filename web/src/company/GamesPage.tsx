@@ -7,11 +7,11 @@ import type { CustomGame } from "./types";
 import { ErrorBox, Loader, useToast } from "./ui";
 import { useGames } from "./useGames";
 
-/** La demo pubblica (/demo) esiste solo per questi giochi; si apre a parte per non lasciare l'area. */
+/** La demo pubblica (/demo) esiste solo per questi giochi; si apre a parte per non lasciare l'area. Quella del sistemista è solo qui. */
 export function DemoLink({ role, title }: { role: string; title: string }) {
-  if (role !== "sviluppatore" && role !== "elettricista") return null;
+  if (role !== "sviluppatore" && role !== "elettricista" && role !== "sistemista") return null;
   return (
-    <a href="/demo" target="_blank" rel="noopener" className="co-btn co-btn-secondary">
+    <a href={role === "sistemista" ? "/demo?gioco=sistemista" : "/demo"} target="_blank" rel="noopener" className="co-btn co-btn-secondary">
       Prova la demo<span className="co-sr"> di {title} (nuova scheda)</span>
     </a>
   );

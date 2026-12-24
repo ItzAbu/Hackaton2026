@@ -266,3 +266,7 @@ File: web/src/guide, web/scripts/prova-agentic.mjs, docs/agentic-web/schermate
 ## 2026-12-23 12:45 - cervello
 Controllo ufficiale rifatto (PASS su home, rete e guida) e testi di consegna aggiornati: un partecipante, numeri dei test, tolta una frase non dimostrabile
 File: docs/agentic-web, docs/stato-frontend.md
+
+## 2026-12-24 11:49 - cervello
+Gioco Sistemista di rete completo: armadio 3D, pannello, server. Si può scegliere solo dove NETWORK_ENABLED=1 (rete locale), altrove resta spento.
+File: web/src/game/engine/impianti, server/src/rooms/registry.ts, web/src/company

@@ -96,7 +96,7 @@ describe("rete informatica", () => {
     nodes: [
       { id: "net", type: "internet", label: "Arrivo fibra", x: -1.15, y: 1.75, w: 0.34, h: 0.34, terminals: [{ id: "out", label: "Uscita fibra", x: 0, y: -0.08 }] },
       { id: "s", type: "switch", label: "Switch", x: -0.38, y: 0.95, w: 0.58, h: 0.44, terminals: ports(8), fields: [field] },
-      { id: "t", type: "switch", label: "Switch 2", x: 0.38, y: 1.75, w: 0.58, h: 0.44, terminals: ports(8), fields: [field] },
+      { id: "t", type: "switch", label: "Switch 2", x: -0.38, y: 1.75, w: 0.58, h: 0.44, terminals: ports(8), fields: [field] },
     ],
     materials: [{ id: "cat6", label: "Cavo di rete", color: "#9aa3ab", size: 0.018 }],
   };
@@ -124,7 +124,7 @@ describe("rete informatica", () => {
     const none = pluggedShapes(lan.nodes, [], lan.materials, { from: "s.1", material: "cat6" });
     expect([none.leds.length, none.plugs.length > 0]).toEqual([0, true]);
     const { leds } = pluggedShapes(lan.nodes, cords.slice(0, 1), lan.materials);
-    expect(leds.map((l) => [l.p[0].toFixed(3), l.p[1].toFixed(3)])).toEqual([["-0.539", "0.970"], ["0.221", "1.770"]]);
+    expect(leds.map((l) => [l.p[0].toFixed(3), l.p[1].toFixed(3)])).toEqual([["-0.539", "0.970"], ["-0.539", "1.770"]]);
   });
   it("la porta puntata accende il suo cavo, solo nelle reti", () => {
     const aim = { puzzleId: "e1", terminal: "t.2" };

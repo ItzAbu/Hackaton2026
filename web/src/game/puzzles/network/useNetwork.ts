@@ -15,7 +15,9 @@ function aimName(data: NetworkData, links: NetworkLink[], t: NetworkTarget): str
   if ("material" in t) return materialName(data, t.material);
   if ("link" in t) return links[t.link] ? `Togli il ${one}: ${linkName(data, links[t.link])}` : "";
   const f = findTerminal(data, t.terminal);
-  return f ? `${nodeName(data, f.node)}, ${end} ${f.terminal.label}` : "";
+  if (!f) return "";
+  const { label } = f.terminal;
+  return `${nodeName(data, f.node)}, ${label.toLowerCase().startsWith(end) ? label : `${end} ${label}`}`;
 }
 
 /**

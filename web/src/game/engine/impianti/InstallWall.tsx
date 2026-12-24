@@ -253,16 +253,16 @@ export function Mark({ x, y, z, color }: { x: number; y: number; z: number; colo
   );
 }
 
-/** Apparato puntato: cornice gialla e scocca più chiara. */
-export function DeviceGlow({ w, h }: { w: number; h: number }) {
+/** Apparato puntato: cornice gialla e scocca più chiara. round: raggio, a soffitto la base è un disco. */
+export function DeviceGlow({ w, h, round }: { w: number; h: number; round?: number }) {
   return (
     <>
       <mesh position={[0, 0, 0.012]} raycast={noRay}>
-        <planeGeometry args={[w + 0.05, h + 0.05]} />
+        {round ? <circleGeometry args={[round + 0.025, 32]} /> : <planeGeometry args={[w + 0.05, h + 0.05]} />}
         <meshBasicMaterial color={YELLOW} />
       </mesh>
-      <mesh position={[0, 0, 0.13]} raycast={noRay}>
-        <planeGeometry args={[w, h]} />
+      <mesh position={[0, 0, round ? 0.07 : 0.13]} raycast={noRay}>
+        {round ? <circleGeometry args={[round, 32]} /> : <planeGeometry args={[w, h]} />}
         <meshBasicMaterial color="#ffffff" transparent opacity={0.12} blending={AdditiveBlending} depthWrite={false} />
       </mesh>
     </>

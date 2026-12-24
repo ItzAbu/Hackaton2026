@@ -9,6 +9,7 @@ const ROLE_TEXT: Record<string, { title: string; what: string }> = {
   elettricista: { title: "Elettricista", what: "prove pratiche e teoriche su sicurezza, circuiti, normativa e diagnosi. Il tempo scorre anche in pausa." },
   contabile: { title: "Contabile", what: "prove pratiche e teoriche su precisione, calcolo, controllo dei documenti, normativa e priorità. Il tempo scorre anche in pausa." },
   assistenza: { title: "Addetto all'assistenza clienti", what: "prove pratiche e teoriche su comprensione delle richieste, controllo dei dati, calcolo, regole del servizio e priorità. Il tempo scorre anche in pausa." },
+  sistemista: { title: "Sistemista di rete", what: "reti da collegare, configurare e provare, e domande su indirizzi, sicurezza e diagnosi. Il tempo scorre anche in pausa." },
 };
 
 // Inviti a più candidati: una riga "nome, email" ciascuno, anche incollata da un foglio di calcolo.

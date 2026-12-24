@@ -66,7 +66,7 @@ export function componentShapes(system: NetworkSystem, n: Pick<NetworkNode, "typ
   const base = (color: string, front: number, edge: string): Shape[] => (ceiling
     ? [disc(0, 0, 0, CEILING_R, front - 0.004, edge), disc(0, 0, 0, CEILING_R - 0.012, front, color)]
     : [box(0, 0, 0, n.w + 0.014, n.h + 0.014, front - 0.004, edge), box(0, 0, 0, n.w, n.h, front, color)]);
-  if (system === "lan") return deviceShapes(n, (color) => base(color, LAN_FACE, "#98a2ab"));
+  if (system === "lan") return deviceShapes(n, (color) => base(ceiling ? "#b9c3ca" : color, LAN_FACE, "#98a2ab"));
   const body = Object.hasOwn(BODY, n.type) ? BODY[n.type] : [box(0, 0, P, n.w * 0.5, n.h * 0.35, 0.04, STEEL)];
   return [
     ...base(ceiling ? WHITE : back, P, "#6f767c"), ...body, ...n.terminals.flatMap((t) => at(t.x, t.y, terminal(system, terminalZ(n.type)))),

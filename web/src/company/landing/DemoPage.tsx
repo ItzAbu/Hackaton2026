@@ -37,8 +37,21 @@ export function DemoPage() {
     }
   }
 
+  // gioco in prova: non è nell'elenco pubblico, ci si arriva dall'area aziende quando il server lo offre
+  const trial = new URLSearchParams(location.search).get("gioco") === "sistemista";
+
   return (
     <>
+      {trial && (
+        <section className="lp-door">
+          <div className="lp-door-in">
+            <h2>Sistemista di rete</h2>
+            <p>Costruisci una rete da zero: colleghi gli apparati, li configuri e provi con il ping. Gioco in prova, solo in italiano.</p>
+            <button type="button" className="co-btn co-btn-primary lp-btn-lg" disabled={busy !== null} onClick={() => start("sistemista")}>{busy === "sistemista" ? t.preparing : t.play}</button>
+            {error?.role === "sistemista" && <p className="co-alert co-alert-err" role="alert">{errorText}</p>}
+          </div>
+        </section>
+      )}
       <p className="lp-road-intro">
         {t.intro}
         {t.language && <strong> {t.language}</strong>}

@@ -52,7 +52,7 @@ function Placed({ node, pose, data, links, held, hint, solved, on, pointed, togg
       )}
       {node.type === "lampada" && <Bulb on={on} dome />}
       {lan && <LanLights nodes={self} links={links} materials={data.materials} held={held} solved={solved} />}
-      {lit && <DeviceGlow w={node.w} h={node.h} />}
+      {lit && <DeviceGlow w={node.w} h={node.h} round={node.place?.surface === "ceiling" ? CEILING_R : undefined} />}
       {hint && <Hint node={node} />}
       {aimed && (
         <mesh position={[0, 0, 0.004]} raycast={noRay}>

@@ -1,6 +1,7 @@
 // Indice interno di stanze ed enigmi (nessuna logica di gioco: la usano catalog.ts e answer.ts).
 import { DEMO_DEV_ROOMS, DEMO_ELETTRICISTA_ROOMS, DEMO_IDRAULICO_ROOMS, DEMO_SISTEMISTA_ROOMS } from "./demo/rooms.js";
 import { dev1 } from "./dev-1.js";
+import { NETWORK_ENABLED } from "./network/enabled.js";
 import { ROLE_DEV_ROOMS } from "./role-dev/rooms.js";
 import { ROLE_ASSISTENZA_ROOMS } from "./role-assistenza/rooms.js";
 import { ROLE_CONTABILE_ROOMS } from "./role-contabile/rooms.js";
@@ -23,8 +24,8 @@ export const ROLE_DEFS = {
   assistenza: { title: "Assistenza clienti", usesLanguages: false, available: false, rooms: ROLE_ASSISTENZA_ROOMS },
   // available: true solo quando il frontend ha le scene idraulica-* e un idraulico ha controllato i contenuti
   idraulico: { title: "Idraulico", usesLanguages: false, available: false, rooms: ROLE_IDRAULICO_ROOMS },
-  // available: true solo quando armadio 3D, pannello e partita intera sono provati e un sistemista ha controllato i contenuti
-  sistemista: { title: "Sistemista di rete", usesLanguages: false, available: false, rooms: ROLE_SISTEMISTA_ROOMS },
+  // con gli impianti accesi si può provare; per i candidati veri solo quando un sistemista ha controllato i contenuti
+  sistemista: { title: "Sistemista di rete", usesLanguages: false, available: NETWORK_ENABLED, rooms: ROLE_SISTEMISTA_ROOMS },
   // giochi di sole stanze scritte dall'azienda (company-rooms.ts): nessuna stanza nostra, mai un gioco standard
   personalizzato: { title: "Personalizzato", usesLanguages: false, available: false, rooms: [] },
   // demo pubblica: stesso gioco per il candidato, stanze ed enigmi a parte; mai sceglibile (available: false)

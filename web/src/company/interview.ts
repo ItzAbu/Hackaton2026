@@ -61,6 +61,7 @@ const SKILL_DEEPER: Record<string, string> = {
   controllo: "Racconta un errore trovato durante un controllo: che cosa ti ha insospettito e come l'hai corretto?",
   priorita: "Racconta una chiusura o una scadenza difficile: come hai diviso il lavoro?",
   comprensione: "Racconta una richiesta che all'inizio sembrava chiedere altro: quali domande hai fatto per chiarirla?",
+  reti: "Racconta una rete che hai progettato o rimesso in ordine: quali scelte rifaresti e quali no?",
 };
 
 // Competenze degli altri ruoli senza corrispondente tra quelle dello sviluppatore.
@@ -72,11 +73,18 @@ Object.assign(SKILL_STRUGGLE, {
   precisione: "Devi registrare molti documenti simili in poco tempo: come eviti errori e doppioni?",
   controllo: "Due saldi che dovrebbero coincidere non tornano: da dove parti per trovare la differenza?",
   priorita: "Arrivano insieme più scadenze e una richiesta urgente: come decidi da cosa partire e chi avvisi?",
+  reti: "Un computer non raggiunge il server ma va su internet: quali prove fai, e in che ordine?",
   comprensione: "Un cliente scrive un messaggio lungo con più domande: come ti assicuri di aver capito e di rispondere a tutte?",
 });
 
 // Le stesse competenze, in giochi diversi, parlano di lavori diversi.
 const ROLE_STRUGGLE: Record<string, Record<string, string>> = {
+  sistemista: {
+    calcolo: "Devi dividere una rete in più sottoreti: di quali dati hai bisogno e come verifichi il risultato?",
+    diagnosi: "La rete cade solo ogni tanto: come procedi per trovare la causa?",
+    sicurezza: "Arriva una rete per gli ospiti: che cosa fai perché non raggiungano i dati dell'azienda?",
+    priorita: "Si fermano insieme la posta e la stampante della direzione: da cosa parti e chi avvisi?",
+  },
   elettricista: {
     logica: "Un comando non fa quello che dovrebbe: come ragioni per escludere le cause una alla volta?",
     sicurezza: "Prima di mettere le mani su un impianto, quali controlli fai e perché?",
@@ -105,6 +113,12 @@ const ROLE_STRUGGLE: Record<string, Record<string, string>> = {
   },
 };
 const ROLE_DEEPER: Record<string, Record<string, string>> = {
+  sistemista: {
+    calcolo: "Come decidi quanto spazio lasciare agli indirizzi di una rete che crescerà?",
+    diagnosi: "Racconta un guasto di rete difficile da trovare: quali prove hai fatto e in che ordine?",
+    sicurezza: "Ricordi una regola di accesso che hai tolto o ristretto? Come hai scoperto che era troppo larga?",
+    normativa: "Come decidi chi va avvisato, ed entro quando, se dei dati personali finiscono fuori?",
+  },
   elettricista: {
     logica: "Come spiegheresti a un collega il ragionamento con cui hai escluso le ipotesi sbagliate?",
     sicurezza: "Ricordi una situazione di cantiere in cui hai fermato un lavoro per sicurezza? Come l'hai gestita?",

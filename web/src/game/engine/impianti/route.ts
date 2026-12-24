@@ -24,7 +24,7 @@ interface Ground { part: Int16Array; terminal: Int16Array; label: Uint8Array }
 function groundOf(nodes: NetworkNode[], notes: Plate[], spots: TerminalSpot[]): Ground {
   const part = new Int16Array(CELLS), terminal = new Int16Array(CELLS), label = new Uint8Array(CELLS);
   // i cavi di una rete sono tanti e uguali: girano anche attorno ai nomi degli apparati
-  const tags = [...nodes.flatMap((n) => (LAN.has(n.type) ? componentPlates(n) : terminalPlates(n))), ...notes], weight = nodes.some((n) => LAN.has(n.type)) ? 3 : 1;
+  const tags = [...nodes.flatMap((n) => (LAN.has(n.type) ? componentPlates(n) : terminalPlates(n))), ...notes], weight = nodes.some((n) => LAN.has(n.type)) ? 10 : 1;
   for (let c = 0; c < CELLS; c++) {
     const x = xOf(c), y = yOf(c);
     const inside = (r: { x: number; y: number; w: number; h: number }) => Math.abs(x - r.x) < r.w / 2 && Math.abs(y - r.y) < r.h / 2;
