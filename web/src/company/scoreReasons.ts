@@ -5,8 +5,8 @@ import type { CandidateDetail, PuzzleResult } from "./types";
 // Regole di puzzlePoints in server/src/scoring/score.ts: il test avvisa se la formula cambia.
 export const SCORE_RULES = [
   "Un enigma risolto senza errori e senza aiuti vale tutti i suoi punti.",
-  "Ogni risposta errata toglie il 10% dei punti dell'enigma, ogni aiuto il 20%.",
-  "Un enigma risolto vale comunque almeno il 30% dei suoi punti.",
+  "Ogni risposta errata toglie il 10% dei punti dell'enigma, ogni aiuto il 20%. Il risultato non scende sotto il 30%.",
+  "Nelle domande a scelta un errore pesa di più: toglie i punti divisi per le altre risposte (3 risposte: 100, 50, 0; 4 risposte: 100, 67, 33, 0). L'aiuto costa sempre il 20% e il minimo del 30% non vale.",
   "Un enigma non risolto vale 0 punti e conta nel massimo, anche se la stanza non è stata aperta.",
 ];
 export const SKILLS_NOTE = "Contano solo gli enigmi che il candidato ha visto.";

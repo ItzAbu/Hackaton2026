@@ -103,6 +103,7 @@ async function completedAverages(scope: Scope) {
     take: SCORE_SAMPLE_LIMIT,
     select: {
       roomId: true,
+      language: true,
       endReason: true,
       startedAt: true,
       finishedAt: true,

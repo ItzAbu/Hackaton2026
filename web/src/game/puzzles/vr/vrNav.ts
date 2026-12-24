@@ -6,6 +6,7 @@ import type { Answer, NetworkConfig, NetworkLink, NetworkMounted, Puzzle } from 
 import type { PadPress } from "../../engine/vr/vrState";
 import { decimalMark, parseNumber } from "../number";
 import type { Draft } from "../types";
+import { createLan, lanPress, lanView, resumeLan, type LanState } from "./vrLan";
 
 export const NAV_PRESSES: readonly PadPress[] = ["up", "down", "left", "right", "use", "back"];
 
@@ -42,6 +43,8 @@ export interface NavState {
   /** network: configurazione degli apparati e risposta già pronta, si preparano fuori da qui */
   config?: NetworkConfig;
   ready: Answer | null;
+  /** network con apparati da configurare: elenco, schede e ping (vrLan.ts) */
+  lan?: LanState;
   /** codefix: cosa chiede il server */
   expects: "line" | "line+text" | "code";
   /** codefix: righe di codice (copia, aggiornata dalle modifiche); cursore: righe, poi Invia e Chiedi aiuto */
@@ -70,8 +73,8 @@ export interface NavResult {
   effect: NavEffect;
   /** la pressione ha cambiato la risposta (per il conteggio answer_change) */
   changed: boolean;
-  /** effetto "edit": riga (1-based, come nel pannello 2D) e testo attuale da modificare */
-  edit?: { line: number; text: string };
+  /** effetto "edit": riga (1-based, come nel pannello 2D; per la rete la voce dell'elenco) e testo da modificare */
+  edit?: { line: number; text: string; label?: string; inputMode?: "decimal" | "text" };
 }
 
 export function createNav(puzzle: Puzzle): NavState {
@@ -84,7 +87,7 @@ export function createNav(puzzle: Puzzle): NavState {
 /** Riparte dalla bozza lasciata qui o nel pannello 2D. */
 export function resumeNav(nav: NavState, work: Draft | undefined): NavState {
   if (!work) return nav;
-  return {
+  return resumeLan({
     ...nav,
     ids: nav.kind === "sequence" && work.order ? work.order : nav.kind === "network" ? [...Object.keys(work.mounted ?? {}), ...(work.links ?? []).map((_, i) => String(i))] : nav.ids,
     mounted: work.mounted,
@@ -99,7 +102,7 @@ export function resumeNav(nav: NavState, work: Draft | undefined): NavState {
     lines: work.lines ?? nav.lines,
     marked: work.marked ?? nav.marked,
     edited: work.edited ?? nav.edited,
-  };
+  }, work.device);
 }
 
 function createNavBase(puzzle: Puzzle): NavState {
@@ -128,7 +131,7 @@ function createNavBase(puzzle: Puzzle): NavState {
     case "code-fix":
       return { ...base, kind: "codefix", expects: puzzle.data.expects, lines: puzzle.data.code.slice() };
     case "network":
-      return { ...base, kind: "network" };
+      return { ...base, kind: "network", lan: createLan(puzzle.data) };
     default:
       return base;
   }
@@ -137,6 +140,7 @@ function createNavBase(puzzle: Puzzle): NavState {
 /** codefix: applica il testo scritto alla riga (1-based) e la segna come modificata. */
 export function applyEdit(s: NavState, line: number, text: string): NavState {
   const i = line - 1;
+  if (s.lan) return lanView(s).rows[i]?.write?.(s, text) ?? s;
   if (s.kind !== "codefix" || i < 0 || i >= s.lines.length) return s;
   const lines = s.lines.slice();
   lines[i] = text;
@@ -182,6 +186,7 @@ const none = (state: NavState): NavResult => ({ state, effect: null, changed: fa
 
 export function navPress(s: NavState, p: PadPress): NavResult {
   if (s.reading) return p === "use" || p === "back" ? { state: { ...s, reading: false }, effect: null, changed: false } : none(s);
+  if (s.lan && s.lan.page.id !== "main") return lanPress(s, p);
   if (s.hasMore) {
     if (s.cursor === -1) {
       if (p === "use") return { state: { ...s, reading: true }, effect: null, changed: false };
@@ -193,9 +198,10 @@ export function navPress(s: NavState, p: PadPress): NavResult {
   }
   if (p === "back") return { state: s, effect: "close", changed: false };
   switch (s.kind) {
+    case "network":
+      return s.lan ? lanPress(s, p) : pressList(s, p);
     case "choice":
     case "sequence":
-    case "network":
       return pressList(s, p);
     case "numeric":
       return pressNumeric(s, p);

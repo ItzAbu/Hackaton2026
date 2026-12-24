@@ -1,19 +1,8 @@
 import { useId, useState, type KeyboardEvent, type Ref } from "react";
 import type { NetworkConfig, NetworkData, NetworkField } from "../../../types/api";
-import { fieldError, maskOf, setField, shownFields, valueOf } from "./config";
+import { choices, cleanValue, fieldError, setField, shownFields, valueOf } from "./config";
 import { nodeName } from "./links";
 import { tr } from "../../text";
-
-const prefixLabel = (p: string) => `/${p} ${maskOf(+p)}`;
-const PREFIXES = Array.from({ length: 23 }, (_, i) => String(i + 8));
-
-/** Scelte di un campo a elenco; undefined = si scrive. */
-function choices({ kind, options, value }: NetworkField): { id: string; label: string }[] | undefined {
-  if (kind === "choice") return options ?? [];
-  if (kind !== "prefix") return undefined;
-  const all = value && !PREFIXES.includes(value) ? [value, ...PREFIXES] : PREFIXES;
-  return [...(value ? [] : [{ id: "", label: tr("- scegli -") }]), ...all.map((id) => ({ id, label: prefixLabel(id) }))];
-}
 
 /** Scheda di un apparato: si sceglie dall'elenco o toccandolo nello schema. */
 export function DeviceCard({ data, config, device, onDevice, onChange, disabled, ref }: {
@@ -75,8 +64,7 @@ function Field({ id, field: f, value, disabled, typing, onTyping, alone, onChang
           : (
             <input id={id} type="text" inputMode={f.kind === "ip" ? "decimal" : "text"} autoComplete="off" autoCapitalize="off" spellCheck={false} value={value} disabled={disabled}
               aria-invalid={!!error} aria-describedby={note} onBlur={() => onTyping(false)}
-              // le tastiere numeriche italiane del telefono hanno la virgola al posto del punto
-              onChange={(e) => { onTyping(true); onChange(e.target.value.replace(/\s/g, "").replace(/,/g, ".").toLowerCase()); }} />
+              onChange={(e) => { onTyping(true); onChange(cleanValue(e.target.value)); }} />
           )}
       {error ? <p id={note} role="alert" className="nb-err">{error}</p> : note && <p id={note}>{tr("Già configurato")}</p>}
     </div>

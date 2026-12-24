@@ -66,14 +66,14 @@ export const endedEarlyWhere: Prisma.SessionWhereInput = {
 };
 
 export function gameResult(
-  session: Pick<Session, "roomId" | "startedAt" | "finishedAt"> & { endReason?: string | null },
+  session: Pick<Session, "roomId" | "startedAt" | "finishedAt" | "language"> & { endReason?: string | null },
   roomStates: RoomState[],
   puzzleStates: Pick<PuzzleState, "puzzleId" | "wrongAttempts" | "hintsUsed" | "solvedAt">[],
 ): GameResult {
   if (isLegacySession(session)) return legacyResult(session, puzzleStates);
   const rows = sortRooms(roomStates, session.roomId);
   const drawn = rows.map((rs) => ({ roomId: rs.roomId, puzzleIds: parsePuzzleIds(rs), states: puzzleStates }));
-  const sc = scoreGame(drawn);
+  const sc = scoreGame(drawn, session.language);
   const byPuzzle: GameResult["byPuzzle"] = {};
   for (const r of Object.values(sc.byRoom)) Object.assign(byPuzzle, r.byPuzzle);
   const solvedIds = new Set(puzzleStates.filter((s) => s.solvedAt).map((s) => s.puzzleId));
@@ -132,12 +132,12 @@ export function gameResult(
 const NO_ROOM: Room = { id: "", role: "", title: "", timeLimitSec: 0, skills: [], scene: { layout: "", props: [] }, puzzles: [] };
 
 function legacyResult(
-  session: Pick<Session, "roomId" | "startedAt" | "finishedAt"> & { endReason?: string | null },
+  session: Pick<Session, "roomId" | "startedAt" | "finishedAt" | "language"> & { endReason?: string | null },
   puzzleStates: Pick<PuzzleState, "puzzleId" | "wrongAttempts" | "hintsUsed" | "solvedAt">[],
 ): GameResult {
   // Id di un gioco non valido o di stanze tolte dal catalogo: risultato vuoto, mai un errore
   const room: Room = getRoom(session.roomId) ?? NO_ROOM;
-  const sc = scoreSession(room, puzzleStates);
+  const sc = scoreSession(room, puzzleStates, session.language);
   const solvedCount = puzzleStates.filter((s) => s.solvedAt && room.puzzles.some((p) => p.id === s.puzzleId)).length;
   const allSolved = room.puzzles.length > 0 && solvedCount === room.puzzles.length;
   const r: GameResult = {
@@ -160,7 +160,7 @@ function legacyResult(
 
 /** Stanza singola delle partite vecchie, nella stessa forma delle stanze v2. */
 function legacyRooms(
-  session: Pick<Session, "roomId" | "startedAt" | "finishedAt"> & { endReason?: string | null },
+  session: Pick<Session, "roomId" | "startedAt" | "finishedAt" | "language"> & { endReason?: string | null },
   r: GameResult,
 ): RoomResult[] {
   const room = getRoom(session.roomId);

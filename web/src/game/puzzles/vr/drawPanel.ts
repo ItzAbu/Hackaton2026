@@ -9,6 +9,7 @@ import { CODE_ROWS, codeOf, KEYPAD, KEYPAD_COLS, listRows, type NavState } from 
 import { linkName, nodeName, pieceOf } from "../network/links";
 import { builtData } from "../network/mounts";
 import { decimalMark, parseNumber } from "../number";
+import { lanView, type LanRow, type LanView } from "./vrLan";
 import { tr, trKey } from "../../text";
 
 export const SCALE = 2;
@@ -30,7 +31,7 @@ export interface PanelModel {
   /** prima riga visibile: non dipende dal cursore, altrimenti la lista scapperebbe sotto il raggio */
   scroll?: number;
   /** scrittura di una riga in corso; system: c'è la tastiera del visore, niente tasti disegnati */
-  keyboard?: KbState & { hover: string | null; system: boolean };
+  keyboard?: KbState & { hover: string | null; system: boolean; label?: string };
 }
 
 /** Zona cliccabile in coordinate logiche (W x H). */
@@ -169,7 +170,7 @@ export function drawPanel(ctx: CanvasRenderingContext2D, m: PanelModel): PanelLa
   font(ctx, 56);
   ctx.fillStyle = C.ink;
   const clockW = m.clock ? ctx.measureText(m.clock).width + 24 : 0;
-  ctx.fillText(fit(ctx, puzzle.title, innerW - clockW), PAD, 50);
+  ctx.fillText(shrink(ctx, m.keyboard?.label ?? puzzle.title, innerW - clockW, 56, "normal"), PAD, 50);
   if (m.clock) {
     ctx.textAlign = "right";
     ctx.fillText(m.clock, W - PAD, 50);
@@ -196,10 +197,15 @@ export function drawPanel(ctx: CanvasRenderingContext2D, m: PanelModel): PanelLa
     return layout;
   }
 
-  // testo dell'enigma
+  // testo dell'enigma; nelle pagine della rete c'è il titolo della pagina
+  const lan = nav.lan ? lanView(nav) : null;
+  if (lan?.title) {
+    drawLanPage(ctx, m, lan);
+    return layout;
+  }
   font(ctx, 44, "600");
   ctx.fillStyle = C.ink;
-  const prompt = wrap(ctx, puzzle.prompt, innerW, MAX_PROMPT_LINES);
+  const prompt = wrap(ctx, puzzle.prompt, innerW, lan ? 2 : MAX_PROMPT_LINES);
   prompt.forEach((l, i) => ctx.fillText(l, PAD, 112 + i * 52));
   const y = 112 + (prompt.length - 1) * 52 + 38;
 
@@ -226,9 +232,10 @@ export function drawPanel(ctx: CanvasRenderingContext2D, m: PanelModel): PanelLa
     }
     if (nav.kind === "codefix") drawCodeFix(ctx, m, top);
     else if (nav.kind === "match") drawMatch(ctx, m, top);
+    else if (lan) drawLan(ctx, m, lan, top);
     else drawList(ctx, m, top);
   }
-  drawBottom(ctx, m);
+  drawBottom(ctx, m, lan?.note);
   return layout;
 }
 
@@ -281,6 +288,52 @@ function drawList(ctx: CanvasRenderingContext2D, m: PanelModel, top: number): vo
     }
   }
   scrollMarks(ctx, start, total, visible, top);
+}
+
+function drawLanPage(ctx: CanvasRenderingContext2D, m: PanelModel, lan: LanView): void {
+  font(ctx, 36, "600");
+  ctx.fillStyle = C.ink;
+  const title = wrap(ctx, lan.title!, W - PAD * 2, 2);
+  title.forEach((l, i) => ctx.fillText(l, PAD, 108 + i * 42));
+  drawLan(ctx, m, lan, 108 + title.length * 42);
+  drawBottom(ctx, m, lan.note, tr("Grilletto: scegli. B o Y: torna indietro. Levetta destra: scorri"));
+}
+
+/** Voci della rete, su una o due colonne; in cima alla prima pagina c'è "Leggi tutto". */
+function drawLan(ctx: CanvasRenderingContext2D, m: PanelModel, { rows, cols, title }: LanView, top: number): void {
+  const { nav } = m;
+  const off = title ? 0 : offset(nav);
+  const total = Math.ceil(rows.length / cols) + off;
+  const visible = visibleRows(top);
+  const start = firstRow(m, total, visible);
+  const w = (W - PAD * 2 - (cols - 1) * 12) / cols;
+  for (let j = start; j < Math.min(total, start + visible); j++) {
+    const yy = top + (j - start) * ROW_STEP;
+    if (j < off) { moreRow(ctx, nav, yy); continue; }
+    for (let c = 0; c < cols; c++) {
+      const i = (j - off) * cols + c;
+      if (rows[i]) lanRow(ctx, PAD + c * (w + 12), yy, w, rows[i], i, i === nav.cursor, m.solved);
+    }
+  }
+  scrollMarks(ctx, start, total, visible, top);
+}
+
+function lanRow(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, r: LanRow, i: number, at: boolean, solved: boolean): void {
+  const color = r.tone === "err" ? C.err : r.tone === "ok" ? C.ok : r.dim || (r.send && solved) ? C.dim : C.ink;
+  const text = r.send && solved ? tr("Fatto") : r.on === undefined ? r.text : `${r.on ? "(•)" : "( )"} ${r.text}`;
+  if (!r.info) zone(x, y, w, ROW_H, i);
+  if (!r.info && !r.sub) return row(ctx, x, y, w, ROW_H, text, at, { color, center: r.center, fill: r.on ? C.selected : undefined });
+  if (!r.info) row(ctx, x, y, w, ROW_H, "", at);
+  ctx.textBaseline = "middle";
+  // le righe solo da leggere non hanno riquadro: se non stanno su una riga vanno a capo
+  font(ctx, 30, "bold");
+  const lines = r.sub ? [shrink(ctx, text, w - 28, 30, "bold"), shrink(ctx, r.sub, w - 28, 28, "600")] : wrap(ctx, text, w - 28, 2);
+  lines.forEach((l, k) => {
+    font(ctx, k && r.sub ? 26 : 30, k && r.sub ? "600" : "bold");
+    if (r.sub) shrink(ctx, l, w - 28, k ? 26 : 30, k ? "600" : "bold");
+    ctx.fillStyle = color;
+    ctx.fillText(l, x + 14, lines.length === 1 ? y + ROW_H / 2 : y + 17 + k * 29);
+  });
 }
 
 function drawCodeFix(ctx: CanvasRenderingContext2D, m: PanelModel, top: number): void {
@@ -408,29 +461,33 @@ function drawNumeric(ctx: CanvasRenderingContext2D, m: PanelModel, top: number, 
   });
 }
 
-function drawBottom(ctx: CanvasRenderingContext2D, m: PanelModel): void {
+function drawBottom(ctx: CanvasRenderingContext2D, m: PanelModel, note?: string, footer = tr("Grilletto: scegli. B o Y: chiudi. Levetta destra: scorri")): void {
   const innerW = W - PAD * 2;
   // esito e aiuto
-  const lines: { text: string; color: string; bold: boolean }[] = [];
+  const lines: { text: string; color: string; bold: boolean; px?: number }[] = [];
   if (m.status) {
     lines.push({
       text: m.status.text, bold: true,
       color: m.status.kind === "ok" ? C.ok : m.status.kind === "err" ? C.err : C.accent,
     });
   }
-  if (m.hint) {
+  if (note) {
+    font(ctx, 36, "bold");
+    wrap(ctx, note, innerW, 2).forEach((text) => lines.push({ text, color: C.err, bold: true, px: 36 }));
+  }
+  if (m.hint && lines.length < 2) {
     font(ctx, 44, "normal");
     const room = 2 - lines.length;
     wrap(ctx, tr("Aiuto: ") + m.hint, innerW, room).forEach((t) => lines.push({ text: t, color: C.ink, bold: false }));
   }
   lines.slice(0, 2).forEach((l, i) => {
-    font(ctx, 44, l.bold ? "bold" : "normal");
+    font(ctx, l.px ?? 44, l.bold ? "bold" : "normal");
     ctx.fillStyle = l.color;
     ctx.textBaseline = "middle";
     ctx.fillText(fit(ctx, l.text, innerW), PAD, LIST_BOTTOM + 20 + i * 42);
   });
   // riga istruzione in basso, su fondo scuro
-  drawBar(ctx, tr("Grilletto: scegli. B o Y: chiudi. Levetta destra: scorri"), 32);
+  drawBar(ctx, footer, 32);
 }
 
 function drawBar(ctx: CanvasRenderingContext2D, footer: string, px: number): void {

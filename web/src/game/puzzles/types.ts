@@ -1,5 +1,9 @@
 import type { Answer, HintResult, NetworkConfig, NetworkLink, NetworkMounted } from "../../types/api";
+import { trKey } from "../text";
 import type { CalcState } from "./calculator";
+
+/** Domande a scelta: la risposta è tra quelle già sbagliate (Draft.wrong). */
+export const ALREADY_WRONG = trKey("Hai già provato questa risposta: non è stata inviata di nuovo.");
 
 /** Lavoro non inviato, nella forma comune al pannello 2D e a quello del visore (nomi di NavState). */
 export interface Work {
@@ -28,6 +32,8 @@ export interface Work {
 export interface Draft extends Work {
   answer: Answer | null;
   changes: number;
+  /** domande a scelta: risposte già sbagliate, rimandarle costerebbe altri punti */
+  wrong?: string[];
 }
 
 /** Props facoltative dei due pannelli: chi non le passa riparte da zero a ogni apertura. */

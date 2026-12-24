@@ -1,13 +1,20 @@
 import { findPuzzle as findPuzzleForScore } from "../rooms/registry.js";
-import type { Room } from "../rooms/types.js";
+import type { LanguageId, Puzzle, Room } from "../rooms/types.js";
 
 export function puzzlePoints(o: {
   solved: boolean;
   wrongAttempts: number;
   hintsUsed: number;
   maxPoints: number;
+  /** numero di risposte, solo per le domande a scelta */
+  options?: number;
 }): number {
   if (!o.solved) return 0;
+  // Scelta: ogni errore toglie i punti divisi per le altre risposte, senza il minimo del 30%
+  if (o.options) {
+    const share = 1 - o.wrongAttempts / Math.max(1, o.options - 1) - 0.2 * o.hintsUsed;
+    return Math.round(o.maxPoints * Math.max(0, share));
+  }
   return Math.round(o.maxPoints * Math.max(0.3, 1 - 0.1 * o.wrongAttempts - 0.2 * o.hintsUsed));
 }
 
@@ -18,7 +25,14 @@ export interface ScoreState {
   solvedAt: Date | null;
 }
 
-export function scoreSession(room: Room, states: ScoreState[]) {
+/** Risposte tra cui scegliere, nella variante giocata. Undefined per gli altri tipi di enigma. */
+function choiceCount(p: Puzzle, language?: string | null): number | undefined {
+  if (p.type !== "choice") return undefined;
+  const data = p.variants ? (p.variants[language as LanguageId] ?? p.variants.python).data : p.data;
+  return (data.options as unknown[]).length;
+}
+
+export function scoreSession(room: Room, states: ScoreState[], language?: string | null) {
   const byId = new Map(states.map((s) => [s.puzzleId, s]));
   const byPuzzle: Record<string, { points: number; maxPoints: number }> = {};
   const skills = new Map<string, { skill: string; score: number; max: number }>();
@@ -31,6 +45,7 @@ export function scoreSession(room: Room, states: ScoreState[]) {
       wrongAttempts: s?.wrongAttempts ?? 0,
       hintsUsed: s?.hintsUsed ?? 0,
       maxPoints: p.points,
+      options: choiceCount(p, language),
     });
     byPuzzle[p.id] = { points, maxPoints: p.points };
     total += points;
@@ -70,7 +85,7 @@ function addTo(map: Map<string, SkillScore>, skill: string, points: number, max:
 }
 
 /** Punteggio di una stanza sui soli `puzzleIds` estratti. Id sconosciuti sono ignorati. */
-export function scoreRoomDrawn(puzzleIds: string[], states: ScoreState[]): DrawnScore {
+export function scoreRoomDrawn(puzzleIds: string[], states: ScoreState[], language?: string | null): DrawnScore {
   const byId = new Map(states.map((s) => [s.puzzleId, s]));
   const skills = new Map<string, SkillScore>();
   const byPuzzle: DrawnScore["byPuzzle"] = {};
@@ -85,6 +100,7 @@ export function scoreRoomDrawn(puzzleIds: string[], states: ScoreState[]): Drawn
       wrongAttempts: s?.wrongAttempts ?? 0,
       hintsUsed: s?.hintsUsed ?? 0,
       maxPoints: p.points,
+      options: choiceCount(p, language),
     });
     byPuzzle[id] = { points, maxPoints: p.points };
     total += points;
@@ -97,13 +113,13 @@ export function scoreRoomDrawn(puzzleIds: string[], states: ScoreState[]): Drawn
 export interface RoomDrawn { roomId: string; puzzleIds: string[]; states: ScoreState[] }
 
 /** Punteggio dell'intera partita (somma delle stanze aperte) con il dettaglio per stanza e per competenza. */
-export function scoreGame(rooms: RoomDrawn[]) {
+export function scoreGame(rooms: RoomDrawn[], language?: string | null) {
   const skills = new Map<string, SkillScore>();
   const byRoom: Record<string, DrawnScore> = {};
   let total = 0;
   let max = 0;
   for (const r of rooms) {
-    const sc = scoreRoomDrawn(r.puzzleIds, r.states);
+    const sc = scoreRoomDrawn(r.puzzleIds, r.states, language);
     byRoom[r.roomId] = sc;
     total += sc.total;
     max += sc.max;

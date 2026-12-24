@@ -1,7 +1,7 @@
 // Configurazione degli apparati di rete: valori, formato e risposta. Se un valore è quello giusto lo sa solo il server.
 import type { Answer, NetworkConfig, NetworkData, NetworkField, NetworkLink, NetworkMounted, NetworkNode } from "../../../types/api";
-import { isFieldValue } from "./lan";
-import { tr } from "../../text";
+import { isFieldValue, type PingReason, type PingResult } from "./lan";
+import { tr, trKey } from "../../text";
 
 export const valueOf = (config: NetworkConfig, node: NetworkNode, field: NetworkField): string => config[node.id]?.[field.id] ?? field.value;
 
@@ -31,6 +31,44 @@ export function fieldError({ kind }: NetworkField, value: string): string | null
 /** "255.255.255.0" per 24 */
 export const maskOf = (prefix: number): string =>
   [0, 8, 16, 24].map((from) => 256 - 2 ** (8 - Math.max(0, Math.min(8, prefix - from)))).join(".");
+
+const PREFIXES = Array.from({ length: 23 }, (_, i) => String(i + 8));
+
+/** Scelte di un campo a elenco; undefined = si scrive. */
+export function choices({ kind, options, value }: NetworkField): { id: string; label: string }[] | undefined {
+  if (kind === "choice") return options ?? [];
+  if (kind !== "prefix") return undefined;
+  const all = value && !PREFIXES.includes(value) ? [value, ...PREFIXES] : PREFIXES;
+  return [...(value ? [] : [{ id: "", label: tr("- scegli -") }]), ...all.map((id) => ({ id, label: `/${id} ${maskOf(+id)}` }))];
+}
+
+/** Testo scritto in un campo: le tastiere numeriche italiane del telefono hanno la virgola al posto del punto. */
+export const cleanValue = (text: string): string => text.replace(/\s/g, "").replace(/,/g, ".").toLowerCase();
+
+/** Il sintomo come lo vede un tecnico, mai che cosa correggere. sent: i pacchetti sono partiti. */
+const SYMPTOM: Record<PingReason, { text: string; sent?: true }> = {
+  cable: { text: trKey("cavo di rete scollegato") },
+  "port-down": { text: trKey("la porta è spenta, nessun segnale sul cavo") },
+  "no-address": { text: trKey("nessun indirizzo IP") },
+  duplicate: { text: trKey("conflitto di indirizzi IP nella rete") },
+  unreachable: { text: trKey("host di destinazione non raggiungibile"), sent: true },
+  timeout: { text: trKey("richiesta scaduta"), sent: true },
+};
+
+export const outcome = ({ reason }: PingResult): string => (reason ? tr("non risponde, {0}", tr(SYMPTOM[reason].text)) : tr("risponde"));
+
+/** Le righe del terminale dopo il comando ping verso `to` (nome dell'apparato). */
+export function pingLines(to: string, { reason }: PingResult): string[] {
+  if (!reason) return [tr("Risposta da {0}", to), tr("Pacchetti: 4 inviati, {0} ricevuti", 4)];
+  const { sent } = SYMPTOM[reason], text = tr(SYMPTOM[reason].text);
+  return sent ? [`${text[0].toUpperCase()}${text.slice(1)}`, tr("Pacchetti: 4 inviati, {0} ricevuti", 0)] : [tr("Ping non partito: {0}", text)];
+}
+
+/** Da dove si può fare un ping e verso dove. */
+export function pingEnds(data: NetworkData): { hosts: NetworkNode[]; targets: NetworkNode[] } {
+  const hosts = data.nodes.filter((n) => addressFields(n).length);
+  return { hosts, targets: [...hosts, ...data.nodes.filter((n) => n.type === "internet")] };
+}
 
 /** Apparati con un campo scritto male. */
 export const badNodes = (data: NetworkData, config: NetworkConfig): NetworkNode[] =>

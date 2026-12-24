@@ -156,7 +156,7 @@ export function IntroScreen({ api, token, info, onStarted }: {
       <h2>{tr("Regole")}</h2>
       <ul className="gm-list">
         <li>{tr("Ogni stanza ha il suo tempo, che parte quando entri. Se scade, passi alla successiva.")}</li>
-        <li>{tr("I tentativi sono illimitati, ma errori e aiuti contano nella valutazione.")}</li>
+        <li>{tr("I tentativi sono illimitati, ma errori e aiuti contano nella valutazione.")} {tr("Nelle domande a scelta un errore pesa di più.")}</li>
         <li>{tr("Se ricarichi la pagina la partita riprende, ma il tempo continua a scorrere.")}</li>
       </ul>
       {!demo && <p role="note" className="gm-warn" style={{ marginTop: 14 }}>

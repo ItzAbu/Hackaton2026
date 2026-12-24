@@ -124,3 +124,34 @@ describe("punteggio sugli enigmi estratti", () => {
     expect(scoreGame([]).percent).toBe(0);
   });
 });
+
+describe("domande a scelta", () => {
+  const b = { solved: true, hintsUsed: 0, maxPoints: 100 };
+  const run = (options: number) => Array.from({ length: options + 1 }, (_, wrongAttempts) => puzzlePoints({ ...b, wrongAttempts, options }));
+  const choice = (id: string, n: number) => ({
+    id, level: 1, type: "choice" as const, skill: "logica", title: id, prompt: "", hints: [], solution: { optionId: "a" }, expectedSec: 1, points: 100,
+    data: { options: Array.from({ length: n }, (_, i) => ({ id: String(i) })) },
+  });
+  const solved = (puzzleId: string, wrongAttempts: number) => ({ puzzleId, wrongAttempts, hintsUsed: 0, solvedAt: new Date() });
+
+  it("l'errore toglie i punti divisi per le altre risposte, senza minimo e mai sotto zero", () => {
+    expect(run(3)).toEqual([100, 50, 0, 0]);
+    expect(run(4)).toEqual([100, 67, 33, 0, 0]);
+    expect(puzzlePoints({ ...b, wrongAttempts: 0, hintsUsed: 1, options: 4 })).toBe(80);
+    expect(puzzlePoints({ ...b, wrongAttempts: 3, hintsUsed: 2, options: 4 })).toBe(0);
+    expect(puzzlePoints({ ...b, wrongAttempts: 2 })).toBe(80);
+  });
+
+  it("conta le risposte della variante giocata; la somma è il totale e la porta si apre comunque", () => {
+    const [py, java] = [choice("v", 3), choice("v", 5)];
+    const v = { ...py, variants: { python: py, java } as never };
+    const r = { ...room, puzzles: [v, choice("c", 4)] };
+    const states = [solved("v", 2), solved("c", 3)];
+    expect(scoreSession(r, states).total).toBe(0);
+    const sc = scoreSession(r, states, "java");
+    expect(sc.byPuzzle.v.points).toBe(50);
+    expect(sc.total).toBe(Object.values(sc.byPuzzle).reduce((n, p) => n + p.points, 0));
+    const door = toPublicRoom(r, states.map((s) => ({ ...s, attempts: 4 })), 0);
+    expect(door.scene.props.find((p) => p.type === "door")!.locked).toBe(false);
+  });
+});

@@ -10,8 +10,9 @@ import type { PuzzlePanelProps } from "../../contracts";
 import { takePresses } from "../../engine/vr/vrState";
 import { xrPointer, xrSession } from "../../engine/xr/xrState";
 import { drawPanel, H, PANEL_H, PANEL_W, W, type PanelStatus, type Zone } from "./drawPanel";
-import type { PanelMemory } from "../types";
+import { ALREADY_WRONG, type PanelMemory } from "../types";
 import { createKb, kbPress, type KbState } from "./vrKeyboard";
+import { lanView } from "./vrLan";
 import { applyEdit, createNav, getAnswer, NAV_PRESSES, navPress, pointTo, resumeNav, type NavResult, type NavState } from "./vrNav";
 import { tr } from "../../text";
 
@@ -36,6 +37,8 @@ interface Writing {
   kb: KbState;
   /** riga marcata prima di iniziare, da ripristinare con Annulla */
   marked: number | null;
+  /** nome del campo di rete che si scrive */
+  label?: string;
   /** presente se si usa la tastiera di sistema del visore */
   input: HTMLInputElement | null;
 }
@@ -63,6 +66,7 @@ interface Session {
   busy: boolean;
   hintBusy: boolean;
   changes: number;
+  wrong: string[];
   openedAt: number;
   acted: boolean;
   needsCenter: boolean;
@@ -93,7 +97,7 @@ function makeSession({ puzzle, loadDraft, hints, clock }: VrPanelProps): Session
   const draft = loadDraft?.();
   return {
     id: puzzle.id, nav: resumeNav(createNav(puzzle), draft), status: null, hint: hints?.at(-1)?.hint ?? null, solved: puzzle.solved,
-    busy: false, hintBusy: false, changes: draft?.changes ?? 0, openedAt: performance.now(), acted: false, needsCenter: true, dirty: true,
+    busy: false, hintBusy: false, changes: draft?.changes ?? 0, wrong: draft?.wrong ?? [], openedAt: performance.now(), acted: false, needsCenter: true, dirty: true,
     scroll: 0, maxScroll: 0, zones: [], hover: null, writing: null, clock,
   };
 }
@@ -152,11 +156,16 @@ export function VrPuzzlePanel(props: VrPanelProps) {
   /** Bozza da ritrovare riaprendo, qui o nel pannello 2D. */
   const keep = (s: Session) => {
     const { kind, selected, order, text, pairs, lines, marked, edited, links, mounted, config } = s.nav;
-    propsRef.current.saveDraft?.({ selected, order, text, pairs, lines, marked, edited, ...(kind === "network" && { links, mounted, config }), answer: getAnswer(s.nav), changes: s.changes });
+    propsRef.current.saveDraft?.({ selected, order, text, pairs, lines, marked, edited, ...(kind === "network" && { links, mounted, config }), answer: getAnswer(s.nav), changes: s.changes, wrong: s.wrong });
   };
 
   const doSubmit = async (s: Session, a: Answer) => {
     const p = propsRef.current;
+    if ("optionId" in a && s.wrong.includes(a.optionId)) {
+      s.status = { kind: "err", text: tr(ALREADY_WRONG) };
+      s.dirty = true;
+      return;
+    }
     s.busy = true;
     s.status = { kind: "info", text: tr("Invio...") };
     s.dirty = true;
@@ -176,6 +185,10 @@ export function VrPuzzlePanel(props: VrPanelProps) {
         s.solved = true;
         s.status = { kind: "ok", text: tr("Giusto!") };
       } else {
+        if ("optionId" in a) {
+          s.wrong = [...s.wrong, a.optionId];
+          keep(s);
+        }
         s.status = { kind: "err", text: tr("Non è giusto, riprova") };
       }
     } catch (e) {
@@ -229,20 +242,21 @@ export function VrPuzzlePanel(props: VrPanelProps) {
     s.dirty = true;
   };
 
-  const startWrite = (s: Session, line: number, text: string, marked: number | null) => {
-    const w: Writing = { line, kb: createKb(text), marked, input: null };
+  const startWrite = (s: Session, { line, text, label, inputMode }: NonNullable<NavResult["edit"]>, marked: number | null) => {
+    const w: Writing = { line, kb: createKb(text), marked, label, input: null };
     s.writing = w;
     s.hover = null;
     s.dirty = true;
     if (!xrSession()?.isSystemKeyboardSupported) return;
     const input = document.createElement("input");
     input.type = "text";
+    if (inputMode) input.inputMode = inputMode;
     input.value = text;
     input.autocomplete = "off";
     input.spellcheck = false;
     input.setAttribute("autocapitalize", "off");
     input.setAttribute("autocorrect", "off");
-    input.setAttribute("aria-label", tr("Riga {0}", line));
+    input.setAttribute("aria-label", label ?? tr("Riga {0}", line));
     // nascosto ma non display:none, altrimenti non prende il focus
     input.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none";
     const sync = () => {
@@ -274,6 +288,12 @@ export function VrPuzzlePanel(props: VrPanelProps) {
   const applyNav = (s: Session, r: NavResult): boolean => {
     const marked = s.nav.marked;
     if (r.state.reading !== s.nav.reading) s.scroll = 0;
+    const lan = r.state.lan;
+    if (lan && lan.page !== s.nav.lan?.page) {
+      // pagina nuova: la voce col cursore deve essere in vista, i messaggi di quella vecchia spariscono
+      s.scroll = Math.max(0, Math.floor(r.state.cursor / lanView(r.state).cols) - 3);
+      if (s.status?.kind === "err") s.status = null;
+    } else if (lan?.all && lan.all !== s.nav.lan?.all) s.scroll = r.state.cursor; // gli esiti stanno sotto il pulsante
     s.nav = r.state;
     s.dirty = true;
     if (r.changed) {
@@ -283,7 +303,7 @@ export function VrPuzzlePanel(props: VrPanelProps) {
       if (s.status?.kind === "err") s.status = null;
     }
     if (r.effect === "close") { close(); return true; }
-    if (r.effect === "edit" && r.edit) startWrite(s, r.edit.line, r.edit.text, marked);
+    if (r.effect === "edit" && r.edit) startWrite(s, r.edit, marked);
     else if (r.effect === "hint") void doHint(s);
     else if (r.effect === "submit" && !s.busy) {
       const a = getAnswer(s.nav);
@@ -356,7 +376,7 @@ export function VrPuzzlePanel(props: VrPanelProps) {
     const layout = drawPanel(res.ctx, {
       puzzle, nav: s.nav, status: s.status, hint: s.hint, solved: s.solved, clock: s.clock,
       scroll: s.scroll,
-      keyboard: w ? { ...w.kb, hover: s.hover, system: w.input !== null } : undefined,
+      keyboard: w ? { ...w.kb, hover: s.hover, system: w.input !== null, label: w.label } : undefined,
     });
     s.zones = layout.zones;
     s.maxScroll = layout.maxScroll;

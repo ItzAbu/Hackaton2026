@@ -16,7 +16,7 @@ const PLAYED: { sec: number; rows: Row[] }[] = [
   { sec: 840, rows: [["Un servizio da dividere", "architettura", 260, 0, 0, true], ["La query lenta", "sql", 520, 1, 1, true], ["La coda dei pagamenti", "architettura", 540, 1, 0, false], ["Permessi troppo larghi", "sicurezza", 730, 0, 0, false]] },
 ];
 
-/** La regola di server/src/scoring/score.ts: serve solo a far tornare i conti di questo esempio. */
+/** La regola di server/src/scoring/score.ts per gli enigmi che non sono a scelta (qui nessuno lo è): serve solo a far tornare i conti di questo esempio. */
 const points = ([, , , wrong, hints, solved]: Row) => (solved ? Math.round(100 * Math.max(0.3, 1 - 0.1 * wrong - 0.2 * hints)) : 0);
 const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
 

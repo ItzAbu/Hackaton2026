@@ -1,7 +1,7 @@
 // Testi della home, del menu e del piè di pagina, in italiano e in inglese (la lingua si sceglie in ../../lang.ts).
 // Le domande frequenti sono in faq.ts.
 // Fatti usati qui: 2 giochi pronti, 5 stanze, 50 minuti al massimo, demo di 15 minuti al massimo, invito valido 7 giorni e una partita,
-// ogni errore toglie il 10% dei punti di un enigma e il tempo non conta (server/src/scoring/score.ts).
+// ogni errore toglie il 10% dei punti di un enigma (di più nelle domande a scelta) e il tempo non conta (server/src/scoring/score.ts).
 import type { Lang } from "../../lang";
 
 const it = {
@@ -57,7 +57,7 @@ const it = {
     switch: (name: string) => `Interruttore ${name}`,
     start: "Quattro interruttori, uno solo accende il faretto.",
     wrong: (device: string) => `Hai acceso: ${device}. Il faretto è ancora spento.`,
-    solved: (errors: number) => `Luce accesa ${errors === 0 ? "al primo tentativo" : errors === 1 ? "dopo un errore" : `dopo ${errors} errori`}. In una partita ogni errore toglie il 10% dei punti dell'enigma.`,
+    solved: (errors: number) => `Luce accesa ${errors === 0 ? "al primo tentativo" : errors === 1 ? "dopo un errore" : `dopo ${errors} errori`}. In una partita, in una scelta tra quattro come questa, ogni errore toglie un terzo dei punti.`,
     demo: "Gioca due stanze da elettricista",
     note: "Questo enigma non c'è in nessuna partita.",
   },
@@ -142,7 +142,7 @@ const en: HomeTexts = {
     switch: (name) => `Switch ${name}`,
     start: "Four switches, only one powers the floodlight.",
     wrong: (device) => `You turned on: ${device}. The floodlight is still off.`,
-    solved: (errors) => `Lights on, ${errors === 0 ? "first try" : errors === 1 ? "after one mistake" : `after ${errors} mistakes`}. In a real game each mistake takes 10% off the points for that puzzle.`,
+    solved: (errors) => `Lights on, ${errors === 0 ? "first try" : errors === 1 ? "after one mistake" : `after ${errors} mistakes`}. In a real game, in a one-in-four choice like this, each mistake takes a third of the points.`,
     demo: "Play two electrician rooms",
     note: "This puzzle is not in any real game.",
   },

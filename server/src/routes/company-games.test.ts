@@ -79,14 +79,14 @@ describe("report", () => {
     const full = await createCandidate(app, otherAuth, "Finisce Tutto", "tutto@example.com");
     const sessionId = await consentAndStart(app, full.play);
     for (const id of roleRoomIds("sviluppatore")) await solveRoom(app, full.play, id);
-    await prisma.puzzleState.updateMany({ where: { sessionId }, data: { wrongAttempts: 1 } });
+    await prisma.puzzleState.updateMany({ where: { sessionId }, data: { hintsUsed: 1 } }); // un aiuto costa il 20% in ogni tipo di enigma
 
     const list = (await get(app, "/api/candidates", otherAuth)).json().candidates;
     expect(list.find((c: any) => c.id === early.id)).toMatchObject({
       status: "finished", score: { total: 300, max: 1800 }, roomsSolved: 1, roomsTotal: 5, endedEarly: true,
     });
     expect(list.find((c: any) => c.id === full.id)).toMatchObject({
-      status: "finished", score: { total: 1620, max: 1800 }, roomsSolved: 5, roomsTotal: 5, endedEarly: false,
+      status: "finished", score: { total: 1440, max: 1800 }, roomsSolved: 5, roomsTotal: 5, endedEarly: false,
     });
 
     const report = async (query = "") => (await get(app, `/api/company/reports?role=sviluppatore${query}`, otherAuth)).json();
@@ -94,7 +94,7 @@ describe("report", () => {
     expect(r.completionRate).toBe(0.5);
     expect(r.rows.find((x: any) => x.candidateId === early.id)).toMatchObject({ score: 16.7, endedEarly: true });
     // la seconda stanza è sbloccata ma mai aperta: non abbassa la sua media
-    expect(r.byRoom[1]).toMatchObject({ roomId: "junior-dev", avgScore: 90, completionRate: 1 });
+    expect(r.byRoom[1]).toMatchObject({ roomId: "junior-dev", avgScore: 80, completionRate: 1 });
     expect((await report("&status=finished")).rows.map((x: any) => x.candidateId)).toEqual([full.id]);
     expect((await report("&status=interrupted")).rows.map((x: any) => x.candidateId)).toEqual([early.id]);
   });
@@ -103,7 +103,7 @@ describe("report", () => {
     const ids = roleRoomIds("sviluppatore");
     const games = ["demo-sviluppatore", ...ids.map((_, i) => composeGameId("sviluppatore", ids.slice(0, i + 1)))];
     for (const roomId of games) {
-      const r = gameResult({ roomId, startedAt: new Date(), finishedAt: new Date(), endReason: "finished" }, [], []);
+      const r = gameResult({ roomId, language: null, startedAt: new Date(), finishedAt: new Date(), endReason: "finished" }, [], []);
       expect(r.rooms).toHaveLength(roleRoomIds(roomId).length);
       expect(r).toMatchObject({ total: 0, max: r.totalPuzzles * 100, endedEarly: true });
       expect(r.rooms.every((x) => x.maxScore === 0)).toBe(true);

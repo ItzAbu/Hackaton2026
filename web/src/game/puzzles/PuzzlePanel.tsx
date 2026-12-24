@@ -5,7 +5,7 @@ import { isTouch } from "../input/device";
 import { ChoiceInput, CodeFixInput, MatchInput, NumericInput, SequenceInput } from "./types-components";
 import { CalculatorInput, LanInput, MultimeterInput, NetworkInput, PanelInput, WiringInput } from "./practical";
 import { pieceOf } from "./network/links";
-import type { Draft, PanelMemory, Work } from "./types";
+import { ALREADY_WRONG, type Draft, type PanelMemory, type Work } from "./types";
 import "./puzzles.css";
 import { tr } from "../text";
 
@@ -36,7 +36,7 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track, clock
   // riaprendo si riparte dalla bozza
   const [start] = useState(() => loadDraft?.());
   const draft = useRef<Draft>(start ?? { answer: null, changes: 0 });
-  const keep = (d: Draft) => { draft.current = d; saveDraft?.(d); };
+  const keep = (d: Draft) => { draft.current = { wrong: draft.current.wrong, ...d }; saveDraft?.(draft.current); };
   const [complete, setComplete] = useState(!!start?.answer);
   const [busy, setBusy] = useState(false);
   const [lastAttempts, setAttempts] = useState(puzzle.attempts);
@@ -118,6 +118,10 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track, clock
   const doSubmit = async () => {
     const { answer: a, changes } = draft.current;
     if (!a || busy || solved) return;
+    if ("optionId" in a && draft.current.wrong?.includes(a.optionId)) {
+      setStatus({ kind: "err", text: tr(ALREADY_WRONG), wrong: false });
+      return;
+    }
     setBusy(true);
     setStatus(null);
     if (changes > 0) {
@@ -136,6 +140,7 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track, clock
         setSolved(true);
         setStatus({ kind: "ok", text: tr("Corretto!"), wrong: false });
       } else {
+        if ("optionId" in a) keep({ ...draft.current, wrong: [...(draft.current.wrong ?? []), a.optionId] });
         setStatus({ kind: "err", text: tr("Non è corretto, riprova"), wrong: true });
       }
     } catch (e) {

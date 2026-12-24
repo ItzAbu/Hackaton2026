@@ -54,7 +54,7 @@ describe("id del gioco", () => {
     for (const bad of ["", ":", "sviluppatore:", "sviluppatore:nope", `sviluppatore:${DEV[0]},${DEV[0]}`, `sviluppatore:${DEV[0]}:x`,
       "sviluppatore:dev-1", `elettricista:${DEV[0]}`, `boh:${DEV[0]}`, "dev-1", "__proto__:x"]) {
       expect(gameRole(bad), bad).toBeUndefined();
-      const r = gameResult({ roomId: bad, startedAt: new Date(), finishedAt: null }, [], []);
+      const r = gameResult({ roomId: bad, language: null, startedAt: new Date(), finishedAt: null }, [], []);
       expect(r.total, bad).toBe(0);
     }
   });

@@ -56,5 +56,6 @@ describe("perché questo punteggio", () => {
   it("le regole descritte sono ancora quelle del server", () => {
     expect(serverScore).toContain("if (!o.solved) return 0;");
     expect(serverScore).toContain("Math.max(0.3, 1 - 0.1 * o.wrongAttempts - 0.2 * o.hintsUsed)");
+    expect(serverScore).toContain("1 - o.wrongAttempts / Math.max(1, o.options - 1) - 0.2 * o.hintsUsed");
   });
 });

@@ -68,3 +68,17 @@ it("quello che si scrive nel 2D torna uguale alla riapertura", async () => {
   expect(b.box.querySelector("textarea")!.value).toBe("uno\ncinque");
   await b.close();
 });
+
+it("una risposta a scelta già sbagliata non parte due volte, nemmeno riaprendo", async () => {
+  const puzzle = { ...base, type: "choice", data: { options: o("a", "b", "c") } } as Puzzle;
+  const m = await mount(puzzle, { selected: "b", answer: { optionId: "b" }, changes: 1 });
+  await m.send();
+  await m.send();
+  expect(m.s.sent).toEqual([{ optionId: "b" }]);
+  expect(m.box.textContent).toContain("Hai già provato questa risposta");
+  await m.close();
+  const again = await mount(puzzle, m.s.draft);
+  await again.send();
+  expect(again.s.sent).toEqual([]);
+  await again.close();
+});

@@ -294,3 +294,7 @@ File: web/src/company/routes.tsx, web/src/company/nav.ts, docs/prodotto.md
 ## 2026-12-24 19:22 - cervello
 Elettricista: componenti nella stanza in el-aiuto, el-qualificato, el-specializzato; el-2-20, el-3-20, el-4-20 si montano dal banco. Reti giuste invariate
 File: server/src/rooms/role-elettricista/rooms.ts, server/src/rooms/network/places.test.ts, server/src/rooms/network/mount.test.ts
+
+## 2026-12-24 19:30 - cervello
+Domande a scelta: ogni errore toglie i punti divisi per le altre risposte (scelta dell'utente), una risposta già sbagliata non si rimanda. Inviti scaduti rinnovabili. Rete configurabile nel visore. Corretto il conteggio dei limiti con richieste simultanee
+File: server/src/scoring/score.ts, server/src/routes/candidates.ts, web/src/game/puzzles/vr/vrLan.ts, server/src/middleware/rate-limit-store.ts

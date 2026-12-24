@@ -440,7 +440,7 @@
     {
       "id": "punteggio",
       "title": "Come si calcola il punteggio",
-      "text": "Ogni enigma risolto parte dal suo massimo, perde il 10% per ogni risposta errata e il 20% per ogni aiuto, ma non scende sotto il 30%. Un enigma non risolto vale 0. Tempi, modalità, uscite dallo schermo e problemi tecnici non entrano nel punteggio. Codice: server/src/scoring/score.ts.",
+      "text": "Ogni enigma risolto parte dal suo massimo, perde il 10% per ogni risposta errata e il 20% per ogni aiuto, ma non scende sotto il 30%. Nelle domande a scelta invece ogni errore toglie i punti divisi per le altre risposte (3 risposte: 100, 50, 0; 4 risposte: 100, 67, 33, 0), l'aiuto costa sempre il 20% e il minimo del 30% non vale. Un enigma non risolto vale 0. Tempi, modalità, uscite dallo schermo e problemi tecnici non entrano nel punteggio. Codice: server/src/scoring/score.ts.",
       "figures": [],
       "table": null
     },
