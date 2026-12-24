@@ -29,6 +29,14 @@ describe("DbRateLimitStore", () => {
     expect((await incr(store, key, 150)).current).toBe(1);
   });
 
+  it("richieste insieme contano una alla volta: passano tutte quelle entro il limite", async () => {
+    const store = new DbRateLimitStore();
+    const key = `t-rl:insieme-${suffix}`;
+    await incr(store, key, 60_000);
+    const seen = await Promise.all(Array.from({ length: 10 }, () => incr(store, key, 60_000)));
+    expect(seen.map((r) => r.current).sort((a, b) => a - b)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  });
+
   it("due istanze dell'app condividono il contatore del login: la sesta prova riceve 429", async () => {
     const mk = async () => {
       const app = Fastify();
@@ -46,12 +54,12 @@ describe("DbRateLimitStore", () => {
 
   it("senza database risponde 503 (fail-closed)", async () => {
     const store = new DbRateLimitStore();
-    const orig = prisma.rateLimitHit.updateMany;
-    (prisma.rateLimitHit as any).updateMany = () => Promise.reject(new Error("db giù"));
+    const orig = prisma.rateLimitHit.update;
+    (prisma.rateLimitHit as any).update = () => Promise.reject(new Error("db giù"));
     try {
       await expect(incr(store, `t-rl:x-${suffix}`, 1000)).rejects.toMatchObject({ statusCode: 503 });
     } finally {
-      (prisma.rateLimitHit as any).updateMany = orig;
+      (prisma.rateLimitHit as any).update = orig;
     }
   });
 });

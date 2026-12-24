@@ -25,23 +25,21 @@ export class DbRateLimitStore {
     );
   }
 
-  // shortcut: incremento e lettura sono due query; a finestra scaduta due richieste simultanee possono contare 1 invece di 2 (errore di una richiesta, solo al bordo), da passare a SQL raw se serve esattezza
+  // shortcut: a finestra scaduta due richieste simultanee possono contare 1 invece di 2 (errore di una richiesta, solo al bordo), da passare a SQL raw se serve esattezza
   private async hit(key: string, timeWindow: number) {
     const now = new Date();
     if (Math.random() * CLEANUP_ODDS < 1) {
       prisma.rateLimitHit.deleteMany({ where: { resetAt: { lt: now } } }).catch(() => {});
     }
-    // Incremento atomico sulla finestra ancora valida
-    const upd = await prisma.rateLimitHit.updateMany({
-      where: { key, resetAt: { gt: now } },
-      data: { count: { increment: 1 } },
-    });
-    if (upd.count === 0) {
-      // Riga assente o scaduta: nuova finestra da 1
-      const resetAt = new Date(now.getTime() + timeWindow);
-      await prisma.rateLimitHit.upsert({ where: { key }, create: { key, count: 1, resetAt }, update: { count: 1, resetAt } });
-    }
-    const row = await prisma.rateLimitHit.findUniqueOrThrow({ where: { key } });
+    // Incremento e lettura insieme sulla finestra ancora valida: letti a parte, più richieste simultanee vedrebbero tutte il totale finale
+    const row = await prisma.rateLimitHit
+      .update({ where: { key, resetAt: { gt: now } }, data: { count: { increment: 1 } } })
+      .catch((err) => {
+        if (err?.code !== "P2025") throw err;
+        // Riga assente o scaduta: nuova finestra da 1
+        const resetAt = new Date(now.getTime() + timeWindow);
+        return prisma.rateLimitHit.upsert({ where: { key }, create: { key, count: 1, resetAt }, update: { count: 1, resetAt } });
+      });
     return { current: row.count, ttl: Math.max(1, row.resetAt.getTime() - now.getTime()) };
   }
 
