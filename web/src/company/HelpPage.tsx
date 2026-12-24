@@ -1,5 +1,6 @@
 import type { Lang } from "../lang";
 import { FAQ, FAQ_EN } from "./landing/faq";
+import { FOLLOW_UP_TEXTS } from "./followUpTexts";
 import { TEXTS } from "./publicTexts";
 
 export function HelpPage({ lang = "it" }: { lang?: Lang }) {
@@ -17,7 +18,7 @@ export function HelpPage({ lang = "it" }: { lang?: Lang }) {
       </section>
       <section className="co-card">
         <h2 className="co-h2">{t.faqTitle}</h2>
-        {[...(lang === "it" ? FAQ : FAQ_EN), ...t.faq].map((f) => (
+        {[...(lang === "it" ? FAQ : FAQ_EN), ...t.faq, ...FOLLOW_UP_TEXTS[lang].faq].map((f) => (
           <details key={f.q} className="co-faq">
             <summary>{f.q}</summary>
             <p>{f.a}</p>

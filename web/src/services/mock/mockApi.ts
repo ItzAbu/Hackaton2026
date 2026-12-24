@@ -1,5 +1,5 @@
 // Server finto in memoria, flusso a 5 stanze con enigmi a caso (proposta in docs/log/decisioni.md). Solo sviluppo.
-import { ApiError, type Answer, type AnswerResult, type Language, type LanguageId, type Puzzle, type Room, type RoomStatus, type RoomSummary, type RoleInfo } from "../../types/api";
+import { ApiError, type Answer, type AnswerResult, type CandidateRequest, type Language, type LanguageId, type Puzzle, type Room, type RoomStatus, type RoomSummary, type RoleInfo } from "../../types/api";
 import type { GameApi } from "../gameApi";
 import { builtData } from "../../game/puzzles/network/mounts";
 import { validateCode, validateLinks, validateMounted } from "./mockCheck";
@@ -49,6 +49,7 @@ const state = {
       cat.map((r, i): [string, RoomState] => [r.id, { status: i === 0 ? "available" : "locked", startedAt: 0, pauseAtStart: 0 }])),
   ),
   receivedIds: new Set<string>(),
+  requests: [] as CandidateRequest[],
   /** pause chiuse (ms) e inizio della pausa in corso (0 = nessuna) */
   pausedMs: 0,
   pausedAt: 0,
@@ -334,5 +335,20 @@ export const mockApi: GameApi = {
     selectGame(t);
     await wait();
     if (!state.finishedAt) throw new ApiError(409, "conflict", "Partita non finita.");
+  },
+  async requests(t) {
+    selectGame(t);
+    await wait();
+    guard(false);
+    return { requests: structuredClone(state.requests) };
+  },
+  async request(t, kind) {
+    selectGame(t);
+    await wait();
+    guard(false);
+    if (kind === "review" && !state.finishedAt) throw new ApiError(409, "conflict", "La revisione si chiede a prova conclusa.");
+    let request = state.requests.find((r) => r.kind === kind && r.status === "open");
+    if (!request) state.requests.push(request = { kind, status: "open", createdAt: new Date().toISOString(), closedAt: null });
+    return { request: structuredClone(request) };
   },
 };

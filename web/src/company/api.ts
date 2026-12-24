@@ -1,8 +1,9 @@
 import type { ChatMessage } from "../agentic/types";
-import type { Answer, Room } from "../types/api";
+import type { Answer, CandidateRequest, Room } from "../types/api";
 import type { Tokens } from "./access";
 import type { DraftProblem, RoomDraft, RoomEnvironment, RoomTemplate } from "./room-editor/types";
 import type {
+  AccessEntry,
   AuthResponse,
   CandidateDetail,
   CandidateListItem,
@@ -11,6 +12,8 @@ import type {
   CustomGame,
   CustomRoomDetail,
   CustomRoomItem,
+  Decision,
+  ExtraTime,
   Game,
   OurAi,
   PlanView,
@@ -139,13 +142,22 @@ export const api = {
     request<{ choices: { finish_reason?: string; message: { content: string } }[] }>("POST", "/company/ai/chat/completions", body, true, { headers: { "X-Creation-Id": creationId }, signal }),
   requestPlan: (plan: PlanView["plan"]) => request<PlanView>("POST", "/company/plan/request", { plan }),
   /** `groupSize`: inviti ancora da creare nel gruppo; se non ci stanno tutti il server non ne crea nessuno. */
-  createCandidate: (name: string, email: string, role: string = "sviluppatore", customGameId?: string, groupSize?: number) =>
-    request<CreatedCandidate>("POST", "/candidates", { name, email, role, customGameId, groupSize }),
+  createCandidate: (name: string, email: string, role: string = "sviluppatore", customGameId?: string, groupSize?: number, extraTimePct?: ExtraTime) =>
+    request<CreatedCandidate>("POST", "/candidates", { name, email, role, customGameId, groupSize, extraTimePct: extraTimePct || undefined }),
   listCandidates: () => request<{ candidates: CandidateListItem[] }>("GET", "/candidates"),
   getCandidate: (id: string) =>
     request<CandidateDetail>("GET", `/candidates/${encodeURIComponent(id)}`),
   deleteCandidate: (id: string) =>
     request<void>("DELETE", `/candidates/${encodeURIComponent(id)}`),
+  /** Solo prima che il candidato inizi. */
+  setExtraTime: (id: string, extraTimePct: ExtraTime) =>
+    request<CreatedCandidate>("PATCH", `/candidates/${encodeURIComponent(id)}`, { extraTimePct }),
+  saveDecision: (id: string, d: Pick<Decision, "outcome" | "reason">) =>
+    request<{ decision: Decision }>("PUT", `/candidates/${encodeURIComponent(id)}/decision`, d),
+  deleteDecision: (id: string) => request<void>("DELETE", `/candidates/${encodeURIComponent(id)}/decision`),
+  closeReview: (id: string) =>
+    request<{ request: CandidateRequest }>("POST", `/candidates/${encodeURIComponent(id)}/requests/review/close`),
+  accessLog: (id: string) => request<{ entries: AccessEntry[] }>("GET", `/candidates/${encodeURIComponent(id)}/access`),
   games: () => request<{ games: Game[] }>("GET", "/company/games"),
   game: (role: string) => request<Game>("GET", `/company/games/${encodeURIComponent(role)}`),
   customGames: () => request<{ games: CustomGame[] }>("GET", "/company/custom-games"),

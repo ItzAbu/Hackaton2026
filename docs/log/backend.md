@@ -515,3 +515,7 @@ File: server/prisma/schema.prisma, server/src/routes/candidates.ts, server/src/s
 ## 2026-12-24 23:46 - be-scoring
 Gioco Project manager, spento finché non lo rilegge una persona del mestiere
 File: server/src/rooms/role-project-manager, server/src/rooms/registry.ts, web/src/company/interview.ts
+
+## 2026-12-24 23:46 - be-dashboard
+Pagine v4: decisione, richieste del candidato, registro degli accessi, tempo in più
+File: web/src/company/DecisionPanel.tsx, web/src/company/ExtraTime.tsx, web/src/company/candidate/DataRequests.tsx, web/src/candidate/EndScreen.tsx

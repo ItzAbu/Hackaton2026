@@ -50,4 +50,12 @@ describe("linea della partita", () => {
     expect(line.rooms.map((r) => [r.share, r.run])).toEqual([[0.5, 0], [0.5, 0]]);
     expect(buildLine(detail([], 300)).rooms).toEqual([]);
   });
+
+  it("con il tempo in più la scala resta, con le stanze più lunghe", () => {
+    const rooms = [room(1, 0, 225, "solved"), room(2, null, null, "locked")];
+    const line = buildLine(detail(rooms, 14 * 60 * 1.25, { candidate: { extraTimePct: 25 } } as Partial<CandidateDetail>));
+    expect(line.limits).toBe(true);
+    expect(line.rooms[0].share).toBeCloseTo(6 / 14);
+    expect(line.rooms[0].run).toBeCloseTo(0.5);
+  });
 });

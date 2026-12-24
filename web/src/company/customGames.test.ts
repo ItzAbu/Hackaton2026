@@ -33,7 +33,7 @@ describe("giochi composti", () => {
   it("nome del gioco e stanze del gioco nei CSV", () => {
     const row = listTable([{ ...item("x", 50, game([B, A])), roomsSolved: 1, roomsTotal: 2 }]).rows[0]!;
     expect(row[2]).toBe("Prova breve");
-    expect(row.slice(-2)).toEqual([1, 2]);
+    expect(row.slice(-4, -2)).toEqual([1, 2]);
     const report = { role: "sviluppatore", byRoom: [], rows: [{ candidateId: "x", name: "X", status: "finished", score: 1, rooms: [] }] } as unknown as Report;
     expect(reportTable(report, [], "Prova breve").headers.slice(0, 3)).toEqual(["Ruolo", "Gioco", "Nome"]);
     expect(reportTable(report, [], "Prova breve").rows[0]!.slice(0, 3)).toEqual(["Sviluppatore", "Prova breve", "X"]);

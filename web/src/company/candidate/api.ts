@@ -1,6 +1,7 @@
 // Client dell'area utente (ex portale candidato) (/api/candidate). Separato da ../api.ts (area aziende).
 import { clearAllTokens, goLogin } from "../access";
 import { navigate } from "../router";
+import type { CandidateRequest, RequestKind } from "../../types/api";
 
 const TOKEN_KEY = "candidateToken";
 
@@ -23,6 +24,8 @@ export interface Invite {
   expiresAt: string;
   finishedAt: string | null;
   playUrl: string | null;
+  /** Versione 4: assente se il server è precedente. */
+  requests?: CandidateRequest[];
 }
 
 export interface Review {
@@ -118,6 +121,8 @@ export const candidateApi = {
   resend: () => request<{ emailSent: boolean }>("POST", "/verify/resend"),
   invites: () => request<{ invites: Invite[] }>("GET", "/invites"),
   claim: (link: string) => request<{ invite: Invite }>("POST", "/invites/claim", { link }),
+  requestFor: (id: string, kind: RequestKind) =>
+    request<{ request: CandidateRequest }>("POST", `/invites/${encodeURIComponent(id)}/requests`, { kind }),
   deleteMe: () => request<void>("DELETE", "/me"),
   getReview: () => request<{ review: Review | null }>("GET", "/review"),
   putReview: (rating: number, comment: string) =>

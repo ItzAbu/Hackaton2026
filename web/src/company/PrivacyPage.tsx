@@ -1,10 +1,12 @@
 import type { Lang } from "../lang";
+import { FOLLOW_UP_TEXTS } from "./followUpTexts";
 import { TEXTS } from "./publicTexts";
 import { Link } from "./router";
 
 // Contenuto fedele a docs/dati.md: nessuna promessa in più. Fa fede il testo italiano.
 export function PrivacyPage({ lang = "it" }: { lang?: Lang }) {
   const t = TEXTS[lang].privacy;
+  const more = FOLLOW_UP_TEXTS[lang];
   return (
     <div className="co-stack">
       {t.courtesy && <p className="co-muted">{t.courtesy}</p>}
@@ -17,7 +19,7 @@ export function PrivacyPage({ lang = "it" }: { lang?: Lang }) {
               <tr>{t.columns.map((c) => <th key={c} scope="col">{c}</th>)}</tr>
             </thead>
             <tbody>
-              {t.rows.map(([data, why, who]) => (
+              {[...t.rows, ...more.rows].map(([data, why, who]) => (
                 <tr key={data}>
                   <th scope="row">{data}</th>
                   <td>{why}</td>
@@ -37,11 +39,13 @@ export function PrivacyPage({ lang = "it" }: { lang?: Lang }) {
         <h2 className="co-h2">{t.keepTitle}</h2>
         <dl className="co-dl">
           <dt>{t.keepLabel}</dt>
-          <dd>{t.keep}</dd>
+          <dd>{t.keep} {more.keep}</dd>
           <dt>{t.earlyLabel}</dt>
           <dd>
             {t.earlyBefore}<Link to="/company/candidates">{t.earlyLink}</Link>{t.earlyAfter}
           </dd>
+          <dt>{more.askLabel}</dt>
+          <dd>{more.ask}</dd>
           <dt>{t.whoLabel}</dt>
           <dd>{t.who}</dd>
           <dt>{t.decidesLabel}</dt>

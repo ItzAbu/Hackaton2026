@@ -91,4 +91,14 @@ describe("httpApi", () => {
       ["/api/play/TOKEN/rooms/stagista/resume", "POST"],
     ]);
   });
+
+  it("richieste: GET per leggerle, POST { kind } per farne una", async () => {
+    const fn = stubFetch(async () => json(200, { requests: [] }));
+    await httpApi.requests("TOKEN");
+    await httpApi.request("TOKEN", "deletion");
+    expect(fn.mock.calls.map(([u, i]) => [u, i?.method, i?.body])).toEqual([
+      ["/api/play/TOKEN/requests", "GET", undefined],
+      ["/api/play/TOKEN/requests", "POST", '{"kind":"deletion"}'],
+    ]);
+  });
 });

@@ -5,7 +5,8 @@ import { parseBulk, waitMs, type BulkRow } from "./invite";
 import { copyText } from "./InviteCard";
 import { downloadCsv, formatCell, toCsv } from "./reports/csv";
 import { useLeaveGuard } from "./router";
-import type { CandidateListItem, CustomGame, Game } from "./types";
+import { ExtraTimeField } from "./ExtraTime";
+import type { CandidateListItem, CustomGame, ExtraTime, Game } from "./types";
 import { focusOnMount } from "./ui";
 
 export function GameSelect({ value, onChange, games, customGames, failed, disabled }: {
@@ -46,6 +47,7 @@ export function BulkInvite({ existing, games, customGames, gamesError, initialGa
 }) {
   const [text, setText] = useState("");
   const [wanted, setWanted] = useState(initialGame);
+  const [extraTime, setExtraTime] = useState<ExtraTime>(0);
   const custom = customGames.find((g) => g.id === wanted);
   const role = custom?.role ?? (games?.find((g) => g.id === wanted) ?? games?.[0])?.id;
   const [results, setResults] = useState<Result[] | null>(null);
@@ -91,7 +93,7 @@ export function BulkInvite({ existing, games, customGames, gamesError, initialGa
         try {
           // finché non ne è passato uno il server controlla che ci stia tutto il gruppo
           const groupSize = list.some((r) => r.link) ? undefined : list.filter((r) => !r.error).length;
-          row.link = (await api.createCandidate(row.name, row.email, role, custom?.id, groupSize)).inviteUrl;
+          row.link = (await api.createCandidate(row.name, row.email, role, custom?.id, groupSize, extraTime)).inviteUrl;
           recordSent();
         } catch (e) {
           // il limite può essere già in parte usato (altri inviti, un'altra scheda): si aspetta e si riprova
@@ -135,6 +137,7 @@ export function BulkInvite({ existing, games, customGames, gamesError, initialGa
       {!results ? (
         <div className="co-stack co-top">
           <GameSelect value={custom?.id ?? role ?? ""} onChange={setWanted} games={games} customGames={customGames} failed={!!gamesError} />
+          <ExtraTimeField value={extraTime} onChange={setExtraTime} label="Tempo in più, uguale per tutto l'elenco" />
           <label className="co-field">
             <span>Un candidato per riga: nome, email (anche copiati da un foglio di calcolo)</span>
             <textarea rows={8} value={text} onChange={(e) => setText(e.target.value)} placeholder={"Nome Cognome, nome@esempio.it"} />
@@ -169,7 +172,7 @@ export function BulkInvite({ existing, games, customGames, gamesError, initialGa
               <>
                 <button type="button" className="co-btn co-btn-primary" disabled={done.length === 0} onClick={() => void copyLinks()}>Copia i link</button>
                 <button type="button" className="co-btn co-btn-secondary" onClick={() => downloadCsv("inviti.csv", toCsv(table()))}>Scarica CSV</button>
-                <button type="button" className="co-btn co-btn-secondary" onClick={() => { setResults(null); setText(""); }}>Nuovo elenco</button>
+                <button type="button" className="co-btn co-btn-secondary" onClick={() => { setResults(null); setText(""); setExtraTime(0); }}>Nuovo elenco</button>
               </>
             )}
           </div>

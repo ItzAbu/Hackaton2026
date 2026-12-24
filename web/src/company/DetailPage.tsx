@@ -14,14 +14,18 @@ import { ScoreExplanation } from "./ScoreExplanation";
 import { detailRoomTitle } from "./rooms";
 import { SKILLS_NOTE } from "./scoreReasons";
 import { InviteCard } from "./InviteCard";
+import { AccessLog, DecisionPanel, RequestsCard } from "./DecisionPanel";
+import { ExtraTimeCard } from "./ExtraTime";
+import { OUTCOME_LABEL, extraTimeText } from "./followUp";
 import { clearNotes, markSeen, setFlag } from "./localstore";
 import { ErrorBox, Loader, OwnRoomsNote, StatusBadge, useToast } from "./ui";
 
-type TabId = "summary" | "puzzles" | "interview" | "timeline";
-const TABS: { id: TabId; label: string }[] = [
+type TabId = "summary" | "puzzles" | "interview" | "decision" | "timeline";
+const ALL_TABS: { id: TabId; label: string }[] = [
   { id: "summary", label: "Riepilogo" },
   { id: "puzzles", label: "Enigmi" },
   { id: "interview", label: "Colloquio" },
+  { id: "decision", label: "Decisione" },
   { id: "timeline", label: "Timeline" },
 ];
 
@@ -125,6 +129,11 @@ export function DetailPage({ id }: { id: string }) {
     if (data?.score) markSeen(data.candidate.id);
   }, [data]);
 
+  // un server precedente alla versione 4 non manda la decisione: la scheda non c'è
+  const v4 = data?.candidate.decision !== undefined;
+  const TABS = v4 ? ALL_TABS : ALL_TABS.filter((t) => t.id !== "decision");
+  const patch = (c: Partial<CandidateDetail["candidate"]>) => setData((d) => d && { ...d, candidate: { ...d.candidate, ...c } });
+
   const candName = data?.candidate.name;
   useEffect(() => {
     if (!candName) return;
@@ -220,6 +229,7 @@ export function DetailPage({ id }: { id: string }) {
             {session?.finishedAt && <>. Concluso il {dateTime(session.finishedAt)}</>}
             {session?.durationSec != null && <>. Durata {mmss(session.durationSec)} (limite {mmss(session.timeLimitSec)})</>}.
           </p>
+          {candidate.decision && <p>Decisione dell'azienda: <strong>{OUTCOME_LABEL[candidate.decision.outcome]}</strong></p>}
         </div>
         <div className="co-actions co-noprint">
           <Link to={listPath()} className="co-btn co-btn-secondary">Torna all'elenco</Link>
@@ -230,6 +240,13 @@ export function DetailPage({ id }: { id: string }) {
         </div>
         {actionError && <p className="co-alert co-alert-err" role="alert">{actionError}</p>}
       </section>
+
+      <RequestsCard
+        candidate={candidate}
+        deleting={deleting}
+        onDelete={() => void remove()}
+        onClosed={(r) => patch({ requests: candidate.requests?.map((x) => (x.kind === r.kind && x.status === "open" ? r : x)) })}
+      />
 
       {session?.closedOutside && (
         <p className="co-notice" role="note">
@@ -261,7 +278,9 @@ export function DetailPage({ id }: { id: string }) {
       <div {...panelProps("summary")}>
         <h2 className="co-print-title">Riepilogo</h2>
         {!score && !session?.startedAt && (candidate.status === "invited" || candidate.status === "consented") ? (
+          <>
           <InviteCard
+            key={candidate.extraTimePct}
             id={candidate.id}
             name={candidate.name}
             expiresAt={data.inviteExpiresAt ?? (candidate as { expiresAt?: string }).expiresAt}
@@ -269,6 +288,14 @@ export function DetailPage({ id }: { id: string }) {
             onToast={toast.show}
             onRenewed={(c) => setData((d) => d && { ...d, inviteExpiresAt: c.expiresAt, candidate: { ...d.candidate, inviteUrl: c.inviteUrl } })}
           />
+          {candidate.extraTimePct !== undefined && (
+            <ExtraTimeCard
+              id={candidate.id}
+              value={candidate.extraTimePct}
+              onSaved={(v) => { patch({ extraTimePct: v }); toast.show("Tempo della prova aggiornato."); }}
+            />
+          )}
+          </>
         ) : !score ? (
           <Empty>{session ? "Partita in corso: il punteggio sarà disponibile alla chiusura." : notStarted(candidate.status)}</Empty>
         ) : (
@@ -278,6 +305,7 @@ export function DetailPage({ id }: { id: string }) {
               <section aria-labelledby="co-h-score">
                 <h2 className="co-h2" id="co-h-score">Punteggio</h2>
                 <p className="co-score-big">{score.total}<span> / {score.max}</span></p>
+                {extraTimeText(candidate.extraTimePct) && <p><strong>{extraTimeText(candidate.extraTimePct)}</strong>: il punteggio si calcola allo stesso modo.</p>}
                 <p>
                   {Math.round(frac * 100)}% del massimo.{" "}
                   {position && `${position.rank}° su ${position.n} candidati che hanno concluso lo stesso gioco. È un confronto dentro la tua azienda, non una norma generale.`}
@@ -326,6 +354,13 @@ export function DetailPage({ id }: { id: string }) {
         <InterviewPanel data={data} />
       </div>
 
+      {v4 && (
+        <div {...panelProps("decision")}>
+          <h2 className="co-print-title">Decisione</h2>
+          <DecisionPanel candidate={candidate} onChange={(decision) => patch({ decision })} />
+        </div>
+      )}
+
       <div {...panelProps("timeline")}>
         <h2 className="co-print-title">Timeline</h2>
         {!timeline ? (
@@ -345,6 +380,7 @@ export function DetailPage({ id }: { id: string }) {
           </section>
         )}
       </div>
+      {v4 && <AccessLog id={candidate.id} />}
       <p className="co-caption co-print-only">Stato: {early ?? LIST_STATUS_LABEL[listStatus({ status: candidate.status, inviteExpiresAt: data.inviteExpiresAt })]}. Stampato da Area aziende.</p>
     </div>
   );

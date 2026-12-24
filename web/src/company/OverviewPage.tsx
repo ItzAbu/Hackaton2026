@@ -4,6 +4,7 @@ import { funnel, isConcluded, puzzleStats } from "./benchmark";
 import { settleInPool } from "./pool";
 import { gameKey, gameOptions } from "./customGames";
 import { ROLE_LABEL, inviteExpired, listStatus, mmss, shortDate, type ListStatus } from "./format";
+import { openRequests, wantsDeletion } from "./followUp";
 import { RenewButton } from "./InviteCard";
 import { InvitePanel } from "./InvitePanel";
 import { loadSeen } from "./localstore";
@@ -17,8 +18,11 @@ const MAX_TODOS = 5;
 
 export interface Todo { id: string; name: string; what: string; action: string }
 
-/** Che cosa aspetta una persona dell'azienda, dal più utile: report non aperti, inviti fermi da tre giorni, inviti scaduti. */
-export function todosOf(rows: CandidateListItem[], seen: Set<string>, now: number): Todo[] {
+/** Che cosa aspetta una persona dell'azienda, dal più utile: richieste dei candidati, report non aperti, inviti fermi da tre giorni, inviti scaduti. */
+export function todosOf(all: CandidateListItem[], seen: Set<string>, now: number): Todo[] {
+  const asking = all.filter((c) => openRequests(c).length > 0);
+  // chi vuole far cancellare i dati non si richiama per altro
+  const rows = all.filter((c) => !wantsDeletion(c));
   const waiting = rows
     .filter((c) => c.status === "invited" || c.status === "consented")
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
@@ -26,7 +30,10 @@ export function todosOf(rows: CandidateListItem[], seen: Set<string>, now: numbe
   const invitedAgain = (c: CandidateListItem) => rows.some((o) => o.email === c.email && o.createdAt > c.createdAt);
   const todo = (list: CandidateListItem[], action: string, what: (c: CandidateListItem) => string) =>
     list.map((c) => ({ id: c.id, name: c.name, what: what(c), action }));
+  const askedAt = (c: CandidateListItem) => openRequests(c).map((r) => r.createdAt).sort()[0]!;
   return [
+    ...todo(asking.sort((a, b) => askedAt(a).localeCompare(askedAt(b))), "Apri la richiesta", (c) =>
+      `Chiede ${openRequests(c).map((r) => (r.kind === "review" ? "una revisione" : "la cancellazione dei dati")).join(" e ")}, dal ${shortDate(askedAt(c))}`),
     ...todo(rows.filter((c) => isConcluded(c) && !seen.has(c.id)).sort((a, b) => latestDate(b).localeCompare(latestDate(a))),
       "Leggi il report", (c) => `Report nuovo del ${shortDate(latestDate(c))}`),
     ...todo(waiting.filter((c) => c.inviteUrl && now - Date.parse(c.createdAt) > STALE_MS),
@@ -42,7 +49,7 @@ function Todos({ rows, onRenewed }: { rows: CandidateListItem[]; onRenewed?: (c:
   const toast = useToast();
   function renewed(c: CreatedCandidate) {
     setCreated(c);
-    setAll((list) => list.filter((t) => t.id !== c.id));
+    setAll((list) => list.filter((t) => t.id !== c.id || t.action !== "Rinnova"));
     onRenewed?.(c);
   }
   const more = all.length - MAX_TODOS;
@@ -55,11 +62,11 @@ function Todos({ rows, onRenewed }: { rows: CandidateListItem[]; onRenewed?: (c:
           <Link to="/company/candidates?new=1" className="co-btn co-btn-primary">Invita il primo candidato</Link>
         </div>
       ) : all.length === 0 ? (
-        <p className="co-muted">Niente in sospeso: hai letto tutti i report e nessun invito è fermo.</p>
+        <p className="co-muted">Niente in sospeso: nessuna richiesta aperta, hai letto tutti i report e nessun invito è fermo.</p>
       ) : (
         <ul className="co-list">
           {all.slice(0, MAX_TODOS).map((t) => (
-            <li key={t.id} className="co-list-row">
+            <li key={t.id + t.action} className="co-list-row">
               <span>
                 <strong>{t.name}</strong>
                 <span className="co-caption co-block">{t.what}</span>

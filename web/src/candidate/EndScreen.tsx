@@ -1,5 +1,7 @@
-import type { FinishResult, PlayInfo } from "../types/api";
+import { useEffect, useState } from "react";
+import { ApiError, type CandidateRequest, type FinishResult, type PlayInfo } from "../types/api";
 import type { GameApi } from "../services";
+import { DataRequests } from "../company/candidate/DataRequests";
 import { FeedbackForm } from "./FeedbackForm";
 import { OfficeShell } from "./OfficeShell";
 import { fmtTime } from "./fmtTime";
@@ -9,6 +11,37 @@ import { tr } from "../game/text";
 /** Demo pubblica: il server usa sempre questi due nomi (server/src/routes/demo.ts). */
 export function isDemo(info: Pick<PlayInfo, "companyName" | "candidateName">): boolean {
   return info.companyName === "SkillEscape" && info.candidateName === "Candidato demo";
+}
+
+/** Revisione e cancellazione: si chiedono da qui anche riaprendo il link a prova conclusa. */
+function Requests({ api, token, company }: { api: GameApi; token: string; company: string }) {
+  const [state, setState] = useState<"loading" | "failed" | "none" | CandidateRequest[]>("loading");
+  useEffect(() => {
+    if (state !== "loading") return;
+    let live = true;
+    void (async () => {
+      try {
+        const { requests } = await api.requests(token);
+        if (live) setState(requests);
+      } catch (e) {
+        // server precedente alle richieste, o partita che non c'è più: niente pulsanti che non funzionano
+        if (live) setState(e instanceof ApiError && e.status >= 400 && e.status < 500 && e.status !== 429 ? "none" : "failed");
+      }
+    })();
+    return () => { live = false; };
+  }, [api, token, state]);
+
+  if (state === "none") return null;
+  if (state === "loading") return <p role="status" className="gm-soft">{tr("Carico le tue richieste...")}</p>;
+  if (state === "failed") {
+    return (
+      <div role="alert">
+        <p className="gm-err">{tr("Le tue richieste non si sono caricate.")}</p>
+        <button type="button" className="gm-btn" onClick={() => setState("loading")}>{tr("Riprova")}</button>
+      </div>
+    );
+  }
+  return <DataRequests requests={state} kinds={["review", "deletion"]} company={company} btn="gm-btn" send={(kind) => api.request(token, kind)} />;
 }
 
 // Mai il punteggio: il candidato vede solo enigmi, stanze e durata.
@@ -47,6 +80,7 @@ export function EndScreen({ api, token, info, result, languageName, fullscreenCl
           </>
         )}
       </ul>
+      {!demo && <Requests api={api} token={token} company={info.companyName} />}
       {demo && <div className="gm-actions"><button type="button" className="gm-btn gm-primary" onClick={() => location.assign("/guida")}>{tr("Torna alla guida")}</button></div>}
       <FeedbackForm api={api} token={token} />
       <p className="gm-soft" style={{ marginTop: 24 }}>{tr("Puoi chiudere questa pagina.")}</p>

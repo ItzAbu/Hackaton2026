@@ -32,3 +32,16 @@ it("tasso di completamento: le interrotte sono iniziate ma non completate", () =
   const rows = [person("a", 10, done), person("b", 10, { ...done, endedEarly: true }), person("c", 10, {})];
   expect(completionOf(rows)).toMatchObject({ counts: { finished: 1, interrupted: 1, invited: 1 }, completion: 0.5 });
 });
+
+it("da fare: prima le richieste dei candidati; chi vuole la cancellazione non si richiama per altro", () => {
+  const ask = (kind: "review" | "deletion", day: number, status: "open" | "done" = "open") => ({ kind, status, createdAt: `2026-12-${day}T10:00:00Z`, closedAt: null });
+  const rows = [
+    person("report", 10, done),
+    person("rivedere", 10, { ...done, requests: [ask("review", 22)] }),
+    person("cancellare", 10, { requests: [ask("deletion", 21)] }),
+    person("chiusa", 22, { requests: [ask("review", 20, "done")] }),
+  ];
+  const todos = todosOf(rows, new Set(["rivedere"]), NOW);
+  expect(todos.map((t) => [t.id, t.action])).toEqual([["cancellare", "Apri la richiesta"], ["rivedere", "Apri la richiesta"], ["report", "Leggi il report"]]);
+  expect(todos[1].what).toContain("Chiede una revisione");
+});

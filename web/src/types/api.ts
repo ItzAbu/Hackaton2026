@@ -260,6 +260,15 @@ export interface Feedback {
   controls: number;
 }
 
+/** Richiesta del candidato all'azienda (versione 4): revisione da parte di una persona o cancellazione dei dati. */
+export type RequestKind = "review" | "deletion";
+export interface CandidateRequest {
+  kind: RequestKind;
+  status: "open" | "done";
+  createdAt: string;
+  closedAt: string | null;
+}
+
 export type GameEventType = keyof EventDataMap;
 
 export interface GameEvent<T extends GameEventType = GameEventType> {

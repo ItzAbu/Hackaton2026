@@ -1,0 +1,5 @@
+.cr-requests { display: flex; flex-wrap: wrap; gap: 10px 12px; margin-top: 14px; }
+.cr-requests > div { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+.cr-requests > :has(p), .cr-error { flex: 1 1 100%; }
+.cr-requests p { margin: 0; max-width: 70ch; overflow-wrap: anywhere; }
+.cr-requests .cr-error { color: var(--se-err); font-weight: 600; }

@@ -4,6 +4,7 @@ import { api } from "./api";
 import { gameKey, gameName, puzzlesCount } from "./customGames";
 import { accuracyText, earlyExit, modeText, solvedRooms, techText, totalPuzzles } from "./detail-facts";
 import { mmss } from "./format";
+import { extraTimeText } from "./followUp";
 import { MIN_PUZZLES, skillAreas } from "./scoreReasons";
 import { languageName } from "./rooms";
 import { Link } from "./router";
@@ -148,6 +149,9 @@ export function ComparePage() {
       values: details.map((d) => (d.score ? `${d.score.total}/${d.score.max} (${Math.round((sc(d) ?? 0) * 100)}%)` : null)),
       best: bestOf(details.map(sc), "max"),
     });
+    if (details.some((d) => d.candidate.extraTimePct)) {
+      out.push({ label: "Tempo in più", values: details.map((d) => (d.candidate.extraTimePct === undefined ? null : (extraTimeText(d.candidate.extraTimePct) ?? "nessuno"))) });
+    }
     for (const sk of areaNames(details)) {
       const areas = details.map((d) => skillAreas(d).find((x) => x.skill === sk && x.max > 0));
       out.push({

@@ -480,6 +480,11 @@ p.co-banner { display: block; }
 /* Elenco candidati: selezionati, risultati non aperti, inviti multipli */
 .co-picked { display: flex; flex-wrap: wrap; align-items: center; gap: 8px var(--space); margin-top: var(--space); overflow-wrap: anywhere; }
 .co-new { margin-left: 8px; padding: 1px 8px; background: var(--se-lamp); color: var(--se-ink); font-size: .8125rem; font-weight: 600; }
+/* Richieste del candidato e decisione */
+.co-asks { display: block; width: fit-content; max-width: 100%; margin-top: 4px; padding: 1px 8px; border-left: 4px solid var(--se-err); background: var(--se-plate); white-space: normal; font-size: .9375rem; font-weight: 600; }
+.co-request { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+.co-saved { margin-bottom: 14px; font-weight: 600; }
+.co-reason { white-space: pre-wrap; max-width: 80ch; }
 .co-bulk summary { min-height: 44px; padding: 10px 0; font-weight: 600; }
 .co-bulk progress { width: 100%; }
 
@@ -493,5 +498,6 @@ p.co-banner { display: block; }
   .co-list-table td:nth-child(1) { grid-column: 1; grid-row: 1 / span 2; display: block; }
   .co-list-table td:nth-child(2) { min-width: 0; }
   .co-list-table .co-cell-bar { align-items: flex-end; }
+  .co-list-table td[data-label] > .co-block { flex: 1 1 100%; text-align: right; }
   .co-list-table .co-btn.co-btn-link { margin-top: 0; }
 }

@@ -438,3 +438,16 @@ describe("enigmi di logica", () => {
     }
   });
 });
+
+describe("richieste del candidato", () => {
+  it("servono consenso e, per la revisione, la prova conclusa; una sola aperta per tipo", async () => {
+    await expectApiError(api.request(T, "deletion"), 403, "consent_required");
+    await started();
+    await expectApiError(api.request(T, "review"), 409, "conflict");
+    await api.finish(T);
+    const { request } = await api.request(T, "review");
+    expect(request).toMatchObject({ kind: "review", status: "open", closedAt: null });
+    expect(await api.request(T, "review")).toEqual({ request });
+    expect((await api.requests(T)).requests).toEqual([request]);
+  });
+});

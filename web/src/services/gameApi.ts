@@ -1,5 +1,5 @@
 import type {
-  Answer, AnswerResult, EventsResult, Feedback, FinishResult, GameEvent, HintResult, LanguageId, PauseResult, PlayInfo, Room, StartResult,
+  Answer, AnswerResult, CandidateRequest, EventsResult, Feedback, FinishResult, GameEvent, HintResult, LanguageId, PauseResult, PlayInfo, RequestKind, Room, StartResult,
 } from "../types/api";
 
 // Interfaccia unica verso il server, una funzione per endpoint candidato del contratto.
@@ -17,6 +17,9 @@ export interface GameApi {
   sendEvents(token: string, sessionId: string, events: GameEvent[]): Promise<EventsResult>;
   finish(token: string): Promise<FinishResult>;
   feedback(token: string, votes: Feedback): Promise<void>;
+  requests(token: string): Promise<{ requests: CandidateRequest[] }>;
+  /** Già aperta: torna quella. "review" solo a prova conclusa. */
+  request(token: string, kind: RequestKind): Promise<{ request: CandidateRequest }>;
   /** SOLO sviluppo (server finto): risolve l'enigma come una risposta corretta. Il server vero non lo offre. */
   devSolve?(token: string, roomId: string, puzzleId: string): Promise<AnswerResult>;
 }

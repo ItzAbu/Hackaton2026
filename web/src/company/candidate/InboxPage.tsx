@@ -3,7 +3,9 @@ import { Loader } from "../ui";
 import { PRODUCT_NAME } from "../brand";
 import { Icon } from "../icons";
 import { ApiError, candidateApi, type Account, type Invite, type InviteStatus } from "./api";
+import { DataRequests } from "./DataRequests";
 import { usePageTitle } from "./title";
+import type { RequestKind } from "../../types/api";
 
 const STATUS: Record<InviteStatus, { label: string; cls: string }> = {
   invited: { label: "Da iniziare", cls: "cp-st-invited" },
@@ -26,10 +28,16 @@ function expiryText(iso: string, now = Date.now()): string {
   return `Scade tra ${days} giorni`;
 }
 
+/** Serve il consenso già dato; la revisione solo a prova conclusa. */
+const ASKABLE: Partial<Record<InviteStatus, RequestKind[]>> = { consented: ["deletion"], in_progress: ["deletion"], completed: ["review", "deletion"] };
+
 export function InviteRow({ invite }: { invite: Invite }) {
   // "expired" con una data di fine = prova giocata fino allo scadere del tempo: per chi ha giocato è conclusa
   const status = invite.status === "expired" && invite.finishedAt ? "completed" : invite.status;
   const st = STATUS[status] ?? { label: status, cls: "" };
+  // un server precedente alle richieste non manda il campo: si scrive all'azienda, come prima
+  const { requests } = invite;
+  const kinds = (["review", "deletion"] as const).filter((k) => ASKABLE[status]?.includes(k) || requests?.some((r) => r.kind === k && r.status === "open"));
   const waiting = status === "invited" || status === "consented";
   return (
     <li className="cp-invite">
@@ -44,7 +52,10 @@ export function InviteRow({ invite }: { invite: Invite }) {
           {invite.finishedAt && <> · Concluso il {fmtDate(invite.finishedAt)}</>}
         </p>
         {status === "completed" && (
-          <p className="cp-caption">{invite.companyName} riceve il risultato e decide una persona. Per spiegazioni, revisione o cancellazione scrivi a chi ti ha mandato l'invito.</p>
+          <p className="cp-caption">{invite.companyName} riceve il risultato e decide una persona. {requests ? "Per spiegazioni" : "Per spiegazioni, revisione o cancellazione"} scrivi a chi ti ha mandato l'invito.</p>
+        )}
+        {requests && kinds.length > 0 && (
+          <DataRequests requests={requests} kinds={kinds} company={invite.companyName} btn="co-btn co-btn-secondary" send={(kind) => candidateApi.requestFor(invite.id, kind)} />
         )}
       </div>
       <div className="cp-invite-side">

@@ -1,6 +1,6 @@
 // La linea della partita: stanze in scala con i minuti e un segno per ogni enigma. Usa solo dati già presenti nel dettaglio.
 import { DEV_ROOMS } from "./rooms";
-import type { CandidateDetail, CustomGameInfo, RoomResult } from "./types";
+import type { CandidateDetail, RoomResult } from "./types";
 
 export interface LineDot {
   puzzleId: string;
@@ -26,17 +26,21 @@ export interface LineRoom {
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
 /** Tempi massimi delle stanze in secondi, solo se tornano con il limite della partita. */
-function roomLimits(rooms: RoomResult[], totalSec: number | undefined, custom?: CustomGameInfo): number[] | null {
+function roomLimits(rooms: RoomResult[], totalSec: number | undefined, { customGame: custom, extraTimePct = 0 }: CandidateDetail["candidate"]): number[] | null {
   if (!totalSec) return null;
   if (rooms.length === 1) return [totalSec];
   const limits = rooms.map((r) => custom?.rooms.find((x) => x.id === r.id)?.timeSec ?? (DEV_ROOMS.find((d) => d.level === r.level)?.timeMin ?? 0) * 60);
-  return limits.reduce((a, b) => a + b, 0) === totalSec ? limits : null;
+  const sum = limits.reduce((a, b) => a + b, 0);
+  if (sum === totalSec) return limits;
+  // tempo in più: ogni stanza si allunga in proporzione, arrotondata al secondo
+  const longer = 1 + extraTimePct / 100;
+  return extraTimePct && Math.abs(sum * longer - totalSec) <= rooms.length ? limits.map((s) => s * longer) : null;
 }
 
 /** `limits` dice se i tratti seguono il tempo massimo; altrimenti sono tutti uguali. */
 export function buildLine(d: CandidateDetail): { rooms: LineRoom[]; lanes: number; limits: boolean } {
   const rooms = d.rooms ?? [];
-  const limits = roomLimits(rooms, d.session?.timeLimitSec, d.candidate.customGame);
+  const limits = roomLimits(rooms, d.session?.timeLimitSec, d.candidate);
   const total = limits?.reduce((a, b) => a + b, 0) ?? rooms.length;
   const start = Date.parse(d.session?.startedAt ?? "");
   const gap = 0.14 / Math.max(1, rooms.length); // un segno (circa 18 px) in proporzione alla linea
