@@ -18,11 +18,13 @@ import { resetRoutes } from "./auth/reset-routes.js";
 import { portalRoutes } from "./routes/portal.js";
 import { companyReviewRoutes } from "./routes/company-review.js";
 import { companyGamesRoutes } from "./routes/company-games.js";
+import { companyAiRoutes } from "./routes/company-ai.js";
 import { companyPlanRoutes } from "./routes/company-plan.js";
 import { customGameRoutes } from "./routes/custom-games.js";
 import { companyRequestRoutes } from "./routes/company-request.js";
 import { adminCompanyRequestRoutes } from "./admin/company-requests.js";
 import { adminRoutes } from "./admin/routes.js";
+import { adminAiRoutes } from "./admin/ai.js";
 import { candidateRoutes } from "./routes/candidates.js";
 import { customRoomRoutes } from "./routes/custom-rooms.js";
 import { loadCompanyRooms } from "./rooms/company-rooms.js";
@@ -112,10 +114,12 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
   await app.register(companyReviewRoutes, { prefix: "/api/company" });
   await app.register(companyGamesRoutes, { prefix: "/api/company" });
   await app.register(companyPlanRoutes, { prefix: "/api/company" });
+  await app.register(companyAiRoutes, { prefix: "/api/company" });
   await app.register(customGameRoutes, { prefix: "/api/company" });
   await app.register(customRoomRoutes, { prefix: "/api/company" });
   await app.register(adminAuthRoutes, { prefix: "/api/admin" });
   await app.register(adminRoutes, { prefix: "/api/admin" });
+  await app.register(adminAiRoutes, { prefix: "/api/admin" });
   await app.register(adminCompanyRequestRoutes, { prefix: "/api/admin" });
   // Guida agentica (docs/agentic-web.md): file pubblici alla radice, MCP, router del modello e BYOK
   await app.register(publicAgenticRoutes);

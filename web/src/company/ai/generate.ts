@@ -1,12 +1,17 @@
-// Chiamate al modello con la chiave dell'azienda, dal proxy BYOK. Ogni invio costa a lei: uno per stanza, e al massimo un altro se quella stanza ha errori.
+// Chiamate al modello: con la nostra IA, contate dal piano, o con la chiave dell'azienda dal proxy BYOK.
+// Ogni invio costa: uno per stanza, e al massimo un altro se quella stanza ha errori.
 import type { ByokSettings } from "../../agentic/byok";
 import { createLlmClient } from "../../agentic/llm";
 import type { ChatMessage } from "../../agentic/types";
+import { ApiError, api } from "../api";
 import { activitiesOf } from "../room-editor/draft";
 import type { Activity, RoomEnvironment } from "../room-editor/types";
 import { HALF_ROOM, parseActivity, parseHints, parseRoom, type AiRoom, type Check } from "./parse";
 import { LEVELS, activityMessages, redoMessages, roomMessages, type AiRequest, type How } from "./prompt";
 import { HINTS_FORMAT, activityFormat, roomFormat } from "./schema";
+
+/** La nostra IA, oppure fornitore, modello e chiave dell'azienda. */
+export type Ai = { ours: true } | ByokSettings;
 
 /** Errore con un testo già pronto da mostrare: mai il messaggio originale, che può contenere altro. */
 export class AiError extends Error {}
@@ -19,9 +24,9 @@ const BY_STATUS: Record<number, string> = {
   429: "Credito finito o troppe richieste. Controlla il tuo conto presso il fornitore, oppure riprova tra qualche minuto.",
 };
 const HALF = "La risposta si è interrotta a metà. Riprova.";
-const UNUSABLE = "La risposta del modello non è utilizzabile. Riprova, oppure scegli un altro modello.";
-const REFUSED = "Il modello si è rifiutato di scrivere questo contenuto. Cambia la descrizione, oppure scegli un altro modello.";
-const TOO_LONG = "La risposta era troppo lunga e il modello si è fermato a metà. Riprova, oppure scegli un altro modello.";
+const UNUSABLE = "La risposta del modello non è utilizzabile. Riprova, oppure prova un altro modello.";
+const REFUSED = "Il modello si è rifiutato di scrivere questo contenuto. Cambia la descrizione, oppure prova un altro modello.";
+const TOO_LONG = "La risposta era troppo lunga e il modello si è fermato a metà. Riprova, oppure prova un altro modello.";
 const STOPPED = "Non è stata scritta: hai interrotto.";
 
 export function explain(error: unknown, received: boolean): string {
@@ -36,6 +41,20 @@ export function explain(error: unknown, received: boolean): string {
 }
 
 interface Answer { text: string; /** rifiuto o risposta a metà: un altro invio non servirebbe */ error?: string }
+
+/** Un id per ogni creazione: la stanza e la sua correzione, o una attività. I testi degli errori li scrive già il server. */
+function createOurAsk(signal: AbortSignal, format: object) {
+  const id = crypto.randomUUID();
+  return async function ask(messages: ChatMessage[]): Promise<Answer> {
+    const { choices } = await api.askOurAi(id, { messages, response_format: format }, signal).catch((e: unknown) => {
+      if (signal.aborted || !(e instanceof ApiError)) throw e;
+      throw new AiError(e.message);
+    });
+    signal.throwIfAborted();
+    const text = choices[0].message.content;
+    return choices[0].finish_reason === "length" ? { text, error: TOO_LONG } : { text };
+  };
+}
 
 /** Chi risponde 400 (o 422) allo schema si riprova senza, e senza si resta: allora vale la lettura tollerante. */
 function createAsk(byok: ByokSettings, signal: AbortSignal, format?: object) {
@@ -61,6 +80,7 @@ function createAsk(byok: ByokSettings, signal: AbortSignal, format?: object) {
   };
 }
 type Ask = ReturnType<typeof createAsk>;
+const askWith = (ai: Ai, signal: AbortSignal, format: object): Ask => ("ours" in ai ? createOurAsk(signal, format) : createAsk(ai, signal, format));
 
 /** Stanza in scrittura (da 1), se è il secondo invio, e quante sono già pronte */
 export interface Progress { n: number; again: boolean; ready: number }
@@ -83,9 +103,10 @@ async function writeRoom(ask: Ask, messages: ChatMessage[], parse: (text: string
 }
 
 /** Una stanza alla volta. Fermandosi, o a un errore del fornitore, restano quelle pronte; le altre hanno draft null e il motivo. */
-export async function generateRooms(request: AiRequest, environments: RoomEnvironment[], byok: ByokSettings, signal: AbortSignal, onProgress: (p: Progress) => void): Promise<AiRoom[]> {
+export async function generateRooms(request: AiRequest, environments: RoomEnvironment[], ai: Ai, signal: AbortSignal, onProgress: (p: Progress) => void): Promise<AiRoom[]> {
   const context = { environments, minutes: request.minutes, level: LEVELS[request.level].middle };
-  const ask = createAsk(byok, signal, roomFormat(environments));
+  const format = roomFormat(environments);
+  let ask = askWith(ai, signal, format);
   const rooms: AiRoom[] = [];
   let blocked = "";
   for (let n = 1; n <= request.count; n++) {
@@ -96,6 +117,7 @@ export async function generateRooms(request: AiRequest, environments: RoomEnviro
       if (signal.aborted) blocked = STOPPED;
       if (!blocked) {
         tell(false);
+        if ("ours" in ai && n > 1) ask = askWith(ai, signal, format); // un'altra stanza, un'altra creazione
         rooms.push(await writeRoom(ask, roomMessages(request, environments, n, used), (text) => parseRoom(text, n, context), () => tell(true)));
         continue;
       }
@@ -121,8 +143,8 @@ function distinctTitles(rooms: AiRoom[]): AiRoom[] {
 }
 
 /** change: i campi nuovi dell'attività. Tipo, competenza e livello li decide il codice; un invio solo. */
-export async function rewriteActivity(a: Activity, how: How, byok: ByokSettings, signal: AbortSignal): Promise<{ change: Partial<Activity>; check?: Check }> {
-  const { text, error } = await createAsk(byok, signal, how === "hints" ? HINTS_FORMAT : activityFormat(a))(activityMessages(a, how));
+export async function rewriteActivity(a: Activity, how: How, ai: Ai, signal: AbortSignal): Promise<{ change: Partial<Activity>; check?: Check }> {
+  const { text, error } = await askWith(ai, signal, how === "hints" ? HINTS_FORMAT : activityFormat(a))(activityMessages(a, how));
   if (how === "hints") {
     const hints = parseHints(text);
     if (!hints.length) throw new AiError(error ?? UNUSABLE);

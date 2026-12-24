@@ -26,8 +26,10 @@ model Company {
   planRenewsAt  DateTime? // solo il giorno, a mezzanotte UTC
   planRequested String?
   aiEnabled     Boolean      @default(false) // creazioni con la nostra IA (supplemento)
+  aiRequested   Boolean      @default(false) // l'azienda ha chiesto la nostra IA
   usage         Usage[]
   planChanges   PlanChange[]
+  aiCreations   AiCreation[]
 }
 
 // Consumo del mese (ora italiana): i conti restano anche se poi un candidato si cancella.
@@ -265,6 +267,31 @@ model CompanyRequest {
   companyId   String?
 
   @@index([status])
+}
+
+// Creazione con la nostra IA già contata (services/ai-creations.ts): serve a non contarla due volte e a restituirla. Dura un giorno.
+model AiCreation {
+  companyId    String
+  company      Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  id           String // X-Creation-Id, scelto dal sito
+  month        String // mese in cui è stata contata
+  requests     Int       @default(1)
+  delivered    Boolean   @default(false) // il modello ha dato almeno una risposta
+  runningSince DateTime? // richiesta in corso
+  createdAt    DateTime  @default(now())
+
+  @@id([companyId, id])
+}
+
+// Interruttori della nostra IA (services/ai-switch.ts). Vale l'ultima riga di ogni target, senza righe è accesa; le altre sono lo storico.
+model AiSwitch {
+  id        Int      @id @default(autoincrement())
+  target    String // "companies" | "guide"
+  on        Boolean
+  changedBy String // email dell'amministratore
+  createdAt DateTime @default(now())
+
+  @@index([target, id])
 }
 
 // Amministratore del servizio (proprietario della piattaforma). Creato solo da script, mai da registrazione.

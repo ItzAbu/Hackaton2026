@@ -3,7 +3,7 @@ import { planWarning } from "./plans";
 import type { PlanView } from "./types";
 
 const plan = (used: number, max: number | null, planStatus: PlanView["planStatus"] = "active"): PlanView => ({
-  plan: "starter", planStatus, planRenewsAt: null, planRequested: null, aiEnabled: false, resetsOn: "2027-01-01",
+  plan: "starter", planStatus, planRenewsAt: null, planRequested: null, aiEnabled: false, aiRequested: false, resetsOn: "2027-01-01",
   usage: { invites: { used, max }, games: { used, max }, rooms: { used, max }, aiCreations: { used, max } },
 });
 

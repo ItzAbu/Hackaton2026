@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { api } from "./api";
-import { PLANS, RESOURCE_LABEL, formatCandidates, formatDay, formatGames, formatPrice, formatRooms, planName, planWarning, type Plan } from "./plans";
-import type { PlanResource } from "./types";
+import { PLANS, RESOURCE_LABEL, formatCandidates, formatDay, formatGames, formatPrice, formatRooms, planName, planWarning } from "./plans";
+import type { PlanResource, PlanView } from "./types";
 import { Loader, Progress } from "./ui";
 import { usePlan } from "./usePlan";
 
@@ -11,12 +11,12 @@ export function PlanSection({ onToast }: { onToast: (m: string) => void }) {
   const [busy, setBusy] = useState(false);
   const [askError, setAskError] = useState<string | null>(null);
 
-  async function ask(p: Plan) {
+  async function ask(send: () => Promise<PlanView>, done: string) {
     setBusy(true);
     setAskError(null);
     try {
-      setPlan(await api.requestPlan(p.id));
-      onToast(`Hai chiesto il piano ${p.name}.`);
+      setPlan(await send());
+      onToast(done);
     } catch (e) {
       setAskError(e instanceof Error ? e.message : "Richiesta non riuscita.");
     } finally {
@@ -58,6 +58,9 @@ export function PlanSection({ onToast }: { onToast: (m: string) => void }) {
             Inviti e creazioni con l'IA ripartono da zero il {formatDay(plan.resetsOn)}. Un candidato cancellato resta nel conto del mese.
             {!plan.aiEnabled && " La nostra IA è un supplemento a richiesta. Con la tua chiave l'IA non ha limiti."}
           </p>
+          {!plan.aiEnabled && (plan.aiRequested
+            ? <p role="status"><strong>Hai chiesto la nostra IA.</strong> La attiva chi gestisce SkillEscape.</p>
+            : <div><button type="button" className="co-btn co-btn-secondary" disabled={busy} onClick={() => void ask(api.requestOurAi, "Hai chiesto la nostra IA.")}>Chiedi la nostra IA</button></div>)}
           <h3 className="co-h2">Confronta i piani</h3>
           <div className="co-grid-cards">
             {PLANS.map((p) => (
@@ -72,7 +75,7 @@ export function PlanSection({ onToast }: { onToast: (m: string) => void }) {
                 </ul>
                 {p.id === plan.plan ? <p className="co-top"><strong>Il tuo piano</strong></p>
                   : p.id === plan.planRequested ? <p className="co-top" role="status"><strong>Richiesta inviata</strong></p>
-                    : <button type="button" className="co-btn co-btn-secondary co-top" disabled={busy} onClick={() => void ask(p)}>Chiedi questo piano<span className="co-sr"> {p.name}</span></button>}
+                    : <button type="button" className="co-btn co-btn-secondary co-top" disabled={busy} onClick={() => void ask(() => api.requestPlan(p.id), `Hai chiesto il piano ${p.name}.`)}>Chiedi questo piano<span className="co-sr"> {p.name}</span></button>}
               </div>
             ))}
           </div>

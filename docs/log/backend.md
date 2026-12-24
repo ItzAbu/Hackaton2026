@@ -499,3 +499,7 @@ File: server/src/services/plans.ts, server/prisma/schema.prisma, web/src/company
 ## 2026-12-24 14:14 - cervello
 Elettricista: impianti da montare prima di collegare, con pezzi che non servono. Due prove nella prima stanza. Spento finché il 3D non lo gestisce.
 File: server/src/rooms
+
+## 2026-12-24 17:14 - cervello
+La nostra IA per le aziende: stanze con il modello del sito entro il limite del piano, creazioni restituite se il modello non risponde. Admin, IA e API: stato, prova della connessione, interruttori con storico, consumo di oggi. Schema del database: solo aggiunte.
+File: server/src/routes/company-ai.ts, server/src/services/ai-creations.ts, server/src/admin/ai.ts, web/src/company/admin/AiPage.tsx

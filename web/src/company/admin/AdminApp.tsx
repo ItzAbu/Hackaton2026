@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { goLogin } from "../access";
 import { Link } from "../router";
 import { AdminShell } from "./AdminShell";
+import { AiPage } from "./AiPage";
 import { CandidatesPage } from "./CandidatesPage";
 import { CompaniesPage, CompanyDetailPage } from "./CompaniesPage";
 import { ContentPage } from "./ContentPage";
@@ -40,6 +41,7 @@ function Routed({ path }: { path: string }) {
     return <AdminShell path={path} title="Richieste aziende"><RequestsPage /></AdminShell>;
   }
   if (path === "/admin/reviews") return <AdminShell path={path} title="Recensioni"><ReviewsPage /></AdminShell>;
+  if (path === "/admin/ai") return <AdminShell path={path} title="IA e API"><AiPage /></AdminShell>;
   if (path === "/admin/revenue") return <AdminShell path={path} title="Guadagni"><RevenuePage /></AdminShell>;
   if (path === "/admin/market") return <AdminShell path={path} title="Mercato"><ContentPage slug="market" /></AdminShell>;
   if (path === "/admin/business-plan") {

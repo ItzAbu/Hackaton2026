@@ -15,12 +15,12 @@ export const planOf = (id: string) => PLANS.find((p) => p.id === id) ?? PLANS[0]
 
 export type PlanResource = "invites" | "games" | "rooms" | "aiCreations";
 type Usage = Record<PlanResource, { used: number; max: number | null }>;
-type PlanFields = Pick<Company, "id" | "plan" | "planStatus" | "planRenewsAt" | "planRequested" | "aiEnabled">;
+type PlanFields = Pick<Company, "id" | "plan" | "planStatus" | "planRenewsAt" | "planRequested" | "aiEnabled" | "aiRequested">;
 
 /** Giorno in Italia, "2026-12-31". */
 export const romeDay = (d = new Date()) =>
   new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
-const thisMonth = () => romeDay().slice(0, 7);
+export const thisMonth = () => romeDay().slice(0, 7);
 
 /** Primo giorno del mese prossimo: da lì inviti e creazioni ripartono da zero. */
 export function monthResetsOn(): string {
@@ -54,6 +54,7 @@ export const planView = (c: PlanFields, usage: Usage) => ({
   planRenewsAt: c.planRenewsAt?.toISOString().slice(0, 10) ?? null,
   planRequested: c.planRequested,
   aiEnabled: c.aiEnabled,
+  aiRequested: c.aiRequested,
   resetsOn: monthResetsOn(),
   usage,
 });
@@ -73,6 +74,9 @@ function limitError(plan: string, resource: PlanResource, used: number, max: num
   return new AppError(403, "plan_limit", message, undefined, { limit: { resource, used, max, resetsOn: monthly ? monthResetsOn() : null } });
 }
 
+export const PLAN_SUSPENDED = "L'abbonamento è sospeso: non puoi creare inviti, giochi, stanze o bozze con la nostra IA. Il resto funziona come prima.";
+export const AI_NOT_ENABLED = "La nostra IA non è attiva per la tua azienda: si chiede in Impostazioni. Intanto puoi usare la tua chiave.";
+
 /** Qualcosa è cambiato tra la lettura e la scrittura (altra richiesta, modifica dell'amministratore): si rilegge e si riprova. */
 export const changedMeanwhile = (err: unknown) => ["P2025", "P2002"].includes((err as { code?: string }).code ?? "");
 const MAX_ATTEMPTS = 50; // ogni tentativo a vuoto vuol dire che un'altra richiesta è passata
@@ -87,10 +91,10 @@ export async function withinPlan<T>(companyId: string, resource: PlanResource, c
     const company = await prisma.company.findUnique({ where: { id: companyId } });
     if (!company) throw new AppError(404, "not_found", "Azienda non trovata");
     if (company.planStatus === "suspended") {
-      throw new AppError(403, "plan_suspended", "L'abbonamento è sospeso: non puoi creare inviti, giochi, stanze o bozze con la nostra IA. Il resto funziona come prima.");
+      throw new AppError(403, "plan_suspended", PLAN_SUSPENDED);
     }
     if (resource === "aiCreations" && !company.aiEnabled) {
-      throw new AppError(403, "ai_not_enabled", "Le creazioni con la nostra IA non sono attive per la tua azienda. Puoi usare la tua chiave.");
+      throw new AppError(403, "ai_not_enabled", AI_NOT_ENABLED);
     }
     const taken = await activeWhere(companyId, resource); // prima del conto: chi arriva dopo fa fallire la scrittura
     const { used, max } = (await usageOf(prisma, [company])).get(companyId)![resource];
@@ -99,7 +103,8 @@ export async function withinPlan<T>(companyId: string, resource: PlanResource, c
       const results = await prisma.$transaction([...reserve(company, resource, taken, max, wanted), ...(create ? [create()] : [])]);
       return results.at(-1) as T;
     } catch (err) {
-      if (!changedMeanwhile(err)) throw err;
+      // l'id di una creazione con l'IA c'è già: riprovare non serve
+      if (!changedMeanwhile(err) || (err as { meta?: { modelName?: string } }).meta?.modelName === "AiCreation") throw err;
     }
   }
   throw new AppError(409, "conflict", "Troppe richieste insieme: riprova");
@@ -138,4 +143,4 @@ function reserve({ id, plan, aiEnabled }: Company, resource: PlanResource, taken
 }
 
 /** Conta una creazione con la nostra IA, da chiamare prima di interrogare il modello. Errori 403: plan_limit, plan_suspended, ai_not_enabled. */
-export const consumeAiCreation = (companyId: string): Promise<void> => withinPlan(companyId, "aiCreations");
+export const consumeAiCreation = <T>(companyId: string, create?: () => Prisma.PrismaPromise<T>): Promise<T> => withinPlan(companyId, "aiCreations", create);

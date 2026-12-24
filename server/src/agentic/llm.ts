@@ -1,56 +1,21 @@
 // Router predefinito (docs/agentic-web.md): chiave del sito, limiti per IP e budget giornaliero
 import { PassThrough } from "node:stream";
-import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from "fastify";
+import type { FastifyPluginAsync, FastifyReply } from "fastify";
 import { config } from "../config.js";
 import { AppError, parse } from "../middleware/errors.js";
 import { clientIp, ipLimit } from "../middleware/rate-limit.js";
-import { BODY_LIMIT, callUpstream, chatSchema, forReasoning, readJson } from "./upstream.js";
+import { aiSwitchOn } from "../services/ai-switch.js";
+import { reserveBudget, resetBudget, siteBody, siteModelReady } from "./site-model.js";
+import { BODY_LIMIT, callUpstream, chatSchema, readJson } from "./upstream.js";
 
 const DAY = 86_400_000;
-/** Una stanza intera, chiesta con lo schema, non entra nel limite normale di risposta */
-const ROOM_MAX_TOKENS = 4096;
-/** Il ragionamento si paga e conta nel limite della risposta: senza questo margine la risposta arriva vuota o a metà */
-const REASONING_TOKENS = { minimal: 1024, low: 4096, medium: 8192, high: 16384 };
-
-const newDay = (day: number) => ({ day, requests: 0, tokens: 0, byIp: new Map<string, number>() });
-
 const sseHeaders = (reply: FastifyReply) => reply.header("Content-Type", "text/event-stream; charset=utf-8").header("Cache-Control", "no-cache");
 
 export const llmRoutes: FastifyPluginAsync = async (app) => {
   const perMinute = ipLimit(20, 60_000);
   const perDay = ipLimit(200, DAY);
 
-  // shortcut: budget in memoria, su Netlify vale per istanza; spostarlo su un servizio condiviso se la spesa conta
-  let budget = newDay(0);
-  const today = () => {
-    const day = Math.floor(Date.now() / DAY); // cambia a mezzanotte UTC
-    return day === budget.day ? budget : (budget = newDay(day));
-  };
-
-  /** Prenota i token stimati prima di chiamare. Si correggono con quelli veri; se non si sanno resta la stima */
-  const reserve = (req: FastifyRequest, body: object, maxTokens: number) => {
-    const used = today();
-    const ip = clientIp(req);
-    const perIp = Number(process.env.AGENTIC_LLM_DAILY_TOKENS_PER_IP) || 200_000;
-    const estimate = Math.ceil(Buffer.byteLength(JSON.stringify(body)) / 4) + maxTokens;
-    const add = (tokens: number) => {
-      used.tokens += tokens;
-      used.byIp.set(ip, (used.byIp.get(ip) ?? 0) + tokens);
-    };
-    if (
-      used.requests >= config.agentic.dailyRequests ||
-      used.tokens + estimate > config.agentic.dailyTokens ||
-      (used.byIp.get(ip) ?? 0) + estimate > perIp
-    ) {
-      const retry = Math.ceil((DAY - (Date.now() % DAY)) / 1000);
-      throw new AppError(429, "budget_exhausted", "La guida ha finito le richieste di oggi, riprova domani", { "Retry-After": String(retry) });
-    }
-    used.requests++;
-    add(estimate);
-    return (tokens: unknown) => {
-      if (typeof tokens === "number" && tokens >= 0) add(tokens - estimate);
-    };
-  };
+  resetBudget();
 
   // La lettura dal fornitore va fino in fondo anche se il visitatore chiude: così i token si contano sempre
   async function relay(source: ReadableStream<Uint8Array>, out: PassThrough, settle: (tokens: unknown) => void) {
@@ -89,11 +54,11 @@ export const llmRoutes: FastifyPluginAsync = async (app) => {
       },
     },
     async (req, reply) => {
-      const { llmBaseUrl, llmApiKey, llmModel, llmMaxTokens, llmReasoning, llmReasoningRooms } = config.agentic;
+      const { llmBaseUrl, llmApiKey } = config.agentic;
       const mock = llmBaseUrl === "mock";
-      if (!mock && !(llmBaseUrl && llmApiKey && llmModel)) {
-        throw new AppError(503, "llm_not_configured", "Il modello della guida non è configurato");
-      }
+      if (!mock && !siteModelReady()) throw new AppError(503, "llm_not_configured", "Il modello della guida non è configurato");
+      // Stesso codice: la guida propone già la chiave del visitatore
+      if (!(await aiSwitchOn("guide"))) throw new AppError(503, "llm_not_configured", "Il modello della guida è spento");
       const input = parse(chatSchema, req.body);
 
       if (mock) {
@@ -102,18 +67,8 @@ export const llmRoutes: FastifyPluginAsync = async (app) => {
         return sseHeaders(reply).send(mockStream(answer));
       }
 
-      // Chiunque può mandare uno schema: per questo la stima e i tetti al giorno contano anche questi token
-      const limit = input.response_format ? Math.max(llmMaxTokens, ROOM_MAX_TOKENS) : llmMaxTokens;
-      const effort = llmReasoning && input.response_format ? llmReasoningRooms : llmReasoning;
-      const maxTokens = Math.min(input.max_tokens ?? limit, limit) + (effort ? REASONING_TOKENS[effort] : 0);
-      const plain = {
-        ...input,
-        model: llmModel,
-        max_tokens: maxTokens,
-        ...(input.stream && { stream_options: { include_usage: true } }),
-      };
-      const body = effort ? { ...forReasoning(plain), reasoning_effort: effort } : plain;
-      const settle = reserve(req, body, maxTokens);
+      const { body, maxTokens } = siteBody(input);
+      const settle = reserveBudget(clientIp(req), body, maxTokens);
       const res = await callUpstream(llmBaseUrl, llmApiKey, body).catch((err) => {
         // Rifiutata: nessun token. A tempo scaduto il fornitore può averli già spesi: resta la stima
         if (err.code !== "upstream_timeout") settle(0);

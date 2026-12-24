@@ -169,13 +169,25 @@ Tutti i numeri escludono l'azienda della demo pubblica (`DEMO_COMPANY_EMAIL`), c
 401 (senza token o token di un altro ruolo) · 404 `not_found` (id sconosciuto).
 
 ### Abbonamenti (24/12/2026)
-`Piano` = `{ plan: "starter|pro|enterprise", planStatus: "active|suspended", planRenewsAt: "2027-04-30" | null, planRequested: "pro" | null, aiEnabled, resetsOn: "2027-01-01", usage: { invites, games, rooms, aiCreations } }`, dove ogni consumo è `{ used, max }` e `max: null` vuol dire senza limite.
+`Piano` = `{ plan: "starter|pro|enterprise", planStatus: "active|suspended", planRenewsAt: "2027-04-30" | null, planRequested: "pro" | null, aiEnabled, aiRequested, resetsOn: "2027-01-01", usage: { invites, games, rooms, aiCreations } }`, dove ogni consumo è `{ used, max }` e `max: null` vuol dire senza limite.
 
 - `GET /api/company/plan` (token azienda) → 200 `Piano`.
-- `POST /api/company/plan/request` (token azienda) body `{ plan }` → 200 `Piano` con `planRequested`. Non cambia il piano. 409 `conflict` se è già il suo piano.
+- `POST /api/company/plan/request` (token azienda) body `{ plan }` → 200 `Piano` con `planRequested`. Non cambia il piano. 409 `conflict` se è già il suo piano. Con `{ ai: true }` chiede la nostra IA (`aiRequested`); 409 se è già attiva. La richiesta si chiude quando l'amministratore cambia `aiEnabled`.
 - `GET /api/admin/companies` e `/api/admin/companies/:id`: ogni azienda ha anche i campi di `Piano`. Il dettaglio ha `planChanges: [ { id, field, before, after, changedBy, createdAt } ]`, le ultime 100 modifiche, dalla più recente.
 - `PATCH /api/admin/companies/:id/plan` body con uno o più di `{ plan, planStatus, planRenewsAt: "AAAA-MM-GG" | null, aiEnabled, planRequested: null }` → 204. `planRequested: null` chiude la richiesta; assegnare il piano chiesto la chiude da solo. Lo storico registra solo ciò che cambia. 400, 404, 409 se un'altra modifica arriva nello stesso momento.
 - `GET /api/admin/subscriptions` → 200 `{ plans: [ { plan, name, active, suspended, yearlyValueEur } ], yearlyValueEur, renewals: [ { id, name, plan, planRenewsAt } ] }`. Il valore annuo è quello dei piani attivi assegnati, non un incasso. `renewals`: attivi, con rinnovo entro 30 giorni o già passato. Fuori le aziende chiuse e quella della demo.
+
+### La nostra IA per le aziende (24/12/2026)
+Modello e chiave del sito (`AGENTIC_LLM_*`), creazioni contate dal piano. Una creazione è una stanza chiesta o una attività riscritta.
+
+- `GET /api/company/ai` (token azienda) → 200 `{ problem: { error, message } | null, left, resetsOn }`. `problem` dice perché adesso non si può usare; `left` sono le creazioni che restano nel mese.
+- `POST /api/company/ai/chat/completions` (token azienda, header `X-Creation-Id`: un uuid) body `{ messages, response_format, max_tokens? }`, massimo 64 KB → 200 `{ choices: [ { index, finish_reason, message: { role, content } } ] }`, mai a flusso. `response_format` è obbligatorio, solo `json_schema` strict; gli altri campi si scartano.
+  - Il primo invio di un id conta una creazione. Lo stesso id (correzione) non conta di nuovo: al massimo 3 richieste, una alla volta. L'id vale per la sola azienda che lo usa e per un giorno.
+  - Se il modello non dà nulla (errore, tempo scaduto, rifiuto, risposta vuota, budget finito) la creazione si restituisce, tranne quando un invio precedente con lo stesso id ha già avuto risposta. Se il server si ferma a metà si restituisce dopo 10 minuti.
+  - Errori: 400 `validation_error` · 403 `ai_not_enabled`, `plan_limit` (con la data in cui il conto riparte), `plan_suspended`, `forbidden` (demo) · 409 `conflict` (id in uso o finito) · 422 `ai_refused` · 429 `budget_exhausted` · 502 `upstream_error`, `ai_empty` · 503 `ai_off`, `llm_not_configured` · 504 `upstream_timeout`.
+- `GET /api/admin/ai` (token admin) → 200 `{ configured, host, model, reasoning: { guide, rooms } | null, switches: { companies, guide }, history: [ { id, target, on, changedBy, createdAt } ], today: { requests, maxRequests, tokens, maxTokens }, companies: [ { id, name, enabled, requested, used, max } ] }`. Mai la chiave.
+- `POST /api/admin/ai/switch` body `{ target: "companies" | "guide", on }` → 200 come sopra. Vale subito. Con la guida spenta `/api/agentic/llm` risponde 503 `llm_not_configured`; la chiave del visitatore funziona ancora.
+- `POST /api/admin/ai/test` → 200 `{ ok, message }`: una richiesta vera e piccola, al massimo una ogni 10 secondi (429).
 
 ## Account unico e richiesta azienda (17/12/2026)
 

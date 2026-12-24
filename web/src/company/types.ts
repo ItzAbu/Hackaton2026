@@ -189,8 +189,18 @@ export interface PlanView {
   planRenewsAt: string | null;
   planRequested: PlanView["plan"] | null;
   aiEnabled: boolean;
+  /** Ha chiesto la nostra IA e aspetta l'amministratore */
+  aiRequested: boolean;
   resetsOn: string;
   usage: Record<PlanResource, { used: number; max: number | null }>;
+}
+
+/** La nostra IA, vista dall'azienda (GET /company/ai). problem: perché adesso non si può usare. */
+export interface OurAi {
+  problem: { error: string; message: string } | null;
+  /** creazioni che restano questo mese */
+  left: number;
+  resetsOn: string;
 }
 
 export interface CustomGame {

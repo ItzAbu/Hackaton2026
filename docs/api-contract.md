@@ -18,6 +18,9 @@ Ruolo "sviluppatore": **5 stanze** di difficoltà crescente con enigmi estratti 
 | 403 | `plan_limit` | limite del piano raggiunto; la risposta ha anche `limit: { resource, used, max, resetsOn }` |
 | 403 | `plan_suspended` | abbonamento sospeso: niente nuovi inviti, giochi, stanze o creazioni con la nostra IA |
 | 403 | `ai_not_enabled` | la nostra IA non è attiva per l'azienda |
+| 503 | `ai_off` | la nostra IA per le aziende è spenta dall'amministratore |
+| 422 | `ai_refused` | il modello si è rifiutato di scrivere quel contenuto; la creazione non si conta |
+| 502 | `ai_empty` | il modello non ha scritto nulla; la creazione non si conta |
 | 403 | `consent_required` | il candidato non ha ancora dato il consenso |
 | 404 | `not_found` | risorsa, invito o enigma inesistente |
 | 409 | `conflict` | stato non compatibile (dettaglio in `message`) |

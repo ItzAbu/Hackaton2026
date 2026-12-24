@@ -1,3 +1,4 @@
+import type { ChatMessage } from "../agentic/types";
 import type { Answer, Room } from "../types/api";
 import type { Tokens } from "./access";
 import type { DraftProblem, RoomDraft, RoomEnvironment, RoomTemplate } from "./room-editor/types";
@@ -11,6 +12,7 @@ import type {
   CustomRoomDetail,
   CustomRoomItem,
   Game,
+  OurAi,
   PlanView,
   Report,
   RoleId,
@@ -52,8 +54,8 @@ export function setUnauthorizedHandler(fn: () => void): void {
   onUnauthorized = fn;
 }
 
-async function request<T>(method: string, path: string, body?: unknown, auth = true): Promise<T> {
-  const headers: Record<string, string> = {};
+async function request<T>(method: string, path: string, body?: unknown, auth = true, extra: { headers?: Record<string, string>; signal?: AbortSignal } = {}): Promise<T> {
+  const headers: Record<string, string> = { ...extra.headers };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   const token = getToken();
   if (auth && token) headers.Authorization = `Bearer ${token}`;
@@ -63,6 +65,7 @@ async function request<T>(method: string, path: string, body?: unknown, auth = t
       method,
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: extra.signal,
     });
   } catch {
     throw new ApiError(0, "network", "Server non raggiungibile. Riprova tra poco.");
@@ -126,6 +129,11 @@ export const api = {
   changePassword: (currentPassword: string, newPassword: string) =>
     request<Tokens>("POST", "/auth/password", { currentPassword, newPassword }),
   plan: () => request<PlanView>("GET", "/company/plan"),
+  requestOurAi: () => request<PlanView>("POST", "/company/plan/request", { ai: true }),
+  ourAi: () => request<OurAi>("GET", "/company/ai"),
+  /** Una richiesta alla nostra IA. creationId: lo stesso per una stanza e la sua correzione, che contano una creazione sola. */
+  askOurAi: (creationId: string, body: { messages: ChatMessage[]; response_format: object }, signal: AbortSignal) =>
+    request<{ choices: { finish_reason?: string; message: { content: string } }[] }>("POST", "/company/ai/chat/completions", body, true, { headers: { "X-Creation-Id": creationId }, signal }),
   requestPlan: (plan: PlanView["plan"]) => request<PlanView>("POST", "/company/plan/request", { plan }),
   /** `groupSize`: inviti ancora da creare nel gruppo; se non ci stanno tutti il server non ne crea nessuno. */
   createCandidate: (name: string, email: string, role: string = "sviluppatore", customGameId?: string, groupSize?: number) =>

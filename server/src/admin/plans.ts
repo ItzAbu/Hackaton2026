@@ -42,7 +42,7 @@ export async function changePlan(companyId: string, adminId: string, { planRenew
   // i valori letti nel filtro: due modifiche insieme non scrivono uno storico falso
   const { plan, planStatus, planRequested, aiEnabled } = before;
   const where = { id: companyId, plan, planStatus, planRequested, aiEnabled, planRenewsAt: before.planRenewsAt };
-  await prisma.$transaction([prisma.company.update({ where, data }), prisma.planChange.createMany({ data: changes })]).catch((err) => {
+  await prisma.$transaction([prisma.company.update({ where, data: { ...data, ...(rest.aiEnabled !== undefined && { aiRequested: false }) } }), prisma.planChange.createMany({ data: changes })]).catch((err) => {
     if (changedMeanwhile(err)) throw new AppError(409, "conflict", "L'abbonamento è cambiato in questo momento: ricarica la pagina");
     throw err;
   });

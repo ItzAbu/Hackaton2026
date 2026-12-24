@@ -31,6 +31,7 @@ const GROUPS: { id: string; label: string; items: NavItem[] }[] = [
     label: "Ricavi e IA",
     items: [
       { to: "/admin/revenue", label: "Guadagni" },
+      { to: "/admin/ai", label: "IA e API" },
       { to: "/admin/market", label: "Mercato" },
       { to: "/admin/business-plan", label: "Business plan" },
     ],

@@ -45,6 +45,25 @@ it("una richiesta per stanza, con lo schema: stesso inizio, livello suo e argome
   expect(sent[0].messages[0].content).not.toMatch(/network|install-wall|fondo-destra/);
 });
 
+it("con la nostra IA: un id per stanza, lo stesso per la correzione, e gli errori del server così come sono", async () => {
+  vi.stubGlobal("localStorage", { getItem: () => "token-azienda" });
+  const ours = { ours: true } as const, signal = new AbortController().signal, list = [bad, room(), room()];
+  const seen: { url: string; headers: Record<string, string>; body: { response_format: object } }[] = [];
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    seen.push({ url, headers: init.headers as Record<string, string>, body: JSON.parse(String(init.body)) });
+    const a = list.shift();
+    return a ? Response.json({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify(a) } }] })
+      : Response.json({ error: "plan_limit", message: "Il conto riparte il 1 gennaio 2027." }, { status: 403 });
+  });
+  const rooms = await generateRooms({ ...request, count: 4 }, ENVIRONMENTS, ours, signal, () => {});
+  expect(rooms.map((r) => !!r.draft)).toEqual([true, true, false, false]);
+  expect(rooms[3].lost).toEqual(["Il conto riparte il 1 gennaio 2027."]);
+  const ids = seen.map((s) => s.headers["X-Creation-Id"]);
+  expect([ids.length, ids[0] === ids[1], new Set(ids).size]).toEqual([4, true, 3]);
+  expect(seen[0]).toMatchObject({ url: "/api/company/ai/chat/completions", headers: { Authorization: "Bearer token-azienda" }, body: { response_format: { type: "json_schema" } } });
+  await expect(rewriteActivity({ ...activity, kind: "calculator" }, "easier", ours, signal)).rejects.toThrow("riparte il 1 gennaio");
+});
+
 it("un solo secondo invio, con i problemi e solo per la stanza sbagliata", async () => {
   answers(room(), bad, room());
   const rooms = await run();

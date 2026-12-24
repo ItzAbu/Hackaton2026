@@ -86,6 +86,18 @@ export interface Subscriptions {
   yearlyValueEur: number;
   renewals: { id: string; name: string; plan: PlanView["plan"]; planRenewsAt: string }[];
 }
+export type AiTarget = "companies" | "guide";
+/** Stato della nostra IA (GET /admin/ai). La chiave non arriva mai qui. */
+export interface AdminAi {
+  configured: boolean;
+  host: string | null;
+  model: string | null;
+  reasoning: { guide: string; rooms: string } | null;
+  switches: Record<AiTarget, boolean>;
+  history: { id: number; target: AiTarget; on: boolean; changedBy: string; createdAt: string }[];
+  today: { requests: number; maxRequests: number; tokens: number; maxTokens: number };
+  companies: { id: string; name: string; enabled: boolean; requested: boolean; used: number; max: number }[];
+}
 export interface AdminCompany extends PlanView {
   id: string;
   name: string;
@@ -210,6 +222,9 @@ export const adminApi = {
   setCompanyClosed: (id: string, closed: boolean) =>
     request<{ closed: boolean }>("POST", `/companies/${encodeURIComponent(id)}/${closed ? "close" : "reopen"}`),
   setPlan: (id: string, patch: PlanPatch) => request<void>("PATCH", `/companies/${encodeURIComponent(id)}/plan`, patch),
+  ai: () => request<AdminAi>("GET", "/ai"),
+  setAiSwitch: (target: AiTarget, on: boolean) => request<AdminAi>("POST", "/ai/switch", { target, on }),
+  testAi: () => request<{ ok: boolean; message: string }>("POST", "/ai/test"),
   subscriptions: () => request<Subscriptions>("GET", "/subscriptions"),
   companyRequests: (status: string) =>
     request<{ requests: AdminCompanyRequest[]; pendingCount: number }>(

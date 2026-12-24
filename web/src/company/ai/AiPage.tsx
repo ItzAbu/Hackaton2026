@@ -5,8 +5,8 @@ import type { RoomEnvironment } from "../room-editor/types";
 import "../room-editor/room-editor.css";
 import { Link, navigate, useLeaveGuard } from "../router";
 import { ErrorBox, Loader, Progress, focusOnMount } from "../ui";
-import { AiKey, useKey } from "./AiKey";
 import { AiReview } from "./AiReview";
+import { AiSource, creations, useAi } from "./AiSource";
 import { AiError, generateRooms, type Progress as Written } from "./generate";
 import type { AiRoom } from "./parse";
 import { LEVELS, type AiLevel, type AiRequest } from "./prompt";
@@ -36,7 +36,7 @@ function loadWork(): Work {
 /** Le stanze prendono il posto di un modulo lungo: si parte dal titolo, non da metà elenco */
 const focusTop = (el: HTMLElement | null): void => el?.focus();
 
-/** "Crea con l'IA": l'azienda descrive un ruolo, il modello che paga lei scrive le stanze, qui si salvano come bozze. */
+/** "Crea con l'IA": l'azienda descrive un ruolo, la nostra IA o il modello che paga lei scrive le stanze, qui si salvano come bozze. */
 export function AiPage() {
   const [environments, setEnvironments] = useState<RoomEnvironment[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -62,7 +62,9 @@ function Creator({ environments }: { environments: RoomEnvironment[] }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState<Record<number, string>>({});
-  const byok = useKey();
+  const ai = useAi();
+  const ours = ai.source === "ours";
+  const left = ai.ours?.left ?? 0;
   const running = useRef<AbortController | null>(null);
   const done = useRef(false);
   const { request, rooms } = work;
@@ -83,8 +85,9 @@ function Creator({ environments }: { environments: RoomEnvironment[] }) {
   async function write(e: FormEvent) {
     e.preventDefault();
     if (busy) return;
-    const settings = byok.take();
+    const settings = ai.take();
     if (typeof settings === "string") return setProblem(settings);
+    if (ours && request.count > left) return setProblem(`Per ${roomsCount(request.count)} servono ${creations(request.count)}, ma ne ${left === 1 ? "resta" : "restano"} ${left}. Scegli meno stanze.`);
     const stop = (running.current = new AbortController());
     setProblem(null);
     setWritten({ n: 1, again: false, ready: 0 });
@@ -95,10 +98,11 @@ function Creator({ environments }: { environments: RoomEnvironment[] }) {
       setEditing(false);
     } catch (x) {
       setProblem(stop.signal.aborted
-        ? "Interrotto: non è stata creata nessuna stanza. Il fornitore può contare lo stesso il testo già scritto."
+        ? `Interrotto: non è stata creata nessuna stanza. ${ours ? "La creazione già iniziata può restare contata." : "Il fornitore può contare lo stesso il testo già scritto."}`
         : x instanceof AiError ? x.message : "Qualcosa non ha funzionato. Riprova.");
     } finally {
       setWritten(null);
+      if (ours) ai.refresh();
     }
   }
 
@@ -201,14 +205,28 @@ function Creator({ environments }: { environments: RoomEnvironment[] }) {
           </div>
         </section>
         <section className="co-card co-form" aria-labelledby="ai-h-key">
-          <h2 className="co-h2" id="ai-h-key">La tua IA</h2>
-          <AiKey state={byok} />
-          <p className="co-notice">
-            Ciò che scrivi qui sopra va al fornitore che hai scelto. I consumi li paghi tu, sul tuo conto presso di lui. Parte un invio per ogni stanza; se una stanza ha errori ne parte un secondo per quella, mai di più.
-          </p>
-          <p>
-            <strong>Non hai una chiave?</strong> Si crea nel tuo conto presso il fornitore, di solito nella pagina delle chiavi API. Oppure <Link to="/company/rooms/new">parti da un modello pronto</Link>: è gratis e non serve nessuna chiave.
-          </p>
+          <h2 className="co-h2" id="ai-h-key">Quale IA usare</h2>
+          <AiSource ai={ai} />
+          {ours ? (
+            <>
+              <p className="co-notice">
+                Ciò che scrivi qui sopra va a Microsoft Azure OpenAI, il servizio che usa la nostra IA. Ogni stanza conta una creazione, anche se l'IA deve correggerla. Se l'IA non risponde, non si conta.
+              </p>
+              <p role="status">
+                <strong>{request.count === 1 ? "Serve" : "Servono"} {creations(request.count)}</strong>, ne {left === 1 ? "resta" : "restano"} {left}.
+                {request.count > left && <> <button type="button" className="co-btn co-btn-secondary" onClick={() => { set({ count: left }); setProblem(null); }}>Scrivi solo {roomsCount(left)}</button></>}
+              </p>
+            </>
+          ) : ai.ours && (
+            <>
+              <p className="co-notice">
+                Ciò che scrivi qui sopra va al fornitore che hai scelto. I consumi li paghi tu, sul tuo conto presso di lui. Parte un invio per ogni stanza; se una stanza ha errori ne parte un secondo per quella, mai di più.
+              </p>
+              <p>
+                <strong>Non hai una chiave?</strong> Si crea nel tuo conto presso il fornitore, di solito nella pagina delle chiavi API. Oppure <Link to="/company/rooms/new">parti da un modello pronto</Link>: è gratis e non serve nessuna chiave.
+              </p>
+            </>
+          )}
         </section>
       </fieldset>
       {problem && <p className="co-alert co-alert-err" role="alert">{problem} {!busy && "Quello che hai scritto è ancora qui."}</p>}
