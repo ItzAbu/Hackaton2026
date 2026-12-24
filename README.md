@@ -16,6 +16,7 @@ SkillEscape is also an agent site for the Open Agentic Web Challenge: it publish
 | Chat UI in English and Italian: page `/guida` and a "Chat with the guide" button on every public page | `web/src/guide/` |
 | Server: public files, MCP, default model router with spending limits, BYOK relay | `server/src/agentic/` |
 | Second site for interoperability tests (consent, cycles, limits, private context) | `tools/sito-prova/` (README in English) |
+| Example job board on another origin that asks our agents for a test, with the official reference runtime (made-up companies) | `tools/bacheca-lavoro/` |
 
 Run it locally with the development setup below and `AGENTIC_LLM_BASE_URL=mock` in `server/.env` (a fake model for tests), then open http://localhost:5173/guida. For a real model set `AGENTIC_LLM_BASE_URL`, `AGENTIC_LLM_API_KEY` and `AGENTIC_LLM_MODEL` (any OpenAI-compatible router, for example Mozilla Otari; see `server/.env.example`).
 

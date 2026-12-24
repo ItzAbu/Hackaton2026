@@ -186,7 +186,7 @@ test("budget di richieste e limite per IP", async () => {
   config.agentic.dailyRequests = 1;
   expect((await ask()).statusCode).toBe(200);
   expect((await ask()).json().error).toBe("budget_exhausted");
-  for (let i = 0; i < 18; i++) await ask();
+  for (let i = 0; i < 38; i++) await ask();
   const limited = await ask();
   expect([limited.statusCode, limited.json().error]).toEqual([429, "rate_limited"]);
   expect(limited.headers["retry-after"]).toBeDefined();

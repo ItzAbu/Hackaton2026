@@ -17,6 +17,7 @@ Come funziona: il `Dockerfile` alla radice compila `web/` e avvia `server/`, che
    | Variabile | Valore |
    | --- | --- |
    | `DATABASE_URL` | `file:/data/app.db` |
+   | `NETWORK_ENABLED` | `1` accende gli impianti da montare e il gioco Sistemista di rete; vuota = spenti. Non toglierla con partite in corso |
    | `JWT_SECRET` | una stringa lunga e casuale (es. generata con un password manager) |
    | `WEB_URL` | facoltativa: senza, si usa il dominio generato al punto 3 |
    | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | account amministratore creato o aggiornato a ogni avvio |
@@ -49,6 +50,7 @@ Tutte facoltative. Senza le prime tre la guida dice che il modello non è config
 | `AGENTIC_BYOK_ROUTERS` | vuota | servizi ammessi per chi usa la propria chiave; vuota = elenco già pronto |
 | `AGENTIC_PEER_TRAINING_URL` | vuota, se non c'è un partner vero | rete di un altro sito collegata come `training_advisor` |
 | `AGENTIC_DENY_ORIGINS` | vuota | siti che la guida non deve mai contattare |
+| `AGENTIC_ROUTER_ORIGINS` | l'indirizzo della bacheca d'esempio, se è online (`tools/bacheca-lavoro/README.md`); altrimenti vuota | altri siti che dal browser usano il nostro modello, **pagato da noi**, con gli stessi limiti per visitatore e al giorno. Origini esatte `https://...`, separate da virgola, senza percorso né `*`: con un valore sbagliato il server non parte. Ferma le pagine degli altri siti, non gli script: il tetto di spesa resta quello qui sopra |
 | `CLIENT_IP_HEADER` | `x-real-ip` su Railway, dopo la prova qui sotto | l'header con l'IP del visitatore. Senza, su Railway tutti contano come una persona sola e le domande finiscono presto |
 
 I conteggi ripartono a mezzanotte UTC e a ogni riavvio. A budget finito la guida lo dice e apre il campo per usare una propria chiave.

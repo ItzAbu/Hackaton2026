@@ -1,0 +1,78 @@
+{
+  "brand": "Northgate Jobs",
+  "networks": [
+    {
+      "name": "northgate_jobs",
+      "front_man": "jobs_assistant",
+      "hocon": "./northgate_jobs.network.json",
+      "description": "Ask about the open job, or which SkillEscape skills test fits it.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "Which skills test fits this job?",
+        "What will I do in this job?",
+        "What does the skills test not measure?",
+        "Can you send my application?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "http://127.0.0.1:3000/api/agentic/llm",
+    "publisher_funded": true,
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "http://127.0.0.1:3000"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only SkillEscape, after the visitor agrees, plus the page's own read action."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "northgate_jobs",
+    "front_man": "jobs_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#1d5c4a"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "northgate_jobs",
+        "front_man": "jobs_assistant",
+        "aliases": [
+          "northgate_jobs",
+          "jobs_assistant"
+        ],
+        "url": "northgate_jobs"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_open_job"
+    ]
+  }
+}

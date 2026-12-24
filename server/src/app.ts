@@ -46,13 +46,17 @@ export async function buildApp(opts: { logger?: boolean } = {}) {
     trustProxy: config.trustProxy,
     logger: opts.logger === false ? false : { level: "info", base: null, serializers: { req: (req) => ({ method: req.method, url: logPath(req.url) }) } },
   });
-  // CORS aperto (senza credenziali) solo per i file pubblici della guida agentica e per l'MCP; il resto solo il nostro sito
+  // CORS aperto (senza credenziali) solo per i file pubblici della guida agentica e per l'MCP; il resto solo il nostro sito (il router anche per AGENTIC_ROUTER_ORIGINS)
   await app.register(cors, {
     delegator: (req: FastifyRequest, done: (err: Error | null, options: FastifyCorsOptions) => void) => {
       const url = req.url.split("?")[0];
       if (PUBLIC_AGENTIC_PATHS.includes(url)) return done(null, { origin: "*", methods: ["GET", "HEAD", "OPTIONS"] });
       if (url === "/api/agentic/mcp") {
         return done(null, { origin: "*", methods: ["POST", "OPTIONS"], allowedHeaders: ["Content-Type", "Accept", "Mcp-Protocol-Version", "Mcp-Session-Id"] });
+      }
+      // Siti scelti da noi: solo il router del modello, stessi limiti di spesa, nessuna credenziale
+      if (url === "/api/agentic/llm/chat/completions" && config.agentic.routerOrigins.length) {
+        return done(null, { origin: [config.webUrl, ...config.agentic.routerOrigins], methods: ["POST", "OPTIONS"], allowedHeaders: ["Content-Type"] });
       }
       done(null, { origin: config.webUrl });
     },

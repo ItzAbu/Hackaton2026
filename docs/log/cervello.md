@@ -282,3 +282,7 @@ File: server/src/agentic, web/src/guide, web/src/agentic
 ## 2026-12-24 13:29 - cervello
 IA pronta per GPT-5 mini su Azure: chiave e parametri giusti, stanze con schema JSON obbligatorio, una richiesta per stanza, arredi scelti dal codice, spiegazione della risposta giusta in revisione. Prova della chiave: tools/prova-ia.mjs.
 File: server/src/agentic, web/src/company/ai, tools/prova-ia.mjs
+
+## 2026-12-24 17:30 - cervello
+Gara: bacheca di lavoro di esempio (aziende inventate, runtime ufficiale) che chiede ai nostri agenti la prova per un annuncio; origini ammesse al router con AGENTIC_ROUTER_ORIGINS; limiti per IP a 40 al minuto.
+File: tools/bacheca-lavoro, server/src/app.ts, server/src/config.ts

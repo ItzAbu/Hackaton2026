@@ -12,8 +12,9 @@ const DAY = 86_400_000;
 const sseHeaders = (reply: FastifyReply) => reply.header("Content-Type", "text/event-stream; charset=utf-8").header("Cache-Control", "no-cache");
 
 export const llmRoutes: FastifyPluginAsync = async (app) => {
-  const perMinute = ipLimit(20, 60_000);
-  const perDay = ipLimit(200, DAY);
+  // un piano dall'annuncio usa circa 7 richieste; più persone possono uscire dallo stesso IP. La spesa la ferma il budget
+  const perMinute = ipLimit(40, 60_000);
+  const perDay = ipLimit(400, DAY);
 
   resetBudget();
 

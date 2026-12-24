@@ -10,6 +10,10 @@ A second agent site, on another origin, that publishes probe networks as plain f
 | `sly_probe` | Private context across origins | Passes no `sly_data` field unless the caller's network allows it explicitly; the probe reports which keys it received |
 | `chain_1` ... `chain_4` | Per-peer call limits | Each calls the next; a runtime with a limit of 3 calls per origin stops at the fourth (SkillEscape: `BUDGET_EXCEEDED`) |
 
+These networks check what a runtime must refuse. For what it must accept, we ran SkillEscape's engine, a second and independent implementation of the profile, on the networks in the official public list: on 24 December 2026 it loaded 278 networks out of the 283 we could read. The other 5 name an agent that their network does not declare. This counts networks loaded and validated, not conversations held.
+
+For a whole site that calls ours with the official runtime, see `tools/bacheca-lavoro/`.
+
 Run it locally (Node 22, no dependencies): `node tools/sito-prova.mjs`
 - `http://localhost:4180`: the test peer.
 - `http://localhost:4181`: the same files on another origin, to test deny lists (`ORIGIN_DENIED`).

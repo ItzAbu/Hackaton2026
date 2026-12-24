@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Northgate Jobs</title>
+  <meta name="description" content="A demo job board with made-up companies. Its assistant asks another site, SkillEscape, for a skills test that fits the open job.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="assistant.css">
+  <script type="module" src="page.js"></script>
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <p class="demo"><strong>Demo site, made-up companies.</strong> The towns and the jobs are made up too, and you cannot apply.</p>
+  <header>
+    <h1>Northgate Jobs</h1>
+    <p>Four jobs in Eastmere and Port Ellery. Open one, then ask which skills test fits it.</p>
+  </header>
+  <main>
+    <div class="board">
+      <nav aria-label="Jobs"><ul id="jobs"></ul></nav>
+      <article id="open-job" aria-labelledby="open-job-title"><noscript>This page needs JavaScript.</noscript></article>
+    </div>
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask about the open job</h2>
+      <p>The assistant reads the job you have open. For a skills test it asks <a id="partner">SkillEscape</a>, another website: you see the question and decide if it goes.</p>
+      <p class="assistant-note">Your messages and the open job go to an AI model through SkillEscape's server, or to your own AI provider if you add a key below. The assistant can be wrong. Do not write personal data.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still read the jobs.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </main>
+  <footer>Northgate Jobs is an example made for SkillEscape. It is not a real job board.</footer>
+</body>
+</html>

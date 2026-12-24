@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "northgate_jobs",
+      "front_man": "jobs_assistant",
+      "aliases": [
+        "northgate_jobs",
+        "jobs_assistant"
+      ],
+      "url": "northgate_jobs"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

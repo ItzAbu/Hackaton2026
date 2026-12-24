@@ -31,6 +31,18 @@ export function parseTrustProxy(value: string | undefined): string | false {
 
 // Guida agentica (docs/agentic-web.md): tutte facoltative, stringa vuota = assente
 const envList = (v: string | undefined) => (v ?? "").split(",").map((s) => s.trim().replace(/\/+$/, "")).filter(Boolean);
+/** Siti che dal browser possono usare il router del modello (AGENTIC_ROUTER_ORIGINS): solo origini esatte, così un errore si vede all'avvio */
+export function parseRouterOrigins(v: string | undefined, production: boolean): string[] {
+  const list = envList(v);
+  for (const origin of list) {
+    const url = URL.canParse(origin) ? new URL(origin) : null;
+    const local = !production && url?.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+    if (!url || url.origin !== origin || origin.includes("*") || !(url.protocol === "https:" || local)) {
+      throw new Error(`AGENTIC_ROUTER_ORIGINS: "${origin}" non è un'origine esatta, per esempio https://sito.example (http solo per localhost in sviluppo)`);
+    }
+  }
+  return list;
+}
 const envNum = (v: string | undefined, d: number) => (Number(v) > 0 ? Number(v) : d);
 const REASONING = ["minimal", "low", "medium", "high"] as const;
 type Reasoning = (typeof REASONING)[number];
@@ -79,6 +91,7 @@ export const config = {
     byokRouters: process.env.AGENTIC_BYOK_ROUTERS?.trim() ? envList(process.env.AGENTIC_BYOK_ROUTERS) : BYOK_ROUTERS,
     peerTrainingUrl: (process.env.AGENTIC_PEER_TRAINING_URL ?? "").trim(),
     denyOrigins: envList(process.env.AGENTIC_DENY_ORIGINS),
+    routerOrigins: parseRouterOrigins(process.env.AGENTIC_ROUTER_ORIGINS, isProduction),
     timeoutMs: 60_000, // non da env: i test lo abbassano
     byokTimeoutMs: 180_000, // fino all'ultimo carattere: un modello che ragiona ci mette di più
   },
