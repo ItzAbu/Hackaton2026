@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ApiError } from "../types/api";
 import { CandidateFlow } from "./CandidateFlow";
 
-const api = vi.hoisted(() => ({ getPlay: vi.fn(), finish: vi.fn(), feedback: vi.fn() }));
+const api = vi.hoisted(() => ({ getPlay: vi.fn(), finish: vi.fn(), feedback: vi.fn(), requests: vi.fn() }));
 vi.mock("../services", () => ({ loadApi: async () => api }));
 vi.mock("./GameScreen", () => ({ GameScreen: (p: { fullscreenRule: boolean; flat?: boolean }) => <p>STANZA{p.fullscreenRule && " con regola"}{p.flat && " senza 3D"}</p> }));
 vi.mock("./fullscreen", async (real) => ({ ...(await real<object>()), fullscreenSupported: () => true, requestFullscreenNow: async () => false }));
@@ -50,6 +50,7 @@ it("se il riepilogo non arriva resta il messaggio di prova conclusa", async () =
 
 it("azienda chiusa: lo si dice senza proporre di riprovare", async () => {
   api.getPlay.mockRejectedValue(new ApiError(403, "company_closed", "L'azienda non è più attiva"));
+  api.requests.mockRejectedValue(new ApiError(403, "consent_required", "no"));
   await act(async () => root.render(<CandidateFlow token="t" />));
   expect(text()).toContain("Prova non più disponibile");
   expect(box.querySelector("button")).toBeNull();
@@ -184,4 +185,16 @@ it("lingua: la scelta c'è solo se il server manda l'inglese, consenso compreso"
   await act(async () => root.render(<CandidateFlow key="inglese" token="t" />));
   expect(api.getPlay.mock.calls).toHaveLength(calls);
   expect(text()).toContain("Prima di iniziare");
+});
+
+it("invito scaduto: chi ha dato il consenso può chiedere la cancellazione, gli altri no", async () => {
+  api.getPlay.mockRejectedValue(new ApiError(410, "invite_expired", "scaduto"));
+  api.requests.mockResolvedValueOnce({ companyName: "Acme", requests: [] }).mockRejectedValueOnce(new ApiError(403, "consent_required", "no"));
+  const labels = () => [...box.querySelectorAll("button")].map((b) => b.textContent);
+  await act(async () => root.render(<CandidateFlow key="1" token="t" />));
+  expect(text()).toContain("Invito scaduto");
+  expect(labels()).toEqual(["Chiedi la cancellazione dei dati"]);
+  await act(async () => root.render(<CandidateFlow key="2" token="t" />));
+  expect(text()).toContain("Invito scaduto");
+  expect(labels()).toEqual([]);
 });

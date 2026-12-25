@@ -1,13 +1,12 @@
 // Rotte dell'azienda sui candidati (/api/candidates)
 import type { Candidate, Decision, Prisma } from "@prisma/client";
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { createHash } from "node:crypto";
 import QRCode from "qrcode";
 import { z } from "zod";
 import { newInviteToken } from "../auth/invite.js";
 import { actorOf } from "../auth/plugin.js";
 import { config } from "../config.js";
-import { prisma } from "../db/client.js";
+import { isGone, prisma } from "../db/client.js";
 import { sendMail } from "../mail/mailer.js";
 import { AppError, ONE_LINE, parse } from "../middleware/errors.js";
 import { roleRoomIds } from "../rooms/catalog.js";
@@ -22,7 +21,7 @@ import { byNewest, requestView } from "../services/requests.js";
 import { PLAN_SUSPENDED, withinPlan } from "../services/plans.js";
 import { pauseUsedMs, roleTimeSec, sessionTimeLimitSec } from "../services/game.js";
 import { buildMetrics, buildTimeline, deviceFromEvents, leftFullscreen, modeUsage, type EventLike } from "../telemetry/stats.js";
-import { candidateStatus, closeExpiredSessions, closeIfTimedOut, durationSec } from "../services/session.js";
+import { candidateStatus, closeExpiredSessions, closeIfTimedOut, deleteCandidate, durationSec } from "../services/session.js";
 
 // Link d'invito ridato all'azienda finché il candidato non ha iniziato e l'invito vale (è già dentro il QR code).
 // Mai a chi può solo leggere: con il link si può giocare
@@ -35,7 +34,7 @@ const sessionMode = (s: { startedAt: Date | null; finishedAt: Date | null }, eve
 
 const extraTimePct = z.literal([0, 25, 50]);
 const extraTimeBody = z.object({ extraTimePct }).strict();
-const decisionBody = z.object({ outcome: z.enum(["advance", "hold", "stop"]), reason: z.string().trim().min(3).max(500) }).strict();
+const decisionBody = z.object({ outcome: z.enum(["advance", "hold", "stop"]), reason: z.string().trim().min(3).max(500).refine((v) => !v.includes("\0")) }).strict();
 
 const decisionView = (d: Decision) => ({ outcome: d.outcome, reason: d.reason, decidedBy: d.decidedBy, decidedAt: d.decidedAt.toISOString() });
 
@@ -169,8 +168,7 @@ export async function candidateRoutes(app: FastifyInstance) {
   app.get("/:id", auth, async (request) => {
     const { id } = request.params as { id: string };
     const c = await prisma.candidate.findUnique({ where: { id }, include: { session: true, decision: true, requests: byNewest, customGame: { select: { name: true } }, position: { select: { id: true, title: true } } } });
-    if (!c) throw new AppError(404, "not_found", "Candidato non trovato");
-    if (c.companyId !== request.companyId) throw new AppError(403, "forbidden", "Candidato di un'altra azienda");
+    if (!c || c.companyId !== request.companyId) throw new AppError(404, "not_found", "Candidato non trovato");
     if (!c.email.endsWith(DEMO_DOMAIN)) await logAccess(request, c.id, "view");
     const session = c.session ? await closeIfTimedOut(prisma, c.session) : null;
     const candidate = {
@@ -196,7 +194,8 @@ export async function candidateRoutes(app: FastifyInstance) {
       startedAt: session.startedAt?.toISOString() ?? null,
       finishedAt: session.finishedAt?.toISOString() ?? null,
       durationSec: durationSec(session),
-      timeLimitSec: sessionTimeLimitSec(session),
+      // Il tempo in più si copia nella partita solo all'avvio
+      timeLimitSec: sessionTimeLimitSec(session.startedAt ? session : { ...session, extraTimePct: c.extraTimePct }),
       endReason: session.endReason,
       consentVersion: session.consentVersion,
     };
@@ -258,7 +257,9 @@ export async function candidateRoutes(app: FastifyInstance) {
     const session = c.session && (await closeIfTimedOut(prisma, c.session));
     if (!session?.finishedAt) throw new AppError(409, "conflict", "La prova non è ancora conclusa");
     const data = { ...body, decidedBy: await actorOf(request), decidedAt: new Date() };
-    const decision = await prisma.decision.upsert({ where: { candidateId: c.id }, create: { candidateId: c.id, ...data }, update: data });
+    const decision = await prisma.decision.upsert({ where: { candidateId: c.id }, create: { candidateId: c.id, ...data }, update: data }).catch((err) => {
+      throw isGone(err) ? new AppError(404, "not_found", "Candidato non trovato") : err;
+    });
     await logAccess(request, c.id, "decision");
     return { decision: decisionView(decision) };
   });
@@ -365,15 +366,7 @@ export async function candidateRoutes(app: FastifyInstance) {
 
   app.delete("/:id", auth, async (request, reply) => {
     const { id } = request.params as { id: string };
-    const candidate = await prisma.candidate.findUnique({ where: { id } });
-    if (!candidate) throw new AppError(404, "not_found", "Candidato non trovato");
-    if (candidate.companyId !== request.companyId) throw new AppError(403, "forbidden", "Candidato di un'altra azienda");
-    const tokenHash = createHash("sha256").update(candidate.inviteToken).digest("hex");
-    // Prima il candidato: una seconda cancellazione insieme aspetta qui e poi trova la riga già scritta (su Postgres altrimenti dà 500)
-    await prisma.$transaction([
-      prisma.candidate.deleteMany({ where: { id, companyId: request.companyId } }),
-      prisma.deletedInvite.upsert({ where: { tokenHash }, create: { tokenHash }, update: {} }),
-    ]);
+    await deleteCandidate(await ownCandidate(id, request.companyId));
     return reply.status(204).send();
   });
 }

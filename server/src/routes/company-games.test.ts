@@ -146,10 +146,11 @@ describe("numeri per stanza", () => {
     expect(few[0]).toEqual({ roomId: first, level: 1, title: expect.any(String), opened: 4, solved: null, medianSec: null });
 
     await play(55, { extraTimePct: 50 });
-    expect((await rooms())[0]).toMatchObject({ opened: 5, solved: 4, medianSec: 20 });
+    expect((await rooms())[0]).toMatchObject({ opened: 5, solved: 4, medianSec: null }); // solo 3 tempi
     await play(31);
+    await play(25);
     const many = await rooms();
-    expect(many[0]).toMatchObject({ opened: 6, solved: 5, medianSec: 26 }); // tra 20 e 31
+    expect(many[0]).toMatchObject({ opened: 7, solved: 6, medianSec: 25 });
     // Sbloccata e mai aperta: non conta
     expect(many[1]).toMatchObject({ roomId: second, level: 2, opened: 0, solved: null, medianSec: null });
   });

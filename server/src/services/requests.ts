@@ -1,7 +1,7 @@
 // Richieste del candidato (revisione o cancellazione), dal link d'invito e dal portale: stesse regole.
 import type { CandidateRequest, Session } from "@prisma/client";
 import { z } from "zod";
-import { prisma } from "../db/client.js";
+import { isGone, prisma } from "../db/client.js";
 import { AppError } from "../middleware/errors.js";
 import { DEMO_DOMAIN } from "../routes/demo.js";
 
@@ -28,6 +28,7 @@ export async function openRequest(candidate: { id: string; email: string }, sess
   try {
     return { created: true, request: requestView(await prisma.candidateRequest.create({ data })) };
   } catch (err) {
+    if (isGone(err)) throw new AppError(410, "invite_expired", "I dati di questo invito sono stati cancellati");
     // Due invii insieme: l'indice unico ne fa passare uno, l'altro riceve la stessa richiesta
     if ((err as { code?: string }).code !== "P2002") throw err;
     return { created: false, request: requestView(await prisma.candidateRequest.findFirstOrThrow({ where: { ...data, open: true } })) };

@@ -13,13 +13,14 @@ vi.mock("../../candidate/OfficeShell", () => ({ OfficeShell: ({ children }: { ch
 
 const request = (kind: CandidateRequest["kind"], status: CandidateRequest["status"] = "open"): CandidateRequest =>
   ({ kind, status, createdAt: "2026-12-23T10:00:00Z", closedAt: status === "done" ? "2026-12-24T10:00:00Z" : null });
-const api = { requests: vi.fn(), request: vi.fn(), feedback: vi.fn() };
+const api = { requests: vi.fn(), request: vi.fn(), feedback: vi.fn(), report: vi.fn() };
 const result = { roomsSolved: 1, roomsTotal: 5, solvedCount: 1, totalPuzzles: 5, durationSec: 60, message: "" } as FinishResult;
 let root: Root, box: HTMLElement;
 
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.resetAllMocks();
+  api.report.mockRejectedValue(new ApiError(404, "not_found", "no"));
   vi.stubGlobal("confirm", vi.fn(() => true));
   box = document.body.appendChild(document.createElement("div"));
   root = createRoot(box);

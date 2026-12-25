@@ -2,20 +2,26 @@
 // Riusa candidateStatus/closeExpiredSessions/gameResult come /api/candidates dell'azienda.
 import type { Prisma } from "@prisma/client";
 import { containsText, prisma } from "../db/client.js";
+import { isClosed } from "../auth/password.js";
+import { AppError } from "../middleware/errors.js";
 import { roleRoomIds } from "../rooms/catalog.js";
 import { customGameOf } from "../routes/custom-games.js";
 import { gameOf } from "../routes/play.js";
 import { isLegacySession } from "../services/game.js";
 import { endedEarlyWhere, gameResult } from "../services/results.js";
-import { candidateStatus, closeExpiredSessions } from "../services/session.js";
+import { candidateStatus, closeExpiredSessions, deleteCandidate } from "../services/session.js";
 
 export const CANDIDATES_PAGE_SIZE = 50;
 export type AdminCandidateStatus = "invited" | "consented" | "playing" | "finished" | "interrupted" | "expired";
+
+const openDeletion = { kind: "deletion", open: true } satisfies Prisma.CandidateRequestWhereInput;
 
 export interface CandidatesFilter {
   companyId?: string;
   q?: string;
   status?: AdminCandidateStatus;
+  /** Solo chi ha chiesto la cancellazione dei dati e aspetta */
+  deletion?: boolean;
   page: number;
 }
 
@@ -46,6 +52,7 @@ function buildWhere(f: CandidatesFilter): Prisma.CandidateWhereInput {
   const and: Prisma.CandidateWhereInput[] = [];
   if (f.companyId) and.push({ companyId: f.companyId });
   if (f.status) and.push(statusWhere(f.status));
+  if (f.deletion) and.push({ requests: { some: openDeletion } });
   if (f.q) {
     and.push({
       OR: [{ name: containsText(f.q) }, { email: containsText(f.q) }, { company: { name: containsText(f.q) } }],
@@ -63,7 +70,7 @@ export async function listAdminCandidates(f: CandidatesFilter) {
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       skip: (f.page - 1) * CANDIDATES_PAGE_SIZE,
       take: CANDIDATES_PAGE_SIZE,
-      include: { company: { select: { name: true, email: true } }, customGame: { select: { name: true } }, session: { include: { puzzles: true, rooms: true } } },
+      include: { company: { select: { name: true, email: true, passwordHash: true } }, requests: { where: openDeletion, select: { id: true } }, customGame: { select: { name: true } }, session: { include: { puzzles: true, rooms: true } } },
     }),
   ]);
 
@@ -93,6 +100,8 @@ export async function listAdminCandidates(f: CandidatesFilter) {
       role: c.role,
       companyId: c.companyId,
       companyName: c.company.name,
+      companyClosed: isClosed(c.company),
+      deletionRequested: c.requests.length > 0,
       status: candidateStatus(c, session),
       endedEarly: res?.endedEarly ?? false,
       levelReached: res?.levelReached ?? 0,
@@ -107,4 +116,12 @@ export async function listAdminCandidates(f: CandidatesFilter) {
     };
   });
   return { candidates, total, page: f.page, pageSize: CANDIDATES_PAGE_SIZE };
+}
+
+/** Solo se l'azienda è chiusa: nessun altro può più cancellare. Altrimenti decide l'azienda, che ne è responsabile. */
+export async function deleteForClosedCompany(id: string): Promise<void> {
+  const c = await prisma.candidate.findUnique({ where: { id }, include: { company: { select: { passwordHash: true } } } });
+  if (!c) throw new AppError(404, "not_found", "Candidato non trovato");
+  if (!isClosed(c.company)) throw new AppError(409, "conflict", "L'azienda è attiva: i dati li cancella l'azienda");
+  await deleteCandidate(c);
 }

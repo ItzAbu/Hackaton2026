@@ -171,9 +171,9 @@ describe("eventi e dettaglio candidato", () => {
     void s;
   });
 
-  it("azienda diversa 403, inesistente 404, senza token 401", async () => {
+  it("azienda diversa e inesistente 404, senza token 401", async () => {
     const res = await get(app, `/api/candidates/${candidateId}`, otherAuth);
-    expect(res.statusCode).toBe(403);
+    expect(res.statusCode).toBe(404);
     expect((await get(app, "/api/candidates/nope", auth)).statusCode).toBe(404);
     expect((await get(app, `/api/candidates/${candidateId}`)).statusCode).toBe(401);
   });

@@ -118,6 +118,9 @@ export interface AdminCandidate {
   email: string;
   companyId: string;
   companyName: string;
+  /** Assenti con un server precedente */
+  companyClosed?: boolean;
+  deletionRequested?: boolean;
   status: "invited" | "consented" | "playing" | "finished" | "expired";
   levelReached: number | null;
   language: string | null;
@@ -243,14 +246,17 @@ export const adminApi = {
       `/company-requests/${encodeURIComponent(id)}/reject`,
       note ? { note } : {},
     ),
-  candidates: (p: { companyId?: string; q?: string; status?: string; page?: number }) => {
+  candidates: (p: { companyId?: string; q?: string; status?: string; deletion?: boolean; page?: number }) => {
     const qs = new URLSearchParams();
+    if (p.deletion) qs.set("deletion", "1");
     if (p.companyId) qs.set("companyId", p.companyId);
     if (p.q) qs.set("q", p.q);
     if (p.status) qs.set("status", p.status);
     qs.set("page", String(p.page ?? 1));
     return request<AdminCandidatesResponse>("GET", `/candidates?${qs.toString()}`);
   },
+  /** Solo ad azienda chiusa: altrimenti 409, la fa l'azienda. */
+  deleteCandidate: (id: string) => request<void>("DELETE", `/candidates/${encodeURIComponent(id)}`),
   reviews: (author: string, rating: string) =>
     request<ReviewsResponse>("GET", `/reviews?author=${author}${rating ? `&rating=${rating}` : ""}`),
   content: (slug: ContentSlug) => request<AdminContent>("GET", `/content/${slug}`),

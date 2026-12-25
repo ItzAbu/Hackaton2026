@@ -19,7 +19,7 @@ export interface GameApi {
   feedback(token: string, votes: Feedback): Promise<void>;
   /** Solo a demo conclusa, altrimenti 404. */
   report(token: string): Promise<PlayReport>;
-  requests(token: string): Promise<{ requests: CandidateRequest[] }>;
+  requests(token: string): Promise<{ requests: CandidateRequest[]; /** chi le segue */ companyName?: string }>;
   /** Già aperta: torna quella. "review" solo a prova conclusa. */
   request(token: string, kind: RequestKind): Promise<{ request: CandidateRequest }>;
   /** SOLO sviluppo (server finto): risolve l'enigma come una risposta corretta. Il server vero non lo offre. */

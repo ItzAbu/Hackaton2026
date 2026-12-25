@@ -535,3 +535,7 @@ File: server/src/rooms/demo/en.ts, server/src/rooms/role-elettricista/en.ts, ser
 ## 2026-12-25 00:05 - be-dashboard
 Pagine Posizioni e Team, permessi per ruolo, invito al team, numeri per stanza nei report; elenco che si aggiorna tornando sulla scheda; consiglio oltre 30 minuti
 File: web/src/company/PositionsPage.tsx, web/src/company/TeamPage.tsx, web/src/company/candidate/TeamInvitePage.tsx, web/src/company/ListPage.tsx, web/src/company/GameEditorPage.tsx
+
+## 2026-12-25 09:31 - cervello, revisore
+Revisione del server: cancellazione dei dati sempre possibile (invito scaduto, azienda chiusa), richieste viste dall'amministratore, tempo mediano solo da 5 tempi, 404 per candidati di altri, niente 500 con cancellazioni insieme
+File: server/src/routes/play.ts, server/src/routes/candidates.ts, server/src/admin/candidates.ts, web/src/company/admin/CandidatesPage.tsx, web/src/candidate/CandidateFlow.tsx

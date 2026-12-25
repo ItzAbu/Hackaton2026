@@ -9,7 +9,7 @@ import { ConsentScreen } from "./ConsentScreen";
 import { IntroScreen } from "./IntroScreen";
 import { GameScreen } from "./GameScreen";
 import { RoomResultScreen, type RoomOutcome } from "./RoomResultScreen";
-import { EndScreen, isDemo } from "./EndScreen";
+import { EndScreen, Requests, isDemo } from "./EndScreen";
 import { Steps } from "./Steps";
 import { MusicToggle } from "./MusicControls";
 import { ExpiredAlert, fullscreenSupported, releaseEsc, requestFullscreenNow, useFullscreenGuard } from "./fullscreen";
@@ -22,7 +22,7 @@ import { setEnglish, tr } from "../game/text";
 
 type State =
   | { name: "loading" }
-  | { name: "error"; title: string; text: string; retry?: boolean }
+  | { name: "error"; title: string; text: string; retry?: boolean; deletion?: boolean }
   | { name: "consent" }
   | { name: "intro" }
   | { name: "resume"; roomId: string }
@@ -34,9 +34,9 @@ function errorState(e: unknown): State {
   if (e instanceof ApiError) {
     if (e.status === 404) return { name: "error", title: tr("Link non valido"), text: tr("Questo link non esiste. Controlla di averlo copiato per intero.") };
     if (e.status === 410 && e.code === "invite_expired")
-      return { name: "error", title: tr("Invito scaduto"), text: tr("Questo invito non è più valido. Contatta l'azienda per riceverne uno nuovo.") };
+      return { name: "error", title: tr("Invito scaduto"), text: tr("Questo invito non è più valido. Contatta l'azienda per riceverne uno nuovo."), deletion: true };
     if (e.status === 410) return { name: "error", title: tr("Partita già conclusa"), text: tr("La partita per questo invito è già terminata.") };
-    if (e.code === "company_closed") return { name: "error", title: tr("Prova non più disponibile"), text: e.message };
+    if (e.code === "company_closed") return { name: "error", title: tr("Prova non più disponibile"), text: e.message, deletion: true };
     return { name: "error", title: tr("Errore"), text: e.message, retry: true };
   }
   return { name: "error", title: tr("Errore"), text: tr("Qualcosa è andato storto. Riprova tra poco."), retry: true };
@@ -83,6 +83,7 @@ export function CandidateFlow({ token }: { token: string }) {
     (async () => {
       try {
         const server = await loadApi();
+        if (alive) setApi(server);
         const sent = await server.getPlay(token);
         if (!alive) return;
         // l'inglese c'è solo se il server lo manda (demo, o gioco intero tradotto) e la pagina è in inglese
@@ -132,6 +133,8 @@ export function CandidateFlow({ token }: { token: string }) {
       <h1>{state.title}</h1>
       <p>{state.text}</p>
       {state.retry && <button className="gm-btn gm-primary" onClick={() => window.location.reload()}>{tr("Riprova")}</button>}
+      {/* chi ha dato il consenso può far cancellare i suoi dati anche se non gioca più */}
+      {state.deletion && api && <Requests api={api} token={token} company="SkillEscape" kinds={["deletion"]} />}
     </div>
   );
   if (state.name === "loading" || !api || !info) return <Loader variant="screen" />;

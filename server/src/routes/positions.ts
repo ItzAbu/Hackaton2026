@@ -15,7 +15,8 @@ const MAX_OPEN = 200;
 const title = z.string().trim().min(1).max(80).regex(...ONE_LINE);
 const closesAt = z.iso.date().nullable().optional();
 const createBody = z.object({ title, role: z.string().max(40).optional(), customGameId: z.string().max(40).optional(), closesAt }).strict();
-const patchBody = z.object({ title: title.optional(), closesAt, status: z.enum(["open", "closed"]).optional() }).strict();
+const patchBody = z.object({ title: title.optional(), closesAt, status: z.enum(["open", "closed"]).optional() }).strict()
+  .refine((v) => Object.values(v).some((x) => x !== undefined));
 
 const notFound = () => new AppError(404, "not_found", "Posizione non trovata");
 

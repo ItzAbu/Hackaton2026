@@ -179,7 +179,7 @@ export async function companyGamesRoutes(app: FastifyInstance) {
         const { level, title } = roomSummaryBase(getRoom(roomId)!);
         const { opened, solved, times } = roomTimes.get(roomId)!;
         const enough = opened >= MIN_ROOM_GAMES;
-        return { roomId, level, title, opened, solved: enough ? solved : null, medianSec: enough ? median(times) : null };
+        return { roomId, level, title, opened, solved: enough ? solved : null, medianSec: times.length >= MIN_ROOM_GAMES ? median(times) : null };
       }),
       rows,
     };

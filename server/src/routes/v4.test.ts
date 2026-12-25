@@ -1,7 +1,7 @@
 // Versione 4: decisione umana, richieste del candidato, registro degli accessi, tempo in più.
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "../app.js";
-import { hashPassword } from "../auth/password.js";
+import { closedHash, hashPassword } from "../auth/password.js";
 import { signToken } from "../auth/plugin.js";
 import { prisma } from "../db/client.js";
 import { outbox } from "../mail/mailer.js";
@@ -93,7 +93,7 @@ describe("permessi e demo", () => {
     const demo = await createCandidate(app, auth, "Prova", `b-${DEMO_EMAIL}`);
     await consentAndStart(app, demo.play);
     expect((await post(app, `${demo.play}/requests`, { kind: "deletion" })).statusCode).toBe(409);
-    expect((await get(app, `${demo.play}/requests`)).json()).toEqual({ requests: [] });
+    expect((await get(app, `${demo.play}/requests`)).statusCode).toBe(409);
   });
 });
 
@@ -424,5 +424,70 @@ describe("tempo in più", () => {
     expect(longer.score.max).toBe(normal.score.max);
     expect(normal.metrics.speedVsExpected).not.toBeNull();
     expect(longer.metrics.speedVsExpected).toBeNull();
+  });
+});
+
+describe("i dati si possono cancellare sempre", () => {
+  const consented = async (headers: Parameters<typeof createCandidate>[1] = auth) => {
+    const c = await createCandidate(app, headers);
+    await post(app, `${c.play}/consent`, { accepted: true, version: (await get(app, c.play)).json().consent.version });
+    return c;
+  };
+
+  it("invito scaduto: senza consenso no, con il consenso la richiesta passa", async () => {
+    const none = await createCandidate(app, auth);
+    const { id, play } = await consented();
+    await prisma.candidate.updateMany({ where: { id: { in: [id, none.id] } }, data: { inviteExpiresAt: ago(60) } });
+    expect((await get(app, play)).statusCode).toBe(410);
+    expect((await get(app, `${none.play}/requests`)).json().error).toBe("consent_required");
+    expect((await post(app, `${play}/requests`, { kind: "deletion" })).statusCode).toBe(201);
+    expect((await get(app, `${play}/requests`)).json()).toMatchObject({ requests: [{ kind: "deletion", status: "open" }] });
+  });
+
+  it("azienda chiusa: la richiesta arriva all'amministratore, che cancella; ad azienda attiva no", async () => {
+    const other = await registerCompany(app, `v4-chiusa-${suffix}@example.com`);
+    const { id, play } = await consented(other);
+    const admin = await prisma.admin.create({ data: { email: `v4-admin-${suffix}@example.com`, passwordHash: await hashPassword("Password-prova-1") } });
+    const headers = { authorization: `Bearer ${signToken(app, admin.id, "admin", admin.passwordHash)}` };
+    const list = async () => (await get(app, "/api/admin/candidates?deletion=1", headers)).json().candidates.find((c: any) => c.id === id);
+    const remove = (h: Record<string, string> = headers) => call("DELETE", `/api/admin/candidates/${id}`, undefined, h);
+    expect(await list()).toBeUndefined();
+    await post(app, `${play}/requests`, { kind: "deletion" });
+    expect(await list()).toMatchObject({ companyClosed: false, deletionRequested: true });
+    expect((await remove()).statusCode).toBe(409);
+
+    const { companyId } = await prisma.candidate.findUniqueOrThrow({ where: { id } });
+    const company = await prisma.company.findUniqueOrThrow({ where: { id: companyId } });
+    await prisma.company.update({ where: { id: companyId }, data: { passwordHash: closedHash(company.passwordHash) } });
+    expect((await get(app, `${play}/requests`)).json().companyName).toBe("SkillEscape");
+    expect(await list()).toMatchObject({ companyClosed: true });
+    expect((await remove(auth)).statusCode).not.toBe(204);
+    expect((await remove()).statusCode).toBe(204);
+    expect((await get(app, play)).statusCode).toBe(410);
+    expect(await prisma.candidateRequest.count({ where: { candidateId: id } })).toBe(0);
+    expect((await remove()).statusCode).toBe(404);
+  });
+
+  it("cancellato mentre arrivano altre richieste: mai 500", async () => {
+    for (let i = 0; i < 5; i++) {
+      const { id, play } = await finished();
+      const all = await Promise.all([
+        call("DELETE", api(id)), call("PUT", api(id, "/decision"), { outcome: "hold", reason: "Da rivedere" }), post(app, `${play}/requests`, { kind: "review" }),
+      ]);
+      expect(all.map((r) => r.statusCode).filter((c) => c >= 500)).toEqual([]);
+    }
+  });
+
+  it("tempo in più nel dettaglio già prima dell'avvio; niente caratteri nulli; altra azienda 404", async () => {
+    const { id } = await consented();
+    const before = (await detail(id)).session.timeLimitSec;
+    await call("PATCH", api(id), { extraTimePct: 50 });
+    expect((await detail(id)).session.timeLimitSec).toBe(before * 1.5);
+    const done = await finished();
+    expect((await call("PUT", api(done.id, "/decision"), { outcome: "hold", reason: "abc\u0000def" })).statusCode).toBe(400);
+    expect((await get(app, "/api/play/%00/report")).statusCode).toBe(404);
+    const other = await registerCompany(app, `v4-altra-${suffix}@example.com`);
+    expect((await get(app, api(id), other)).statusCode).toBe(404);
+    expect((await call("DELETE", api(id), undefined, other)).statusCode).toBe(404);
   });
 });

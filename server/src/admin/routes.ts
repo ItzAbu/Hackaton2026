@@ -6,7 +6,7 @@ import { closedHash, isClosed, openHash } from "../auth/password.js";
 import { config } from "../config.js";
 import { AppError, parse } from "../middleware/errors.js";
 import { prisma } from "../db/client.js";
-import { listAdminCandidates } from "./candidates.js";
+import { deleteForClosedCompany, listAdminCandidates } from "./candidates.js";
 import { contents, contentSchema } from "./content.js";
 import { changePlan, getSubscriptions, planChangeBody, planHistory } from "./plans.js";
 import { getCompanyDetail, getOverview, listCompanies, listReviews } from "./stats.js";
@@ -20,6 +20,7 @@ const candidatesQuery = z.object({
   companyId: z.string().trim().min(1).max(64).optional(),
   q: z.string().trim().max(100).optional().transform((v) => v || undefined),
   status: z.enum(["invited", "consented", "playing", "finished", "interrupted", "expired"]).optional(),
+  deletion: z.literal("1").optional().transform((v) => v === "1"),
   page: z.coerce.number().int().min(1).max(100000).default(1),
 });
 const reviewsQuery = z.object({
@@ -79,6 +80,11 @@ export async function adminRoutes(app: FastifyInstance) {
 
   app.get("/candidates", auth, async (request) => {
     return listAdminCandidates(parse(candidatesQuery, request.query));
+  });
+
+  app.delete("/candidates/:id", auth, async (request, reply) => {
+    await deleteForClosedCompany((request.params as { id: string }).id);
+    return reply.status(204).send();
   });
 
   app.get("/reviews", auth, async (request) => {

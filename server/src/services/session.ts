@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import type { Candidate, Company, Session } from "@prisma/client";
 import { isClosed } from "../auth/password.js";
-import type { Db } from "../db/client.js";
+import { prisma, type Db } from "../db/client.js";
 import { AppError } from "../middleware/errors.js";
 import { isValidInviteToken } from "../middleware/rate-limit.js";
 import { getRoom } from "../rooms/catalog.js";
@@ -79,7 +79,8 @@ export async function closeExpiredSessions(
 
 export type LoadedInvite = Candidate & { company: Company; session: Session | null };
 
-export async function loadInvite(db: Db, token: string): Promise<LoadedInvite> {
+/** `anytime`: anche con invito scaduto o azienda chiusa, per chi vuole vedere o cancellare i propri dati. */
+export async function loadInvite(db: Db, token: string, anytime = false): Promise<LoadedInvite> {
   if (!isValidInviteToken(token)) throw new AppError(404, "not_found", "Invito non trovato");
   const candidate = await db.candidate.findUnique({
     where: { inviteToken: token },
@@ -91,6 +92,7 @@ export async function loadInvite(db: Db, token: string): Promise<LoadedInvite> {
     if (deleted) throw new AppError(410, "invite_expired", "I dati di questo invito sono stati cancellati");
     throw new AppError(404, "not_found", "Invito non trovato");
   }
+  if (anytime) return candidate;
   if (candidate.inviteExpiresAt.getTime() < Date.now() && !candidate.session?.startedAt) {
     throw new AppError(410, "invite_expired", "L'invito è scaduto");
   }
@@ -104,4 +106,14 @@ export async function loadInvite(db: Db, token: string): Promise<LoadedInvite> {
 export function durationSec(session: Session): number | null {
   if (!session.startedAt || !session.finishedAt) return null;
   return Math.round((session.finishedAt.getTime() - session.startedAt.getTime()) / 1000);
+}
+
+/** Cancella il candidato con tutti i suoi dati; del link resta solo l'impronta, per dire che i dati non ci sono più. */
+export async function deleteCandidate(c: { id: string; inviteToken: string }): Promise<void> {
+  const tokenHash = createHash("sha256").update(c.inviteToken).digest("hex");
+  // Prima il candidato: una seconda cancellazione insieme aspetta qui e poi trova la riga già scritta (su Postgres altrimenti dà 500)
+  await prisma.$transaction([
+    prisma.candidate.deleteMany({ where: { id: c.id } }),
+    prisma.deletedInvite.upsert({ where: { tokenHash }, create: { tokenHash }, update: {} }),
+  ]);
 }

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { ApiError, type CandidateRequest, type FinishResult, type PlayInfo } from "../types/api";
+import { ApiError, type CandidateRequest, type FinishResult, type PlayInfo, type RequestKind } from "../types/api";
 import type { GameApi } from "../services";
 import { DataRequests } from "../company/candidate/DataRequests";
 import { FeedbackForm } from "./FeedbackForm";
@@ -17,15 +17,18 @@ export function isDemo(info: Pick<PlayInfo, "companyName" | "candidateName">): b
 }
 
 /** Revisione e cancellazione: si chiedono da qui anche riaprendo il link a prova conclusa. */
-function Requests({ api, token, company }: { api: GameApi; token: string; company: string }) {
+export function Requests({ api, token, company, kinds }: { api: GameApi; token: string; company: string; kinds: RequestKind[] }) {
+  const [name, setName] = useState(company);
   const [state, setState] = useState<"loading" | "failed" | "none" | CandidateRequest[]>("loading");
   useEffect(() => {
     if (state !== "loading") return;
     let live = true;
     void (async () => {
       try {
-        const { requests } = await api.requests(token);
-        if (live) setState(requests);
+        const { requests, companyName } = await api.requests(token);
+        if (!live) return;
+        if (companyName) setName(companyName);
+        setState(requests);
       } catch (e) {
         // server precedente alle richieste, o partita che non c'è più: niente pulsanti che non funzionano
         if (live) setState(e instanceof ApiError && e.status >= 400 && e.status < 500 && e.status !== 429 ? "none" : "failed");
@@ -44,7 +47,7 @@ function Requests({ api, token, company }: { api: GameApi; token: string; compan
       </div>
     );
   }
-  return <DataRequests requests={state} kinds={["review", "deletion"]} company={company} btn="gm-btn" send={(kind) => api.request(token, kind)} />;
+  return <DataRequests requests={state} kinds={kinds} company={name} btn="gm-btn" send={(kind) => api.request(token, kind)} />;
 }
 
 // Mai il punteggio: il candidato vede solo enigmi, stanze e durata. Fa eccezione la demo, che mostra il report dell'azienda.
@@ -84,7 +87,7 @@ export function EndScreen({ api, token, info, result, languageName, fullscreenCl
           </>
         )}
       </ul>
-      {!demo && <Requests api={api} token={token} company={info.companyName} />}
+      {!demo && <Requests api={api} token={token} company={info.companyName} kinds={["review", "deletion"]} />}
       {demo && <div className="gm-actions"><button type="button" className="gm-btn gm-primary" onClick={() => location.assign("/guida")}>{tr("Torna alla guida")}</button></div>}
       <FeedbackForm api={api} token={token} />
       <p className="gm-soft" style={{ marginTop: 24 }}>{tr("Puoi chiudere questa pagina.")}</p>

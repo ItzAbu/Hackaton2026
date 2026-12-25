@@ -1,12 +1,13 @@
 // Rotte del candidato (/api/play/:token/...): nessun account, basta il token d'invito.
 // Contratto v2: 5 stanze del ruolo sbloccate in ordine, enigmi estratti a caso, linguaggio, pausa.
 import { randomBytes } from "node:crypto";
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { RoomState, Session } from "@prisma/client";
 import { z } from "zod";
+import { isClosed } from "../auth/password.js";
 import { prisma } from "../db/client.js";
 import { AppError, parse } from "../middleware/errors.js";
-import { eventsLimit, playLimit } from "../middleware/rate-limit.js";
+import { eventsLimit, isValidInviteToken, playLimit } from "../middleware/rate-limit.js";
 import { ingestEvents } from "../telemetry/ingest.js";
 import {
   LANGUAGES,
@@ -436,7 +437,7 @@ export async function playRoutes(app: FastifyInstance) {
   // Che cosa vedrebbe l'azienda: solo a fine demo. Per ogni altro invito 404: il candidato vero non vede mai il risultato
   app.get("/:token/report", cfg, async (request) => {
     const { token } = request.params as { token: string };
-    const c = await prisma.candidate.findUnique({ where: { inviteToken: token }, include: { company: true, session: true } });
+    const c = isValidInviteToken(token) && (await prisma.candidate.findUnique({ where: { inviteToken: token }, include: { company: true, session: true } }));
     const session = c && isDemo(c) && c.session ? await closeIfTimedOut(prisma, c.session) : null;
     if (!c || !session?.finishedAt) throw new AppError(404, "not_found", "Report non disponibile");
     const { res, puzzles, score, timeLimitSec, states } = await sessionDetail(session);
@@ -457,14 +458,24 @@ export async function playRoutes(app: FastifyInstance) {
     };
   });
 
+  // I propri dati si chiedono sempre: anche con invito scaduto, azienda chiusa o gioco tolto
+  async function forRequests(request: FastifyRequest) {
+    const candidate = await loadInvite(prisma, (request.params as { token: string }).token, true);
+    if (candidate.email.endsWith(DEMO_DOMAIN)) throw new AppError(409, "conflict", "Nelle partite di prova non si possono fare richieste");
+    if (!candidate.session) throw new AppError(403, "consent_required", "Serve prima il consenso");
+    return { candidate, session: await closeIfTimedOut(prisma, candidate.session) };
+  }
+
   app.get("/:token/requests", cfg, async (request) => {
-    const { candidate } = await load((request.params as { token: string }).token);
-    return { requests: (await prisma.candidateRequest.findMany({ where: { candidateId: candidate.id }, ...byNewest })).map(requestView) };
+    const { candidate } = await forRequests(request);
+    // Ad azienda chiusa le richieste le segue chi gestisce la piattaforma
+    const companyName = isClosed(candidate.company) ? "SkillEscape" : candidate.company.name;
+    return { companyName, requests: (await prisma.candidateRequest.findMany({ where: { candidateId: candidate.id }, ...byNewest })).map(requestView) };
   });
 
   app.post("/:token/requests", cfg, async (request, reply) => {
     const { kind } = parse(requestBody, request.body);
-    const { candidate, session } = await load((request.params as { token: string }).token);
+    const { candidate, session } = await forRequests(request);
     const res = await openRequest(candidate, session, kind);
     return reply.status(res.created ? 201 : 200).send({ request: res.request });
   });

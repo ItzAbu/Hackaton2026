@@ -97,7 +97,7 @@ Elenco dei candidati dell'azienda, dal più recente.
 Dettaglio del candidato: punteggio, enigmi, metriche, timeline per enigma. **Niente eventi grezzi** (regola di docs/dati.md): la timeline elenca stanze, enigmi aperti, risposte, aiuti, uscite dalla finestra e incolla, ognuno con il suo momento (docs/dati.md, "Chi vede cosa"); i `position_sample` diventano solo la metrica di esplorazione.
 - Risposta `200`: vedi esempio. `session` e i campi calcolati sono `null` se la partita non è iniziata.
 - Tempi in millisecondi. `timeMs` = dalla prima apertura dell'enigma alla risposta corretta (o alla fine sessione se non risolto); `activeMs` = somma dei periodi con l'enigma aperto.
-- Errori: `401 unauthorized`, `403 forbidden`, `404 not_found`
+- Errori: `401 unauthorized`, `404 not_found` (inesistente o di un'altra azienda)
 
 ```json
 {
@@ -183,7 +183,7 @@ Rinnova l'invito di chi non ha ancora iniziato: link nuovo valido 7 giorni, il p
 ### DELETE `/candidates/:id`
 Cancella candidato, invito, sessione, risposte, eventi e metriche. Il link d'invito smette di funzionare (`410`).
 - Risposta `204` senza corpo
-- Errori: `401 unauthorized`, `403 forbidden`, `404 not_found`
+- Errori: `401 unauthorized`, `403 forbidden` (ruolo nel team), `404 not_found` (inesistente o di un'altra azienda)
 
 ---
 
@@ -396,7 +396,8 @@ Tutte le rotte `/candidates/...` richiedono l'accesso azienda e rispondono `404 
 
 ### Richieste del candidato
 - `CandidateRequest = { kind: "review" | "deletion", status: "open" | "done", createdAt, closedAt }`, al massimo una aperta per tipo.
-- POST `/play/:token/requests` `{ kind }` → `201 { request }`; già aperta: `200` con quella. Serve il consenso dato; `review` solo a prova conclusa (`409`). GET `/play/:token/requests` → `{ requests }`. Funzionano anche a prova conclusa.
+- POST `/play/:token/requests` `{ kind }` → `201 { request }`; già aperta: `200` con quella. Serve il consenso dato; `review` solo a prova conclusa (`409`). GET `/play/:token/requests` → `{ requests }`. Funzionano anche a prova conclusa, con invito scaduto o azienda chiusa: chi ha dato il consenso può sempre chiedere la cancellazione. La GET dà anche `companyName`, chi segue le richieste (`SkillEscape` ad azienda chiusa). Senza consenso `403 consent_required`, demo `409`.
+- Amministratore: GET `/admin/candidates` ha `companyClosed` e `deletionRequested`, e il filtro `deletion=1`. DELETE `/admin/candidates/:id` → `204`, solo ad azienda chiusa (altrimenti `409 conflict`: la fa l'azienda).
 - Dal portale: POST `/candidate/invites/:id/requests`, stesse regole; ogni invito ha `requests`.
 - Azienda: `requests` nell'elenco e nel dettaglio (dentro `candidate`). POST `/candidates/:id/requests/review/close` → `200 { request }`. Quella di cancellazione si chiude solo cancellando il candidato (`DELETE /candidates/:id`), che resta un'azione di una persona.
 
@@ -421,7 +422,7 @@ GET `/play/:token/report` → `200 { role, timeLimitSec, durationSec, rooms, puz
 - `position: { id, title } | null` nell'elenco e nel dettaglio (dentro `candidate`).
 
 ## Numeri per stanza nei report (25/12/2026)
-GET `/company/reports`: ogni gioco ha `rooms: [{ roomId, level, title, opened, solved, medianSec }]`, dove `opened` conta le prove concluse che hanno aperto la stanza e `medianSec` è il tempo mediano di chi l'ha superata. Con meno di 5 prove concluse che l'hanno aperta: `solved` e `medianSec` sono `null`. Le prove con tempo in più non entrano in `medianSec`.
+GET `/company/reports`: ogni gioco ha `rooms: [{ roomId, level, title, opened, solved, medianSec }]`, dove `opened` conta le prove concluse che hanno aperto la stanza e `medianSec` è il tempo mediano di chi l'ha superata. Con meno di 5 prove concluse che l'hanno aperta `solved` è `null`; con meno di 5 tempi `medianSec` è `null`. Le prove con tempo in più non entrano in `medianSec`.
 
 ## Team dell'azienda (25/12/2026)
 Ruoli: `owner` (l'account dell'azienda), `recruiter`, `viewer`. Ogni account appartiene al massimo a un'azienda. I permessi li applica il server su **ogni** richiesta, leggendo il ruolo dal database: chi viene tolto perde l'accesso subito.
