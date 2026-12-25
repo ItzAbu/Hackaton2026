@@ -111,6 +111,7 @@ Proposta del team backend del 17/12/2026: **da confermare con il frontend** (reg
 | Dato | Chi lo fornisce | Scopo | Conservazione |
 | --- | --- | --- | --- |
 | Avanzamento delle lezioni: passo raggiunto, esito, date dei ripassi | chi usa `/impara` | riprendere la lezione e proporre il ripasso | solo nel suo browser (localStorage `skillescape.learn`) finché non lo cancella; mai inviato al server, l'azienda non lo vede |
+| Lavoro dell'esercizio aperto: cavi, pezzi e configurazione | chi usa `/impara` | riprenderlo dopo una ricarica | solo nella scheda del browser (sessionStorage `skillescape.learn.work`), sparisce chiudendola o a esercizio finito; mai inviato al server |
 
 ## Aggiunte della versione 4 (24/12/2026, via dell'utente a tutta la lista del backlog)
 

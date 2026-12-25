@@ -3,7 +3,7 @@
 Via dell'utente: 24/12/2026 (notte). Idea e fonti in [proposte/impara-giocando.md](proposte/impara-giocando.md). Questo file è il contratto: lo cambia solo il cervello.
 
 ## Regole
-- Tutto nel browser: nessuna chiamata al server, nessun account. L'avanzamento sta solo in `localStorage` (`skillescape.learn`), con il pulsante per cancellarlo.
+- Tutto nel browser: nessuna chiamata al server, nessun account. L'avanzamento sta solo in `localStorage` (`skillescape.learn`), con il pulsante per cancellarlo. L'esercizio aperto sta in `sessionStorage` (`skillescape.learn.work`): si riprende ricaricando, sparisce chiudendo la scheda.
 - Lezioni ed esercizi sono **diversi** da quelli delle stanze di valutazione e della demo: mai copiarne testi, reti o soluzioni.
 - Niente punteggio, tempo, classifiche, serie quotidiane o penalità. Ogni errore si spiega: che cosa succede, perché, che cosa controllare.
 - Non si promettono attestati, abilitazioni o formazione obbligatoria sulla sicurezza. In pagina: è allenamento, il lavoro vero su impianti elettrici lo fa solo chi è abilitato.

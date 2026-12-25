@@ -1,6 +1,13 @@
 // Avanzamento delle lezioni (docs/impara.md): solo in questo browser, mai inviato.
 
+import type { NetworkData } from "../types/api";
+import { findTerminal } from "../game/puzzles/network/links";
+import { builtData } from "../game/puzzles/network/mounts";
+import type { Build } from "./types";
+
 const KEY = "skillescape.learn";
+/** Esercizio aperto, uno solo: in sessionStorage, per riprenderlo dopo una ricarica. Sparisce chiudendo la scheda. */
+const WORK = "skillescape.learn.work";
 const VERSION = 1;
 
 export const STEPS = ["entry", "example", "half", "full", "variant", "recap"] as const;
@@ -76,8 +83,32 @@ export function saveLesson(id: string, p: LessonProgress): void {
   }
 }
 
+/** null = niente da riprendere: altro esercizio, dato rovinato, o schema cambiato con un aggiornamento del sito */
+export function readWork(id: string, data: NetworkData): Build | null {
+  try {
+    const { id: saved, links, mounted, config } = JSON.parse(sessionStorage.getItem(WORK) ?? "null") as Build & { id: string };
+    if (saved !== id || !mounted || !config) return null;
+    const built = builtData(data, mounted);
+    const fits = links.every((l) => findTerminal(built, l.from) && findTerminal(built, l.to) && data.materials.some((m) => m.id === l.material));
+    return fits ? { links, mounted, config } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** build null = esercizio finito, non c'è più niente da riprendere */
+export function saveWork(id: string, build: Build | null): void {
+  try {
+    if (build) sessionStorage.setItem(WORK, JSON.stringify({ id, ...build }));
+    else sessionStorage.removeItem(WORK);
+  } catch {
+    // il browser non salva: ricaricando si riparte da capo
+  }
+}
+
 export function clearProgress(): void {
   unsaved = null;
+  saveWork("", null);
   try {
     localStorage.removeItem(KEY);
   } catch {

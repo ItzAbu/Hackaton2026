@@ -7,6 +7,7 @@ import { NetworkBoard } from "../game/puzzles/network/NetworkBoard";
 import { PingBench } from "../game/puzzles/network/PingBench";
 import { useNetwork } from "../game/puzzles/network/useNetwork";
 import type { NetworkConfig, NetworkData, Puzzle, Room } from "../types/api";
+import { readWork, saveWork } from "./progress";
 import type { LearnTexts } from "./texts";
 import { type Build, EMPTY_BUILD, type Exercise, type Lesson, type Problem } from "./types";
 
@@ -96,7 +97,9 @@ export function ExerciseStep({ lesson, exercise, t, titleRef, works = t.works, o
   lesson: Lesson; exercise: Exercise; t: LearnTexts; titleRef: Ref<HTMLHeadingElement>; works?: string; onSolved: () => void; next: { label: string; go: () => void };
 }) {
   const start = exercise.start ?? EMPTY_BUILD;
-  const [config, setConfig] = useState(start.config);
+  // il lavoro lasciato a metà ricaricando la pagina
+  const [first] = useState(() => readWork(exercise.id, exercise.data) ?? start);
+  const [config, setConfig] = useState(first.config);
   const [device, setDevice] = useState<Device>({ id: "", jump: false });
   const [checked, setChecked] = useState<Build | null>(null);
   const [tries, setTries] = useState(0);
@@ -134,10 +137,12 @@ export function ExerciseStep({ lesson, exercise, t, titleRef, works = t.works, o
   // Cavi e pezzi stanno in useNetwork, che li disegna anche nella stanza; la configurazione solo qui
   const { network, draftOf, aimText, heldText } = useNetwork(puzzles, say, () => setSheet("board"));
   const setWires = (wires: Wires) => draftOf(exercise.id).saveDraft({ answer: null, changes: 0, ...wires });
-  const seed = useRef(() => setWires({ links: start.links, mounted: start.mounted }));
+  const seed = useRef(() => setWires({ links: first.links, mounted: first.mounted }));
   useLayoutEffect(() => seed.current(), []);
-  const links = network.links[exercise.id], mounted = network.mounted[exercise.id] ?? start.mounted;
+  const links = network.links[exercise.id], mounted = network.mounted[exercise.id] ?? first.mounted;
   const build = useMemo<Build>(() => ({ links, mounted, config }), [links, mounted, config]);
+
+  useEffect(() => saveWork(exercise.id, solved ? null : build), [exercise.id, solved, build]);
 
   const problems = useMemo(() => (checked ? exercise.check(checked) : []), [exercise, checked]);
 

@@ -51,6 +51,7 @@ beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.spyOn(console, "error").mockImplementation(() => {});
   localStorage.clear();
+  sessionStorage.clear();
   Object.assign(seen, { webgl: true, crash: false, scene: null });
   seen.trip.mockClear();
   history.replaceState(null, "", "/impara?lang=it");
@@ -244,4 +245,23 @@ it("lezione sconosciuta o rotta: lo dice; la lingua vale anche per i pezzi del g
   await act(async () => root.render(null));
   expect(isEnglish()).toBe(false);
   expect(document.documentElement.lang).toBe("it");
+});
+
+it("ricaricando si ritrova il lavoro dell'esercizio aperto; finito, si riparte puliti", async () => {
+  at(3);
+  await show();
+  await mount();
+  await cable();
+  // ricarica: la pagina si smonta e si rimonta
+  const reload = async () => { await act(async () => root.unmount()); root = createRoot(box); await show(); };
+  await reload();
+  expect(h2()!.textContent).toBe("Titolo full");
+  expect(document.querySelectorAll(".nb-list li")).toHaveLength(1);
+  await click("Controlla");
+  expect(sessionStorage).toHaveLength(0);
+  // schema cambiato: il cavo salvato non c'entra più
+  at(3);
+  sessionStorage.setItem("skillescape.learn.work", JSON.stringify({ id: "full", mounted: {}, config: {}, links: [{ from: "x.L", to: "q.L", material: "nero" }] }));
+  await reload();
+  expect(document.querySelectorAll(".nb-list li")).toHaveLength(0);
 });
