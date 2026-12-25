@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ApiError, type LanguageId, type PlayInfo, type StartResult } from "../types/api";
 import type { GameApi } from "../services";
-import { isDemo } from "./EndScreen";
+import { isDemo, Requests } from "./EndScreen";
 import { OfficeShell } from "./OfficeShell";
 import { RoomList } from "./RoomList";
 import { startMusic } from "../game/audio";
@@ -228,6 +228,8 @@ export function IntroScreen({ api, token, info, onStarted }: {
       {error && <p role="alert" className="gm-err">{error}</p>}
       {!ready && <p className="gm-soft">{tr("Scegli il linguaggio per poter iniziare.")}</p>}
       {xr && <p className="gm-soft">{tr(XR_HELP)}{!demo && ` ${tr(XR_RULE)}`}</p>}
+      {/* il consenso è già dato: chi cambia idea non deve giocare per far cancellare i dati */}
+      {!demo && <Requests api={api} token={token} company={info.companyName} kinds={["deletion"]} />}
     </OfficeShell>
   );
 }

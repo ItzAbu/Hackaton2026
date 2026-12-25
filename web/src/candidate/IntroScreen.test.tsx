@@ -41,6 +41,17 @@ it.each([true, false])("si può giocare senza 3D (WebGL: %s): stessa chiamata al
   } finally { gpu.on = true; }
 });
 
+it("la cancellazione dei dati si chiede anche prima di iniziare; nella demo no", async () => {
+  const requests = vi.fn(async () => ({ requests: [], companyName: "Acme" }));
+  const show = (key: string, extra: object) => act(async () => root.render(<IntroScreen key={key} api={{ requests } as unknown as GameApi} token="t" info={{ ...info, ...extra }} onStarted={() => {}} />));
+  await show("prova", { companyName: "Acme", candidateName: "Giulia" });
+  expect(button("Chiedi la cancellazione dei dati")).toBeDefined();
+  expect(button("Chiedi una revisione")).toBeUndefined();
+  await show("demo", { companyName: "SkillEscape", candidateName: "Candidato demo" });
+  expect(button("Chiedi la cancellazione dei dati")).toBeUndefined();
+  expect(requests).toHaveBeenCalledOnce();
+});
+
 it("la schermata parte dall'alto con il fuoco sul titolo, e il blu passa a Inizia solo a giro completo", async () => {
   box.scrollTop = 500;
   await act(async () => root.render(<IntroScreen api={{} as GameApi} token="t" info={info} onStarted={() => {}} />));
