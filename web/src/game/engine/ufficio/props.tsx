@@ -4,6 +4,8 @@ import { useFrame } from "@react-three/fiber";
 import type { Group, Mesh } from "three";
 import { phase, type AnimVal } from "../anim";
 import { B } from "../props";
+import { parcels } from "./assistenzaCells";
+import { ASSISTENZA_DEFS } from "./assistenza";
 import { binderRow, Boxes, type Cell } from "./Boxes";
 
 type Anim = { anim: RefObject<AnimVal> };
@@ -89,15 +91,30 @@ const BOOK: Cell[] = [
   [0, 0.11, 0.142, 0.076, 0.012, 0.006, BRASS], [0, 0.04, 0.142, 0.05, 0.05, 0.004, BRASS], [0, -0.1, 0.142, 0.076, 0.012, 0.006, BRASS],
 ];
 
-export function LedgerShelf({ anim }: Anim) {
+// nel magazzino dei resi lo stesso mobile tiene pacchi; uno si sfila quando si apre l'enigma
+const PARCELS = parcels(1.6, 2.1, 0.4, ASSISTENZA_DEFS["assistenza-resi"].pal).map(([x, y, z, ...r]): Cell => [x, y + 1.05, z - 0.2, ...r]);
+const [px, py, , pw, ph] = PARCELS.find((c) => c[2] < 0.1 && c[3] > 0.2 && c[3] < 0.5 && c[1] > 1.1)!;
+const isPulled = (c: Cell) => Math.abs(c[0] - px) < pw / 2 && Math.abs(c[1] - py) < ph / 2 && c[2] > -0.18;
+const PARCEL_SHELF = PARCELS.filter((c) => !isPulled(c));
+const PARCEL = PARCELS.filter(isPulled);
+
+export function LedgerShelf({ anim, returns }: Anim & { returns?: boolean }) {
   const book = useRef<Group>(null);
   useFrame(() => {
     const g = book.current;
     if (!g) return;
     const k = phase(anim.current, 0.38, 0.75);
-    g.position.z = 0.02 + k * 0.22;
-    g.rotation.x = k * 0.22;
+    g.position.z = (returns ? 0 : 0.02) + k * 0.22;
+    g.rotation.x = returns ? 0 : k * 0.22;
   });
+  if (returns) return (
+    <group>
+      <Boxes cells={PARCEL_SHELF} />
+      <group ref={book}>
+        <Boxes cells={PARCEL} />
+      </group>
+    </group>
+  );
   return (
     <group>
       <Boxes cells={SHELF} />

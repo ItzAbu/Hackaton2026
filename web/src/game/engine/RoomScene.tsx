@@ -277,7 +277,7 @@ export function RoomScene({ room, onPropClick, doorState, onPortalEnter, paused,
         <group ref={occluders}>
           <Decor items={def.items} pal={def.pal} height={def.height} />
           {props.map((p) => (
-            <PropView key={p.id} prop={p} doorState={doorState} pending={!!p.puzzleId && !solved.has(p.puzzleId)} work={workOf(p)} />
+            <PropView key={p.id} prop={p} doorState={doorState} pending={!!p.puzzleId && !solved.has(p.puzzleId)} work={workOf(p)} returns={layoutId === "assistenza-resi"} />
           ))}
           {props.map((p) => {
             const work = workOf(p);

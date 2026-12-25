@@ -259,7 +259,7 @@ button.pz-line:disabled, button.pz-gap:disabled { opacity: 1; }
   .pz-status { flex: none; }
   .pz-status .pz-banner { margin: 0; padding: 0 14px; min-height: 44px; border-radius: var(--se-radius); line-height: 1.2; }
   .pz-option { min-height: 44px; padding: 5px 8px; }
-  .pz-root .pz-breaker, .pz-seq li { min-height: 48px; padding-top: 2px; padding-bottom: 2px; }
+  .pz-root .pz-breaker, .pz-root .pz-seq li { min-height: 44px; padding-top: 0; padding-bottom: 0; }
   .pz-lever { height: 38px; }
   .pz-on .pz-lever::after { transform: translateY(13px); }
   .pz-match-row { padding: 3px 0; }
@@ -276,4 +276,34 @@ button.pz-line:disabled, button.pz-gap:disabled { opacity: 1; }
   .pz-lcd { padding: 0 14px; }
   .pz-tape { height: 24px; padding: 1px 14px; }
   .pz-ed { max-height: calc(var(--pz-vh, 100dvh) * .5); }
+  /* meno aria intorno, per non scorrere di pochi pixel */
+  .gm-dock.pz-overlay { padding-top: 5px; padding-bottom: 5px; }
+  .pz-root .pz-head { padding-top: 7px; padding-bottom: 2px; }
+  .pz-root .gm-sheet-body { padding-bottom: 4px; }
+  .pz-root .gm-sheet-foot { padding-top: 5px; padding-bottom: 6px; }
+  .pz-use .pz-hint-text:empty { display: none; }
+  /* domanda lunga e strumento stretto: colonne pari */
+  .pz-long .pz-body:has(.pz-options, .pz-inline, .pz-calc):not(:has(.pz-code, .nb)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .pz-use:has(> .pz-options) .pz-code { padding-block: 4px; line-height: 1.35; }
+  .pz-use:has(.pz-code) > .pz-options { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }
+  .pz-use:has(.pz-code) > .pz-options > :nth-child(2) { border-top: 1px solid var(--se-seam); }
+  .pz-root .pz-docs .pz-option { padding: 34px 10px 6px; }
+  .pz-root .pz-docs .pz-option::before { padding-top: 3px; padding-bottom: 3px; }
+  .pz-root .pz-docs .pz-option input { top: 3px; }
+  .pz-use:has(> .pz-match) { gap: 0; }
+  .pz-match-row { padding: 1px 0; }
+  .pz-root .pz-ledger-head, .pz-root .pz-ledger .pz-match-row { grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1.2fr); }
+  .pz-root .pz-ledger .pz-match-row { padding: 0; }
+  .pz-root .pz-ledger-head span { padding: 0 6px; line-height: 1.25; }
+  .pz-root .pz-ledger .pz-left { padding: 1px 6px; font-size: .9375rem; }
+  .pz-root .pz-ledger .pz-chosen { padding: 1px 24px 1px 6px; font-size: .9375rem; }
+  .pz-root .pz-ledger .pz-chosen::after { right: 9px; }
+}
+
+/* 740x360: sei passi da 44 px ci stanno solo senza margini */
+@media (max-height: 370px) and (min-width: 480px) {
+  .gm-dock.pz-overlay { padding-top: 2px; padding-bottom: 2px; }
+  .pz-root .pz-head { padding-top: 4px; }
+  .pz-root .gm-sheet-body { padding-top: 0; padding-bottom: 2px; }
+  .pz-root .gm-sheet-foot { padding-top: 2px; padding-bottom: 3px; }
 }

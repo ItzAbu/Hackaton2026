@@ -471,3 +471,7 @@ File: web/src/learn/LessonRoom.tsx
 ## 2026-12-24 23:57 - fe-ui
 A fine demo si vede il report dell'azienda; nomi inglesi degli stati nel percorso
 File: web/src/candidate/DemoReport.tsx, web/src/candidate/EndScreen.tsx, web/src/company/DetailExtras.tsx
+
+## 2026-12-25 00:02 - fe-rooms
+Stanza dei resi con i pacchi; pannelli degli enigmi che non scorrono più sui telefoni bassi (a 740x360 da 124 a 5)
+File: web/src/game/engine/ufficio/props.tsx, web/src/game/puzzles/puzzles.css

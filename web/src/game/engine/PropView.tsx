@@ -13,7 +13,7 @@ import { InstallWall, type WallWork } from "./impianti/InstallWall";
 import { Checkout, DisplayStand, PalletStack, ShippingDesk } from "./ufficio/commercioProps";
 import { Cabinet, Desk, Door, FakeShadow, Generic, LogMonitor, Plant, ServerRack, Terminal, Whiteboard } from "./props";
 
-function Body({ prop, doorState, anim, work }: { prop: RoomProp; doorState: DoorState; anim: RefObject<AnimVal>; work?: WallWork }) {
+function Body({ prop, doorState, anim, work, returns }: { prop: RoomProp; doorState: DoorState; anim: RefObject<AnimVal>; work?: WallWork; returns?: boolean }) {
   switch (prop.type) {
     case "terminal": return <Terminal anim={anim} />;
     case "door": return (
@@ -36,7 +36,7 @@ function Body({ prop, doorState, anim, work }: { prop: RoomProp; doorState: Door
     case "ladder": return <Ladder />;
     case "work-light": return <WorkLight />;
     case "filing-cabinet": return <FilingCabinet anim={anim} />;
-    case "ledger-shelf": return <LedgerShelf anim={anim} />;
+    case "ledger-shelf": return <LedgerShelf anim={anim} returns={returns} />;
     case "calculator-desk": return <CalculatorDesk anim={anim} />;
     case "safe": return <Safe anim={anim} />;
     case "shipping-desk": return <ShippingDesk anim={anim} />;
@@ -83,6 +83,7 @@ export function PropView({
   doorState,
   pending,
   work,
+  returns,
 }: {
   prop: RoomProp;
   doorState: DoorState;
@@ -90,6 +91,8 @@ export function PropView({
   pending: boolean;
   /** solo per la parete di montaggio */
   work?: WallWork;
+  /** magazzino dei resi: gli scaffali tengono pacchi, non faldoni */
+  returns?: boolean;
 }) {
   const anim = useRef<AnimVal>(newAnimVal());
   useFrame(() => readAnim(prop.id, anim.current));
@@ -98,7 +101,7 @@ export function PropView({
     <group position={prop.position} rotation={[0, prop.rotationY ?? 0, 0]}>
       <group userData={{ propId: prop.id }}>
         {prop.type !== "door" && PROP_SIZE[prop.type] && <FakeShadow w={PROP_SIZE[prop.type][0] - 0.1} d={PROP_SIZE[prop.type][1] - 0.1} />}
-        <Body prop={prop} doorState={doorState} anim={anim} work={work} />
+        <Body prop={prop} doorState={doorState} anim={anim} work={work} returns={returns} />
         {prop.puzzleId && pending && <Indicator y={INDICATOR_Y[prop.type] ?? 2.2} />}
       </group>
     </group>

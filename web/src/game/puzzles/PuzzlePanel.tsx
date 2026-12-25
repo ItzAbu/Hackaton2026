@@ -200,7 +200,7 @@ export function PuzzlePanel({ puzzle, submit, requestHint, onClose, track, clock
 
   return (
     <div className="gm-dock pz-overlay">
-      <div ref={rootRef} tabIndex={-1} className="gm-sheet pz-root" role="dialog" aria-modal="true" aria-label={puzzle.title}
+      <div ref={rootRef} tabIndex={-1} className={`gm-sheet pz-root${puzzle.prompt.length > 255 ? " pz-long" : ""}`} role="dialog" aria-modal="true" aria-label={puzzle.title}
         onKeyDown={onKeyDown} onFocus={(e) => { lastFocus.current = e.target; }}>
         <header className="pz-head">
           <h2>{puzzle.title}</h2>
