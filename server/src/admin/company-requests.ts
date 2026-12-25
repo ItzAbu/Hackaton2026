@@ -4,6 +4,7 @@ import { z } from "zod";
 import { config } from "../config.js";
 import { prisma } from "../db/client.js";
 import { sendMail } from "../mail/mailer.js";
+import { listPending } from "../mail/pending.js";
 import { AppError, parse } from "../middleware/errors.js";
 import { publicCompanyRequest } from "../routes/company-request.js";
 
@@ -17,7 +18,7 @@ export async function adminCompanyRequestRoutes(app: FastifyInstance) {
 
   app.get("/company-requests", auth, async (request) => {
     const { status } = parse(listQuery, request.query);
-    const [rows, pendingCount] = await Promise.all([
+    const [rows, pendingCount, mailCount] = await Promise.all([
       prisma.companyRequest.findMany({
         where: status === "all" ? {} : { status },
         orderBy: { createdAt: "desc" },
@@ -25,6 +26,7 @@ export async function adminCompanyRequestRoutes(app: FastifyInstance) {
         include: { account: { select: { name: true, email: true, emailVerifiedAt: true } } },
       }),
       prisma.companyRequest.count({ where: { status: "pending" } }),
+      prisma.pendingMail.count(),
     ]);
     return {
       requests: rows.map((r) => ({
@@ -34,7 +36,19 @@ export async function adminCompanyRequestRoutes(app: FastifyInstance) {
         emailVerified: r.account.emailVerifiedAt !== null,
       })),
       pendingCount,
+      mailCount,
     };
+  });
+
+  // Messaggi che il sito non ha potuto spedire: l'amministratore li manda dalla sua posta e poi li toglie
+  app.get("/pending-mail", auth, async (_request, reply) => {
+    reply.header("Cache-Control", "no-store");
+    return { messages: await listPending() };
+  });
+
+  app.delete("/pending-mail/:id", auth, async (request, reply) => {
+    await prisma.pendingMail.deleteMany({ where: { id: (request.params as { id: string }).id } });
+    return reply.status(204).send();
   });
 
   app.post("/company-requests/:id/approve", auth, async (request) => {

@@ -384,6 +384,17 @@ model AiSwitch {
   @@index([target, id])
 }
 
+// Messaggio che il sito non ha potuto spedire (mail/pending.ts): lo manda a mano l'amministratore. Dura al massimo 7 giorni.
+model PendingMail {
+  id        String   @id @default(cuid())
+  recipient String
+  subject   String
+  body      String // cifrato: può contenere link che aprono un account
+  createdAt DateTime @default(now())
+
+  @@index([recipient])
+}
+
 // Amministratore del servizio (proprietario della piattaforma). Creato solo da script, mai da registrazione.
 model Admin {
   id           String   @id @default(cuid())

@@ -3,6 +3,7 @@ import { buildApp } from "../app.js";
 import { signToken } from "../auth/plugin.js";
 import { prisma } from "../db/client.js";
 import { outbox } from "../mail/mailer.js";
+import { savePending } from "../mail/pending.js";
 
 const suffix = `${Date.now()}cr`;
 let app: Awaited<ReturnType<typeof buildApp>>;
@@ -91,6 +92,19 @@ describe("richiesta azienda", () => {
     const token = session.json().token;
     const list2 = await call("GET", "/api/candidates", { authorization: `Bearer ${token}` });
     expect(list2.statusCode).toBe(200);
+  });
+
+  it("messaggi non spediti: solo l'admin li legge e li toglie, e contano nel menu", async () => {
+    await savePending({ to: users.a.email, subject: "Prova", text: "testo con link" });
+    expect((await call("GET", "/api/admin/pending-mail", users.a.headers)).statusCode).toBe(401);
+    const list = await call("GET", "/api/admin/pending-mail", adminAuth);
+    expect(list.headers["cache-control"]).toBe("no-store");
+    const mine = list.json().messages.find((m: { to: string }) => m.to === users.a.email);
+    expect(mine).toMatchObject({ subject: "Prova", text: "testo con link" });
+    expect((await call("GET", "/api/admin/company-requests", adminAuth)).json().mailCount).toBeGreaterThan(0);
+    expect((await app.inject({ method: "DELETE", url: `/api/admin/pending-mail/${mine.id}`, headers: users.a.headers })).statusCode).toBe(401);
+    expect((await app.inject({ method: "DELETE", url: `/api/admin/pending-mail/${mine.id}`, headers: adminAuth })).statusCode).toBe(204);
+    expect(await prisma.pendingMail.count({ where: { id: mine.id } })).toBe(0);
   });
 
   it("rifiuto con nota ed email; poi si può riprovare", async () => {

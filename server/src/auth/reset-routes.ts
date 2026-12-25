@@ -1,4 +1,4 @@
-// Recupero password. Il codice è firmato e legato alla password attuale: scade dopo un'ora, vale una volta sola
+// Recupero password. Il codice è firmato e legato alla password attuale: scade (TTL_MS), vale una volta sola
 // e non serve salvarlo. Gli amministratori non passano da qui (create-admin.ts).
 import type { FastifyInstance } from "fastify";
 import { createHmac, timingSafeEqual } from "node:crypto";
@@ -11,7 +11,9 @@ import { AppError, parse } from "../middleware/errors.js";
 import { forgotLimit, resetLimit } from "../middleware/rate-limit.js";
 import { closedCompany, closedHash, hashPassword, isClosed } from "./password.js";
 
-const TTL_MS = 60 * 60 * 1000;
+// Se il link lo manda a mano l'amministratore serve più tempo
+const TTL_HOURS = mailReady ? 1 : 48;
+const TTL_MS = TTL_HOURS * 60 * 60 * 1000;
 // Stessa attesa minima con o senza account: il tempo di risposta non dice se l'email è registrata
 const MIN_REPLY_MS = process.env.VITEST ? 0 : 2000;
 
@@ -46,7 +48,7 @@ async function sendReset(email: string) {
     // Niente nome: lo sceglie chi registra l'account, che può non essere il proprietario dell'indirizzo
     text:
       `Ciao,\n\n` +
-      `per scegliere una nuova password apri questo link (vale un'ora e una volta sola):\n${config.webUrl}/reset?code=${code}\n\n` +
+      `per scegliere una nuova password apri questo link (vale ${mailReady ? "un'ora" : `${TTL_HOURS} ore`} e una volta sola):\n${config.webUrl}/reset?code=${code}\n\n` +
       `Se non l'hai chiesto tu, ignora questo messaggio: la password non cambia.`,
   });
 }

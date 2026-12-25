@@ -20,8 +20,7 @@ Chiavi di localStorage separate: `companyToken`, `candidateToken`, `adminToken`.
 ## Email
 
 - Il server manda email solo se `SMTP_URL` è impostata (`.env`). Mittente: `MAIL_FROM`.
-- Senza SMTP, fuori produzione, il contenuto dell'email (con il link) viene scritto nel log del server: serve per provare in locale.
-  In produzione senza SMTP l'email non parte e la risposta lo dice (`emailSent: false`).
+- Senza SMTP, o se l'invio non riesce, il messaggio va tra le richieste dell'amministratore (`GET /api/admin/pending-mail`) e la risposta lo dice (`emailSent: false`). Vale anche in locale.
 
 ## Login unico — `POST /api/login`
 
@@ -32,7 +31,7 @@ Una sola pagina di accesso per tutti. Body `{ "email", "password" }` (email senz
 - 401 unauthorized "Email o password non corretti" · 429 (5 al minuto per email).
 
 ### Recupero password
-- `POST /api/password/forgot` body `{ "email" }` → 200 `{ "mailAvailable": boolean }`, uguale per email registrate e no (`mailAvailable` dice solo se il server può spedire email) · 429 (3 all'ora per email). Il link `<WEB_URL>/reset?code=...` vale un'ora e una volta sola.
+- `POST /api/password/forgot` body `{ "email" }` → 200 `{ "mailAvailable": boolean }`, uguale per email registrate e no (`mailAvailable` dice solo se il server può spedire email) · 429 (3 all'ora per email). Il link `<WEB_URL>/reset?code=...` vale un'ora (48 ore senza SMTP, perché lo manda l'amministratore) e una volta sola.
 - `POST /api/password/reset` body `{ "code", "newPassword" }` (10-200) → 204 · 400 link non valido, scaduto o già usato · 429. Aggiorna l'account e l'azienda che possiede.
 - Gli amministratori non hanno recupero: la password si reimposta con `npm run admin:create`. Le sessioni già aperte si chiudono.
 
@@ -208,9 +207,11 @@ e da quel momento l'utente apre l'area aziende con lo stesso account.
 `CompanyRequest` = `{ "id", "companyName", "vatNumber", "website", "contactRole", "message", "status": "pending|approved|rejected", "adminNote", "createdAt", "reviewedAt" }`
 
 ### Amministrazione — `/api/admin`
-- `GET /company-requests?status=pending|approved|rejected|all` (default pending) → `{ "requests": [ CompanyRequest + { "applicantName", "applicantEmail", "emailVerified" } ], "pendingCount" }`. Nome ed email dell'utente che chiede: servono per valutare la richiesta (è un futuro cliente, non un candidato).
+- `GET /company-requests?status=pending|approved|rejected|all` (default pending) → `{ "requests": [ CompanyRequest + { "applicantName", "applicantEmail", "emailVerified" } ], "pendingCount", "mailCount" }` (`mailCount`: messaggi da mandare a mano). Nome ed email dell'utente che chiede: servono per valutare la richiesta (è un futuro cliente, non un candidato).
 - `POST /company-requests/:id/approve` → crea l'azienda (nome dalla richiesta, email = email dell'utente, stessa password dell'utente) e la collega all'utente; email di conferma all'utente. 200 `{ "request", "company": { "id", "name" } }` · 409 se non è pending o se esiste già un'azienda con quell'email.
 - `POST /company-requests/:id/reject` body `{ "note"?: max 500 }` → 200 `{ "request" }`; email all'utente con la nota · 409 se non è pending.
+- `GET /pending-mail` → `{ "messages": [ { "id", "to", "subject", "text", "createdAt" } ] }`: email che il sito non ha potuto spedire, al massimo 200, dalla più recente. `text` è null se `JWT_SECRET` è cambiato. Risposta mai in cache: contiene link che aprono un account.
+- `DELETE /pending-mail/:id` → 204, anche se non c'è più.
 - `GET /overview` aggiunge `totals.pendingCompanyRequests`.
 
 ### Amministrazione — candidati di tutte le aziende (17/12/2026, decisione dell'utente)

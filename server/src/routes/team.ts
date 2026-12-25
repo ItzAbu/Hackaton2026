@@ -64,7 +64,7 @@ async function sendInvite(member: CompanyMember, companyName: string, token: str
       `Per entrare apri questo link e accedi con un account che usa questo indirizzo email (vale 7 giorni e una volta sola):\n${inviteUrl}\n\n` +
       `Se non ti aspettavi questo invito, ignora il messaggio.\n`,
   });
-  // In locale senza SMTP l'email finisce solo nel log: il link va dato a mano
+  // Senza SMTP il messaggio va all'amministratore: il link si può dare anche a mano
   return { member: memberView(member), inviteUrl, emailSent: sent && mailReady };
 }
 

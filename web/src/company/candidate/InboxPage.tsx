@@ -134,7 +134,7 @@ export function InboxPage({ account }: { account: Account }) {
       setResendMsg(
         r.emailSent
           ? { ok: true, text: "Email inviata: controlla la posta (anche lo spam)." }
-          : { ok: false, text: "Al momento il servizio non riesce a mandare email. Riprova più tardi." },
+          : { ok: false, text: "L'invio automatico delle email non è attivo: la richiesta è arrivata a chi gestisce il sito, che ti manderà il link per email." },
       );
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {

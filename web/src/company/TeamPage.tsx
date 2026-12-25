@@ -18,7 +18,7 @@ function InviteLink({ invite }: { invite: TeamInvite }) {
     <div className="co-invite co-alert co-alert-ok" tabIndex={-1} ref={showOnMount} role="group" aria-label={`Link d'invito per ${member.email}`}>
       <p>
         <strong>Invito pronto per {member.email}.</strong>{" "}
-        {emailSent ? "Gli abbiamo mandato un'email con il link." : "L'email non è partita: copia il link e mandalo tu."}
+        {emailSent ? "Gli abbiamo mandato un'email con il link." : "L'invio automatico non è attivo: il messaggio è passato all'amministratore. Per fare prima copia il link e mandalo tu."}
         {" "}Il link si vede solo adesso, vale 7 giorni e una volta sola. Per entrare serve un account con quell'indirizzo.
       </p>
       <label className="co-field co-top">

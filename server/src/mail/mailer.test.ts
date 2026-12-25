@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { prisma } from "../db/client.js";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -6,7 +7,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it("invio non riuscito: nel log solo il codice, mai il destinatario", async () => {
+it("invio non riuscito: nel log solo il codice, e il messaggio resta all'amministratore, cifrato e una volta sola", async () => {
   vi.resetModules();
   vi.stubEnv("VITEST", "");
   vi.stubEnv("NODE_ENV", "development");
@@ -15,8 +16,17 @@ it("invio non riuscito: nel log solo il codice, mai il destinatario", async () =
   vi.doMock("nodemailer", () => ({ default: { createTransport: () => ({ sendMail: () => Promise.reject(failure) }) } }));
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
   const { sendMail } = await import("./mailer.js");
-  expect(await sendMail({ to: "mario@example.com", subject: "S", text: "T" })).toBe(false);
-  expect(log).toHaveBeenCalledTimes(1);
+  const { listPending } = await import("./pending.js");
+  const mine = async () => (await listPending()).filter((m) => m.to === "mario@example.com");
+  try {
+    for (const text of ["link-vecchio", "link-nuovo"]) expect(await sendMail({ to: "mario@example.com", subject: "S", text })).toBe(false);
+    expect(await mine()).toMatchObject([{ subject: "S", text: "link-nuovo" }]);
+    const row = await prisma.pendingMail.findFirstOrThrow({ where: { recipient: "mario@example.com" } });
+    expect(Buffer.from(row.body, "base64").toString("latin1")).not.toContain("link-nuovo");
+  } finally {
+    await prisma.pendingMail.deleteMany({ where: { recipient: "mario@example.com" } });
+  }
+  expect(log).toHaveBeenCalledTimes(2);
   const line = log.mock.calls[0].join(" ");
   expect(line).toContain("EENVELOPE");
   expect(line).not.toContain("mario@example.com");

@@ -96,7 +96,7 @@ export function InviteCard({
     setSending(true);
     try {
       const r = await api.sendInvite(id);
-      onToast(r.emailSent ? "Email inviata" : "Email non configurata sul server");
+      onToast(r.emailSent ? "Email inviata" : "Invio automatico non attivo: il messaggio è passato all'amministratore. Per fare prima copia il link");
     } catch (e) {
       if (e instanceof ApiError && e.status === 429) setErr("Troppi invii, riprova tra un'ora");
       else setErr(e instanceof Error ? e.message : "Invio non riuscito.");

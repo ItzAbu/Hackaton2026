@@ -1,7 +1,7 @@
-// Invio email. Con SMTP_URL impostata usa nodemailer; senza, fuori produzione scrive l'email nel log
-// (serve per provare in locale), in produzione non manda nulla e restituisce false.
+// Invio email. Con SMTP_URL impostata usa nodemailer; senza, o se l'invio non riesce, il messaggio va tra le
+// richieste dell'amministratore (pending.ts) e la funzione restituisce false.
 import nodemailer from "nodemailer";
-import { config } from "../config.js";
+import { savePending } from "./pending.js";
 
 export interface Mail {
   to: string;
@@ -13,7 +13,7 @@ const smtpUrl = process.env.SMTP_URL;
 const from = process.env.MAIL_FROM ?? "SkillEscape <no-reply@localhost>";
 const transport = smtpUrl ? nodemailer.createTransport(smtpUrl) : null;
 
-/** Le email arrivano davvero ai destinatari? In locale senza SMTP finiscono solo nel log. */
+/** Le email partono da sole? Senza SMTP le manda a mano l'amministratore. */
 export const mailReady = transport !== null;
 
 // In test le email finiscono qui invece che nel log
@@ -31,10 +31,8 @@ export async function sendMail(mail: Mail): Promise<boolean> {
     } catch (err) {
       // Solo il codice: il messaggio del server di posta può contenere il destinatario
       console.error("Invio email non riuscito:", (err as { code?: string }).code ?? "errore senza codice");
-      return false;
     }
   }
-  if (config.isProduction) return false;
-  console.log(`\n--- EMAIL (solo sviluppo, SMTP non configurato) ---\nA: ${mail.to}\nOggetto: ${mail.subject}\n\n${mail.text}\n---\n`);
-  return true;
+  await savePending(mail).catch((err) => console.error("Messaggio per l'amministratore non salvato:", (err as { code?: string }).code ?? "errore senza codice"));
+  return false;
 }

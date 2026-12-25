@@ -543,3 +543,7 @@ File: server/src/routes/play.ts, server/src/routes/candidates.ts, server/src/adm
 ## 2026-12-25 11:47 - cervello
 Minuti detti dal sito e dalla guida uguali a quelli delle stanze anche con NETWORK_ENABLED=1: 60 il gioco, 18 la demo (T07)
 File: server/src/agentic/public.ts, server/src/agentic/mcp.ts, web/src/company/landing/texts.ts
+
+## 2026-12-25 16:31 - cervello
+Email spente: i messaggi non spediti (conferma account, password, inviti, esiti) vanno tra le Richieste dell'amministratore, cifrati e per 7 giorni. Richiesta dell'utente.
+File: server/src/mail/pending.ts, server/src/admin/company-requests.ts, web/src/company/admin/PendingMail.tsx

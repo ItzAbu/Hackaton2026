@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Loader, ErrorBox, useToast } from "../ui";
 import { AdminApiError, adminApi, type AdminCompanyRequest, type RequestStatus } from "./api";
 import { fDate } from "./fmt";
+import { PendingMail } from "./PendingMail";
 import { useFetch } from "./useFetch";
 
 // Evento con cui la pagina avvisa il menu laterale di rileggere il numero di richieste in attesa.
@@ -63,7 +64,7 @@ function RejectDialog({
         <label className="co-field">
           <span>Nota per l'utente (facoltativa)</span>
           <textarea value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
-          <span className="co-caption">{note.length}/500. La nota viene inviata per email.</span>
+          <span className="co-caption">{note.length}/500. La nota entra nel messaggio all'utente.</span>
         </label>
         <div className="ad-actions">
           <button type="button" className="co-btn co-btn-secondary" onClick={onCancel} disabled={busy}>Annulla</button>
@@ -144,10 +145,15 @@ export function RequestsPage() {
   const toast = useToast();
   const { data, error, loading, reload } = useFetch(`requests-${status}`, () => adminApi.companyRequests(status));
 
+  // Approvare o rifiutare può lasciare un messaggio da mandare: l'elenco si rilegge
+  const [mailKey, setMailKey] = useState(0);
+  const refreshBadge = () => window.dispatchEvent(new Event(REQUESTS_CHANGED));
+
   function done(msg: string) {
     toast.show(msg);
     reload();
-    window.dispatchEvent(new Event(REQUESTS_CHANGED));
+    setMailKey((k) => k + 1);
+    refreshBadge();
   }
 
   async function approve(r: AdminCompanyRequest) {
@@ -182,6 +188,7 @@ export function RequestsPage() {
 
   return (
     <div className="co-stack">
+      <PendingMail key={mailKey} onToast={toast.show} onChanged={refreshBadge} />
       <div className="co-toolbar">
         <label className="co-field">
           <span>Stato</span>

@@ -67,7 +67,7 @@ export function InvitePanel({ created, onToast }: { created: CreatedCandidate; o
     setSending(true);
     try {
       const r = await api.sendInvite(created.id);
-      onToast(r.emailSent ? "Email inviata" : "Email non configurata sul server: copia il link");
+      onToast(r.emailSent ? "Email inviata" : "Invio automatico non attivo: il messaggio è passato all'amministratore. Per fare prima copia il link");
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Invio non riuscito.");
     } finally {

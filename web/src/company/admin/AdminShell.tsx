@@ -69,7 +69,7 @@ export function AdminShell({
       adminApi
         .companyRequests("pending")
         .then((r) => {
-          if (!cancelled) setPending(r.pendingCount);
+          if (!cancelled) setPending(r.pendingCount + r.mailCount);
         })
         .catch(() => {
           // il badge è accessorio: se fallisce resta com'è

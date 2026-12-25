@@ -201,3 +201,6 @@ L'utente dà carta bianca ("fai tutto quello che è nella lista", "anche impara 
 - Restano fuori: sito in rete pubblica, consegna su Devpost, spese, email a persone vere, testi legali dati per definitivi.
 - **Posizioni e team** (seconda ondata): contratti in docs/api-contract.md, 25/12. Tre ruoli soli; cancellare un candidato resta al proprietario; al ruolo in sola lettura non si danno i link d'invito.
 - **Report a fine demo**: solo per la demo. Chi gioca con un invito vero non vede mai il risultato, come prima.
+
+## 2026-12-25 - email spente, messaggi all'amministratore (richiesta dell'utente)
+Per ora niente servizio email: quello che il sito avrebbe spedito si salva tra le richieste dell'amministratore, che lo manda a mano. Testo cifrato, al massimo 7 giorni (docs/dati.md). Il link per la password in questo caso vale 48 ore. Il sito andrà su un PC di casa con Docker e tunnel Cloudflare: docs/pc-casa.md.

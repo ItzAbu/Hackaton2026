@@ -216,6 +216,15 @@ async function request<T>(method: string, path: string, body?: unknown, auth = t
   return data as T;
 }
 
+/** Email non spedita dal sito; text è null se non si può più decifrare. */
+export interface PendingMessage {
+  id: string;
+  to: string;
+  subject: string;
+  text: string | null;
+  createdAt: string;
+}
+
 export const adminApi = {
   me: () => request<{ admin: { id: string; email: string } }>("GET", "/me"),
   overview: (days: number) => request<Overview>("GET", `/overview?days=${days}`),
@@ -230,10 +239,12 @@ export const adminApi = {
   testAi: () => request<{ ok: boolean; message: string }>("POST", "/ai/test"),
   subscriptions: () => request<Subscriptions>("GET", "/subscriptions"),
   companyRequests: (status: string) =>
-    request<{ requests: AdminCompanyRequest[]; pendingCount: number }>(
+    request<{ requests: AdminCompanyRequest[]; pendingCount: number; mailCount: number }>(
       "GET",
       `/company-requests?status=${encodeURIComponent(status)}`,
     ),
+  pendingMail: () => request<{ messages: PendingMessage[] }>("GET", "/pending-mail"),
+  deletePendingMail: (id: string) => request<void>("DELETE", `/pending-mail/${encodeURIComponent(id)}`),
   approveRequest: (id: string) =>
     request<{ request: AdminCompanyRequest; company: { id: string; name: string } }>(
       "POST",
