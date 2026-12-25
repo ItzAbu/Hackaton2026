@@ -151,15 +151,17 @@ export async function playRoutes(app: FastifyInstance) {
     // a partita iniziata vale il gioco salvato (le demo già avviate restano sulle stanze di prima)
     const gameId = session?.startedAt && !isLegacySession(session) ? session.roomId : gameOf(candidate);
     const rooms = roomSummaries(ctx.rooms, gameId, candidate.extraTimePct);
+    const role = ROLES[roleOf(candidate)];
+    const english = hasEnglish(gameId);
     return {
       candidateName: candidate.name,
       companyName: candidate.email.endsWith(DEMO_DOMAIN) ? DEMO_COMPANY_NAME : candidate.company.name,
       status,
-      role: ROLES[roleOf(candidate)],
+      role,
       rooms,
-      languages: ROLES[roleOf(candidate)].usesLanguages ? LANGUAGES : [],
-      consent: { version: CONSENT_VERSION, text: CONSENT_TEXT },
-      ...(hasEnglish(gameId) ? { en: englishPlay(CONSENT_TEXT_EN, ROLES[roleOf(candidate)].title, rooms) } : {}),
+      languages: role.usesLanguages ? LANGUAGES : [],
+      consent: { version: CONSENT_VERSION, text: CONSENT_TEXT, ...(english && { en: CONSENT_TEXT_EN }) },
+      ...(english && { en: englishPlay(role, rooms) }),
       ...(status === "playing" && session && !isLegacySession(session)
         ? { session: { sessionId: session.id, currentRoomId: currentRoomId(ctx.rooms, session.roomId), ...(session.language ? { language: session.language } : {}) } }
         : {}),
@@ -276,7 +278,7 @@ export async function playRoutes(app: FastifyInstance) {
       }),
       timeLimitSec: roomTimeSec(roomId, session.extraTimePct),
     };
-    return hasEnglish(room.game) ? { ...view, en: englishRoom(view) } : view;
+    return hasEnglish(session.roomId) ? { ...view, en: englishRoom(view) } : view;
   });
 
   app.post("/:token/rooms/:roomId/answers", cfg, async (request) => {
@@ -364,7 +366,7 @@ export async function playRoutes(app: FastifyInstance) {
       await tx.hintUse.create({
         data: { sessionId: session.id, puzzleId: body.puzzleId, hintNumber: state.hintsUsed + 1 },
       });
-      return { hint, ...(hasEnglish(room.game) ? { en: toEnglish(hint) } : {}), hintNumber: state.hintsUsed + 1, hintsLeft: hints.length - state.hintsUsed - 1 };
+      return { hint, ...(hasEnglish(session.roomId) && { en: toEnglish(hint, room.role) }), hintNumber: state.hintsUsed + 1, hintsLeft: hints.length - state.hintsUsed - 1 };
     });
   });
 

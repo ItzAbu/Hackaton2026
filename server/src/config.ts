@@ -75,6 +75,8 @@ export const config = {
   webDist: process.env.WEB_DIST,
   inviteTtlDays: 7,
   retentionDays: 180,
+  /** Inglese nei giochi completi, non solo nelle demo: si accende dopo la rilettura di una persona del mestiere */
+  englishGames: process.env.ENGLISH_GAMES === "1",
   // Azienda a cui sono legati i candidati della demo pubblica
   demoCompanyEmail: process.env.DEMO_COMPANY_EMAIL ?? "demo@example.com",
   agentic: {

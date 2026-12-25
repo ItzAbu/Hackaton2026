@@ -118,8 +118,8 @@ export interface Room {
   legacy?: boolean;
 }
 
-/** Testi inglesi accanto a quelli italiani, solo nella demo pubblica (rooms/demo/en.ts). Forme uguali in web/src/types/api.ts. */
-export interface PlayEn { consentText: string; roleTitle: string; rooms: Record<string, string> }
+/** Testi inglesi accanto a quelli italiani, se il gioco li ha (rooms/demo/en.ts). Forme uguali in web/src/types/api.ts. */
+export interface PlayEn { roleTitle: string; rooms: Record<string, string> }
 export interface RoomEn {
   title: string;
   /** id dell'oggetto -> nome */

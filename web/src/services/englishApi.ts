@@ -51,6 +51,7 @@ export const englishApi = (api: GameApi): GameApi => ({
   getRoom: inEnglish(api.getRoom, englishRoom),
   answer: inEnglish(api.answer),
   hint: inEnglish(api.hint, (h) => ({ ...h, hint: h.en ?? h.hint })),
-  finish: inEnglish(api.finish),
+  // il saluto del server è in italiano
+  finish: inEnglish(api.finish, (r) => ({ ...r, message: tr("Grazie, abbiamo ricevuto le tue risposte.") })),
   feedback: inEnglish(api.feedback),
 });

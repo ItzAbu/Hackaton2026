@@ -1,5 +1,5 @@
-// Lingua del gioco. L'italiano è la chiave, l'inglese sta in en.ts: si accende solo nella demo pubblica
-// aperta da una pagina in inglese (CandidateFlow.tsx). Un candidato invitato gioca sempre in italiano.
+// Lingua del gioco. L'italiano è la chiave, l'inglese sta in en.ts: si accende solo se
+// il server manda i testi inglesi del gioco e il candidato ha scelto l'inglese (CandidateFlow.tsx).
 import { EN } from "./en";
 
 let english = false;

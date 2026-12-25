@@ -1,10 +1,24 @@
-// Inglese delle tre demo pubbliche, accanto all'italiano. La chiave è il testo italiano:
-// così id, forma e ordine dei dati restano quelli veri. Solo server: contiene anche gli aiuti.
+// Inglese delle tre demo pubbliche e dei giochi completi (role-*/en.ts), accanto all'italiano. La chiave è il testo
+// italiano: così id, forma e ordine dei dati restano quelli veri. Solo server: contiene anche gli aiuti.
+import { config } from "../../config.js";
+import { gameRole, getRoom, roleRoomIds } from "../catalog.js";
+import { EN as SVILUPPATORE } from "../role-dev/en.js";
+import { EN as ELETTRICISTA } from "../role-elettricista/en.js";
+import { EN as SISTEMISTA } from "../role-sistemista/en.js";
 import type { PlayEn, RoomEn } from "../types.js";
 
-/** Le demo che hanno l'inglese: un invito normale non lo riceve mai. */
-export const hasEnglish = (game: string | undefined): boolean =>
-  game === "demo-sviluppatore" || game === "demo-elettricista" || game === "demo-sistemista";
+/** Testi dei giochi completi; le parole comuni restano nel dizionario della demo. */
+const ROLE_EN: Record<string, Record<string, string>> = { sviluppatore: SVILUPPATORE, elettricista: ELETTRICISTA, sistemista: SISTEMISTA };
+
+/**
+ * Il gioco (standard, composto o demo) ha l'inglese? Le demo sempre; gli altri solo con ENGLISH_GAMES=1
+ * e se tutte le stanze sono nostre: una stanza scritta dall'azienda lascia in italiano tutta la partita.
+ */
+export function hasEnglish(game: string): boolean {
+  if (game === "demo-sviluppatore" || game === "demo-elettricista" || game === "demo-sistemista") return true;
+  const role = config.englishGames && gameRole(game);
+  return !!role && Object.hasOwn(ROLE_EN, role) && roleRoomIds(game).every((id) => !getRoom(id)!.companyId);
+}
 
 const EN: Record<string, string> = {
   // Ruoli e stanze
@@ -216,23 +230,27 @@ const EN: Record<string, string> = {
   ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].flatMap((n) => [[`Porta ${n}`, `Port ${n}`], [`Porta ${n}: VLAN`, `Port ${n}: VLAN`]])),
 };
 
+/** Traduzione di un testo: prima quella del ruolo, poi quella della demo (l'unica, se il ruolo non è indicato). */
+const find = (text: string, role: string): string | undefined =>
+  [ROLE_EN[role] ?? {}, EN].find((dict) => Object.hasOwn(dict, text))?.[text];
 /** Inglese di un testo italiano; sigle, unità e nomi di file restano come sono. */
-export const toEnglish = (text: string): string => (Object.hasOwn(EN, text) ? EN[text]! : text);
-export const isTranslated = (text: string): boolean => Object.hasOwn(EN, text);
+export const toEnglish = (text: string, role = ""): string => find(text, role) ?? text;
+export const isTranslated = (text: string, role = ""): boolean => find(text, role) !== undefined;
 
 const TEXT_KEYS = ["title", "prompt", "text", "label", "unit"];
-/** Copia dei dati pubblici con i soli testi in inglese; nel codice di esempio `cassa` diventa `cash`. */
-function translate(value: unknown, key = ""): unknown {
+/** Copia dei dati pubblici con i soli testi in inglese; nel codice della demo `cassa` diventa `cash`, l'altro codice non cambia. */
+function translate(value: unknown, role: string, key = ""): unknown {
   if (typeof value === "string") {
     if (key === "code") return value.replaceAll("cassa", "cash");
-    return TEXT_KEYS.includes(key) ? toEnglish(value) : value;
+    return TEXT_KEYS.includes(key) ? toEnglish(value, role) : value;
   }
-  if (Array.isArray(value)) return value.map((v) => translate(v, key));
-  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, translate(v, k)]));
+  if (Array.isArray(value)) return value.map((v) => translate(v, role, key));
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, translate(v, role, k)]));
   return value;
 }
 
 interface PublicTexts {
+  role: string;
   title: string;
   scene: { props: { id: string; label?: string }[] };
   puzzles: { id: string; title: string; prompt: string; data: Record<string, unknown> }[];
@@ -240,15 +258,14 @@ interface PublicTexts {
 
 /** Si parte dalla vista pubblica: stesso linguaggio di programmazione, stesso ordine, nessuna soluzione. */
 export const englishRoom = (room: PublicTexts): RoomEn => ({
-  title: toEnglish(room.title),
-  props: Object.fromEntries(room.scene.props.flatMap((p) => (p.label ? [[p.id, toEnglish(p.label)]] : []))),
+  title: toEnglish(room.title, room.role),
+  props: Object.fromEntries(room.scene.props.flatMap((p) => (p.label ? [[p.id, toEnglish(p.label, room.role)]] : []))),
   puzzles: Object.fromEntries(room.puzzles.map((p) => [p.id, {
-    title: toEnglish(p.title), prompt: toEnglish(p.prompt), data: translate(p.data) as Record<string, unknown>,
+    title: toEnglish(p.title, room.role), prompt: toEnglish(p.prompt, room.role), data: translate(p.data, room.role) as Record<string, unknown>,
   }])),
 });
 
-export const englishPlay = (consentText: string, roleTitle: string, rooms: { id: string; title: string }[]): PlayEn => ({
-  consentText,
-  roleTitle: toEnglish(roleTitle),
-  rooms: Object.fromEntries(rooms.map((r) => [r.id, toEnglish(r.title)])),
+export const englishPlay = (role: { id: string; title: string }, rooms: { id: string; title: string }[]): PlayEn => ({
+  roleTitle: toEnglish(role.title, role.id),
+  rooms: Object.fromEntries(rooms.map((r) => [r.id, toEnglish(r.title, role.id)])),
 });

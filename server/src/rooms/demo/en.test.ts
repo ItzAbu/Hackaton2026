@@ -17,7 +17,7 @@ function texts(value: unknown, key = ""): string[] {
 const shape = (value: unknown) =>
   JSON.stringify(value, (k, v) => (["text", "label", "unit", "code"].includes(k) ? typeof v + (Array.isArray(v) ? v.length : "") : v));
 
-const demo = ALL_ROOMS.filter((r) => hasEnglish(r.game));
+const demo = ALL_ROOMS.filter((r) => hasEnglish(r.game ?? ""));
 const view = (room: (typeof demo)[number], language: string) =>
   toPublicRoom(room, { puzzleIds: room.puzzles.map((p) => p.id), language, states: [], remainingSec: 1, paused: false, pauseLeftSec: 0 });
 

@@ -27,6 +27,7 @@ beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.resetAllMocks();
   sessionStorage.clear();
+  localStorage.clear();
   box = document.body.appendChild(document.createElement("div"));
   root = createRoot(box);
 });
@@ -153,4 +154,34 @@ it("pagina in inglese: la demo è in inglese e senza i 30 secondi, l'invito rest
     Reflect.deleteProperty(document, "fullscreenEnabled");
     Reflect.deleteProperty(document.documentElement, "requestFullscreen");
   }
+});
+
+it("lingua: la scelta c'è solo se il server manda l'inglese, consenso compreso", async () => {
+  const info = {
+    status: "invited", candidateName: "Giulia Rossi", companyName: "Acme", languages: [], role: { id: "elettricista", title: "Elettricista" },
+    rooms: [{ id: "el-apprendista", title: "Apprendista", level: 1, puzzleCount: 3, timeLimitSec: 360 }], consent: { version: "v5", text: "Prima di iniziare" },
+  };
+  localStorage.setItem("skillescape.lang", "en");
+  api.getPlay.mockResolvedValue(info);
+  await act(async () => root.render(<CandidateFlow token="t" />));
+  expect(text()).toContain("Prima di iniziare");
+  expect(box.querySelector(".gm-langbtn")).toBeNull();
+
+  api.getPlay.mockResolvedValue({
+    ...info, consent: { ...info.consent, en: "Before you start" }, en: { roleTitle: "Electrician", rooms: { "el-apprendista": "Apprentice" } },
+  });
+  await act(async () => root.render(<CandidateFlow key="inglese" token="t" />));
+  expect(text()).toContain("Before you start");
+  expect(text()).toContain("Apprentice");
+  expect(document.title).toBe("SkillEscape");
+  await act(async () => box.querySelector<HTMLButtonElement>(".gm-langbtn")!.click());
+  expect(text()).toContain("Prima di iniziare");
+  expect(text()).toContain("Apprendista");
+  expect(document.documentElement.lang).toBe("it");
+  // un'altra scheda cambia la lingua salvata: la partita aperta non si ricarica
+  const calls = api.getPlay.mock.calls.length;
+  localStorage.setItem("skillescape.lang", "en");
+  await act(async () => root.render(<CandidateFlow key="inglese" token="t" />));
+  expect(api.getPlay.mock.calls).toHaveLength(calls);
+  expect(text()).toContain("Prima di iniziare");
 });

@@ -34,7 +34,7 @@ Decide una persona: il punteggio non esclude nessuno in automatico e il sistema 
 
 Proseguendo dichiari di aver letto questa informativa e di accettarla.`;
 
-/** Traduzione per la demo pubblica: stesso contenuto e stessa versione; fa fede il testo italiano. */
+/** Traduzione per chi gioca in inglese: stesso contenuto e stessa versione; fa fede il testo italiano. */
 export const CONSENT_TEXT_EN = `Before you start, here is exactly what happens to your data.
 
 What we measure: during the game we measure timings, attempts, hints used, the objects you touch, the path you take through the room (one position every 2 seconds), the times you leave the game window, when you paste text (we only count the characters, never the content), the type of device (computer or phone), the screen width band, the average fps, the programming language you choose, and the number and length of your pauses. We also measure:

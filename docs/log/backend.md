@@ -527,3 +527,7 @@ File: server/src/auth/permissions.ts, server/src/routes/team.ts, server/src/rout
 ## 2026-12-24 23:59 - cervello
 Server provato su Postgres: corretti rinnovo insieme all'avvio, doppia cancellazione e ricerca con le maiuscole; controllo automatico anche su Postgres
 File: server/src/routes/candidates.ts, server/src/db/client.ts, server/src/admin/candidates.ts, server/src/admin/stats.ts, .github/workflows/controlli.yml
+
+## 2026-12-25 00:02 - be-core, be-scoring
+Giochi completi in inglese per elettricista, sviluppatore e sistemista; spenti finché i termini non sono riletti (ENGLISH_GAMES)
+File: server/src/rooms/demo/en.ts, server/src/rooms/role-elettricista/en.ts, server/src/rooms/role-dev/en.ts, server/src/rooms/role-sistemista/en.ts, server/src/routes/play.ts, web/src/candidate/CandidateFlow.tsx

@@ -2,7 +2,7 @@ import "./game.css";
 import { useEffect, useState } from "react";
 import { loadApi, type GameApi } from "../services";
 import { englishApi, englishPlay } from "../services/englishApi";
-import { detectLang } from "../lang";
+import { detectLang, useLang } from "../lang";
 import { ApiError, type FinishResult, type LanguageId, type PlayInfo, type RoomSummary } from "../types/api";
 import { Loader } from "../company/Loader";
 import { ConsentScreen } from "./ConsentScreen";
@@ -71,20 +71,24 @@ export function CandidateFlow({ token }: { token: string }) {
   const [fsRule, setFsRule] = useState(false);
   // scelta "senza 3D": solo in memoria, mai inviata né salvata (potrebbe far capire una disabilità)
   const [flat, setFlat] = useState(false);
+  // Fissa all'apertura: un'altra scheda che cambia lingua non deve ricaricare una partita in corso
+  const [lang, setLang] = useState(detectLang);
+  const [, saveLang] = useLang();
 
   useEffect(() => { if (state.name === "end") releaseEsc(); }, [state.name]);
 
   useEffect(() => {
     let alive = true;
+    const { title } = document;
     (async () => {
       try {
         const server = await loadApi();
         const sent = await server.getPlay(token);
         if (!alive) return;
-        // l'inglese c'è solo se il server lo manda (demo pubblica) e la pagina è in inglese
-        const english = !!sent.en && detectLang() === "en";
+        // l'inglese c'è solo se il server lo manda (demo, o gioco intero tradotto) e la pagina è in inglese
+        const english = !!sent.en && lang === "en";
         setEnglish(english);
-        if (english) document.title = "SkillEscape: demo"; // il titolo di index.html è in italiano
+        if (english) document.title = isDemo(sent) ? "SkillEscape: demo" : "SkillEscape"; // il titolo di index.html è in italiano
         const a = english ? englishApi(server) : server;
         const i = english ? englishPlay(sent) : sent;
         setApi(a);
@@ -115,8 +119,9 @@ export function CandidateFlow({ token }: { token: string }) {
     return () => {
       alive = false;
       setEnglish(false);
+      document.title = title;
     };
-  }, [token]);
+  }, [token, lang]);
 
   // nella demo si può uscire dallo schermo intero o cambiare scheda: niente conto dei 30 secondi
   const demo = !!info && isDemo(info);
@@ -222,6 +227,12 @@ export function CandidateFlow({ token }: { token: string }) {
   return (
     <div className="gm-page">
       <Steps current={stepOf[state.name]} />
+      {/* mai a stanza aperta: cambiare lingua rilegge la partita dal server */}
+      {info.en && (state.name === "consent" || state.name === "intro" || state.name === "resume") && (
+        <button type="button" className="gm-btn gm-langbtn" lang={lang === "en" ? "it" : "en"} onClick={() => { const other = lang === "en" ? "it" : "en"; saveLang(other); setLang(other); }}>
+          {lang === "en" ? "Italiano" : "English"}
+        </button>
+      )}
       <MusicToggle />
       {screen}
     </div>
