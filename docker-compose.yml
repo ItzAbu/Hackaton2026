@@ -1,0 +1,57 @@
+# Il sito su un PC proprio: docs/pc-casa.md. I valori stanno in .env (modello: .env.example).
+# In locale:  docker compose up -d --build
+# Online:     docker compose --profile online up -d --build
+name: skillescape
+
+x-sicuro: &sicuro
+  restart: unless-stopped
+  init: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 200
+  # Senza un tetto i log riempiono il disco
+  logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+
+services:
+  sito:
+    <<: *sicuro
+    build: .
+    mem_limit: 1g
+    # Solo da questo PC: da fuori si entra dal tunnel
+    ports: ["127.0.0.1:3000:3000"]
+    volumes:
+      - dati:/data
+      - ./copie:/copie
+    environment:
+      DATABASE_URL: file:/data/app.db
+      BACKUP_DIR: /copie
+      WEB_URL: ${WEB_URL:?manca in .env}
+      JWT_SECRET: ${JWT_SECRET:?manca in .env}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      NETWORK_ENABLED: ${NETWORK_ENABLED:-1}
+      # Il tunnel arriva dalla rete interna di Docker: così i limiti contano l'IP vero di ogni visitatore
+      TRUST_PROXY: uniquelocal
+      AGENTIC_LLM_BASE_URL: ${AGENTIC_LLM_BASE_URL:-}
+      AGENTIC_LLM_API_KEY: ${AGENTIC_LLM_API_KEY:-}
+      AGENTIC_LLM_MODEL: ${AGENTIC_LLM_MODEL:-}
+      AGENTIC_LLM_REASONING: ${AGENTIC_LLM_REASONING:-}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+
+  tunnel:
+    <<: *sicuro
+    profiles: [online]
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    mem_limit: 256m
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on:
+      sito: { condition: service_healthy }
+
+volumes:
+  dati:

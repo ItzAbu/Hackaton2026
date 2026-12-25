@@ -40,3 +40,6 @@ guida_configurazione_kimi_e_ccr.md
 .claude/.proven-config-version
 
 *.tsbuildinfo
+
+# Copie del database (docker-compose.yml)
+copie/

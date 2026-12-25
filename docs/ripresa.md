@@ -11,6 +11,7 @@ Aggiornato il 25/12/2026. Qui c'è lo stato; i dettagli sono nei file collegati.
 - Le voci del backlog che si potevano fare senza l'utente sono chiuse (F64-F68): resta ciò che aspetta l'utente o una persona del mestiere.
 - Interruttori del server, spenti: `NETWORK_ENABLED` (idraulico, sistemista), `ENGLISH_GAMES` (giochi interi in inglese).
 - Mai provati: modello vero, sito in HTTPS, telefono, Quest, Safari.
+- Pacchetto per il PC di casa pronto (Docker, tunnel, copie giornaliere): [pc-casa.md](pc-casa.md). Le email non partono: i messaggi arrivano all'amministratore, in Richieste.
 - Il sito è spento.
 
 ## Prossimi passi
@@ -19,7 +20,7 @@ Aggiornato il 25/12/2026. Qui c'è lo stato; i dettagli sono nei file collegati.
 3. "Impara giocando" è fatta (due lezioni di prova): una persona del mestiere le deve rileggere.
 
 ## Aspettano l'utente
-Hosting (consigliato Railway, [deploy.md](deploy.md)); chiave del modello, solo nelle variabili del server; titolare e contatti per l'informativa; autori presenti nella storia del repository e team su Devpost; licenza degli strumenti.
+PC di casa e dominio per il tunnel ([pc-casa.md](pc-casa.md)), o Railway per i giorni della giuria ([deploy.md](deploy.md)); chiave del modello, solo nelle variabili del server; titolare e contatti per l'informativa; autori presenti nella storia del repository e team su Devpost; licenza degli strumenti.
 
 ## Da non fare senza l'utente
 Mettere online il sito o collegare un hosting, inviare su Devpost, raccogliere dati nuovi ([dati.md](dati.md)), spendere per servizi esterni, invitare candidati veri.

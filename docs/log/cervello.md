@@ -326,3 +326,7 @@ File: docs/backlog.md, docs/ripresa.md, docs/riletture.md, docs/todo.md
 ## 2026-12-25 11:47 - cervello
 Ripresa sul PC: controllo ufficiale PASS, prove 7 su 7, elenco ufficiale sopra il 95%; reti di altri concorrenti non aggiunte agli esempi della guida (I11)
 File: docs/backlog.md, docs/ripresa.md
+
+## 2026-12-25 16:31 - cervello
+Pacchetto per il PC di casa: Docker con tunnel, copie giornaliere del database, prova automatica su GitHub. Librerie del server aggiornate (nodemailer 11, effect, deepmerge-ts): nessuna falla nota.
+File: docker-compose.yml, docs/pc-casa.md, server/src/db/backup.ts, tools/prova-docker.sh, server/package.json

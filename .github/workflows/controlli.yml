@@ -59,6 +59,15 @@ jobs:
       - run: npx prisma db push --skip-generate --schema prisma/pg/schema.prisma
       # Le stanze non usano il database: le prova già il lavoro "server"
       - run: npx vitest run --exclude "src/rooms/**"
+  # Il sito come parte sul PC di casa (docs/pc-casa.md), senza il tunnel
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: sh tools/prova-docker.sh
+      - run: docker compose logs --tail 100
+        if: failure()
   web:
     runs-on: ubuntu-latest
     timeout-minutes: 20

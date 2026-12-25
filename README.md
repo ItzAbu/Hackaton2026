@@ -73,7 +73,7 @@ Con il server avviato sulla 3100, scarica [cloudflared](https://github.com/cloud
 cloudflared tunnel --no-autoupdate --url http://localhost:3100
 ```
 
-Stampa un indirizzo `https://...trycloudflare.com`. Funziona solo col PC acceso e cambia a ogni riavvio. Per un indirizzo fisso: `docs/deploy.md` (Railway) o `docs/deploy-netlify.md`.
+Stampa un indirizzo `https://...trycloudflare.com`. Funziona solo col PC acceso e cambia a ogni riavvio. Per un indirizzo fisso: `docs/pc-casa.md` (un PC di casa con Docker), `docs/deploy.md` (Railway) o `docs/deploy-netlify.md`.
 
 ## Comandi utili
 
@@ -126,7 +126,7 @@ web/                    sito: Vite, React, TypeScript, three.js con @react-three
 
 docs/                   contratto API, schema delle stanze, dati, stato dei team, decisioni (log/)
 tools/                  log.mjs (storico delle modifiche), genera_asset.mjs (grafiche)
-Dockerfile, railway.json, netlify.toml   deploy
+Dockerfile, docker-compose.yml, railway.json, netlify.toml   deploy
 ```
 
 ### Come funziona una partita
