@@ -22,7 +22,7 @@
     "bcryptjs": "^3.0.3",
     "dotenv": "^16.4.7",
     "fastify": "^5.12.10",
-    "nodemailer": "^7.0.13",
+    "nodemailer": "^11.2.0",
     "qrcode": "^1.5.4",
     "zod": "^4.6.7"
   },
@@ -34,5 +34,9 @@
     "tsx": "^4.23.16",
     "typescript": "^5.9.0",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "effect": "^3.22.1",
+    "deepmerge-ts": "^8.0.0"
   }
 }
