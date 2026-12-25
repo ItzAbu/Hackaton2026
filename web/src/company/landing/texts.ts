@@ -1,6 +1,6 @@
 // Testi della home, del menu e del piè di pagina, in italiano e in inglese (la lingua si sceglie in ../../lang.ts).
 // Le domande frequenti sono in faq.ts.
-// Fatti usati qui: 2 giochi pronti, 5 stanze, 50 minuti al massimo, demo di 15 minuti al massimo, invito valido 7 giorni e una partita,
+// Fatti usati qui: 2 giochi pronti, 5 stanze, 60 minuti al massimo, demo di 18 minuti al massimo, invito valido 7 giorni e una partita,
 // ogni errore toglie il 10% dei punti di un enigma (di più nelle domande a scelta) e il tempo non conta (server/src/scoring/score.ts).
 import type { Lang } from "../../lang";
 
@@ -40,7 +40,7 @@ const it = {
 
   games: {
     h2: "Due giochi pronti",
-    text: "Cinque stanze ciascuno, sempre più difficili. 50 minuti al massimo.",
+    text: "Cinque stanze ciascuno, sempre più difficili. 60 minuti al massimo.",
     list: [
       ["Sviluppatore", "In un ufficio degli anni '90. Codice da correggere, log da leggere, scelte tecniche. Il linguaggio lo sceglie il candidato.", "Da Stagista a Tech Lead"],
       ["Elettricista", "In un cantiere al buio. Cablaggi, misure col tester, sicurezza. Risolti gli enigmi, la luce torna.", "Da Apprendista a Responsabile tecnico"],
@@ -87,7 +87,7 @@ const it = {
     note: "Risponde un modello di intelligenza artificiale e la domanda va al suo fornitore: non scrivere dati personali.",
   },
 
-  end: { h2: "Gioca le due stanze di prova: 15\u00a0minuti al massimo, senza account." },
+  end: { h2: "Gioca le due stanze di prova: 18\u00a0minuti al massimo, senza account." },
 };
 
 export type HomeTexts = typeof it;
@@ -128,7 +128,7 @@ const en: HomeTexts = {
 
   games: {
     h2: "Two games ready to play",
-    text: "Five rooms each, each harder than the last. 50 minutes at most.",
+    text: "Five rooms each, each harder than the last. 60 minutes at most.",
     list: [
       ["Developer", "In a 1990s office. Code to fix, logs to read, technical calls to make. The candidate picks the programming language.", "From Intern to Tech Lead"],
       ["Electrician", "On a building site in the dark. Wiring, tester readings, safety. Solve the puzzles and the light comes back.", "From Apprentice to Technical Manager"],
@@ -175,7 +175,7 @@ const en: HomeTexts = {
     note: "An AI model answers and your question goes to its provider: do not write personal data.",
   },
 
-  end: { h2: "Play the two trial rooms: 15\u00a0minutes at most, no account needed." },
+  end: { h2: "Play the two trial rooms: 18\u00a0minutes at most, no account needed." },
 };
 
 export const HOME_TEXTS: Record<Lang, HomeTexts> = { it, en };

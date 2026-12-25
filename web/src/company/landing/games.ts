@@ -8,7 +8,7 @@ import sviluppatore from "./rooms/sviluppatore-2.webp";
 export type SiteRoom = { title: string; minutes: number; image?: string };
 export type SiteGame = { role: "sviluppatore" | "elettricista"; title: string; place: string; text: string; rooms: [SiteRoom, SiteRoom] };
 
-/** rooms: le due stanze della demo. Apprendista dura 7 minuti con la parete di montaggio accesa, 6 senza: il totale è un massimo. */
+/** rooms: le due stanze della demo. Per l'elettricista valgono i minuti con gli impianti accesi (senza sono 6 e 8): il totale è un massimo. */
 export const GAMES: SiteGame[] = [
   {
     role: "sviluppatore",
@@ -22,7 +22,7 @@ export const GAMES: SiteGame[] = [
     title: "Elettricista",
     place: "Un cantiere a luci spente",
     text: "Cablaggi, misure col tester e sicurezza. Quando gli enigmi della stanza sono risolti, la luce torna.",
-    rooms: [{ title: "Apprendista", minutes: 7 }, { title: "Aiuto elettricista", minutes: 8, image: elettricista }],
+    rooms: [{ title: "Apprendista", minutes: 8 }, { title: "Aiuto elettricista", minutes: 10, image: elettricista }],
   },
 ];
 

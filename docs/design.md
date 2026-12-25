@@ -79,7 +79,7 @@ Niente comparse allo scorrimento. Con `prefers-reduced-motion` non si muove null
 
 ## Testi
 - Frasi brevi, "tu", verbi concreti. Si dice cosa succede: "Scegli Pro", "Gioca la demo", non "Scopri di più".
-- Si scrive ciò che c'è: due ruoli pronti, cinque stanze, 50 minuti al massimo. I limiti si dicono in pagina.
+- Si scrive ciò che c'è: due ruoli pronti, cinque stanze, 60 minuti al massimo. I limiti si dicono in pagina.
 - Un pulsante dice cosa succede dopo: "Crea l'account azienda", non "Richiedi una demo".
 - Prova a logo coperto: se un titolo va bene anche sul sito di un altro, si riscrive.
 - Italiano e inglese dicono le stesse cose (testi della home in `landing/texts.ts`). Gioco e aree con accesso sono solo in

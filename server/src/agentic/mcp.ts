@@ -8,6 +8,8 @@ import { roomView } from "../routes/company-games.js";
 import { skillEn, titleEn } from "./english.js";
 
 const VERSIONS = ["2025-06-18", "2025-03-26"];
+/** Tempo massimo di un gioco intero: cambia con NETWORK_ENABLED */
+export const gameMinutes = (gameId: string) => Math.ceil(roleRoomIds(gameId).reduce((n, r) => n + getRoom(r)!.timeLimitSec, 0) / 60);
 const availableRoles = () => Object.keys(ROLES).filter(isRoleId);
 /** Titoli inglesi accanto agli id: il modello legge annunci in altre lingue */
 const ROLE_PARAMETER = {
@@ -135,7 +137,7 @@ function listRoles() {
     usesLanguages: ROLES[id].usesLanguages,
     rooms: roleRoomIds(id).length,
     // Le due stanze fisse di POST /api/demo
-    practiceMinutes: Math.ceil(roleRoomIds(`demo-${id}`).reduce((n, r) => n + getRoom(r)!.timeLimitSec, 0) / 60),
+    practiceMinutes: gameMinutes(`demo-${id}`),
   })));
 }
 

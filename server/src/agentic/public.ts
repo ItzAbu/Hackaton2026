@@ -2,10 +2,14 @@
 // CORS "*" (anche preflight) lo mette il delegator in app.ts.
 import type { FastifyPluginAsync, FastifyReply } from "fastify";
 import { config } from "../config.js";
+import { gameMinutes } from "./mcp.js";
 
 export const PUBLIC_AGENTIC_PATHS = ["/agent-manifest.json", "/links.json", "/agents/skillescape_guide.network.json"];
 
 const origin = () => config.webUrl.replace(/\/+$/, "");
+
+/** Il più lungo dei due giochi pronti (prefix "") o delle loro demo ("demo-") */
+const longest = (prefix: string) => Math.max(gameMinutes(`${prefix}sviluppatore`), gameMinutes(`${prefix}elettricista`));
 
 const NETWORK = "skillescape_guide";
 const SAMPLE_QUERIES = [
@@ -25,7 +29,7 @@ How an assessment works: a company invites a candidate with a personal link; the
 The score only supports the hiring decision: a person always makes the decision.
 
 Facts:
-- Ready-made games: two, developer and electrician, five rooms each, 50 minutes at most. The games and the company area are in Italian for now.
+- Ready-made games: two, developer and electrician, five rooms each, ${longest("")} minutes at most. The games and the company area are in Italian for now.
 - Own rooms: in the company area a company can build a game from the rooms it chooses, and write its own rooms for other jobs, starting from an empty room or from a ready-made template (for example shop, warehouse, office desk, customer support).
 - Inviting: it needs a company account. The person signs up and requests access for the company; the platform operator checks the request. Then, on the Candidati (Candidates) page of the company area, the company enters a name and email, gets the link and sends it to the candidate.
 - The invite link lasts 7 days and works for one game. The candidate needs no account, only a browser on a computer, phone or tablet. VR on Meta Quest 3 is being tested.
@@ -41,7 +45,7 @@ Facts:
 - Team: the company owner can invite colleagues as recruiter (invites candidates, records decisions) or read-only (sees the results, changes nothing). Only the owner manages the team and the plan and deletes candidates.
 - Prices: nothing to pay today, company accounts are on trial. From 30 April 2027 companies need a yearly subscription: Starter 490 euros (50 candidates a month, 3 games), Pro 1490 euros (250 candidates a month, 8 games), Enterprise 3990 euros (no limits). Candidates never pay.
 - Data: game data is deleted automatically 180 days after the end of the game. The candidate can ask for it to be deleted sooner. No webcam, microphone or screen recording.
-- Demo: two fixed practice rooms for each game at ${origin()}/demo, 14 minutes at most, no account. No company assesses it and its data is deleted after a day. At the end, only in the demo, the player sees the score and part of the report a company would get. Direct links: ${origin()}/demo?gioco=elettricista and ${origin()}/demo?gioco=sviluppatore.
+- Demo: two fixed practice rooms for each game at ${origin()}/demo, ${longest("demo-")} minutes at most, no account. No company assesses it and its data is deleted after a day. At the end, only in the demo, the player sees the score and part of the report a company would get. Direct links: ${origin()}/demo?gioco=elettricista and ${origin()}/demo?gioco=sviluppatore.
 - Learn by playing (Impara giocando), at ${origin()}/impara: two trial lessons with explained mistakes, no account, no score and no time limit: wiring a light (/impara/luce) and building a small network (/impara/rete). The exercises are different from those of the assessments. A professional has not reviewed them yet, they give no certificate, and progress stays in the browser.
 - The games measure only the skills listed for each room. They do not measure experience, licences and certificates, spoken languages, teamwork or manual work on a real site.
 

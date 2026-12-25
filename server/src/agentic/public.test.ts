@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../app.js";
 import { config } from "../config.js";
+import { gameMinutes } from "./mcp.js";
 import { PUBLIC_AGENTIC_PATHS } from "./public.js";
 
 const original = { ...config.agentic };
@@ -108,6 +109,17 @@ describe("file pubblici", () => {
     const lessons = [...guide.instructions.matchAll(/\/impara\/(\w+)/g)].map((m) => m[1]);
     expect(lessons).toEqual(["luce", "rete"]);
     for (const id of lessons) expect(existsSync(new URL(`../../../web/src/learn/lessons/${id}.ts`, import.meta.url))).toBe(true);
+  });
+
+  it("tempi detti dal sito e dalla guida: mai meno di quelli delle stanze, anche con gli impianti accesi", async () => {
+    const read = (file: string) => readFileSync(new URL(`../../../web/src/company/landing/${file}`, import.meta.url), "utf8");
+    const [guide] = (await get("/agents/skillescape_guide.network.json")).tools;
+    const full = Math.max(gameMinutes("sviluppatore"), gameMinutes("elettricista"));
+    const demo = Math.max(gameMinutes("demo-sviluppatore"), gameMinutes("demo-elettricista"));
+    expect(guide.instructions).toContain(`five rooms each, ${full} minutes at most`);
+    expect(guide.instructions).toContain(`${demo} minutes at most, no account`);
+    expect(Number(read("faq.ts").match(/(\d+) minutes at most/)![1])).toBeGreaterThanOrEqual(full);
+    expect(Number(read("texts.ts").match(/trial rooms: (\d+)/)![1])).toBeGreaterThanOrEqual(demo);
   });
 
   it("links.json con e senza la rete collegata", async () => {
