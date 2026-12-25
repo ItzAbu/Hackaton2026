@@ -292,7 +292,11 @@ button.pz-line:disabled, button.pz-gap:disabled { opacity: 1; }
   .pz-root .pz-docs .pz-option input { top: 3px; }
   .pz-use:has(> .pz-match) { gap: 0; }
   .pz-match-row { padding: 1px 0; }
-  .pz-root .pz-ledger-head, .pz-root .pz-ledger .pz-match-row { grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1.2fr); }
+  .pz-root .pz-ledger-head, .pz-root .pz-ledger .pz-match-row { grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1fr); }
+  /* le righe si vedono tutte: il conto resta per i lettori di schermo */
+  .pz-ledger + p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .pz-long .pz-body:has(.pz-seq) { grid-template-columns: minmax(0, 3fr) minmax(0, 4fr); }
+  .pz-ed-bar { flex-wrap: nowrap; }
   .pz-root .pz-ledger .pz-match-row { padding: 0; }
   .pz-root .pz-ledger-head span { padding: 0 6px; line-height: 1.25; }
   .pz-root .pz-ledger .pz-left { padding: 1px 6px; font-size: .9375rem; }
