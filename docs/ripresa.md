@@ -6,8 +6,9 @@ Aggiornato il 25/12/2026. Qui c'è lo stato; i dettagli sono nei file collegati.
 - Tutto il lavoro è su `main`. Funzioni previste per la gara finite; restano la consegna e una parte facoltativa ("qualsiasi mestiere", si decide il 4 gennaio).
 - Dopo un `git pull` dal 24/12 in poi: `npm ci` in `server/` e `web/`, poi in `server/` `npx prisma generate` e `npx prisma db push` (tabelle nuove).
 - Notte del 25/12 in cloud: decisione, richieste, registro, tempo in più, posizioni, team, report della demo, "Impara giocando", Project manager e giochi in inglese (gli ultimi due spenti). Elenco in [backlog.md](backlog.md), F54-F63; punti da far controllare in [riletture.md](riletture.md).
-- Controlli del 25/12 sul codice del commit f85d2c3: server su SQLite (2392 test), web (994), tipi, lint e build ok, prova nel browser 7 su 7, solo in locale con un modello finto. A ogni push GitHub ripete i test, anche su Postgres.
-- Il controllo ufficiale della gara (`check_site.mjs`) era PASS il 23/12: va rilanciato prima della consegna, nel cloud lo script non c'è.
+- Controlli del 25/12 (mattina, sul PC): web 995 test, server 2393 su SQLite (due erano andati oltre i 5 secondi col PC sotto carico, da soli passano), tipi, lint e build ok, prova nel browser 7 su 7, solo in locale con un modello finto. A ogni push GitHub ripete i test, anche su Postgres.
+- Il controllo ufficiale della gara (`check_site.mjs`, versione del 24/12) è PASS il 25/12 da `/guida`, dall'URL della rete e dalla home, in locale. Va rilanciato sul sito pubblico prima della consegna; nel cloud lo script non c'è.
+- Le voci del backlog che si potevano fare senza l'utente sono chiuse (F64-F68): resta ciò che aspetta l'utente o una persona del mestiere.
 - Interruttori del server, spenti: `NETWORK_ENABLED` (idraulico, sistemista), `ENGLISH_GAMES` (giochi interi in inglese).
 - Mai provati: modello vero, sito in HTTPS, telefono, Quest, Safari.
 - Il sito è spento.

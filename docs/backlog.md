@@ -1,6 +1,6 @@
 # Backlog
 
-Aggiornato il 25/12/2026 dopo la notte di lavoro in cloud (fino al commit f85d2c3). Controlli completi in [ripresa.md](ripresa.md).
+Aggiornato il 25/12/2026 (mattina). Controlli completi in [ripresa.md](ripresa.md).
 
 È la sola lista di che cosa manca. P0 base o sicurezza, P1 valore per l'azienda o per la gara, P2 parti mancanti, P3 più avanti. Valore e difficoltà: A alto, M medio, B basso.
 
@@ -13,11 +13,6 @@ Percorsi: `company/`, `game/`, `candidate/`, `guide/` = web/src/; `server/` = se
 | ID | P | Val | Diff | Voce e prova che è aperta | Accettazione |
 | --- | --- | --- | --- | --- | --- |
 | G10 | P3 | B | B | docs/dati.md:68 dice ancora "da confermare" per i dati del sito, già usati dal codice | l'utente conferma, il cervello toglie la nota |
-| T04 | P3 | B | B | Cinque enigmi scorrono ancora di poco sul telefono in orizzontale: `co-3-03`, `sd-03`, `as-4-02`, `as-4-04`, `pm-4-04` | niente scorrimento a 740x360 |
-| T05 | P3 | B | B | "Chiedi la cancellazione dei dati" dal link compare a prova conclusa o invito scaduto, non nelle istruzioni prima di iniziare; dall'area utente c'è sempre | pulsante anche nelle istruzioni |
-| T06 | P3 | B | B | Impara: ricaricando si perdono i cavi dell'esercizio in corso; a 360 px lo schema scorre di lato | esercizio ripreso |
-| T07 | P2 | B | B | Tempi scritti da correggere prima di accendere `NETWORK_ENABLED=1`: demo Elettricista 18 minuti contro 14-15 dichiarati, giochi interi 58-60 contro "50 al massimo" | testi e server dicono gli stessi minuti |
-| I11 | P3 | B | B | Più reti di esempio nella guida: i siti non si raggiungono dal cloud. Da un PC: `cd web && ELENCO=1 npx vitest run src/agentic/elenco.test.ts` | ogni rete proposta risponde |
 
 ## BLOCCATE: serve l'utente o una persona esterna
 
@@ -116,6 +111,11 @@ I numeri di riga valgono per il giorno in cui la voce è stata chiusa: possono e
 | F61 | Giochi completi in inglese, spenti con ENGLISH_GAMES (A21) | git b757a81, server/rooms/en.test.ts |
 | F62 | Controllo automatico a ogni push, anche su Postgres (T01, T02) | .github/workflows/controlli.yml |
 | F63 | Pannelli compatti sui telefoni bassi, pacchi nella stanza dei resi (T03) | git 75a597a |
+| F64 | Nessun enigma scorre più sul telefono in orizzontale: 318 su 318 a 740x360, a risposte scelte anche i registri (T04) | web/src/game/puzzles/puzzles.css |
+| F65 | "Chiedi la cancellazione dei dati" anche nelle istruzioni prima di iniziare (T05) | candidate/IntroScreen.test.tsx |
+| F66 | Impara: ricaricando la pagina si riprende l'esercizio aperto (T06). Lo schema a 360 px scorre ancora di lato, per scelta: i morsetti restano grandi abbastanza per un dito | web/src/learn/progress.ts, pages.test.tsx |
+| F67 | Minuti uguali tra testi e stanze anche con gli impianti accesi: gioco 60 al massimo, demo 18 (T07) | server/agentic/public.test.ts |
+| F68 | Reti di esempio (I11): elenco ufficiale riprovato il 25/12, sopra il 95%, e l'esempio della guida risponde. Altri siti in gara non si aggiungono: possono spegnersi durante la giuria | web/src/agentic/elenco.test.ts |
 
 ## Regole delle ondate
 

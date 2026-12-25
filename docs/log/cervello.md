@@ -322,3 +322,7 @@ File: .github/workflows/controlli.yml
 ## 2026-12-25 09:34 - cervello
 Backlog, ripresa e todo allineati alla notte del 25/12; nuovo elenco dei punti da far rileggere
 File: docs/backlog.md, docs/ripresa.md, docs/riletture.md, docs/todo.md
+
+## 2026-12-25 11:47 - cervello
+Ripresa sul PC: controllo ufficiale PASS, prove 7 su 7, elenco ufficiale sopra il 95%; reti di altri concorrenti non aggiunte agli esempi della guida (I11)
+File: docs/backlog.md, docs/ripresa.md

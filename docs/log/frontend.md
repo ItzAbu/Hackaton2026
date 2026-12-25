@@ -479,3 +479,7 @@ File: web/src/game/engine/ufficio/props.tsx, web/src/game/puzzles/puzzles.css
 ## 2026-12-25 00:05 - fe-ui
 Guida, roadmap e demo aggiornate alle novità; link per l'annuncio; bozze di Cookie e Termini
 File: server/src/agentic/public.ts, web/src/company/publicTexts.ts, web/src/company/LegalPage.tsx, web/src/company/legalTexts.ts
+
+## 2026-12-25 11:47 - cervello
+Telefono in orizzontale: nessun enigma scorre più a 740x360 (T04); cancellazione dei dati chiedibile dalle istruzioni (T05); Impara riprende l'esercizio aperto dopo una ricarica (T06)
+File: web/src/game/puzzles/puzzles.css, web/src/candidate/IntroScreen.tsx, web/src/learn/progress.ts, web/src/learn/ExerciseStep.tsx

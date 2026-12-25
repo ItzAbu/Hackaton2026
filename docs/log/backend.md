@@ -539,3 +539,7 @@ File: web/src/company/PositionsPage.tsx, web/src/company/TeamPage.tsx, web/src/c
 ## 2026-12-25 09:31 - cervello, revisore
 Revisione del server: cancellazione dei dati sempre possibile (invito scaduto, azienda chiusa), richieste viste dall'amministratore, tempo mediano solo da 5 tempi, 404 per candidati di altri, niente 500 con cancellazioni insieme
 File: server/src/routes/play.ts, server/src/routes/candidates.ts, server/src/admin/candidates.ts, web/src/company/admin/CandidatesPage.tsx, web/src/candidate/CandidateFlow.tsx
+
+## 2026-12-25 11:47 - cervello
+Minuti detti dal sito e dalla guida uguali a quelli delle stanze anche con NETWORK_ENABLED=1: 60 il gioco, 18 la demo (T07)
+File: server/src/agentic/public.ts, server/src/agentic/mcp.ts, web/src/company/landing/texts.ts
