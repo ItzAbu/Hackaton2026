@@ -13,6 +13,7 @@ import { VerifyPage } from "./VerifyPage";
 import { ReviewPage } from "./ReviewPage";
 import { AccountPage } from "./AccountPage";
 import { CompanyPage } from "./CompanyPage";
+import { TeamInvitePage } from "./TeamInvitePage";
 
 
 // Azienda e recensione si aprono da Account: i loro indirizzi restano validi
@@ -108,6 +109,7 @@ function Protected({ path, children }: { path: string; children: (account: Accou
 export function CandidateApp({ path }: { path: string }) {
   if (path === "/candidate/register") return <AuthPage mode="register" />;
   if (path === "/candidate/verify") return <VerifyPage />;
+  if (path === "/candidate/team") return <TeamInvitePage />;
   if (path === "/candidate") return <Protected path={path}>{(a) => <InboxPage account={a} />}</Protected>;
   if (path === "/candidate/company") return <Protected path={path}>{() => <CompanyPage />}</Protected>;
   if (path === "/candidate/review") return <Protected path={path}>{() => <ReviewPage />}</Protected>;

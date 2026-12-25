@@ -1,4 +1,5 @@
 import { roleName } from "./format";
+import { neededFor, needsTeam, type Access } from "./team";
 
 export interface NavItem {
   to: string;
@@ -19,6 +20,7 @@ export const NAV: NavSection[] = [
   {
     to: "/company/candidates", label: "Candidati", tabs: [
       { to: "/company/candidates", label: "Elenco" },
+      { to: "/company/positions", label: "Posizioni", title: "Posizioni aperte" },
       { to: "/company/compare", label: "Confronto", title: "Confronta candidati" },
       { to: "/company/reports", label: "Report" },
     ],
@@ -34,6 +36,7 @@ export const NAV: NavSection[] = [
   {
     to: "/company/settings", label: "Impostazioni", tabs: [
       { to: "/company/settings", label: "Dati e piano" },
+      { to: "/company/team", label: "Team" },
       { to: "/company/privacy", label: "Privacy e dati" },
     ],
   },
@@ -54,6 +57,13 @@ const INNER: { path: RegExp; tab: string; title: string; crumb?: string }[] = [
   { path: /^\/company\/rooms\/new$/, tab: "/company/rooms", title: "Crea stanza", crumb: "Crea stanza" },
   { path: /^\/company\/rooms\/[^/]+\/edit$/, tab: "/company/rooms", title: "Modifica stanza", crumb: "Modifica" },
 ];
+
+/** Schede che chi è collegato può aprire, tra quelle che il server ha. */
+export const visibleTabs = (tabs: NavItem[], access: Access): NavItem[] =>
+  tabs.filter(({ to }) => {
+    const need = neededFor(to);
+    return (!need || access[need]) && (!needsTeam(to) || access.hasTeam);
+  });
 
 interface PathInfo {
   title: string;

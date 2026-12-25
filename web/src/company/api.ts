@@ -17,9 +17,13 @@ import type {
   Game,
   OurAi,
   PlanView,
+  Position,
   Report,
   RoleId,
   ShownStatus,
+  TeamInvite,
+  TeamMember,
+  TeamRole,
 } from "./types";
 
 const TOKEN_KEY = "companyToken";
@@ -28,15 +32,19 @@ export const getToken = (): string | null => localStorage.getItem(TOKEN_KEY);
 export const setToken = (t: string): void => localStorage.setItem(TOKEN_KEY, t);
 export const clearToken = (): void => localStorage.removeItem(TOKEN_KEY);
 
-/** Id dell'azienda collegata, letto dal token (solo per non mescolare le bozze: i permessi li controlla il server). */
-export function companyId(): string | null {
+/** Contenuto del token, solo per ciò che si mostra: i permessi li controlla il server. */
+function tokenBody(): { sub?: string; member?: string } {
   try {
     const part = getToken()!.split(".")[1]!.replace(/-/g, "+").replace(/_/g, "/");
-    return (JSON.parse(atob(part)) as { sub?: string }).sub ?? null;
+    return JSON.parse(atob(part)) as { sub?: string; member?: string };
   } catch {
-    return null;
+    return {};
   }
 }
+/** Id dell'azienda collegata, per non mescolare le bozze. */
+export const companyId = (): string | null => tokenBody().sub ?? null;
+/** Collegato come membro del team: il ruolo lo dice il server. Il titolare non ha questo campo. */
+export const isMemberToken = (): boolean => tokenBody().member !== undefined;
 
 export class ApiError extends Error {
   status: number;
@@ -56,6 +64,9 @@ let onUnauthorized: () => void = () => {};
 export function setUnauthorizedHandler(fn: () => void): void {
   onUnauthorized = fn;
 }
+
+/** Il server ha rifiutato un'azione per il ruolo: può essere cambiato, Shell lo rilegge. */
+export const FORBIDDEN_EVENT = "company-forbidden";
 
 async function request<T>(method: string, path: string, body?: unknown, auth = true, extra: { headers?: Record<string, string>; signal?: AbortSignal } = {}): Promise<T> {
   const headers: Record<string, string> = { ...extra.headers };
@@ -87,6 +98,7 @@ async function request<T>(method: string, path: string, body?: unknown, auth = t
       clearToken();
       onUnauthorized();
     }
+    if (auth && d.error === "forbidden" && path !== "/auth/me") window.dispatchEvent(new Event(FORBIDDEN_EVENT));
     throw new ApiError(res.status, d.error ?? "error", d.message ?? `Errore ${res.status}`, d.problems);
   }
   return data as T;
@@ -130,7 +142,8 @@ export const api = {
     request<{ review: CompanyReview }>("PUT", "/company/review", { rating, comment }),
   register: (company: string, email: string, password: string) =>
     request<AuthResponse>("POST", "/auth/register", { company, email, password }, false),
-  me: () => request<{ company: Company }>("GET", "/auth/me"),
+  /** `member` manca nei server senza team. */
+  me: () => request<{ company: Company; member?: { email: string; role: TeamRole } }>("GET", "/auth/me"),
   updateName: (name: string) => request<{ company: Company }>("PATCH", "/auth/me", { name }),
   changePassword: (currentPassword: string, newPassword: string) =>
     request<Tokens>("POST", "/auth/password", { currentPassword, newPassword }),
@@ -142,8 +155,22 @@ export const api = {
     request<{ choices: { finish_reason?: string; message: { content: string } }[] }>("POST", "/company/ai/chat/completions", body, true, { headers: { "X-Creation-Id": creationId }, signal }),
   requestPlan: (plan: PlanView["plan"]) => request<PlanView>("POST", "/company/plan/request", { plan }),
   /** `groupSize`: inviti ancora da creare nel gruppo; se non ci stanno tutti il server non ne crea nessuno. */
-  createCandidate: (name: string, email: string, role: string = "sviluppatore", customGameId?: string, groupSize?: number, extraTimePct?: ExtraTime) =>
-    request<CreatedCandidate>("POST", "/candidates", { name, email, role, customGameId, groupSize, extraTimePct: extraTimePct || undefined }),
+  createCandidate: ({ extraTimePct, ...c }: { name: string; email: string; role: string; customGameId?: string; positionId?: string; groupSize?: number; extraTimePct?: ExtraTime }) =>
+    request<CreatedCandidate>("POST", "/candidates", { ...c, extraTimePct: extraTimePct || undefined }),
+  positions: () => request<{ positions: Position[] }>("GET", "/company/positions"),
+  createPosition: (p: { title: string; role: string; customGameId?: string; closesAt: string | null }) =>
+    request<{ position: Position }>("POST", "/company/positions", p),
+  /** Il gioco non si cambia: i candidati devono fare la stessa prova. */
+  updatePosition: (id: string, p: Partial<Pick<Position, "title" | "closesAt" | "status">>) =>
+    request<{ position: Position }>("PATCH", `/company/positions/${encodeURIComponent(id)}`, p),
+  deletePosition: (id: string) => request<void>("DELETE", `/company/positions/${encodeURIComponent(id)}`),
+  members: () => request<{ members: TeamMember[] }>("GET", "/company/members"),
+  inviteMember: (email: string, role: TeamMember["role"]) => request<TeamInvite>("POST", "/company/members", { email, role }),
+  /** Link nuovo: quello vecchio smette di funzionare. */
+  renewMember: (id: string) => request<TeamInvite>("POST", `/company/members/${encodeURIComponent(id)}/renew`),
+  setMemberRole: (id: string, role: TeamMember["role"]) =>
+    request<{ member: TeamMember }>("PATCH", `/company/members/${encodeURIComponent(id)}`, { role }),
+  removeMember: (id: string) => request<void>("DELETE", `/company/members/${encodeURIComponent(id)}`),
   listCandidates: () => request<{ candidates: CandidateListItem[] }>("GET", "/candidates"),
   getCandidate: (id: string) =>
     request<CandidateDetail>("GET", `/candidates/${encodeURIComponent(id)}`),

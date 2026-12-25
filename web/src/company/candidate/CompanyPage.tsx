@@ -3,6 +3,7 @@ import { Loader } from "../ui";
 import { Link } from "../router";
 import { ApiError, candidateApi, type CompanyInfo, type CompanyRequest } from "./api";
 import { OpenCompanyButton } from "./OpenCompanyButton";
+import { TeamCard } from "./TeamCard";
 import { usePageTitle } from "./title";
 
 export const COMPANY_CLOSED =
@@ -23,7 +24,6 @@ function isValidUrl(v: string): boolean {
 
 function submitError(err: unknown): string {
   if (err instanceof ApiError) {
-    if (err.status === 409) return "Hai già una richiesta in attesa oppure un'azienda collegata.";
     if (err.status === 429) return "Hai inviato troppe richieste oggi: riprova domani.";
     if (err.status === 400) return err.message || "Controlla i dati inseriti.";
     return err.message;
@@ -138,14 +138,14 @@ export function CompanyPage() {
   }
   if (!info) return <Loader />;
 
-  const { request, company } = info;
+  const { request, company, team } = info;
   const approved = !!company || request?.status === "approved";
 
   return (
     <div className="cp-stack">
       <div>
         <h1 className="cp-h1">La tua azienda</h1>
-        {!company?.closed && <p className="cp-lead">Usa lo stesso account per invitare candidati e vedere i loro risultati.</p>}
+        {!company?.closed && !team && <p className="cp-lead">Usa lo stesso account per invitare candidati e vedere i loro risultati.</p>}
         <p><Link to="/candidate/account" className="cp-back">Torna all'account</Link></p>
       </div>
 
@@ -164,7 +164,9 @@ export function CompanyPage() {
         </section>
       )}
 
-      {!approved && request?.status === "pending" && (
+      {team && <TeamCard team={team} onLeft={load} />}
+
+      {!approved && !team && request?.status === "pending" && (
         <section className="cp-card cp-stack" aria-labelledby="cp-co-h">
           <h2 id="cp-co-h" className="cp-h2">In attesa di approvazione</h2>
           <p className="cp-muted">
@@ -174,7 +176,7 @@ export function CompanyPage() {
         </section>
       )}
 
-      {!approved && request?.status === "rejected" && (
+      {!approved && !team && request?.status === "rejected" && (
         <section className="cp-card cp-stack" aria-labelledby="cp-co-h">
           <h2 id="cp-co-h" className="cp-h2">Richiesta non approvata</h2>
           <p className="cp-muted">
@@ -194,7 +196,7 @@ export function CompanyPage() {
         </section>
       )}
 
-      {!approved && (!request || (request.status === "rejected" && resubmit)) && (
+      {!approved && !team && (!request || (request.status === "rejected" && resubmit)) && (
         <section className="cp-card cp-stack" aria-labelledby="cp-form-h">
           <h2 id="cp-form-h" className="cp-h2">Chiedi l'accesso per la tua azienda</h2>
           <p className="cp-muted">

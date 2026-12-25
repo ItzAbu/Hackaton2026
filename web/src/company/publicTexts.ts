@@ -6,13 +6,17 @@ import type { Lang } from "../lang";
 type Row = [string, string, string];
 
 const it = {
-  pages: { privacy: "Privacy e dati", help: "Aiuto", roadmap: "Roadmap", demo: "Prova un gioco", notFound: "Pagina non trovata" },
+  pages: { privacy: "Privacy e dati", help: "Aiuto", roadmap: "Roadmap", demo: "Prova un gioco", cookie: "Cookie", terms: "Termini di servizio", notFound: "Pagina non trovata" },
   backHome: "Torna alla home",
 
   demo: {
     intro:
       "Scegli un gioco e provalo come lo vedrebbe un candidato: due stanze di prova, con enigmi diversi da quelli " +
       "delle selezioni. La partita di prova non conta per nessuna selezione, e i suoi dati si cancellano dopo un giorno.",
+    /** Accanto al gioco scelto con /demo?gioco=, il link messo negli annunci */
+    safe: "Enigmi diversi dalla prova vera, nessuno ti valuta.",
+    others: "Altri giochi",
+    trial: { title: "Sistemista di rete", text: "Costruisci una rete da zero: colleghi gli apparati, li configuri e provi con il ping. Gioco in prova." },
     /** Solo in inglese: i giochi completi non sono tradotti */
     language: "",
     games: null as null | Record<"sviluppatore" | "elettricista", { title: string; place: string; text: string; rooms: [string, string] }>,
@@ -34,7 +38,20 @@ const it = {
     intro: "Cosa c'è oggi e le prossime tappe, con la data prevista. Il segno giallo indica la prossima.",
     next: "Prossima tappa",
     phases: [
-      { label: "Già disponibile", items: ["Due giochi, Sviluppatore ed Elettricista, con cinque stanze 3D ciascuno", "Si gioca da computer e da telefono", "VR sul Meta Quest 3, in prova"] },
+      { label: "Già disponibile", items: [
+        "Due giochi, Sviluppatore ed Elettricista, con cinque stanze 3D ciascuno",
+        "Si gioca da computer e da telefono, anche senza 3D",
+        "VR sul Meta Quest 3, in prova",
+        "Demo di due stanze senza account: alla fine vedi che cosa leggerebbe l'azienda",
+        "Impara giocando: due lezioni di prova, una sulla luce e una sulla rete",
+        "La guida prepara un piano di stanze da un annuncio di lavoro",
+        "Giochi composti dall'azienda, anche con stanze scritte da lei",
+        "Tempo in più per chi lo chiede: 25% o 50%",
+        "La decisione la registra una persona, con il motivo",
+        "Il candidato chiede con un pulsante la revisione o la cancellazione dei dati",
+        "L'azienda vede chi ha aperto i dati di un candidato",
+        "Posizioni aperte e team dell'azienda con ruoli diversi",
+      ] },
       { label: "15 marzo 2027", items: ["La prima versione completa del sito è pronta"] },
       { label: "30 aprile 2027", items: ["SkillEscape apre alle aziende", "Partono i piani in abbonamento"] },
       { label: "1 settembre 2027", items: ["Le prime aziende lo provano in un progetto pilota"] },
@@ -195,13 +212,16 @@ const it = {
 };
 
 const en: typeof it = {
-  pages: { privacy: "Privacy and data", help: "Help", roadmap: "Roadmap", demo: "Try a game", notFound: "Page not found" },
+  pages: { privacy: "Privacy and data", help: "Help", roadmap: "Roadmap", demo: "Try a game", cookie: "Cookies", terms: "Terms of service", notFound: "Page not found" },
   backHome: "Back to the home page",
 
   demo: {
     intro:
       "Pick a game and play it the way a candidate would: two practice rooms, with puzzles that are not used in " +
       "real selections. Your practice run doesn't count towards any selection, and its data is deleted after a day.",
+    safe: "The puzzles are different from the real test, and nobody assesses you.",
+    others: "Other games",
+    trial: { title: "Network technician", text: "Build a network from scratch: connect the devices, configure them and test with ping. This game is still on trial." },
     language: "You play the demo in English. Full games are in Italian for now.",
     games: {
       sviluppatore: {
@@ -235,7 +255,20 @@ const en: typeof it = {
     intro: "What exists today and what comes next, with planned dates. The yellow mark shows the next step.",
     next: "Next up",
     phases: [
-      { label: "Available now", items: ["Two games, Developer and Electrician, with five 3D rooms each", "Playable on computers and phones", "VR on Meta Quest 3, being tested"] },
+      { label: "Available now", items: [
+        "Two games, Developer and Electrician, with five 3D rooms each",
+        "Playable on computers and phones, also without 3D",
+        "VR on Meta Quest 3, being tested",
+        "A two-room demo with no account: at the end you see what a company would read",
+        "Learn by playing: two trial lessons, one on wiring a light and one on networks",
+        "The guide turns a job ad into a plan of rooms",
+        "Games put together by the company, including rooms it writes itself",
+        "Extra time for those who ask for it: 25% or 50%",
+        "A person records the decision, with the reason",
+        "Candidates ask for a review or for their data to be deleted with a button",
+        "The company sees who has opened a candidate's data",
+        "Open positions and a company team with different roles",
+      ] },
       { label: "15 March 2027", items: ["The first complete version of the site is ready"] },
       { label: "30 April 2027", items: ["SkillEscape opens to companies", "Subscription plans start"] },
       { label: "1 September 2027", items: ["The first companies try it in a pilot project"] },

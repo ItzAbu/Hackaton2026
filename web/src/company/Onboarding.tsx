@@ -1,13 +1,16 @@
 import { useState } from "react";
 import { getFlag, setFlag } from "./localstore";
 import { Link } from "./router";
+import { useAccess } from "./team";
 import type { CandidateListItem } from "./types";
 import { Progress } from "./ui";
 
 // Card "Primi passi": calcolata dai dati; l'utente può chiuderla e la chiusura resta nel browser.
 export function Onboarding({ rows }: { rows: CandidateListItem[] }) {
   const [closed, setClosed] = useState(() => getFlag("dismissed"));
-  if (closed) return null;
+  // i primi passi cominciano da un invito
+  const { edit } = useAccess();
+  if (closed || !edit) return null;
 
   const steps: { label: string; done: boolean; to: string }[] = [
     { label: "Crea il primo candidato", done: rows.length > 0, to: "/company/candidates" },

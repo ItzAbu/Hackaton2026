@@ -483,7 +483,13 @@ p.co-banner { display: block; }
 /* Richieste del candidato e decisione */
 .co-asks { display: block; width: fit-content; max-width: 100%; margin-top: 4px; padding: 1px 8px; border-left: 4px solid var(--se-err); background: var(--se-plate); white-space: normal; font-size: .9375rem; font-weight: 600; }
 .co-request { flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+.co-request > .co-badge { margin-left: 8px; }
 .co-saved { margin-bottom: 14px; font-weight: 600; }
+/* Ruoli del team: una scelta per riga, con la spiegazione sotto */
+.co-choices-text { flex-direction: column; gap: 8px; }
+.co-choices-text .co-choice { align-items: flex-start; padding: 8px 0; }
+.co-choices-text input { flex: none; margin-top: 4px; }
+.co-list-row > .co-form { flex: 1 1 100%; padding: 8px 0; }
 .co-reason { white-space: pre-wrap; max-width: 80ch; }
 .co-bulk summary { min-height: 44px; padding: 10px 0; font-weight: 600; }
 .co-bulk progress { width: 100%; }

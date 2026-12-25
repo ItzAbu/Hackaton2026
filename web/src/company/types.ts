@@ -22,6 +22,39 @@ export interface AccessEntry {
   at: string;
 }
 
+/** Ruolo nel team dell'azienda. */
+export type TeamRole = "owner" | "recruiter" | "viewer";
+/** GET /company/members: colleghi e inviti in attesa, senza il titolare. */
+export interface TeamMember {
+  id: string;
+  email: string;
+  role: Exclude<TeamRole, "owner">;
+  status: "invited" | "active";
+  invitedAt: string;
+  joinedAt: string | null;
+  inviteExpiresAt: string | null;
+}
+/** Invito appena creato o rinnovato: il link si vede solo in questa risposta. */
+export interface TeamInvite {
+  member: TeamMember;
+  inviteUrl: string;
+  emailSent: boolean;
+}
+
+/** Posizione aperta: candidati della stessa selezione, tutti con lo stesso gioco. closesAt è un giorno, "2027-01-31". */
+export interface Position {
+  id: string;
+  title: string;
+  role: RoleId;
+  customGameId: string | null;
+  customGameName: string | null;
+  closesAt: string | null;
+  status: "open" | "closed";
+  createdAt: string;
+  counts: { invited: number; completed: number };
+}
+export type PositionRef = Pick<Position, "id" | "title">;
+
 export interface Company {
   id: string;
   name: string;
@@ -85,6 +118,8 @@ export interface CandidateListItem {
   decision?: DecisionOutcome | null;
   requests?: CandidateRequest[];
   extraTimePct?: ExtraTime;
+  /** Assente se il server non ha le posizioni. */
+  position?: PositionRef | null;
 }
 
 export type RoomStatus = "locked" | "available" | "playing" | "solved" | "timeout";
@@ -182,6 +217,7 @@ export interface CandidateDetail {
     decision?: Decision | null;
     requests?: CandidateRequest[];
     extraTimePct?: ExtraTime;
+    position?: PositionRef | null;
   };
   session: SessionInfo | null;
   score: { total: number; max: number; bySkill: SkillScore[] } | null;
@@ -300,5 +336,7 @@ export interface Report {
   avgScore: number | null;
   bySkill: { skill: string; avg: number | null }[];
   byRoom: ReportRoom[];
+  /** Solo prove concluse. Con meno di 5 che hanno aperto la stanza, solved e medianSec sono null. Assente se il server è precedente. */
+  rooms?: { roomId: string; level: number; title: string; opened: number; solved: number | null; medianSec: number | null }[];
   rows: ReportRow[];
 }

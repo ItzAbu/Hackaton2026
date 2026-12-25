@@ -2,6 +2,7 @@
 import { clearAllTokens, goLogin } from "../access";
 import { navigate } from "../router";
 import type { CandidateRequest, RequestKind } from "../../types/api";
+import type { InvitedRole } from "../team";
 
 const TOKEN_KEY = "candidateToken";
 
@@ -51,6 +52,20 @@ export interface CompanyRequest {
 export interface CompanyInfo {
   request: CompanyRequest | null;
   company: { id: string; name: string; closed: boolean } | null;
+  /** Team di cui fa parte. Assente se il server è precedente. */
+  team?: TeamInfo | null;
+}
+
+export interface TeamInfo {
+  companyName: string;
+  role: InvitedRole;
+  closed: boolean;
+}
+
+export interface TeamPreview {
+  companyName: string;
+  role: InvitedRole;
+  email: string;
 }
 
 export interface CompanyRequestInput {
@@ -130,6 +145,10 @@ export const candidateApi = {
   company: () => request<CompanyInfo>("GET", "/company"),
   requestCompany: (input: CompanyRequestInput) =>
     request<{ request: CompanyRequest }>("POST", "/company/request", input),
+  teamPreview: (token: string) => request<TeamPreview>("POST", "/team/preview", { token }),
+  /** Il token di risposta è quello dell'area aziende. */
+  joinTeam: (token: string) => request<{ token: string }>("POST", "/team/accept", { token }),
+  leaveTeam: () => request<void>("DELETE", "/team"),
   companySession: () =>
     request<{ token: string; company: { id: string; name: string } }>("POST", "/company/session"),
 };

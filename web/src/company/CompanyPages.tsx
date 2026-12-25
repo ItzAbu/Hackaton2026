@@ -11,11 +11,13 @@ import { ListPage } from "./ListPage";
 import { Loader } from "./Loader";
 import { NotFound } from "./NotFound";
 import { OverviewPage } from "./OverviewPage";
+import { PositionsPage } from "./PositionsPage";
 import { PrivacyPage } from "./PrivacyPage";
 import { ReviewPage } from "./ReviewPage";
 import { RoomsPage } from "./RoomsPage";
 import { SettingsPage } from "./SettingsPage";
 import { Shell } from "./Shell";
+import { TeamPage } from "./TeamPage";
 import { AiPage } from "./ai/AiPage";
 import { ReportsPage } from "./reports/ReportsPage";
 
@@ -33,6 +35,7 @@ function pageFor(path: string): ReactNode {
   if (path === "/company/candidates") return <ListPage />;
   if ((m = /^\/company\/candidates\/([^/]+)$/.exec(path)))
     return <DetailPage key={m[1]} id={decodeURIComponent(m[1])} />;
+  if (path === "/company/positions") return <PositionsPage />;
   if (path === "/company/compare") return <ComparePage />;
   if (path === "/company/games") return <GamesPage />;
   if (path === "/company/games/new") return <GameEditorPage key="new" />;
@@ -49,6 +52,7 @@ function pageFor(path: string): ReactNode {
   if (path === "/company/review") return <ReviewPage />;
   if (path === "/company/privacy") return <PrivacyPage />;
   if (path === "/company/settings") return <SettingsPage />;
+  if (path === "/company/team") return <TeamPage />;
   if (path === "/company/help") return <HelpPage />;
   return <NotFound />;
 }

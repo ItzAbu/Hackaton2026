@@ -531,3 +531,7 @@ File: server/src/routes/candidates.ts, server/src/db/client.ts, server/src/admin
 ## 2026-12-25 00:02 - be-core, be-scoring
 Giochi completi in inglese per elettricista, sviluppatore e sistemista; spenti finché i termini non sono riletti (ENGLISH_GAMES)
 File: server/src/rooms/demo/en.ts, server/src/rooms/role-elettricista/en.ts, server/src/rooms/role-dev/en.ts, server/src/rooms/role-sistemista/en.ts, server/src/routes/play.ts, web/src/candidate/CandidateFlow.tsx
+
+## 2026-12-25 00:05 - be-dashboard
+Pagine Posizioni e Team, permessi per ruolo, invito al team, numeri per stanza nei report; elenco che si aggiorna tornando sulla scheda; consiglio oltre 30 minuti
+File: web/src/company/PositionsPage.tsx, web/src/company/TeamPage.tsx, web/src/company/candidate/TeamInvitePage.tsx, web/src/company/ListPage.tsx, web/src/company/GameEditorPage.tsx

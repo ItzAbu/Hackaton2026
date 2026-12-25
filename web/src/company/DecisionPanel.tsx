@@ -4,6 +4,7 @@ import { useFetch } from "./admin/useFetch";
 import { api } from "./api";
 import { actionText, isOver, openRequests, OUTCOMES, OUTCOME_LABEL, REASON_MAX, REASON_MIN } from "./followUp";
 import { dateTime, shortDate } from "./format";
+import { useAccess } from "./team";
 import type { CandidateRequest } from "../types/api";
 import type { CandidateDetail, Decision, DecisionOutcome } from "./types";
 import { ErrorBox, focusOnMount, Loader } from "./ui";
@@ -59,6 +60,7 @@ function DecisionForm({ id, saved, onSaved, onCancel }: { id: string; saved: Dec
 
 export function DecisionPanel({ candidate, onChange }: { candidate: Candidate; onChange: (d: Decision | null) => void }) {
   const { id, decision } = candidate;
+  const { edit } = useAccess();
   const [editing, setEditing] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -93,11 +95,13 @@ export function DecisionPanel({ candidate, onChange }: { candidate: Candidate; o
               <dt>Motivo</dt><dd className="co-reason">{decision.reason}</dd>
               <dt>Deciso da</dt><dd>{decision.decidedBy}, {dateTime(decision.decidedAt)}</dd>
             </dl>
-            <div className="co-actions co-noprint">
+            {edit && <div className="co-actions co-noprint">
               <button type="button" className="co-btn co-btn-secondary" disabled={removing} onClick={() => { setStatus(""); setError(null); setEditing(true); }}>Modifica</button>
               <button type="button" className="co-btn co-btn-secondary" disabled={removing} onClick={() => void remove()}>{removing ? "Tolgo..." : "Togli la decisione"}</button>
-            </div>
+            </div>}
           </>
+        ) : !edit ? (
+          <p className="co-muted">Nessuna decisione registrata. La registra chi, nel team, può farlo.</p>
         ) : isOver(candidate) ? (
           <>
             <p className="co-print-only">{decision ? `${OUTCOME_LABEL[decision.outcome]}: ${decision.reason}` : "Nessuna decisione registrata."}</p>
@@ -122,6 +126,7 @@ export function DecisionPanel({ candidate, onChange }: { candidate: Candidate; o
 export function RequestsCard({ candidate, deleting, onDelete, onClosed }: {
   candidate: Candidate; deleting: boolean; onDelete: () => void; onClosed: (r: CandidateRequest) => void;
 }) {
+  const { edit, own } = useAccess();
   const [closing, setClosing] = useState(false);
   const [closed, setClosed] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -155,12 +160,12 @@ export function RequestsCard({ candidate, deleting, onDelete, onClosed }: {
               <span className="co-caption co-block co-noprint">
                 {r.kind === "review"
                   ? "Una persona rilegge la prova e risponde al candidato, poi segna la richiesta come fatta."
-                  : "La fa una persona con «Cancella tutti i dati», lo stesso pulsante che c'è in alto. Non si torna indietro."}
+                  : own ? "La fa una persona con «Cancella tutti i dati», lo stesso pulsante che c'è in alto. Non si torna indietro." : "La fa il titolare dell'azienda: avvisalo."}
               </span>
             </span>
-            {r.kind === "review" ? (
+            {r.kind === "review" ? edit && (
               <button type="button" className="co-btn co-btn-secondary" disabled={closing} onClick={() => void close()}>{closing ? "Salvo..." : "Segna come fatta"}</button>
-            ) : (
+            ) : own && (
               <button type="button" className="co-btn co-btn-danger" disabled={deleting} onClick={onDelete}>Cancella tutti i dati<span className="co-sr"> di {candidate.name}</span></button>
             )}
           </li>

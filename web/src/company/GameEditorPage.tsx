@@ -9,6 +9,9 @@ import { ErrorBox, Loader } from "./ui";
 import { useCustomRooms } from "./useCustomRooms";
 import { useGames } from "./useGames";
 
+/** Oltre questa durata si dà un consiglio, senza bloccare */
+const LONG_SEC = 30 * 60;
+
 /** Crea (senza id) o modifica un gioco fatto di stanze pronte dello stesso ruolo e di stanze scritte dall'azienda. */
 export function GameEditorPage({ id }: { id?: string }) {
   const { games, customGames, error, reload } = useGames();
@@ -173,6 +176,7 @@ function Editor({ games, own, game }: { games: Game[]; own: CustomRoomItem[]; ga
           <h2 className="co-h2" id="co-h-order">Ordine delle stanze</h2>
           {chosen.length > 0 && <p className="co-muted">{roomsCount(chosen.length)}, durata massima {minutesLabel(total)}</p>}
         </header>
+        {total > LONG_SEC && <p className="co-muted">Più di {LONG_SEC / 60} minuti: una prova lunga può scoraggiare chi la riceve. Per una prima selezione valuta di togliere una stanza.</p>}
         {chosen.length === 0 ? (
           <p className="co-muted co-top">Nessuna stanza scelta: aggiungine almeno una dall'elenco qui sopra.</p>
         ) : (

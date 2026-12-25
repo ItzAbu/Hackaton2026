@@ -2,7 +2,7 @@
 // resta solo in memoria, per non finire nella cronologia e nei log.
 export const LIST_PATH = "/company/candidates";
 
-const PARAMS = { status: "stato", game: "filtro", decision: "decisione", requests: "richieste", sort: "ordine" } as const;
+const PARAMS = { status: "stato", game: "filtro", position: "posizione", decision: "decisione", requests: "richieste", sort: "ordine" } as const;
 export type ListFilters = Record<keyof typeof PARAMS, string | null>;
 /** Valori di partenza: non si scrivono nell'indirizzo. */
 const isDefault = (v: string | null) => !v || v === "all" || v === "recent";

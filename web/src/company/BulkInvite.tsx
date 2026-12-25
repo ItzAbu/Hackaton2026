@@ -6,29 +6,9 @@ import { copyText } from "./InviteCard";
 import { downloadCsv, formatCell, toCsv } from "./reports/csv";
 import { useLeaveGuard } from "./router";
 import { ExtraTimeField } from "./ExtraTime";
-import type { CandidateListItem, CustomGame, ExtraTime, Game } from "./types";
+import { useInviteTarget } from "./InviteTarget";
+import type { CandidateListItem, CustomGame, ExtraTime, Game, Position } from "./types";
 import { focusOnMount } from "./ui";
-
-export function GameSelect({ value, onChange, games, customGames, failed, disabled }: {
-  value: string; onChange: (id: string) => void; games: Game[] | null; customGames: CustomGame[]; failed: boolean; disabled?: boolean;
-}) {
-  return (
-    <label className="co-field">
-      <span>Gioco</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled || !games}>
-        {!games && <option value="">{failed ? "Non disponibile" : "Carico i giochi..."}</option>}
-        {customGames.length > 0 && (
-          <optgroup label="I tuoi giochi">
-            {customGames.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-          </optgroup>
-        )}
-        <optgroup label="Giochi pronti">
-          {games?.map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
-        </optgroup>
-      </select>
-    </label>
-  );
-}
 
 type Result = BulkRow & { link?: string; skipped: boolean };
 
@@ -41,15 +21,14 @@ async function pause(ms: number, stopped: () => boolean): Promise<void> {
   for (const end = Date.now() + ms; Date.now() < end && !stopped(); ) await new Promise((r) => setTimeout(r, 250));
 }
 
-export function BulkInvite({ existing, games, customGames, gamesError, initialGame, onDone, onToast }: {
+export function BulkInvite({ existing, games, customGames, gamesError, positions, initialGame, initialPosition, onDone, onToast }: {
   existing: CandidateListItem[]; games: Game[] | null; customGames: CustomGame[]; gamesError: string | null;
-  initialGame: string; onDone: () => void; onToast: (m: string) => void;
+  positions: Position[]; initialGame: string; initialPosition: string; onDone: () => void; onToast: (m: string) => void;
 }) {
   const [text, setText] = useState("");
-  const [wanted, setWanted] = useState(initialGame);
   const [extraTime, setExtraTime] = useState<ExtraTime>(0);
-  const custom = customGames.find((g) => g.id === wanted);
-  const role = custom?.role ?? (games?.find((g) => g.id === wanted) ?? games?.[0])?.id;
+  const { target, fields } = useInviteTarget({ games, customGames, failed: !!gamesError, positions, initialGame, initialPosition });
+  const { role, customGameId, positionId } = target;
   const [results, setResults] = useState<Result[] | null>(null);
   const [running, setRunning] = useState(false);
   const [waiting, setWaiting] = useState(false);
@@ -62,7 +41,7 @@ export function BulkInvite({ existing, games, customGames, gamesError, initialGa
 
   // Chi ha un invito scaduto (non iniziato e senza link) si può invitare di nuovo
   const invited = new Set(
-    existing.filter((c) => c.inviteUrl || (c.status !== "invited" && c.status !== "consented")).filter((c) => (custom ? c.customGame?.id === custom.id : !c.customGame && c.role === role)).map((c) => c.email.toLowerCase()),
+    existing.filter((c) => c.inviteUrl || (c.status !== "invited" && c.status !== "consented")).filter((c) => (customGameId ? c.customGame?.id === customGameId : !c.customGame && c.role === role)).map((c) => c.email.toLowerCase()),
   );
   const preview = parseBulk(text, invited);
   const ready = preview.filter((r) => !r.error);
@@ -93,7 +72,7 @@ export function BulkInvite({ existing, games, customGames, gamesError, initialGa
         try {
           // finché non ne è passato uno il server controlla che ci stia tutto il gruppo
           const groupSize = list.some((r) => r.link) ? undefined : list.filter((r) => !r.error).length;
-          row.link = (await api.createCandidate(row.name, row.email, role, custom?.id, groupSize, extraTime)).inviteUrl;
+          row.link = (await api.createCandidate({ name: row.name, email: row.email, role, customGameId, positionId, groupSize, extraTimePct: extraTime })).inviteUrl;
           recordSent();
         } catch (e) {
           // il limite può essere già in parte usato (altri inviti, un'altra scheda): si aspetta e si riprova
@@ -101,7 +80,8 @@ export function BulkInvite({ existing, games, customGames, gamesError, initialGa
             await sleep(60_000);
             continue;
           }
-          if (e instanceof ApiError && e.code.startsWith("plan_")) {
+          // posizione chiusa intanto: anche gli altri inviti fallirebbero
+          if (e instanceof ApiError && (e.code.startsWith("plan_") || (positionId && e.code === "conflict"))) {
             setLimitError(e.message);
             overLimit = stop.current = true;
             break;
@@ -122,7 +102,7 @@ export function BulkInvite({ existing, games, customGames, gamesError, initialGa
 
   const table = () => ({
     headers: ["Nome", "Email", "Gioco", "Link d'invito", "Esito"],
-    rows: rows.map((r) => [r.name, r.email, custom?.name ?? games?.find((g) => g.id === role)?.title, r.link, r.link ? "creato" : (r.error ?? "non creato")]),
+    rows: rows.map((r) => [r.name, r.email, target.name, r.link, r.link ? "creato" : (r.error ?? "non creato")]),
   });
 
   async function copyLinks() {
@@ -136,7 +116,7 @@ export function BulkInvite({ existing, games, customGames, gamesError, initialGa
       {limitError && <p className="co-alert co-alert-err co-top" role="alert">{limitError}</p>}
       {!results ? (
         <div className="co-stack co-top">
-          <GameSelect value={custom?.id ?? role ?? ""} onChange={setWanted} games={games} customGames={customGames} failed={!!gamesError} />
+          {fields}
           <ExtraTimeField value={extraTime} onChange={setExtraTime} label="Tempo in più, uguale per tutto l'elenco" />
           <label className="co-field">
             <span>Un candidato per riga: nome, email (anche copiati da un foglio di calcolo)</span>

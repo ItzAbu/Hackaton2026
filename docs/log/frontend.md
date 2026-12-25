@@ -475,3 +475,7 @@ File: web/src/candidate/DemoReport.tsx, web/src/candidate/EndScreen.tsx, web/src
 ## 2026-12-25 00:02 - fe-rooms
 Stanza dei resi con i pacchi; pannelli degli enigmi che non scorrono più sui telefoni bassi (a 740x360 da 124 a 5)
 File: web/src/game/engine/ufficio/props.tsx, web/src/game/puzzles/puzzles.css
+
+## 2026-12-25 00:05 - fe-ui
+Guida, roadmap e demo aggiornate alle novità; link per l'annuncio; bozze di Cookie e Termini
+File: server/src/agentic/public.ts, web/src/company/publicTexts.ts, web/src/company/LegalPage.tsx, web/src/company/legalTexts.ts

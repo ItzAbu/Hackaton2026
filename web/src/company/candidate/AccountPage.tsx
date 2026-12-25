@@ -5,11 +5,13 @@ import { Loader } from "../ui";
 import { candidateApi, type Account, type CompanyInfo } from "./api";
 import { COMPANY_CLOSED } from "./CompanyPage";
 import { OpenCompanyButton } from "./OpenCompanyButton";
+import { TeamCard } from "./TeamCard";
 import { usePageTitle } from "./title";
 
 /** info null = stato non caricato: la pagina dell'azienda lo richiede da sé e mostra l'errore. */
-function CompanySection({ info }: { info: CompanyInfo | null }) {
+function CompanySection({ info, onLeft }: { info: CompanyInfo | null; onLeft: () => void }) {
   const company = info?.company;
+  if (info?.team) return <TeamCard team={info.team} onLeft={onLeft} />;
   if (company) {
     return (
       <section className="cp-card" aria-labelledby="cp-co-h">
@@ -89,7 +91,7 @@ export function AccountPage({ account }: { account: Account }) {
         </dl>
       </section>
 
-      {info === undefined ? <Loader label="Caricamento azienda" /> : <CompanySection info={info} />}
+      {info === undefined ? <Loader label="Caricamento azienda" /> : <CompanySection info={info} onLeft={() => setInfo((i) => i && { ...i, team: null })} />}
 
       <section className="cp-card" aria-labelledby="cp-rev-h">
         <h2 id="cp-rev-h" className="cp-h2">Recensione</h2>
@@ -113,7 +115,7 @@ export function AccountPage({ account }: { account: Account }) {
         <h2 id="cp-del-h" className="cp-h2">Elimina account</h2>
         <p className="cp-muted">
           Cancelliamo il tuo account e la tua recensione. Gli inviti restano all'azienda che li ha mandati, ma
-          vengono scollegati da te.
+          vengono scollegati da te.{info?.team && <> Esci anche dal team di {info.team.companyName}.</>}
           {company?.closed && <> Di {company.name} restano al gestore della piattaforma nome, email di accesso e dati delle prove.</>}
         </p>
         {company && !company.closed ? (

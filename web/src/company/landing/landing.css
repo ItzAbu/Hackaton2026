@@ -180,7 +180,14 @@
 .lp-door-in { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding-top: 22px; }
 .lp-door-place { margin-top: -8px; color: var(--se-ink-2); }
 .lp-door .co-btn { margin-top: auto; }
+/* Gioco chiesto dal link di un annuncio: da solo e più grande, gli altri sotto */
+.lp-door.is-chosen:has(img) { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 40px; }
+.lp-door.is-chosen .lp-door-in { padding-top: 0; }
+.lp .lp-demo-others { margin: 56px 0 24px; }
 .lp-demo-learn { max-width: 66ch; margin-top: 40px; }
+
+/* Cookie e termini: più capoversi nello stesso foglio */
+.lp .co-lead + :is(.co-lead, .co-scroll) { margin-top: 12px; }
 
 /* Roadmap: linea verticale, blu fino a dove si è arrivati, giallo sulla prossima tappa */
 .lp-road-intro { max-width: 66ch; margin-bottom: 40px; color: var(--se-ink-2); }
@@ -232,6 +239,7 @@
   .lp-pagemain { padding-block: 48px 72px; }
   .lp-public:not(.lp-public-auth) { margin: 32px -18px 0; padding: 28px 18px; }
   .lp-demo { grid-template-columns: minmax(0, 1fr); }
+  .lp-door.is-chosen:has(img) { grid-template-columns: minmax(0, 1fr); gap: 22px; }
   .co-auth-box { width: auto; margin-inline: -18px; padding: 20px 18px 30px; }
   .lp-road-step { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   .lp-road-list { grid-column: 1; grid-row: auto; margin-top: 6px; }

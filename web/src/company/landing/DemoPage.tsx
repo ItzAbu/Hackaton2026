@@ -6,6 +6,8 @@ import { TEXTS } from "../publicTexts";
 import { Link } from "../router";
 import { GAMES } from "./games";
 
+interface Door { role: string; title: string; text: string; place?: string; rooms?: string; image?: string }
+
 export function DemoPage() {
   const [busy, setBusy] = useState<string | null>(null);
   // Si salva lo stato HTTP, non la frase: cambiando lingua il messaggio si traduce (0 = server non raggiunto)
@@ -38,46 +40,41 @@ export function DemoPage() {
     }
   }
 
-  // gioco in prova: non è nell'elenco pubblico, ci si arriva dall'area aziende quando il server lo offre
-  const trial = new URLSearchParams(location.search).get("gioco") === "sistemista";
+  const games: Door[] = GAMES.map((g) => {
+    const x = t.games?.[g.role] ?? { title: g.title, place: g.place, text: g.text, rooms: [g.rooms[0].title, g.rooms[1].title] };
+    return { role: g.role, title: x.title, place: x.place, text: x.text, image: g.rooms[1].image, rooms: t.rooms(x.rooms[0], x.rooms[1], g.rooms[0].minutes + g.rooms[1].minutes) };
+  });
+  // /demo?gioco=elettricista: il link degli annunci (GamesPage.tsx) mette quel gioco per primo.
+  // Il sistemista è in prova: non è nell'elenco pubblico, ci si arriva solo così e parte solo se il server lo offre
+  const wanted = new URLSearchParams(location.search).get("gioco");
+  const chosen = wanted === "sistemista" ? { role: wanted, ...t.trial } : games.find((g) => g.role === wanted);
+
+  const door = (g: Door) => (
+    <section key={g.role} className={`lp-door${g === chosen ? " is-chosen" : ""}`} aria-labelledby={`lp-demo-${g.role}`}>
+      {g.image && <img src={g.image} width={960} height={540} alt={t.shot(g.title)} />}
+      <div className="lp-door-in">
+        <h2 id={`lp-demo-${g.role}`}>{g.title}</h2>
+        {g.place && <p className="lp-door-place">{g.place}</p>}
+        <p>{g.text}</p>
+        {g.rooms && <p>{g.rooms}</p>}
+        {g === chosen && <p><strong>{t.safe}</strong></p>}
+        <button type="button" className={`co-btn lp-btn-lg ${chosen && g !== chosen ? "co-btn-secondary" : "co-btn-primary"}`} disabled={busy !== null} onClick={() => start(g.role)}>
+          {busy === g.role ? t.preparing : <span>{t.play}<span className="co-sr">{t.playAs(g.title)}</span></span>}
+        </button>
+        {error?.role === g.role && <p className="co-alert co-alert-err" role="alert">{errorText}</p>}
+      </div>
+    </section>
+  );
 
   return (
     <>
-      {trial && (
-        <section className="lp-door">
-          <div className="lp-door-in">
-            <h2>{lang === "it" ? "Sistemista di rete" : "Network engineer"}</h2>
-            <p>{lang === "it" ? "Costruisci una rete da zero: colleghi gli apparati, li configuri e provi con il ping. Gioco in prova."
-              : "Build a network from scratch: connect the devices, configure them and test with ping. This game is still on trial."}</p>
-            <button type="button" className="co-btn co-btn-primary lp-btn-lg" disabled={busy !== null} onClick={() => start("sistemista")}>{busy === "sistemista" ? t.preparing : t.play}</button>
-            {error?.role === "sistemista" && <p className="co-alert co-alert-err" role="alert">{errorText}</p>}
-          </div>
-        </section>
-      )}
       <p className="lp-road-intro">
         {t.intro}
         {t.language && <strong> {t.language}</strong>}
       </p>
-      <div className="lp-demo">
-        {GAMES.map((g) => {
-          const x = t.games?.[g.role] ?? { title: g.title, place: g.place, text: g.text, rooms: [g.rooms[0].title, g.rooms[1].title] };
-          return (
-          <section key={g.role} className="lp-door" aria-labelledby={`lp-demo-${g.role}`}>
-            <img src={g.rooms[1].image} width={960} height={540} alt={t.shot(x.title)} />
-            <div className="lp-door-in">
-              <h2 id={`lp-demo-${g.role}`}>{x.title}</h2>
-              <p className="lp-door-place">{x.place}</p>
-              <p>{x.text}</p>
-              <p>{t.rooms(x.rooms[0], x.rooms[1], g.rooms[0].minutes + g.rooms[1].minutes)}</p>
-              <button type="button" className="co-btn co-btn-primary lp-btn-lg" disabled={busy !== null} onClick={() => start(g.role)}>
-                {busy === g.role ? t.preparing : <span>{t.play}<span className="co-sr">{t.playAs(x.title)}</span></span>}
-              </button>
-              {error?.role === g.role && <p className="co-alert co-alert-err" role="alert">{errorText}</p>}
-            </div>
-          </section>
-          );
-        })}
-      </div>
+      {chosen && door(chosen)}
+      {chosen && <h2 className="lp-demo-others">{t.others}</h2>}
+      <div className="lp-demo">{games.filter((g) => g !== chosen).map(door)}</div>
       <p className="lp-demo-learn">{t.learn} <Link to="/impara">{t.learnLink}</Link></p>
       <p className="co-sr" role="status">{busy ? t.preparingGame : ""}</p>
     </>

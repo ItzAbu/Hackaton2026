@@ -140,6 +140,8 @@ export function LandingFooter() {
         <Link to="/impara">{t.learn}</Link>
         <Link to="/help">{t.help}</Link>
         <Link to="/privacy">{t.privacy}</Link>
+        <Link to="/cookie">{t.cookie}</Link>
+        <Link to="/termini">{t.terms}</Link>
         <Link to="/roadmap">{t.roadmap}</Link>
         <Link to={user ? "/candidate" : "/candidate/register"}>{user ? nav.user : t.register}</Link>
         <Link to={getToken() ? "/company" : "/login?next=company"}>{nav.company}</Link>

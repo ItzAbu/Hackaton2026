@@ -7,9 +7,12 @@ import { InvitePanel } from "./InvitePanel";
 import { PlanNotice } from "./PlanNotice";
 import { RenewButton, copyText } from "./InviteCard";
 import { listTable, notStarted } from "./listCsv";
-import { BulkInvite, GameSelect } from "./BulkInvite";
+import { BulkInvite } from "./BulkInvite";
+import { useInviteTarget } from "./InviteTarget";
+import { usePositions } from "./positions";
+import { useAccess } from "./team";
 import { ExtraTimeField } from "./ExtraTime";
-import { DECISION_FILTERS, OUTCOME_LABEL, extraTimeText, matchesDecision, openRequests, openRequestsText, type DecisionFilter } from "./followUp";
+import { DECISION_FILTERS, OUTCOME_LABEL, extraTimeText, isOver, matchesDecision, openRequests, openRequestsText, type DecisionFilter } from "./followUp";
 import { LIST_PATH, filterSearch, readFilters, rememberList, rememberedQuery, withFilters } from "./listUrl";
 import { loadSeen } from "./localstore";
 import { downloadCsv, toCsv } from "./reports/csv";
@@ -20,13 +23,17 @@ import { ErrorBox, Loader, Progress, StatusBadge, latestDate, useToast } from ".
 
 const SORTS = ["recent", "score", "duration", "name", "rank", "rooms"] as const;
 type SortKey = (typeof SORTS)[number];
+/** "over": tutte le prove concluse, comunque siano finite. È il conto che si legge in Posizioni. */
+type StatusFilter = ListStatus | "over" | "all";
 
 export function ListPage() {
   const [rows, setRows] = useState<CandidateListItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const { edit } = useAccess();
   // Dalla pagina Giochi: /company/candidates?role=<ruolo>&new=1 (o ?game=<gioco composto>) apre l'invito con il ruolo scelto.
+  // Da Posizioni: ?position=<id>&new=1.
   const params = new URLSearchParams(location.search);
   const initial = readFilters(location.search);
   const [formOpen, setFormOpen] = useState(params.has("new"));
@@ -37,20 +44,20 @@ export function ListPage() {
   const [email, setEmail] = useState("");
   const [extraTime, setExtraTime] = useState<ExtraTime>(0);
   const { games, customGames, error: gamesError } = useGames();
-  const [wantedGame, setGame] = useState(params.get("game") ?? params.get("role") ?? "sviluppatore");
-  // solo giochi attivi sul server: un ruolo spento o inventato nell'indirizzo non si può scegliere
-  const custom = customGames.find((g) => g.id === wantedGame);
-  const role = custom?.role ?? (games?.find((g) => g.id === wantedGame) ?? games?.[0])?.id;
+  const { positions: openings, error: openingsError } = usePositions();
+  const [wanted] = useState({ initialGame: params.get("game") ?? params.get("role") ?? "sviluppatore", initialPosition: params.get("position") ?? "" });
+  const { target, fields } = useInviteTarget({ games, customGames, failed: !!gamesError, positions: openings, ...wanted });
   const [roleFilter, setRoleFilter] = useState(initial.game ?? "all");
+  const [positionFilter, setPositionFilter] = useState(initial.position ?? "all");
   const [formError, setFormError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [created, setCreated] = useState<CreatedCandidate | null>(null);
 
   // Filtri e ordine stanno nell'indirizzo (listUrl.ts): restano con Indietro e ricarica.
   const [query, setQuery] = useState(() => rememberedQuery(filterSearch(initial)));
-  const [statusFilter, setStatusFilter] = useState<ListStatus | "all">(() => {
-    const s = initial.status as ListStatus;
-    return s in LIST_STATUS_LABEL ? s : "all";
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>(() => {
+    const s = initial.status as ListStatus | "over";
+    return s === "over" || s in LIST_STATUS_LABEL ? s : "all";
   });
   const [sort, setSort] = useState<SortKey>(() => SORTS.find((s) => s === initial.sort) ?? "recent");
   const [decisionFilter, setDecisionFilter] = useState<DecisionFilter | "all">(() => {
@@ -66,10 +73,10 @@ export function ListPage() {
 
   useEffect(() => {
     if (location.pathname !== LIST_PATH) return;
-    const filters = { status: statusFilter, game: roleFilter, decision: decisionFilter, requests: requestFilter, sort };
+    const filters = { status: statusFilter, game: roleFilter, position: positionFilter, decision: decisionFilter, requests: requestFilter, sort };
     history.replaceState(history.state, "", LIST_PATH + withFilters(location.search, filters));
     rememberList(filterSearch(filters), query);
-  }, [statusFilter, roleFilter, decisionFilter, requestFilter, sort, query]);
+  }, [statusFilter, roleFilter, positionFilter, decisionFilter, requestFilter, sort, query]);
 
   // "Invita candidato" del menu, premuto quando si è già in questa pagina
   useEffect(() => {
@@ -93,9 +100,11 @@ export function ListPage() {
     setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : s.length >= 4 ? s : [...s, id]));
   }
 
+  const loadedAt = useRef(0);
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
+    loadedAt.current = Date.now();
     try {
       setRows((await api.listCandidates()).candidates);
     } catch (e) {
@@ -105,6 +114,17 @@ export function ListPage() {
     }
   }, []);
 
+  // Tornando sulla scheda si rilegge l'elenco, al massimo una volta al minuto. In silenzio: se non riesce resta quello di prima
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState !== "visible" || Date.now() - loadedAt.current < 60_000) return;
+      loadedAt.current = Date.now();
+      api.listCandidates().then((r) => { setRows(r.candidates); setError(null); }, () => {});
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
+
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
@@ -112,12 +132,13 @@ export function ListPage() {
 
   async function create(e: FormEvent) {
     e.preventDefault();
+    const { role, customGameId, positionId } = target;
     if (!role) return;
     setFormError(null);
     setCreated(null);
     setSending(true);
     try {
-      const c = await api.createCandidate(name, email, role, custom?.id, undefined, extraTime);
+      const c = await api.createCandidate({ name, email, role, customGameId, positionId, extraTimePct: extraTime });
       setCreated(c);
       setName("");
       setEmail("");
@@ -140,8 +161,9 @@ export function ListPage() {
     const q = query.trim().toLowerCase();
     let list = (rows ?? []).filter(
       (c) =>
-        (statusFilter === "all" || listStatus(c) === statusFilter) &&
+        (statusFilter === "all" || (statusFilter === "over" ? isOver(c) : listStatus(c) === statusFilter)) &&
         (roleFilter === "all" || gameKey(c) === roleFilter) &&
+        (positionFilter === "all" || c.position?.id === positionFilter) &&
         (decisionFilter === "all" || matchesDecision(c, decisionFilter)) &&
         (requestFilter === "all" || openRequests(c).length > 0) &&
         (!q || c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q)),
@@ -155,10 +177,13 @@ export function ListPage() {
     else if (sort === "duration") list.sort((a, b) => (a.durationSec ?? Infinity) - (b.durationSec ?? Infinity));
     else list.sort((a, b) => a.name.localeCompare(b.name, "it"));
     return list;
-  }, [rows, query, statusFilter, roleFilter, decisionFilter, requestFilter, sort, ranks]);
+  }, [rows, query, statusFilter, roleFilter, positionFilter, decisionFilter, requestFilter, sort, ranks]);
 
   // giochi attivi più quelli già presenti tra i candidati (un gioco può essere stato spento dopo)
   const filterGames = gameOptions([...(games ?? []).map((g) => ({ role: g.id })), ...(rows ?? [])]);
+
+  // posizioni dell'azienda; finché l'elenco non arriva bastano quelle dei candidati
+  const positionOptions = new Map([...openings, ...(rows ?? []).flatMap((c) => c.position ?? [])].map((p) => [p.id, p.title]));
 
   // un server precedente alla versione 4 non manda questi campi: niente filtri
   const v4 = (rows ?? []).some((c) => c.decision !== undefined);
@@ -169,7 +194,7 @@ export function ListPage() {
     <div className="co-stack">
       {toast.node}
 
-      <section className="co-card" aria-labelledby="co-h-new">
+      {edit && <section className="co-card" aria-labelledby="co-h-new">
         <div className="co-row-between">
           <div>
             <h2 className="co-h2" id="co-h-new">Nuovo candidato</h2>
@@ -197,21 +222,22 @@ export function ListPage() {
                 <span>Email</span>
                 <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="off" />
               </label>
-              <GameSelect value={custom?.id ?? role ?? ""} onChange={setGame} games={games} customGames={customGames} failed={!!gamesError} />
+              {fields}
               <ExtraTimeField value={extraTime} onChange={setExtraTime} />
             </div>
             <div>
-              <button type="submit" className="co-btn co-btn-primary" disabled={sending || !role}>
+              <button type="submit" className="co-btn co-btn-primary" disabled={sending || !target.role}>
                 {sending ? "Creo l'invito..." : "Crea invito"}
               </button>
             </div>
           </form>
         )}
         {formOpen && gamesError && <p className="co-alert co-alert-err co-form-top" role="alert">Elenco dei giochi non caricato: {gamesError} Ricarica la pagina.</p>}
+        {formOpen && openingsError && <p className="co-alert co-alert-err co-form-top" role="alert">Posizioni non caricate: {openingsError} Ricarica la pagina per collegare l'invito a una posizione.</p>}
         {formError && <p className="co-alert co-alert-err co-form-top" role="alert">{formError}</p>}
         {created && <InvitePanel key={created.inviteUrl} created={created} onToast={toast.show} />}
-        <BulkInvite existing={rows ?? []} games={games} customGames={customGames} gamesError={gamesError} initialGame={wantedGame} onDone={() => void load()} onToast={toast.show} />
-      </section>
+        <BulkInvite existing={rows ?? []} games={games} customGames={customGames} gamesError={gamesError} positions={openings} {...wanted} onDone={() => void load()} onToast={toast.show} />
+      </section>}
 
       <section className="co-card" aria-labelledby="co-h-list">
         <div className="co-row-between">
@@ -229,8 +255,8 @@ export function ListPage() {
 
         {rows && rows.length === 0 && (
           <div className="co-empty">
-            <p className="co-lead">Nessun candidato: usa "Invita candidato" per creare il primo invito.</p>
-            {!formOpen && (
+            <p className="co-lead">{edit ? "Nessun candidato: usa \"Invita candidato\" per creare il primo invito." : "Nessun candidato, per ora."}</p>
+            {edit && !formOpen && (
               <button type="button" className="co-btn co-btn-primary" onClick={() => setFormOpen(true)}>
                 Invita candidato
               </button>
@@ -252,11 +278,12 @@ export function ListPage() {
               </label>
               <label className="co-field">
                 <span>Stato</span>
-                <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as ListStatus | "all")}>
+                <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}>
                   <option value="all">Tutti</option>
                   {(Object.keys(LIST_STATUS_LABEL) as ListStatus[]).map((s) => (
                     <option key={s} value={s}>{LIST_STATUS_LABEL[s]}</option>
                   ))}
+                  <option value="over">prova conclusa (tutte)</option>
                 </select>
               </label>
               <label className="co-field">
@@ -266,6 +293,15 @@ export function ListPage() {
                   {filterGames.map((g) => <option key={g.key} value={g.key}>{g.label}</option>)}
                 </select>
               </label>
+              {positionOptions.size > 0 && (
+                <label className="co-field">
+                  <span>Posizione</span>
+                  <select value={positionFilter} onChange={(e) => setPositionFilter(e.target.value)}>
+                    <option value="all">Tutte</option>
+                    {[...positionOptions].map(([id, title]) => <option key={id} value={id}>{title}</option>)}
+                  </select>
+                </label>
+              )}
               {v4 && (
                 <>
                   <label className="co-field">
@@ -289,7 +325,7 @@ export function ListPage() {
                 <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
                   <option value="recent">Più recenti</option>
                   <option value="score">Punteggio</option>
-                  <option value="rank">Posizione</option>
+                  <option value="rank">Classifica</option>
                   <option value="rooms">Stanze risolte</option>
                   <option value="duration">Durata</option>
                   <option value="name">Nome</option>
@@ -328,7 +364,7 @@ export function ListPage() {
                 Scarica CSV
               </button>
               <span className="co-caption">
-                Spunta da 2 a 4 candidati conclusi. La posizione confronta chi ha concluso lo stesso gioco nella tua azienda, da {MIN_BENCHMARK} candidati in su: non è una norma generale.
+                Spunta da 2 a 4 candidati conclusi. La classifica confronta chi ha concluso lo stesso gioco nella tua azienda, da {MIN_BENCHMARK} candidati in su: non è una norma generale.
               </span>
             </div>
 
@@ -338,7 +374,7 @@ export function ListPage() {
                 <button
                   type="button"
                   className="co-btn co-btn-secondary"
-                  onClick={() => { setQuery(""); setStatusFilter("all"); setRoleFilter("all"); setDecisionFilter("all"); setRequestFilter("all"); }}
+                  onClick={() => { setQuery(""); setStatusFilter("all"); setRoleFilter("all"); setPositionFilter("all"); setDecisionFilter("all"); setRequestFilter("all"); }}
                 >
                   Azzera i filtri
                 </button>
@@ -358,7 +394,7 @@ export function ListPage() {
                       <th>Durata</th>
                       <th>Punteggio</th>
                       <th aria-sort={sort === "rank" ? "ascending" : "none"}>
-                        <button type="button" className="co-th-btn" onClick={() => setSort("rank")} title="Ordina per posizione">Posizione</button>
+                        <button type="button" className="co-th-btn" onClick={() => setSort("rank")} title="Ordina per classifica">Classifica</button>
                       </th>
                       <th>Data</th>
                     </tr>
@@ -396,7 +432,7 @@ export function ListPage() {
                               <span>
                                 <strong>{c.name}</strong>
                                 {isConcluded(c) && !seen.has(c.id) && <span className="co-new">nuovo</span>}
-                                <span className="co-caption co-block">{c.email} · {gameName(c)}</span>
+                                <span className="co-caption co-block">{c.email} · {gameName(c)}{c.position && ` · ${c.position.title}`}</span>
                                 {openRequests(c).length > 0 && <span className="co-asks">Richiesta aperta: {openRequestsText(c).toLowerCase()}</span>}
                               </span>
                             </span>
@@ -404,7 +440,7 @@ export function ListPage() {
                           <td data-label="Stato">
                             <StatusBadge status={c.status} endedEarly={c.endedEarly} inviteExpiresAt={c.inviteExpiresAt} />
                             {c.decision && <span className="co-caption co-block">Decisione: {OUTCOME_LABEL[c.decision].toLowerCase()}</span>}
-                            {inviteExpired(c) && (
+                            {edit && inviteExpired(c) && (
                               <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
                                 <RenewButton id={c.id} name={c.name} onRenewed={renewed} onError={toast.show} />
                               </span>
@@ -443,7 +479,7 @@ export function ListPage() {
                             ) : "-"}
                             {extraTimeText(c.extraTimePct) && <span className="co-caption co-block">{extraTimeText(c.extraTimePct)}</span>}
                           </td>
-                          <td data-label="Posizione">{ranks.has(c.id) ? `${ranks.get(c.id)!.rank}° su ${ranks.get(c.id)!.n}` : "-"}</td>
+                          <td data-label="Classifica">{ranks.has(c.id) ? `${ranks.get(c.id)!.rank}° su ${ranks.get(c.id)!.n}` : "-"}</td>
                           <td data-label="Data">{shortDate(latestDate(c))}</td>
                         </tr>
                       );

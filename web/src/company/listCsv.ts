@@ -9,8 +9,10 @@ import type { CandidateListItem } from "./types";
 export const notStarted = (c: { status: string }): boolean => c.status === "invited" || c.status === "consented";
 
 export function listTable(rows: CandidateListItem[]): CsvTable {
+  // un server senza posizioni non manda il campo: niente colonna
+  const withPosition = rows.some((c) => c.position !== undefined);
   return {
-    headers: ["Nome", "Email", "Gioco", "Stato", "Invitato il", "Concluso il", "Durata (min)", "Enigmi risolti", "Enigmi totali", "Punteggio (%)", "Tempo in più (%)", "Stanze risolte", "Stanze totali", "Decisione", "Richieste aperte"],
+    headers: ["Nome", "Email", "Gioco", "Stato", "Invitato il", "Concluso il", "Durata (min)", "Enigmi risolti", "Enigmi totali", "Punteggio (%)", "Tempo in più (%)", "Stanze risolte", "Stanze totali", "Decisione", "Richieste aperte", ...(withPosition ? ["Posizione"] : [])],
     rows: rows.map((c) => [
       c.name,
       c.email,
@@ -27,6 +29,7 @@ export function listTable(rows: CandidateListItem[]): CsvTable {
       c.roomsTotal,
       c.decision ? OUTCOME_LABEL[c.decision] : null,
       openRequestsText(c),
+      ...(withPosition ? [c.position?.title ?? null] : []),
     ]),
   };
 }

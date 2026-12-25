@@ -111,7 +111,7 @@ export function InviteCard({
     return (
       <section className="co-card" aria-label="Invito">
         <h3 className="co-h2">Invito scaduto</h3>
-        <p className="co-top">Il link di {name} è scaduto il {dateTime(expiresAt)} e non funziona più. Rinnovalo per avere un link nuovo, valido altri 7 giorni.</p>
+        <p className="co-top">Il link di {name} è scaduto il {dateTime(expiresAt)} e non funziona più. Rinnovalo per avere un link nuovo, valido al massimo altri 7 giorni.</p>
         <div className="co-actions co-top">
           <RenewButton id={id} name={name} onRenewed={(c) => { setRenewed(c); onRenewed(c); }} onError={setErr} />
         </div>

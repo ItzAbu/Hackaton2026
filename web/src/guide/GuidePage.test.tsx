@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { runNetwork } from "../agentic/engine";
 import { AgenticError } from "../agentic/types";
+import { LESSONS } from "../learn/lessons";
 import GuidePage, { EXAMPLE_NETWORK, GuideApp } from "./GuidePage";
 import { TEXT } from "./i18n";
 import { saveJobAd } from "./jobAd";
@@ -127,6 +128,16 @@ it("il piano si apre dal collegamento, solo con stanze che esistono", async () =
   await act(async () => root.render(<GuideApp plan="elettricista.<b>x</b>" />));
   expect(box.querySelector(".gd-plan")).toBeNull();
   expect(box.querySelector('[role="alert"]')!.textContent).toContain("Questo piano non si apre");
+});
+
+it("la lezione per allenarsi c'è solo per i ruoli che ne hanno una", async () => {
+  for (const [role, lesson] of [["elettricista", "luce"], ["sistemista", "rete"], ["sviluppatore", undefined]] as const) {
+    callTool.mockImplementation(async (_url: string, name: string) => JSON.stringify(name === "list_rooms" ? { ...ROLE, role, rooms: ROOMS } : []));
+    await act(async () => root.render(<GuideApp key={role} plan={`${role}.a`} />));
+    expect(box.querySelector(".gd-plan")).not.toBeNull();
+    expect(box.querySelector('.gd-plan-go a[href^="/impara"]')?.getAttribute("href")).toBe(lesson && `/impara/${lesson}`);
+    expect(!!lesson && Object.hasOwn(LESSONS, lesson)).toBe(!!lesson);
+  }
 });
 
 it("senza modello: il modulo prepara il piano, la prova parte solo dopo la conferma e il token resta nella pagina", async () => {

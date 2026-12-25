@@ -54,18 +54,15 @@ function isPublic(path: string): boolean {
 export default function CompanyRoutes() {
   const path = usePathname().replace(/\/+$/, "") || "/";
   const oldLogin = path === "/company/login" || path === "/candidate/login" || path === "/admin/login";
-  // Pagine tolte: chi ha il vecchio indirizzo torna all'inizio
-  const removed = path === "/company/positions" || path === "/company/team";
 
   // I vecchi indirizzi di accesso portano a quello unico, conservando ?next.
   useEffect(() => {
-    if (removed) return void navigate("/company", true);
     if (!oldLogin) return;
     const register = path === "/company/login" && new URLSearchParams(location.search).get("tab") === "register";
     navigate(register ? "/candidate/register?next=company" : `/login${location.search}`, true);
-  }, [oldLogin, removed, path]);
+  }, [oldLogin, path]);
 
-  if (oldLogin || removed) return null;
+  if (oldLogin) return null;
   let area: ReactNode;
   if (path === "/login") area = <AuthPage mode="login" />;
   else if (path === "/reset") area = <ResetPage />;
@@ -106,6 +103,8 @@ function CompanyArea({ path }: { path: string }) {
   else if (path === "/privacy") content = <BiPage page="privacy" />;
   else if (path === "/help") content = <BiPage page="help" />;
   else if (path === "/roadmap") content = <BiPage page="roadmap" />;
+  else if (path === "/cookie") content = <BiPage page="cookie" />;
+  else if (path === "/termini") content = <BiPage page="terms" />;
   else if (path === "/demo") content = <BiPage page="demo" />;
   else if (path === "/impara") content = <LearnPage />;
   else if (path.startsWith("/impara/")) content = <LessonPage key={path} id={path.slice("/impara/".length)} />;

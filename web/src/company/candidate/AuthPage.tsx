@@ -29,8 +29,9 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
   const toCompany = next === "company";
   // "Ho un invito" nel menu porta a /login?invito=1
   const invited = mode === "login" && params.get("invito") === "1";
-  const after = toCompany ? "/candidate/company" : "/candidate";
-  const suffix = toCompany ? "?next=company" : "";
+  // Chi si registra ha solo l'area utente: torna alla pagina chiesta se è lì o è pubblica
+  const after = requested({ candidate: "nuovo" }, next) ?? "/candidate";
+  const suffix = next && (toCompany || safeNext(next)) ? `?next=${encodeURIComponent(next)}` : "";
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

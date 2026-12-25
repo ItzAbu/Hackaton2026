@@ -90,3 +90,23 @@ it("scheda dell'invito scaduto: Rinnova, poi il link nuovo", async () => {
   expect(onRenewed).toHaveBeenCalledWith(expect.objectContaining({ inviteUrl: NEW_URL }));
   expect(linkShown()).toBe(true);
 });
+
+it("tornando sulla scheda l'elenco si rilegge, al massimo una volta al minuto", async () => {
+  let reads = 0;
+  const base = fetch;
+  vi.stubGlobal("fetch", (url: string, init?: RequestInit) => {
+    if (url === "/api/candidates") reads++;
+    return base(url, init);
+  });
+  const now = vi.spyOn(Date, "now").mockReturnValue(1_000_000_000);
+  const back = () => act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+  await show(<ListPage />);
+  expect(reads).toBe(1);
+  await back();
+  expect(reads).toBe(1);
+  now.mockReturnValue(1_000_061_000);
+  await back();
+  await back();
+  expect(reads).toBe(2);
+  now.mockRestore();
+});

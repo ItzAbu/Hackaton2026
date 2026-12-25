@@ -6,10 +6,11 @@ import { gameName } from "./customGames";
 import { LIST_STATUS_LABEL, dateTime, listStatus, mmss, mmssMs, num, skillName } from "./format";
 import { setPageTitle } from "./pagetitle";
 import { Link, navigate } from "./router";
+import { useAccess } from "./team";
 import type { CandidateDetail, PuzzleResult, TimelineEntry } from "./types";
 import { FactsCard, InsightsCard, InterviewPanel, RoomsPath, SkillBars, type Indicator } from "./DetailExtras";
 import { accuracyText, earlyExit, eventText, totalPuzzles } from "./detail-facts";
-import { listPath } from "./listUrl";
+import { LIST_PATH, listPath } from "./listUrl";
 import { ScoreExplanation } from "./ScoreExplanation";
 import { detailRoomTitle } from "./rooms";
 import { SKILLS_NOTE } from "./scoreReasons";
@@ -95,14 +96,15 @@ function notStarted(status: string): string {
 }
 
 export function DetailPage({ id }: { id: string }) {
+  const { edit, own } = useAccess();
   const [data, setData] = useState<CandidateDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [tab, setTab] = useState<TabId>("summary");
   const [deleting, setDeleting] = useState(false);
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  /** null: troppo pochi candidati per una posizione. */
-  const [position, setPosition] = useState<Position | null | undefined>();
+  /** null: troppo pochi candidati per una classifica. */
+  const [ranking, setRanking] = useState<Position | null | undefined>();
   const toast = useToast();
 
   const load = useCallback(async () => {
@@ -144,7 +146,7 @@ export function DetailPage({ id }: { id: string }) {
   useEffect(() => {
     let live = true;
     api.listCandidates().then(
-      (r) => { if (live) setPosition(positions(r.candidates).get(id) ?? null); },
+      (r) => { if (live) setRanking(positions(r.candidates).get(id) ?? null); },
       () => { /* il confronto è facoltativo */ },
     );
     return () => { live = false; };
@@ -229,14 +231,17 @@ export function DetailPage({ id }: { id: string }) {
             {session?.finishedAt && <>. Concluso il {dateTime(session.finishedAt)}</>}
             {session?.durationSec != null && <>. Durata {mmss(session.durationSec)} (limite {mmss(session.timeLimitSec)})</>}.
           </p>
+          {candidate.position && <p>Posizione: <Link to={`${LIST_PATH}?posizione=${candidate.position.id}`}>{candidate.position.title}</Link></p>}
           {candidate.decision && <p>Decisione dell'azienda: <strong>{OUTCOME_LABEL[candidate.decision.outcome]}</strong></p>}
         </div>
         <div className="co-actions co-noprint">
           <Link to={listPath()} className="co-btn co-btn-secondary">Torna all'elenco</Link>
           <button type="button" className="co-btn co-btn-secondary" onClick={() => window.print()}>Stampa</button>
-          <button type="button" className="co-btn co-btn-danger" onClick={() => void remove()} disabled={deleting}>
-            {deleting ? "Cancello..." : "Cancella tutti i dati"}
-          </button>
+          {own && (
+            <button type="button" className="co-btn co-btn-danger" onClick={() => void remove()} disabled={deleting}>
+              {deleting ? "Cancello..." : "Cancella tutti i dati"}
+            </button>
+          )}
         </div>
         {actionError && <p className="co-alert co-alert-err" role="alert">{actionError}</p>}
       </section>
@@ -277,7 +282,9 @@ export function DetailPage({ id }: { id: string }) {
 
       <div {...panelProps("summary")}>
         <h2 className="co-print-title">Riepilogo</h2>
-        {!score && !session?.startedAt && (candidate.status === "invited" || candidate.status === "consented") ? (
+        {!edit && !session?.startedAt ? (
+          <Empty>Il candidato non ha ancora iniziato. Il link d'invito lo vede solo chi può invitare.</Empty>
+        ) : !score && !session?.startedAt && (candidate.status === "invited" || candidate.status === "consented") ? (
           <>
           <InviteCard
             key={candidate.extraTimePct}
@@ -308,8 +315,8 @@ export function DetailPage({ id }: { id: string }) {
                 {extraTimeText(candidate.extraTimePct) && <p><strong>{extraTimeText(candidate.extraTimePct)}</strong>: il punteggio si calcola allo stesso modo.</p>}
                 <p>
                   {Math.round(frac * 100)}% del massimo.{" "}
-                  {position && `${position.rank}° su ${position.n} candidati che hanno concluso lo stesso gioco. È un confronto dentro la tua azienda, non una norma generale.`}
-                  {position === null && `La posizione compare quando almeno ${MIN_BENCHMARK} candidati hanno concluso lo stesso gioco.`}
+                  {ranking && `${ranking.rank}° su ${ranking.n} candidati che hanno concluso lo stesso gioco. È un confronto dentro la tua azienda, non una norma generale.`}
+                  {ranking === null && `La classifica compare quando almeno ${MIN_BENCHMARK} candidati hanno concluso lo stesso gioco.`}
                 </p>
                 <SkillBars data={data} />
                 <p className="co-caption">{SKILLS_NOTE}</p>
@@ -380,7 +387,7 @@ export function DetailPage({ id }: { id: string }) {
           </section>
         )}
       </div>
-      {v4 && <AccessLog id={candidate.id} />}
+      {v4 && edit && <AccessLog id={candidate.id} />}
       <p className="co-caption co-print-only">Stato: {early ?? LIST_STATUS_LABEL[listStatus({ status: candidate.status, inviteExpiresAt: data.inviteExpiresAt })]}. Stampato da Area aziende.</p>
     </div>
   );

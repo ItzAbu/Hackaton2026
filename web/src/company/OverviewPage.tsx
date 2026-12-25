@@ -9,6 +9,7 @@ import { RenewButton } from "./InviteCard";
 import { InvitePanel } from "./InvitePanel";
 import { loadSeen } from "./localstore";
 import { Link } from "./router";
+import { useAccess } from "./team";
 import type { CandidateDetail, CandidateListItem, CreatedCandidate } from "./types";
 import { Onboarding } from "./Onboarding";
 import { ErrorBox, Loader, StatusBadge, latestDate, relDate, focusOnMount, useToast } from "./ui";
@@ -44,7 +45,10 @@ export function todosOf(all: CandidateListItem[], seen: Set<string>, now: number
 }
 
 function Todos({ rows, onRenewed }: { rows: CandidateListItem[]; onRenewed?: (c: CreatedCandidate) => void }) {
-  const [all, setAll] = useState(() => todosOf(rows, loadSeen(), Date.now()));
+  const { edit } = useAccess();
+  const [todos, setAll] = useState(() => todosOf(rows, loadSeen(), Date.now()));
+  // gli inviti li gestisce chi può invitare
+  const all = edit ? todos : todos.filter((t) => t.action !== "Rinnova" && t.action !== "Rimanda l'invito");
   const [created, setCreated] = useState<CreatedCandidate | null>(null);
   const toast = useToast();
   function renewed(c: CreatedCandidate) {
@@ -56,7 +60,9 @@ function Todos({ rows, onRenewed }: { rows: CandidateListItem[]; onRenewed?: (c:
   return (
     <section className="co-card" aria-labelledby="co-h-todo">
       <h2 className="co-h2" id="co-h-todo">Da fare adesso</h2>
-      {rows.length === 0 ? (
+      {rows.length === 0 && !edit ? (
+        <p className="co-muted">Nessun candidato, per ora. Qui vedrai i risultati quando ci saranno.</p>
+      ) : rows.length === 0 ? (
         <div className="co-empty">
           <p className="co-lead">Invita il primo candidato: riceverà un link per giocare e qui vedrai i risultati.</p>
           <Link to="/company/candidates?new=1" className="co-btn co-btn-primary">Invita il primo candidato</Link>

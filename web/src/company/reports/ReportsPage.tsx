@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { Loader, OwnRoomsNote } from "../ui";
+import { Loader, OwnRoomsNote, Progress } from "../ui";
 import { api } from "../api";
 import { Link } from "../router";
-import { ROLE_LABEL, STATUS_LABEL, pct, shownStatus, skillName } from "../format";
+import { ROLE_LABEL, STATUS_LABEL, mmss, pct, shownStatus, skillName } from "../format";
 import { neverOpened } from "../rooms";
 import type { CandidateListItem, Report, RoleId, ShownStatus } from "../types";
 import { useGames } from "../useGames";
@@ -12,6 +12,41 @@ type StatusFilter = "all" | ShownStatus;
 
 // I punteggi arrivano già in percentuale 0-100.
 const score = (v: number | null): string => (v == null ? "-" : `${v}%`);
+
+/** Quanti superano ogni stanza e in quanto tempo, solo da prove concluse. */
+export function RoomNumbers({ rooms }: { rooms: NonNullable<Report["rooms"]> }) {
+  return (
+    <div className="co-card">
+      <h2 className="co-h2">Dove si fermano, stanza per stanza</h2>
+      <div className="co-scroll">
+        <table className="co-table">
+          <thead><tr><th scope="col">Stanza</th><th scope="col">Superata, tra chi l'ha aperta</th><th scope="col">Tempo mediano</th></tr></thead>
+          <tbody>
+            {rooms.map((r) => (
+              <tr key={r.roomId}>
+                <th scope="row">{r.title}</th>
+                {r.solved === null ? (
+                  <td colSpan={2} className="co-muted" style={{ whiteSpace: "normal" }}>Servono almeno 5 prove concluse, {r.opened === 0 ? "per ora nessuna" : `per ora ${r.opened}`}</td>
+                ) : (
+                  <>
+                    <td>
+                      <span className="co-cell-bar">
+                        <Progress value={r.solved} max={r.opened} label={`Prove che hanno superato ${r.title}`} />
+                        <span>{r.solved} su {r.opened}</span>
+                      </span>
+                    </td>
+                    <td>{mmss(r.medianSec)}</td>
+                  </>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="co-caption co-top">Contano solo le prove concluse. Il tempo è quello di chi ha superato la stanza: metà ci ha messo meno, metà di più. Le prove con tempo in più non entrano nel tempo.</p>
+    </div>
+  );
+}
 
 export function ReportsPage() {
   const [choice, setChoice] = useState("sviluppatore");
@@ -203,6 +238,8 @@ export function ReportsPage() {
               </table>
             </div>
           </div>
+
+          {report.rooms && <RoomNumbers rooms={report.rooms} />}
 
           <div className="co-card">
             <h2 className="co-h2">Confronto tra candidati di {title}</h2>

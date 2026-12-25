@@ -68,3 +68,5 @@ export function latestDate(c: { createdAt: string; startedAt: string | null; fin
 
 /** ref per ciò che prende il posto del pulsante appena premuto: il fuoco non torna in cima alla pagina */
 export const focusOnMount = (el: HTMLElement | null): void => el?.focus({ preventScroll: true });
+/** Come focusOnMount, ma lo porta anche in vista: per un esito lontano dal pulsante premuto */
+export const showOnMount = (el: HTMLElement | null): void => el?.focus();

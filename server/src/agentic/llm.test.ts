@@ -149,8 +149,16 @@ test("i token si contano anche se il visitatore chiude lo stream", async () => {
 
 test("i token si prenotano prima della chiamata, poi contano quelli veri", async () => {
   config.agentic.dailyTokens = 1500; // una stima ci sta, due no
-  const both = await Promise.all([ask(), ask()]);
-  expect(both.map((r) => r.statusCode).sort()).toEqual([200, 429]);
+  // la prima risposta resta ferma finché la seconda richiesta non è stata giudicata
+  const reply = answer;
+  let release = () => {};
+  const arrived = new Promise<void>((resolve) => { answer = (res) => { release = () => reply(res); resolve(); }; });
+  const first = ask().then((r) => r); // light-my-request parte solo con then
+  await arrived;
+  answer = reply;
+  expect((await ask()).statusCode).toBe(429);
+  release();
+  expect((await first).statusCode).toBe(200);
   expect(seen).toHaveLength(1);
   expect((await ask()).statusCode).toBe(200); // spesi 10, non la stima
 });

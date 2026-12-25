@@ -78,6 +78,9 @@ const scale = (rooms: Room[]) => ({
   "--cols": rooms.map((r) => `minmax(5.75rem, ${r.minutes}fr)`).join(" "),
 }) as CSSProperties;
 
+/** Ruoli che hanno una lezione in /impara (web/src/learn/lessons) */
+const LESSONS: Partial<Record<string, "luce" | "rete">> = { elettricista: "luce", sistemista: "rete" };
+
 export type Outcome = { problem?: Problem; receipt?: ReceiptEvent; link?: string };
 
 export function PlanCard({ plan, practiceMinutes, busy, onChange, onPractice, onCreate }: {
@@ -98,6 +101,7 @@ export function PlanCard({ plan, practiceMinutes, busy, onChange, onPractice, on
   const [copied, setCopied] = useState<boolean | null>(null);
   // Arrivato senza stanze: i limiti chiesti erano troppo stretti
   const [tooStrict] = useState(plan.chosen.length === 0);
+  const lesson = LESSONS[plan.role];
   const rooms = inPlan(plan);
   const minutes = minutesOf(rooms);
   const gaps = missing(plan);
@@ -159,6 +163,9 @@ export function PlanCard({ plan, practiceMinutes, busy, onChange, onPractice, on
             <button type="button" className="co-btn co-btn-primary" aria-disabled={busy || working} onClick={() => void act(onPractice)}>{t.practice}</button>
             <p>{t.practiceInfo(practiceMinutes)} {TEXTS[lang].demo.language}</p>
           </>
+        )}
+        {lesson && (
+          <p>{t.learn} <a href={`/impara/${lesson}`} target="_blank" rel="noopener">{t.lessons[lesson]}<span className="co-sr">{t.newTab}</span></a>. {t.learnInfo}</p>
         )}
         {outcome?.problem && <ProblemBox problem={outcome.problem} />}
         {outcome?.receipt && <Receipt event={outcome.receipt} link={outcome.link} />}

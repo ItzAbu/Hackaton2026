@@ -4,6 +4,7 @@ import { DemoLink } from "./GamesPage";
 import { minutesLabel, roleName, skillName } from "./format";
 import { Link, navigate } from "./router";
 import { LANGUAGES } from "./rooms";
+import { useAccess } from "./team";
 import type { Game } from "./types";
 import { ErrorBox, Loader } from "./ui";
 
@@ -21,6 +22,7 @@ const NOT_FOUND = "__not_found__";
 
 // Il componente viene rimontato con key={id} in routes.tsx: stato e richiesta partono puliti per ogni gioco.
 export function GameDetailPage({ id }: { id: string }) {
+  const { edit } = useAccess();
   const [game, setGame] = useState<Game | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -78,14 +80,14 @@ export function GameDetailPage({ id }: { id: string }) {
           <li>Competenze: {skills}</li>
         </ul>
         <div className="co-actions">
-          <button
+          {edit && <button
             type="button"
             className="co-btn co-btn-primary"
             onClick={() => navigate(`/company/candidates?role=${game.id}&new=1`)}
           >
             Invita a questo gioco
-          </button>
-          <Link to={`/company/games/new?role=${game.id}`} className="co-btn co-btn-secondary">Scegli tu le stanze</Link>
+          </button>}
+          {edit && <Link to={`/company/games/new?role=${game.id}`} className="co-btn co-btn-secondary">Scegli tu le stanze</Link>}
           <DemoLink role={game.id} title={game.title} />
         </div>
       </section>

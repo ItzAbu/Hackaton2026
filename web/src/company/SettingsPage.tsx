@@ -2,7 +2,9 @@ import { useEffect, useState, type FormEvent } from "react";
 import { saveTokens, storedTokens } from "./access";
 import { ApiError, api } from "./api";
 import { PlanSection } from "./PlanSection";
-import type { Company } from "./types";
+import { Link } from "./router";
+import { TEAM_ROLE, useAccess } from "./team";
+import type { Company, TeamRole } from "./types";
 import { ErrorBox, Loader, useToast } from "./ui";
 
 const MAX_NAME = 120;
@@ -21,6 +23,26 @@ function errorText(e: unknown): string {
 }
 
 export function SettingsPage() {
+  const { own, role, email } = useAccess();
+  return own || !role ? <OwnerSettings /> : <MemberSettings role={role} email={email} />;
+}
+
+/** Selezionatore e sola lettura: dati e piano li cambia il titolare, la password è quella del proprio account. */
+function MemberSettings({ role, email }: { role: TeamRole; email?: string }) {
+  return (
+    <section className="co-card" aria-labelledby="set-me-h">
+      <h2 id="set-me-h" className="co-h2">Il tuo accesso</h2>
+      <dl className="co-dl">
+        <dt>Email</dt><dd>{email}</dd>
+        <dt>Ruolo</dt><dd>{TEAM_ROLE[role].label}. {TEAM_ROLE[role].can}</dd>
+        <dt>Password</dt><dd>È quella del tuo account: <Link to="/reset">scegli una password nuova</Link>.</dd>
+      </dl>
+      <p className="co-top">Dati dell'azienda e piano li vede e li cambia solo il titolare. Vedi <Link to="/company/team">chi c'è nel team</Link>.</p>
+    </section>
+  );
+}
+
+function OwnerSettings() {
   const [company, setCompany] = useState<Company | null>(null);
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);

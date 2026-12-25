@@ -9,7 +9,7 @@ const it = {
   skip: "Vai al contenuto",
   otherLang: "English",
   nav: { main: "Principale", how: "Come funziona", games: "Giochi", prices: "Prezzi", guide: "Guida", invite: "Ho un invito", login: "Accedi", user: "Area utente", company: "Area aziende", start: "Inizia", open: "Apri il menu", close: "Chiudi il menu" },
-  footer: { label: "Altre pagine", learn: "Impara giocando", help: "Aiuto", privacy: "Privacy", roadmap: "Roadmap", register: "Registrati", langNote: "" },
+  footer: { label: "Altre pagine", learn: "Impara giocando", help: "Aiuto", privacy: "Privacy", cookie: "Cookie", terms: "Termini", roadmap: "Roadmap", register: "Registrati", langNote: "" },
   cta: { demo: "Prova un gioco", company: "Crea l'account azienda" },
 
   hero: {
@@ -97,7 +97,7 @@ const en: HomeTexts = {
   skip: "Skip to content",
   otherLang: "Italiano",
   nav: { main: "Main", how: "How it works", games: "Games", prices: "Pricing", guide: "Guide", invite: "I have an invite", login: "Log in", user: "My account", company: "Company area", start: "Get started", open: "Open the menu", close: "Close the menu" },
-  footer: { label: "More pages", learn: "Learn by playing", help: "Help", privacy: "Privacy", roadmap: "Roadmap", register: "Sign up", langNote: "You can play the demos in English. Full games and the pages behind the login are in Italian for now." },
+  footer: { label: "More pages", learn: "Learn by playing", help: "Help", privacy: "Privacy", cookie: "Cookies", terms: "Terms", roadmap: "Roadmap", register: "Sign up", langNote: "You can play the demos in English. Full games and the pages behind the login are in Italian for now." },
   cta: { demo: "Try a game", company: "Create a company account" },
 
   hero: {

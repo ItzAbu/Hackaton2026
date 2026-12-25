@@ -10,6 +10,7 @@ it.each([
   ["/company", "/company", "Inizio", "Inizio"],
   ["/company/candidates", "/company/candidates", "Candidati", "Inizio / Candidati"],
   ["/company/candidates/abc", "/company/candidates", "Dettaglio candidato", "Inizio / Candidati / Dettaglio"],
+  ["/company/positions", "/company/candidates", "Posizioni aperte", "Inizio / Candidati / Posizioni"],
   ["/company/compare", "/company/candidates", "Confronta candidati", "Inizio / Candidati / Confronto"],
   ["/company/reports", "/company/candidates", "Report", "Inizio / Candidati / Report"],
   ["/company/games", "/company/games", "Giochi", "Inizio / Giochi"],
@@ -21,6 +22,7 @@ it.each([
   ["/company/rooms/new", "/company/games", "Crea stanza", "Inizio / Giochi / Le mie stanze / Crea stanza"],
   ["/company/rooms/abc/edit", "/company/games", "Modifica stanza", "Inizio / Giochi / Le mie stanze / Modifica"],
   ["/company/settings", "/company/settings", "Impostazioni", "Inizio / Impostazioni"],
+  ["/company/team", "/company/settings", "Team", "Inizio / Impostazioni / Team"],
   ["/company/privacy", "/company/settings", "Privacy e dati", "Inizio / Impostazioni / Privacy e dati"],
   ["/company/help", "/company/help", "Aiuto", "Inizio / Aiuto"],
   ["/company/review", "/company/help", "Lascia una recensione", "Inizio / Aiuto / Lascia una recensione"],
@@ -33,7 +35,7 @@ it.each([
 });
 
 it("le schede si vedono nelle pagine della sezione e non in quelle interne", () => {
-  expect(describePath("/company/compare").tabs.map((t) => t.label)).toEqual(["Elenco", "Confronto", "Report"]);
+  expect(describePath("/company/compare").tabs.map((t) => t.label)).toEqual(["Elenco", "Posizioni", "Confronto", "Report"]);
   expect(describePath("/company/candidates/abc").tabs).toEqual([]);
   expect(describePath("/company").tabs).toEqual([]);
 });

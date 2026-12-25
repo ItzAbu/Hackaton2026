@@ -1,5 +1,5 @@
 // File pubblici della guida agentica, CORS e CSP (docs/agentic-web.md)
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { buildApp } from "../app.js";
 import { config } from "../config.js";
@@ -98,6 +98,16 @@ describe("file pubblici", () => {
     expect(guide.instructions).toContain(`${config.retentionDays} days after the end`);
     expect(guide.instructions).toContain(`${origin}/demo`);
     expect(guide.instructions).toContain("say that you do not know");
+  });
+
+  it("la guida conosce le funzioni nuove, e le lezioni che cita esistono", async () => {
+    const [guide] = (await get("/agents/skillescape_guide.network.json")).tools;
+    for (const fact of ["Without 3D", "25% or 50% more time", "The system never suggests an outcome", "asks for a review by a person",
+      "Access log", "open position", "recruiter", "only in the demo, the player sees the score", `${origin}/impara:`])
+      expect(guide.instructions).toContain(fact);
+    const lessons = [...guide.instructions.matchAll(/\/impara\/(\w+)/g)].map((m) => m[1]);
+    expect(lessons).toEqual(["luce", "rete"]);
+    for (const id of lessons) expect(existsSync(new URL(`../../../web/src/learn/lessons/${id}.ts`, import.meta.url))).toBe(true);
   });
 
   it("links.json con e senza la rete collegata", async () => {
