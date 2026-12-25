@@ -36,11 +36,13 @@ export async function demoRoutes(app: FastifyInstance) {
     if (!isRoleId(role)) throw new AppError(400, "validation_error", "Campo non valido: role (ruolo non disponibile)");
     // L'azienda che ospita le demo si crea da sola se manca (il deploy su Netlify la cancella con remove-demo).
     // Password casuale mai comunicata: nessuno può entrare con questo account.
-    const company = await prisma.company.upsert({
-      where: { email: config.demoCompanyEmail },
+    // Prima la lettura: l'hash della password è lento e serve solo la prima volta
+    const where = { email: config.demoCompanyEmail };
+    const company = (await prisma.company.findUnique({ where })) ?? (await prisma.company.upsert({
+      where,
       update: {},
       create: { email: config.demoCompanyEmail, name: DEMO_COMPANY_NAME, passwordHash: await hashPassword(randomBytes(24).toString("hex")) },
-    });
+    }));
     let total = await prisma.candidate.count({
       where: { companyId: company.id, email: { endsWith: DEMO_DOMAIN } },
     });
