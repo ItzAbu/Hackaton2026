@@ -7,12 +7,8 @@ Elenco del 17/12, chiuso il 25/12/2026 dopo un controllo sul codice. **La lista 
 | Voce del 17/12 | Backlog |
 | --- | --- |
 | Texture della Sala server e poster | G21 |
-| Lingua inglese per i candidati (la demo è già in inglese) | A21 |
-| Posizioni | G05 |
-| Team con più utenti per azienda | G06 |
 | Invio vero degli inviti via email | G08 |
 | Informativa personalizzabile per azienda | G19 |
-| Database Postgres (oggi SQLite; Docker c'è) | T02 |
 
 ## Fatte
 
@@ -22,16 +18,19 @@ Elenco del 17/12, chiuso il 25/12/2026 dopo un controllo sul codice. **La lista 
 - [x] Tempo, enigmi risolti e uscita con conferma; pannelli degli enigmi.
 - [x] Schermata finale senza punteggio, pagine di errore, pagina iniziale.
 - [x] Tastiera, focus e movimento ridotto; gioco completo anche senza 3D.
+- [x] Giochi completi in inglese (spenti fino alla rilettura).
 - [x] Comandi per il telefono, al posto dell'avviso "solo computer".
 
 **Azienda**
 - [x] Accesso, panoramica, elenco con filtri, dettaglio, stampa e cancellazione.
 - [x] Crea e modifica gioco, stanze proprie, report, impostazioni.
 - [x] Catalogo dei giochi dal server, esportazione CSV.
+- [x] Posizioni e team con più utenti per azienda.
 - [x] Rinnovo dell'invito; la revoca è "Cancella tutti i dati".
 
 **Qualità**
 - [x] Controlli del codice puliti e prova completa nel browser col server vero (ultimo esito in [ripresa.md](ripresa.md)).
+- [x] Prove automatiche a ogni push, anche su Postgres.
 - [x] three.js scaricato solo dove serve il 3D.
 - [x] Dati di esempio per la presentazione, test dei casi limite, revisione di sicurezza.
 - [x] `rotationY` e `label` nelle stanze; altri ruoli oltre allo sviluppatore.

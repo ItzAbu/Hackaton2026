@@ -136,3 +136,6 @@ Posizione degli oggetti (* = ospita un enigma):
 | `assistenza-centralino` | *`terminal` -5.5, -2.2, O; *`filing-cabinet` -5.65, 0.8, O; *`log-monitor` 5.5, -2, E; *`calculator-desk` 5.55, 1.5, E; `desk` 3, -4.5, N; `cabinet` -3, -4.65, N; `plant` -5.5, 4.5, N |
 | `assistenza-turni` | *`whiteboard` -4.75, -1, O; *`filing-cabinet` -4.65, 1.7, O; *`log-monitor` 4.5, -1.5, E; *`calculator-desk` 4.55, 1.4, E; `desk` 2.9, -3.45, N; `plant` -2.4, -3.6, N |
 | `assistenza-direzione` | *`log-monitor` -5.5, -2, O; *`whiteboard` -5.75, 1.4, O; *`calculator-desk` 5.55, -2, E; *`ledger-shelf` 5.75, 1.2, E; `desk` -3, -4.5, N; `filing-cabinet` 3.2, -4.65, N; `plant` 5.5, 4.5, N |
+
+## Ruolo `project-manager` (25/12/2026)
+Cinque stanze di livello crescente, 36 enigmi, competenza in più `pianificazione`. Catalogo in server/src/rooms/role-project-manager/rooms.ts, stesse regole degli altri ruoli. Nel registro è `available: false` finché un project manager non lo ha riletto ([riletture.md](riletture.md)).

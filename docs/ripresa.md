@@ -1,18 +1,21 @@
 # Riprendere il lavoro (anche da una sessione in cloud)
 
-Aggiornato il 24/12/2026, sera. Qui c'è lo stato; i dettagli sono nei file collegati. Il repository è pubblico: qui non si scrivono segreti, dati personali o difetti di sicurezza ancora aperti.
+Aggiornato il 25/12/2026. Qui c'è lo stato; i dettagli sono nei file collegati. Il repository è pubblico: qui non si scrivono segreti, dati personali o difetti di sicurezza ancora aperti.
 
 ## Stato
 - Tutto il lavoro è su `main`. Funzioni previste per la gara finite; restano la consegna e una parte facoltativa ("qualsiasi mestiere", si decide il 4 gennaio).
-- Ultimo controllo completo sul commit 762f5ce: server 2168 test su 2168, web 782 su 782, prova nel browser 7 su 7, controllo ufficiale della gara PASS in locale con un modello finto.
-- Ricontrollo in cloud il 24/12 (notte) sul commit ed100e3: server 2168 su 2168, web 782 su 782, tipi, lint e build ok, prova nel browser 7 su 7 (solo in locale nel container).
+- Dopo un `git pull` dal 24/12 in poi: `npm ci` in `server/` e `web/`, poi in `server/` `npx prisma generate` e `npx prisma db push` (tabelle nuove).
+- Notte del 25/12 in cloud: decisione, richieste, registro, tempo in più, posizioni, team, report della demo, "Impara giocando", Project manager e giochi in inglese (gli ultimi due spenti). Elenco in [backlog.md](backlog.md), F54-F63; punti da far controllare in [riletture.md](riletture.md).
+- Controlli del 25/12 sul codice del commit f85d2c3: server su SQLite (2392 test), web (994), tipi, lint e build ok, prova nel browser 7 su 7, solo in locale con un modello finto. A ogni push GitHub ripete i test, anche su Postgres.
+- Il controllo ufficiale della gara (`check_site.mjs`) era PASS il 23/12: va rilanciato prima della consegna, nel cloud lo script non c'è.
+- Interruttori del server, spenti: `NETWORK_ENABLED` (idraulico, sistemista), `ENGLISH_GAMES` (giochi interi in inglese).
 - Mai provati: modello vero, sito in HTTPS, telefono, Quest, Safari.
 - Il sito è spento.
 
 ## Prossimi passi
 1. Consegna della gara: [agentic-web/cosa-resta.md](agentic-web/cosa-resta.md). Funzioni nuove chiuse il 5 gennaio, invio il 9, scadenza l'11 alle 17:00.
 2. Con la chiave del modello: `tools/prova-ia.mjs`, le 20 domande ([agentic-web/valutazione.md](agentic-web/valutazione.md)), 5 stanze create e rilette a mano.
-3. Modalità "Impara giocando": [proposte/impara-giocando.md](proposte/impara-giocando.md). Da discutere, **non iniziare senza il via dell'utente**.
+3. "Impara giocando" è fatta (due lezioni di prova): una persona del mestiere le deve rileggere.
 
 ## Aspettano l'utente
 Hosting (consigliato Railway, [deploy.md](deploy.md)); chiave del modello, solo nelle variabili del server; titolare e contatti per l'informativa; autori presenti nella storia del repository e team su Devpost; licenza degli strumenti.

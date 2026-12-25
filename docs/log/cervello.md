@@ -318,3 +318,7 @@ File: docs/impara.md, docs/api-contract.md, docs/dati.md, web/src/learn/types.ts
 ## 2026-12-24 23:34 - cervello
 Controllo automatico a ogni push: tipi, lint, test, build
 File: .github/workflows/controlli.yml
+
+## 2026-12-25 09:34 - cervello
+Backlog, ripresa e todo allineati alla notte del 25/12; nuovo elenco dei punti da far rileggere
+File: docs/backlog.md, docs/ripresa.md, docs/riletture.md, docs/todo.md

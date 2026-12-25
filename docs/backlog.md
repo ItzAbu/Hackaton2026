@@ -1,6 +1,6 @@
 # Backlog
 
-Aggiornato il 25/12/2026 rileggendo il codice (commit c489b28); nessuna prova nel browser in questo giro. Ultimi controlli completi, scritti in [ripresa.md](ripresa.md): server 2168 test su 2168, web 782 su 782, prova nel browser 7 su 7, controllo ufficiale della gara PASS in locale con un modello finto.
+Aggiornato il 25/12/2026 dopo la notte di lavoro in cloud (fino al commit f85d2c3). Controlli completi in [ripresa.md](ripresa.md).
 
 È la sola lista di che cosa manca. P0 base o sicurezza, P1 valore per l'azienda o per la gara, P2 parti mancanti, P3 più avanti. Valore e difficoltà: A alto, M medio, B basso.
 
@@ -8,46 +8,16 @@ Regola: serve l'ok dell'utente per salvare dati nuovi, spendere, scrivere testi 
 
 Percorsi: `company/`, `game/`, `candidate/`, `guide/` = web/src/; `server/` = server/src/.
 
-## IN CORSO (notte tra il 24 e il 25/12)
-
-Contratto: docs/api-contract.md, "Versione 4"; docs/impara.md. Decisioni dell'utente in docs/log/decisioni.md (24/12). Si spostano in FATTE solo dopo test e prova nel browser.
-
-| ID | Voce | File principali | Accettazione |
-| --- | --- | --- | --- |
-| G02 | Decisione umana registrata: esito, motivo, chi | server/routes/candidates.ts, company/DetailPage.tsx | salvata, modificabile e mostrata; nessun esito proposto dal sistema |
-| G03 | Richieste del candidato: revisione e cancellazione | server/services/requests.ts, routes/play.ts e portal.ts, candidate/EndScreen.tsx | visibili all'azienda; cancella una persona, non il sistema |
-| G04 | Registro degli accessi | server/services/access-log.ts | l'azienda vede chi ha aperto o cambiato che cosa |
-| G22 | Tempo in più: 0, 25 o 50% scelto nell'invito | server/services/game.ts, company/ListPage.tsx | tempi allungati ovunque, punteggio uguale, motivo mai chiesto |
-| G23 | "Impara giocando": lezioni `luce` e `rete` | web/src/learn/ | si finiscono in 3D e in 2D, niente al server, scritto "versione di prova" |
-
-## PROSSIMA ONDATA
-
-Si possono fare in autonomia. Brief completi in [proposte/idee-2026-12-25.md](proposte/idee-2026-12-25.md) (numero dell'idea tra parentesi). Le prime cinque entro il 5 gennaio.
-
-| ID | P | Val | Diff | Voce | File | Dopo |
-| --- | --- | --- | --- | --- | --- | --- |
-| I01 | P1 | A | B | Incollare l'annuncio già nella home (1) | company/landing/, guide/GuidePage.tsx | subito |
-| I02 | P1 | A | B | Copiare e stampare il piano della prova (2) | guide/Plan.tsx, i18n.ts, guide.css | subito |
-| I03 | P1 | A | M | A fine demo, il report che vedrebbe l'azienda (3) | server/routes/play.ts e candidates.ts, candidate/EndScreen.tsx | G02-G04, G22; contratto |
-| I04 | P1 | M | B | Guida e roadmap pubblica con le novità (4) | server/agentic/public.ts, guide/Plan.tsx, company/publicTexts.ts | I02, G02-G04, G22, G23 |
-| I05 | P1 | M | B | Anteprima del link e messaggi di errore in inglese (5) | web/index.html, web/src/App.tsx, web/src/pages/, company/routes.tsx | subito |
-| I06 | P2 | M | B | Scaricare la traccia di una risposta (6) | guide/Trace.tsx | subito |
-| U13 | P2 | M | B | Elenco candidati che si aggiorna tornando sulla scheda, resto di U09 (7) | company/ListPage.tsx | G22 |
-| I08 | P2 | M | B | Consiglio quando un gioco supera i 30 minuti (8) | company/GameEditorPage.tsx | subito |
-| I09 | P2 | M | B | Link della demo da mettere negli annunci (9) | company/GamesPage.tsx | subito |
-| I10 | P2 | M | M | Numeri per stanza nei report (10) | server/routes/company-games.ts, company/reports/ | contratto |
-| I11 | P3 | B | B | Più reti di esempio nella guida (11) | guide/GuidePage.tsx | subito |
-
 ## APERTE, senza spese né persone esterne
 
 | ID | P | Val | Diff | Voce e prova che è aperta | Accettazione |
 | --- | --- | --- | --- | --- | --- |
-| A21 | P3 | M | A | Giochi completi e aree con accesso solo in italiano; in inglese ci sono demo, guida e pagine pubbliche | un gioco finito per intero in inglese; termini poi riletti da chi fa il mestiere |
-| R5 | P3 | M | A | Gioco Project manager: manca in server/rooms/registry.ts | giocato per intero, spento fino alla revisione |
-| T01 | P2 | M | B | Nessun controllo automatico a ogni push: manca `.github/workflows/` | tipi, lint e test di server e web su database temporaneo; nessuna chiave nel file |
-| T02 | P3 | B | M | Database solo SQLite (server/prisma/schema.prisma:6). Serve soltanto con più istanze del server | test verdi anche su Postgres |
 | G10 | P3 | B | B | docs/dati.md:68 dice ancora "da confermare" per i dati del sito, già usati dal codice | l'utente conferma, il cervello toglie la nota |
-| T03 | P3 | B | B | Resti grafici: nella stanza dei resi dell'Assistenza gli scaffali con enigma mostrano faldoni, non pacchi (game/engine/PropView.tsx:39); su telefono alcuni enigmi scorrono ancora di poco | verificato nel browser |
+| T04 | P3 | B | B | Cinque enigmi scorrono ancora di poco sul telefono in orizzontale: `co-3-03`, `sd-03`, `as-4-02`, `as-4-04`, `pm-4-04` | niente scorrimento a 740x360 |
+| T05 | P3 | B | B | "Chiedi la cancellazione dei dati" dal link compare a prova conclusa o invito scaduto, non nelle istruzioni prima di iniziare; dall'area utente c'è sempre | pulsante anche nelle istruzioni |
+| T06 | P3 | B | B | Impara: ricaricando si perdono i cavi dell'esercizio in corso; a 360 px lo schema scorre di lato | esercizio ripreso |
+| T07 | P2 | B | B | Tempi scritti da correggere prima di accendere `NETWORK_ENABLED=1`: demo Elettricista 18 minuti contro 14-15 dichiarati, giochi interi 58-60 contro "50 al massimo" | testi e server dicono gli stessi minuti |
+| I11 | P3 | B | B | Più reti di esempio nella guida: i siti non si raggiungono dal cloud. Da un PC: `cd web && ELENCO=1 npx vitest run src/agentic/elenco.test.ts` | ogni rete proposta risponde |
 
 ## BLOCCATE: serve l'utente o una persona esterna
 
@@ -56,13 +26,11 @@ Si possono fare in autonomia. Brief completi in [proposte/idee-2026-12-25.md](pr
 | G11 | P0 | A | M | Sito online in https. Dockerfile, railway.json e netlify.toml pronti; passi in docs/deploy.md. Appena online: due visitatori devono avere limiti separati (era R7) | account, spesa, via libera a pubblicare |
 | G24 | P0 | A | B | Modello vero mai provato: chiave, 20 domande, 5 stanze create e rilette | chiave messa dall'utente sul server, tetto di spesa |
 | G25 | P0 | A | M | Consegna della gara: video, schermate in inglese, autori, invio su Devpost ([cosa-resta.md](agentic-web/cosa-resta.md)) | utente, dopo G11 e G24 |
-| G12 | P1 | A | B | Contenuti da far controllare: Elettricista (compresi i 6 enigmi della demo) e le due lezioni di Impara; poi Contabile, Assistenza, Idraulico, Sistemista prima di accenderli | una persona per ogni mestiere |
+| G12 | P1 | A | B | Contenuti da far controllare: Elettricista (compresi i 6 enigmi della demo) e le due lezioni di Impara; poi Contabile, Assistenza, Idraulico, Sistemista, Project manager e i testi inglesi prima di accenderli. Punti precisi in [riletture.md](riletture.md) | una persona per ogni mestiere |
 | G13 | P1 | A | B | Prova su telefoni veri, Quest 3 e Safari | dispositivi e una persona |
-| G16 | P1 | M | B | Cookie Policy e Termini: nessuna pagina in company/routes.tsx né in fondo al sito | testi rivisti da un legale |
+| G16 | P1 | M | B | Cookie e Termini: pagine /cookie e /termini in bozza, con le parti mancanti segnate | testi rivisti da un legale, dati del titolare |
 | G26 | P1 | M | B | Titolare e contatti nell'informativa | dati dall'utente |
 | G08 | P2 | A | B | Email vere: il codice c'è (server/mail/mailer.ts:12), manca SMTP_URL | fornitore ed eventuale spesa |
-| G05 | P2 | A | M | Posizioni: invito collegato a una posizione, filtro, CSV | ok sul dato nuovo e contratto |
-| G06 | P2 | A | A | Team con ruoli proprietario, selezionatore, sola lettura | ok sulle email dei colleghi e contratto |
 | I12 | P2 | A | M | Riscontro a parole per il candidato, se l'azienda lo permette | ok: oggi il candidato non vede mai il risultato; informativa nuova |
 | G19 | P3 | B | M | Informativa personalizzabile per azienda | testi legali e contratto |
 | G17 | P3 | B | B | Contatti e social reali | dati dall'utente |
@@ -138,6 +106,16 @@ I numeri di riga valgono per il giorno in cui la voce è stata chiusa: possono e
 | F51 | Limiti contati uno alla volta e per visitatore dietro un proxy (codice di R7; resta la prova online, G11) | git 0a84c09, server/middleware/rate-limit.ts:12, docs/deploy.md:54 |
 | F52 | Pagine finte Posizioni e Team tolte; docs/todo.md e docs/roadmap.md riallineati (A22) | git d63f3ff |
 | F53 | Rifiniture del gioco e dell'area utente U01, U02, U06, U07, U11 (partita intera con 18 conferme perse su 18) | backlog del 22/12, non ricontrollate riga per riga |
+| F54 | Decisione umana, richieste del candidato, registro degli accessi, tempo in più (G02-G04, G22) | server/routes/v4.test.ts, company/DecisionPanel.tsx |
+| F55 | "Impara giocando": lezioni `luce` e `rete`, in 3D e in 2D (G23) | web/src/learn/, git 844885e |
+| F56 | Posizioni e team con ruoli (G05, G06) | company/PositionsPage.tsx, TeamPage.tsx, server/auth/team.test.ts |
+| F57 | Annuncio nella home, piano da copiare e stampare, traccia da scaricare, anteprima del link, errori in inglese (I01, I02, I05, I06) | git e4919d0, cb1f810 |
+| F58 | Report a fine demo, numeri per stanza, link per gli annunci, consiglio oltre 30 minuti, elenco che si aggiorna (I03, I08-I10, U13) | git d7df2a6, 6c595ff |
+| F59 | Guida e roadmap con le novità (I04) | server/agentic/public.test.ts |
+| F60 | Gioco Project manager, spento fino alla revisione (R5) | git d067236 |
+| F61 | Giochi completi in inglese, spenti con ENGLISH_GAMES (A21) | git b757a81, server/rooms/en.test.ts |
+| F62 | Controllo automatico a ogni push, anche su Postgres (T01, T02) | .github/workflows/controlli.yml |
+| F63 | Pannelli compatti sui telefoni bassi, pacchi nella stanza dei resi (T03) | git 75a597a |
 
 ## Regole delle ondate
 
